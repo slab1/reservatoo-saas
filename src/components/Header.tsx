@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { UserNav } from '@/components/UserNav';
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -56,21 +57,24 @@ export function Header() {
             Contact
           </NavLink>
           
-          <div className="pl-2">
-            <Button asChild size="sm">
-              <Link to="/">Partner with us</Link>
-            </Button>
+          <div className="pl-4">
+            <UserNav />
           </div>
         </nav>
 
         {/* Mobile Menu Toggle */}
-        <button 
-          className="md:hidden text-foreground" 
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center md:hidden">
+          <div className="mr-4">
+            <UserNav />
+          </div>
+          <button 
+            className="text-foreground" 
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
       
       {/* Mobile Navigation */}
@@ -89,11 +93,6 @@ export function Header() {
             <MobileNavLink to="/contact" active={location.pathname === "/contact"}>
               Contact
             </MobileNavLink>
-            <div className="pt-2">
-              <Button asChild className="w-full justify-center">
-                <Link to="/">Partner with us</Link>
-              </Button>
-            </div>
           </div>
         </div>
       )}
