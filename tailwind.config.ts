@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -84,12 +85,78 @@ export default {
 					to: {
 						height: '0'
 					}
+				},
+				'fade-in': {
+					from: {
+						opacity: '0',
+					},
+					to: {
+						opacity: '1',
+					},
+				},
+				'fade-up': {
+					from: {
+						opacity: '0',
+						transform: 'translateY(20px)',
+					},
+					to: {
+						opacity: '1',
+						transform: 'translateY(0)',
+					},
+				},
+				'scale-in': {
+					from: {
+						opacity: '0',
+						transform: 'scale(0.95)',
+					},
+					to: {
+						opacity: '1',
+						transform: 'scale(1)',
+					},
+				},
+				'blur-in': {
+					from: {
+						opacity: '0',
+						filter: 'blur(8px)',
+					},
+					to: {
+						opacity: '1',
+						filter: 'blur(0)',
+					},
+				},
+				'spin-slow': {
+					from: {
+						transform: 'rotate(0deg)',
+					},
+					to: {
+						transform: 'rotate(360deg)',
+					},
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
-				'accordion-up': 'accordion-up 0.2s ease-out'
-			}
+				'accordion-up': 'accordion-up 0.2s ease-out',
+				'fade-in': 'fade-in 0.5s ease-out',
+				'fade-up': 'fade-up 0.5s ease-out',
+				'scale-in': 'scale-in 0.4s ease-out',
+				'blur-in': 'blur-in 0.5s ease-out',
+				'spin-slow': 'spin-slow 15s linear infinite',
+			},
+			fontFamily: {
+				sans: ['Inter var', 'sans-serif'],
+				display: ['SF Pro Display', 'Inter var', 'sans-serif'],
+			},
+			boxShadow: {
+				'subtle': '0 2px 10px rgba(0, 0, 0, 0.03), 0 0 2px rgba(0, 0, 0, 0.06)',
+				'elevation': '0 8px 40px rgba(0, 0, 0, 0.04), 0 2px 5px rgba(0, 0, 0, 0.04)',
+				'card': '0 1px 3px rgba(0, 0, 0, 0.05), 0 8px 30px rgba(0, 0, 0, 0.04)',
+			},
+			transitionTimingFunction: {
+				'spring': 'cubic-bezier(0.22, 1, 0.36, 1)',
+			},
+			backdropBlur: {
+				'xs': '2px',
+			},
 		}
 	},
 	plugins: [require("tailwindcss-animate")],
