@@ -1,5 +1,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { authApi } from '@/lib/api';
+import { toast } from 'sonner';
 
 type User = {
   id: string;
@@ -28,80 +30,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Check if user is logged in
-    const storedUser = localStorage.getItem('currentUser');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    const token = localStorage.getItem('token');
+    if (token) {
+      const storedUser = localStorage.getItem('currentUser');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      }
     }
     setIsLoading(false);
   }, []);
 
   const login = async (email: string, password: string): Promise<User> => {
-    // In a real app, you'd call an API here
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    const foundUser = users.find((u: any) => u.email === email && u.password === password);
-    
-    if (!foundUser) {
-      throw new Error('Invalid email or password');
+    try {
+      const response = await authApi.login(email, password);
+      
+      // Store token
+      localStorage.setItem('token', response.token);
+      localStorage.setItem('currentUser', JSON.stringify(response.user));
+      
+      setUser(response.user);
+      return response.user;
+    } catch (error) {
+      throw error;
     }
-    
-    setUser(foundUser);
-    localStorage.setItem('currentUser', JSON.stringify(foundUser));
-    return foundUser;
   };
 
   const signup = async (name: string, email: string, password: string): Promise<User> => {
-    // In a real app, you'd call an API here
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    
-    // Check if user already exists
-    if (users.some((u: any) => u.email === email)) {
-      throw new Error('An account with this email already exists');
+    try {
+      const response = await authApi.signup(name, email, password);
+      
+      // Store token
+      localStorage.setItem('token', response.token);
+      localStorage.setItem('currentUser', JSON.stringify(response.user));
+      
+      setUser(response.user);
+      return response.user;
+    } catch (error) {
+      throw error;
     }
-    
-    const newUser: User = {
-      id: Date.now().toString(),
-      name,
-      email,
-      createdAt: new Date().toISOString(),
-      reservations: [],
-    };
-    
-    // In a real app, you would never store passwords in localStorage
-    const userWithPassword = { ...newUser, password };
-    
-    users.push(userWithPassword);
-    localStorage.setItem('users', JSON.stringify(users));
-    localStorage.setItem('currentUser', JSON.stringify(newUser));
-    
-    setUser(newUser);
-    return newUser;
   };
 
   const logout = () => {
     setUser(null);
+    localStorage.removeItem('token');
     localStorage.removeItem('currentUser');
   };
 
   const updateUserProfile = async (data: Partial<User>): Promise<User> => {
     if (!user) throw new Error('Not authenticated');
     
-    // Update user in localStorage
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    const updatedUsers = users.map((u: any) => {
-      if (u.id === user.id) {
-        return { ...u, ...data };
-      }
-      return u;
-    });
-    
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
-    
-    // Update current user
-    const updatedUser = { ...user, ...data };
-    localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-    setUser(updatedUser);
-    
-    return updatedUser;
+    try {
+      const response = await authApi.updateProfile(user.id, data);
+      
+      // Update stored user
+      const updatedUser = { ...user, ...response.user };
+      localStorage.setItem('currentUser', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      
+      return updatedUser;
+    } catch (error) {
+      throw error;
+    }
   };
 
   const value = {

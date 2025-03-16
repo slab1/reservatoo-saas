@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/use-auth';
 
 const signUpSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters long' }),
@@ -22,6 +23,7 @@ type SignUpValues = z.infer<typeof signUpSchema>;
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const { signup } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,42 +42,12 @@ export default function SignUp() {
     setError(null);
     
     try {
-      // In a real app, you'd call an API here
-      console.log('Sign up data:', data);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For now, we'll just store in localStorage as a demo
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      
-      // Check if user already exists
-      if (users.some((user: any) => user.email === data.email)) {
-        setError('An account with this email already exists');
-        setIsLoading(false);
-        return;
-      }
-      
-      // Add new user
-      const newUser = {
-        id: Date.now().toString(),
-        name: data.name,
-        email: data.email,
-        password: data.password, // Note: In a real app, never store plain text passwords
-        createdAt: new Date().toISOString(),
-      };
-      
-      users.push(newUser);
-      localStorage.setItem('users', JSON.stringify(users));
-      
-      // Set current user
-      localStorage.setItem('currentUser', JSON.stringify(newUser));
-      
+      await signup(data.name, data.email, data.password);
       toast.success('Account created successfully!');
       navigate('/profile');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Sign up error:', err);
-      setError('An error occurred during sign up. Please try again.');
+      setError(err.message || 'An error occurred during sign up. Please try again.');
     } finally {
       setIsLoading(false);
     }
