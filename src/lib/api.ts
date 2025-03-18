@@ -2,7 +2,7 @@
 import { toast } from "sonner";
 
 // Base API configuration
-const API_URL = "https://api.yourservice.com"; // Replace with your actual API URL
+const API_URL = "https://localhost:5000/api"; // Replace with your actual API URL
 
 // Error handling helper
 const handleApiError = (error: unknown) => {
@@ -41,19 +41,19 @@ async function fetchApi<T>(
 // Auth API calls
 export const authApi = {
   login: (email: string, password: string) => 
-    fetchApi<{ user: any; token: string }>("/auth/login", {
+    fetchApi<{ user: { id: string; name: string; email: string }; token: string }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
     
   signup: (name: string, email: string, password: string) => 
-    fetchApi<{ user: any; token: string }>("/auth/signup", {
+    fetchApi<{ user: { id: string; name: string; email: string }; token: string }>("/auth/signup", {
       method: "POST",
       body: JSON.stringify({ name, email, password }),
     }),
     
-  updateProfile: (userId: string, data: any) => 
-    fetchApi<{ user: any }>(`/users/${userId}`, {
+  updateProfile: (userId: string, data: { name?: string; email?: string; password?: string }) => 
+    fetchApi<{ user: { id: string; name: string; email: string } }>(`/users/${userId}`, {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
@@ -62,22 +62,22 @@ export const authApi = {
 // Restaurant API calls
 export const restaurantApi = {
   getAll: () => 
-    fetchApi<any[]>("/restaurants"),
+    fetchApi<{ id: string; name: string; location: string; cuisine: string; }[]>("/restaurants"),
     
   getById: (id: string) => 
-    fetchApi<any>(`/restaurants/${id}`),
+    fetchApi<{ id: string; name: string; location: string; cuisine: string }>(`/restaurants/${id}`),
 };
 
 // Booking API calls
 export const bookingApi = {
-  create: (data: any) => 
-    fetchApi<any>("/bookings", {
+  create: (data: { restaurantId: string; userId: string; date: string; time: string }) => 
+    fetchApi<{ id: string; restaurantId: string; userId: string; date: string; time: string }>("/bookings", {
       method: "POST",
       body: JSON.stringify(data),
     }),
     
   getByUser: (userId: string) => 
-    fetchApi<any[]>(`/users/${userId}/bookings`),
+    fetchApi<{ id: string; restaurantId: string; userId: string; date: string; time: string; }[]>(`/users/${userId}/bookings`),
     
   cancel: (bookingId: string) => 
     fetchApi<void>(`/bookings/${bookingId}/cancel`, {
