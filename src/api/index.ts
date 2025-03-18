@@ -7,6 +7,7 @@ import { tableApi } from './table';
 import { menuCategoryApi } from './menuCategory';
 import { menuItemApi } from './menuItem';
 import { reservationApi } from './reservation';
+import { userRoleApi } from './userRole';
 
 export * from './types';
 
@@ -19,4 +20,5 @@ export default {
   menuCategory: menuCategoryApi,
   menuItem: menuItemApi,
   reservation: reservationApi,
+  userRole: userRoleApi,
 };

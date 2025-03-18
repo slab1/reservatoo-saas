@@ -12,5 +12,6 @@ export { tableApi } from '@/api/table';
 export { menuCategoryApi } from '@/api/menuCategory';
 export { menuItemApi } from '@/api/menuItem';
 export { reservationApi } from '@/api/reservation';
+export { userRoleApi } from '@/api/userRole';
 
 export default api;

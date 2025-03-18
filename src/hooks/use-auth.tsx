@@ -1,8 +1,9 @@
-
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Profile, UserRole } from '@/api/types';
+import { profileApi } from '@/api/profile';
+import { authApi } from '@/api/auth';
 
 type User = {
   id: string;
@@ -52,33 +53,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           
           // Get profile data
-          const { data: profileData, error: profileError } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", authUser.id)
-            .single();
-            
-          if (profileError) {
-            throw profileError;
-          }
+          const profileData = await profileApi.getById(authUser.id);
           
           // Get user role
-          const { data: roleData, error: roleError } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", authUser.id)
-            .single();
-            
-          if (roleError) {
-            console.warn('Could not fetch user role:', roleError.message);
-          }
+          const role = await authApi.getUserRole(authUser.id);
           
           setUser({
             id: authUser.id,
             email: authUser.email || '',
             name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
             phone: profileData?.phone,
-            role: roleData?.role || 'user',
+            role: role || 'user',
             createdAt: profileData?.created_at,
           });
         }
