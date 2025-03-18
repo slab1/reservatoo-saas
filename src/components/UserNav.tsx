@@ -3,6 +3,14 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { User, LogOut } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function UserNav() {
   const { user, logout } = useAuth();
@@ -21,17 +29,42 @@ export function UserNav() {
   }
   
   return (
-    <div className="flex items-center gap-2">
-      <Link to="/profile" className="text-sm font-medium hover:underline">
-        {user.name}
-      </Link>
-      <Button asChild variant="ghost" size="icon">
-        <Link to="/profile">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative">
           <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground">
             <User className="h-4 w-4" />
           </div>
-        </Link>
-      </Button>
-    </div>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>
+          <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium">{user.name || user.email}</p>
+            <p className="text-xs text-muted-foreground">{user.email}</p>
+            {user.role && (
+              <p className="text-xs font-medium text-muted-foreground">{user.role}</p>
+            )}
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/profile">Profile</Link>
+        </DropdownMenuItem>
+        {(user.role === 'admin' || user.role === 'manager') && (
+          <DropdownMenuItem asChild>
+            <Link to="/admin">Admin Dashboard</Link>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem asChild>
+          <Link to="/reservations">My Reservations</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={logout} className="text-red-500">
+          <LogOut className="mr-2 h-4 w-4" />
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

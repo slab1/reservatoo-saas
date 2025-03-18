@@ -8,7 +8,7 @@ export const menuItemApi = {
     try {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("*, menu_categories(*)");
+        .select("*, category:menu_categories(*)");
       
       if (error) throw error;
       
@@ -17,8 +17,8 @@ export const menuItemApi = {
       return handleApiError(error);
     }
   },
-
-  getByCategory: async (categoryId: string) => {
+  
+  getByCategoryId: async (categoryId: string) => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
@@ -32,12 +32,12 @@ export const menuItemApi = {
       return handleApiError(error);
     }
   },
-
+  
   getById: async (id: string) => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("*, menu_categories(*)")
+        .select("*, category:menu_categories(*)")
         .eq("id", id)
         .single();
       
@@ -48,12 +48,19 @@ export const menuItemApi = {
       return handleApiError(error);
     }
   },
-
-  create: async (itemData: Partial<MenuItem>) => {
+  
+  create: async (item: {
+    name: string,
+    description?: string,
+    price: number,
+    image_url?: string,
+    category_id?: string,
+    is_available?: boolean
+  }) => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
-        .insert(itemData)
+        .insert(item)
         .select()
         .single();
       
@@ -64,12 +71,19 @@ export const menuItemApi = {
       return handleApiError(error);
     }
   },
-
-  update: async (id: string, itemData: Partial<MenuItem>) => {
+  
+  update: async (id: string, updates: {
+    name?: string,
+    description?: string,
+    price?: number,
+    image_url?: string,
+    category_id?: string,
+    is_available?: boolean
+  }) => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
-        .update(itemData)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
@@ -81,7 +95,7 @@ export const menuItemApi = {
       return handleApiError(error);
     }
   },
-
+  
   delete: async (id: string) => {
     try {
       const { error } = await supabase

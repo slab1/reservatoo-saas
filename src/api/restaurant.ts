@@ -8,7 +8,7 @@ export const restaurantApi = {
     try {
       const { data, error } = await supabase
         .from("restaurants")
-        .select("*, restaurant_locations(*)");
+        .select("*, locations:restaurant_locations(*)");
       
       if (error) throw error;
       
@@ -17,12 +17,12 @@ export const restaurantApi = {
       return handleApiError(error);
     }
   },
-    
+  
   getById: async (id: string) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
-        .select("*, restaurant_locations(*)")
+        .select("*, locations:restaurant_locations(*)")
         .eq("id", id)
         .single();
       
@@ -33,12 +33,12 @@ export const restaurantApi = {
       return handleApiError(error);
     }
   },
-
-  create: async (restaurantData: Partial<Restaurant>) => {
+  
+  create: async (restaurant: { name: string, description?: string, image_url?: string }) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
-        .insert(restaurantData)
+        .insert(restaurant)
         .select()
         .single();
       
@@ -49,12 +49,12 @@ export const restaurantApi = {
       return handleApiError(error);
     }
   },
-
-  update: async (id: string, restaurantData: Partial<Restaurant>) => {
+  
+  update: async (id: string, updates: { name?: string, description?: string, image_url?: string }) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
-        .update(restaurantData)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
@@ -66,7 +66,7 @@ export const restaurantApi = {
       return handleApiError(error);
     }
   },
-
+  
   delete: async (id: string) => {
     try {
       const { error } = await supabase

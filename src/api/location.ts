@@ -4,21 +4,7 @@ import { handleApiError } from "./utils";
 import { RestaurantLocation } from "./types";
 
 export const locationApi = {
-  getAll: async () => {
-    try {
-      const { data, error } = await supabase
-        .from("restaurant_locations")
-        .select("*, restaurants(*), tables(*)");
-      
-      if (error) throw error;
-      
-      return data as RestaurantLocation[];
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  getByRestaurant: async (restaurantId: string) => {
+  getByRestaurantId: async (restaurantId: string) => {
     try {
       const { data, error } = await supabase
         .from("restaurant_locations")
@@ -32,12 +18,12 @@ export const locationApi = {
       return handleApiError(error);
     }
   },
-
+  
   getById: async (id: string) => {
     try {
       const { data, error } = await supabase
         .from("restaurant_locations")
-        .select("*, restaurants(*), tables(*)")
+        .select("*, restaurant:restaurants(*), tables(*)")
         .eq("id", id)
         .single();
       
@@ -48,12 +34,21 @@ export const locationApi = {
       return handleApiError(error);
     }
   },
-
-  create: async (locationData: Partial<RestaurantLocation>) => {
+  
+  create: async (location: {
+    restaurant_id: string,
+    address: string,
+    city: string,
+    state: string,
+    zip: string,
+    phone: string,
+    email?: string,
+    operating_hours?: Record<string, string>
+  }) => {
     try {
       const { data, error } = await supabase
         .from("restaurant_locations")
-        .insert(locationData)
+        .insert(location)
         .select()
         .single();
       
@@ -64,12 +59,20 @@ export const locationApi = {
       return handleApiError(error);
     }
   },
-
-  update: async (id: string, locationData: Partial<RestaurantLocation>) => {
+  
+  update: async (id: string, updates: {
+    address?: string,
+    city?: string,
+    state?: string,
+    zip?: string,
+    phone?: string,
+    email?: string,
+    operating_hours?: Record<string, string>
+  }) => {
     try {
       const { data, error } = await supabase
         .from("restaurant_locations")
-        .update(locationData)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
@@ -81,7 +84,7 @@ export const locationApi = {
       return handleApiError(error);
     }
   },
-
+  
   delete: async (id: string) => {
     try {
       const { error } = await supabase

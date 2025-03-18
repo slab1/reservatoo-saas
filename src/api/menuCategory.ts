@@ -8,7 +8,7 @@ export const menuCategoryApi = {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .select("*, menu_items(*)");
+        .select("*, items:menu_items(*)");
       
       if (error) throw error;
       
@@ -17,12 +17,12 @@ export const menuCategoryApi = {
       return handleApiError(error);
     }
   },
-
+  
   getById: async (id: string) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .select("*, menu_items(*)")
+        .select("*, items:menu_items(*)")
         .eq("id", id)
         .single();
       
@@ -33,12 +33,12 @@ export const menuCategoryApi = {
       return handleApiError(error);
     }
   },
-
-  create: async (categoryData: Partial<MenuCategory>) => {
+  
+  create: async (category: { name: string, description?: string }) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .insert(categoryData)
+        .insert(category)
         .select()
         .single();
       
@@ -49,12 +49,12 @@ export const menuCategoryApi = {
       return handleApiError(error);
     }
   },
-
-  update: async (id: string, categoryData: Partial<MenuCategory>) => {
+  
+  update: async (id: string, updates: { name?: string, description?: string }) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .update(categoryData)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
@@ -66,7 +66,7 @@ export const menuCategoryApi = {
       return handleApiError(error);
     }
   },
-
+  
   delete: async (id: string) => {
     try {
       const { error } = await supabase

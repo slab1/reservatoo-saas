@@ -4,21 +4,7 @@ import { handleApiError } from "./utils";
 import { Table } from "./types";
 
 export const tableApi = {
-  getAll: async () => {
-    try {
-      const { data, error } = await supabase
-        .from("tables")
-        .select("*, restaurant_locations(*)");
-      
-      if (error) throw error;
-      
-      return data as Table[];
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  getByLocation: async (locationId: string) => {
+  getByLocationId: async (locationId: string) => {
     try {
       const { data, error } = await supabase
         .from("tables")
@@ -32,51 +18,66 @@ export const tableApi = {
       return handleApiError(error);
     }
   },
-
-  getAvailableTables: async (locationId: string, date: string, time: string, partySize: number) => {
+  
+  getById: async (id: string) => {
     try {
-      // First get all tables at this location with sufficient capacity
+      const { data, error } = await supabase
+        .from("tables")
+        .select("*, location:restaurant_locations(*)")
+        .eq("id", id)
+        .single();
+      
+      if (error) throw error;
+      
+      return data as Table;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+  
+  getAvailable: async (locationId: string, date: string, time: string) => {
+    try {
+      // Get all tables for the location
       const { data: allTables, error: tablesError } = await supabase
         .from("tables")
         .select("*")
         .eq("restaurant_location_id", locationId)
-        .gte("capacity", partySize)
         .eq("is_available", true);
       
       if (tablesError) throw tablesError;
       
-      if (!allTables || allTables.length === 0) {
-        return [];
-      }
-      
-      // Then filter out tables that are already reserved at this time
-      const tableIds = allTables.map(table => table.id);
-      
-      const { data: reservations, error: reservationsError } = await supabase
+      // Get reserved tables for the time slot
+      const { data: reservedTables, error: reservationsError } = await supabase
         .from("reservations")
         .select("table_id")
+        .eq("restaurant_location_id", locationId)
         .eq("reservation_date", date)
         .eq("reservation_time", time)
-        .in("table_id", tableIds)
-        .neq("status", "cancelled");
+        .not("status", "eq", "cancelled");
       
       if (reservationsError) throw reservationsError;
       
-      // Filter out tables that are already reserved
-      const reservedTableIds = new Set((reservations || []).map(r => r.table_id));
-      const availableTables = allTables.filter(table => !reservedTableIds.has(table.id));
+      // Filter out reserved tables
+      const reservedTableIds = reservedTables.map(r => r.table_id);
+      const availableTables = allTables.filter(table => !reservedTableIds.includes(table.id));
       
       return availableTables as Table[];
     } catch (error) {
       return handleApiError(error);
     }
   },
-
-  create: async (tableData: Partial<Table>) => {
+  
+  create: async (table: {
+    restaurant_location_id: string,
+    table_number: string,
+    capacity: number,
+    is_available?: boolean,
+    section?: string
+  }) => {
     try {
       const { data, error } = await supabase
         .from("tables")
-        .insert(tableData)
+        .insert(table)
         .select()
         .single();
       
@@ -87,12 +88,17 @@ export const tableApi = {
       return handleApiError(error);
     }
   },
-
-  update: async (id: string, tableData: Partial<Table>) => {
+  
+  update: async (id: string, updates: {
+    table_number?: string,
+    capacity?: number,
+    is_available?: boolean,
+    section?: string
+  }) => {
     try {
       const { data, error } = await supabase
         .from("tables")
-        .update(tableData)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
@@ -104,7 +110,7 @@ export const tableApi = {
       return handleApiError(error);
     }
   },
-
+  
   delete: async (id: string) => {
     try {
       const { error } = await supabase
