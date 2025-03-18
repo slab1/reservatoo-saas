@@ -1,24 +1,25 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { authApi } from '@/lib/api';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 type User = {
   id: string;
-  name: string;
+  name?: string;
   email: string;
   phone?: string;
   address?: string;
+  role?: 'superadmin' | 'admin' | 'manager' | 'staff' | 'user';
   reservations?: any[];
   createdAt: string;
 };
 
 type AuthContextType = {
   user: User | null;
-  login: (email: string, password: string) => Promise<User>;
-  signup: (name: string, email: string, password: string) => Promise<User>;
+  login: (email: string, password: string) => Promise<any>;
+  signup: (name: string, email: string, password: string) => Promise<any>;
   logout: () => void;
-  updateUserProfile: (data: Partial<User>) => Promise<User>;
+  updateUserProfile: (data: Partial<User>) => Promise<any>;
   isLoading: boolean;
 };
 
@@ -30,65 +31,170 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Check if user is logged in
-    const token = localStorage.getItem('token');
-    if (token) {
-      const storedUser = localStorage.getItem('currentUser');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+    const fetchUser = async () => {
+      setIsLoading(true);
+
+      try {
+        // Get current session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          throw sessionError;
+        }
+        
+        if (session) {
+          // Get user data
+          const { data: { user: authUser }, error: userError } = await supabase.auth.getUser();
+          
+          if (userError || !authUser) {
+            throw userError || new Error('User not found');
+          }
+          
+          // Get profile data
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', authUser.id)
+            .single();
+            
+          if (profileError) {
+            throw profileError;
+          }
+          
+          // Get user role
+          const { data: roleData, error: roleError } = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', authUser.id)
+            .single();
+            
+          if (roleError) {
+            console.warn('Could not fetch user role:', roleError.message);
+          }
+          
+          setUser({
+            id: authUser.id,
+            email: authUser.email || '',
+            name: `${profileData.first_name} ${profileData.last_name}`,
+            phone: profileData.phone,
+            role: roleData?.role || 'user',
+            createdAt: profileData.created_at,
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching user:', error);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
+    };
+
+    fetchUser();
+
+    // Set up auth change listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        fetchUser();
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const login = async (email: string, password: string): Promise<User> => {
+  const login = async (email: string, password: string) => {
     try {
-      const response = await authApi.login(email, password);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
       
-      // Store token
-      localStorage.setItem('token', response.token);
-      localStorage.setItem('currentUser', JSON.stringify(response.user));
+      if (error) throw error;
       
-      setUser(response.user);
-      return response.user;
-    } catch (error) {
+      toast.success('Logged in successfully');
+      return data;
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to login');
       throw error;
     }
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<User> => {
+  const signup = async (name: string, email: string, password: string) => {
     try {
-      const response = await authApi.signup(name, email, password);
+      // Split name into first name and last name
+      const nameParts = name.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
       
-      // Store token
-      localStorage.setItem('token', response.token);
-      localStorage.setItem('currentUser', JSON.stringify(response.user));
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+          },
+        },
+      });
       
-      setUser(response.user);
-      return response.user;
-    } catch (error) {
+      if (error) throw error;
+      
+      toast.success('Signed up successfully');
+      return data;
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to sign up');
       throw error;
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('currentUser');
+  const logout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setUser(null);
+      toast.success('Logged out successfully');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to logout');
+    }
   };
 
-  const updateUserProfile = async (data: Partial<User>): Promise<User> => {
+  const updateUserProfile = async (data: Partial<User>) => {
     if (!user) throw new Error('Not authenticated');
     
     try {
-      const response = await authApi.updateProfile(user.id, data);
+      // Determine first name and last name if name is provided
+      const profileData: Record<string, any> = {};
       
-      // Update stored user
-      const updatedUser = { ...user, ...response.user };
-      localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-      setUser(updatedUser);
+      if (data.name) {
+        const nameParts = data.name.split(' ');
+        profileData.first_name = nameParts[0];
+        profileData.last_name = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      }
       
-      return updatedUser;
-    } catch (error) {
+      if (data.phone) profileData.phone = data.phone;
+      
+      // Update profile
+      const { data: updatedProfile, error } = await supabase
+        .from('profiles')
+        .update(profileData)
+        .eq('id', user.id)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      // Update user state
+      setUser({
+        ...user,
+        ...data,
+      });
+      
+      toast.success('Profile updated successfully');
+      return updatedProfile;
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update profile');
       throw error;
     }
   };
