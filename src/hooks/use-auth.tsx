@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { Profile, UserRole } from '@/api/types';
 
 type User = {
   id: string;
@@ -9,7 +10,7 @@ type User = {
   email: string;
   phone?: string;
   address?: string;
-  role?: 'superadmin' | 'admin' | 'manager' | 'staff' | 'user';
+  role?: UserRole;
   reservations?: any[];
   createdAt: string;
 };
@@ -52,9 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           // Get profile data
           const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', authUser.id)
+            .from("profiles")
+            .select("*")
+            .eq("id", authUser.id)
             .single();
             
           if (profileError) {
@@ -63,9 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           // Get user role
           const { data: roleData, error: roleError } = await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', authUser.id)
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", authUser.id)
             .single();
             
           if (roleError) {
@@ -75,10 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser({
             id: authUser.id,
             email: authUser.email || '',
-            name: `${profileData.first_name} ${profileData.last_name}`,
-            phone: profileData.phone,
+            name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
+            phone: profileData?.phone,
             role: roleData?.role || 'user',
-            createdAt: profileData.created_at,
+            createdAt: profileData?.created_at,
           });
         }
       } catch (error) {
@@ -177,9 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Update profile
       const { data: updatedProfile, error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update(profileData)
-        .eq('id', user.id)
+        .eq("id", user.id)
         .select()
         .single();
       

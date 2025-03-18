@@ -1,0 +1,22 @@
+
+import { authApi } from './auth';
+import { profileApi } from './profile';
+import { restaurantApi } from './restaurant';
+import { locationApi } from './location';
+import { tableApi } from './table';
+import { menuCategoryApi } from './menuCategory';
+import { menuItemApi } from './menuItem';
+import { reservationApi } from './reservation';
+
+export * from './types';
+
+export default {
+  auth: authApi,
+  profile: profileApi,
+  restaurant: restaurantApi,
+  location: locationApi,
+  table: tableApi,
+  menuCategory: menuCategoryApi,
+  menuItem: menuItemApi,
+  reservation: reservationApi,
+};
