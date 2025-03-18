@@ -20,6 +20,11 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Restaurant } from '@/lib/data';
+import { useAuth } from '@/hooks/use-auth';
+import { reservationApi } from '@/api/reservation';
+import { tableApi } from '@/api/table';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface BookingFormProps {
   restaurant: Restaurant;
@@ -28,34 +33,100 @@ interface BookingFormProps {
 
 export function BookingForm({ restaurant, className }: BookingFormProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [time, setTime] = useState('19:00');
   const [guests, setGuests] = useState('2');
+  const [specialRequests, setSpecialRequests] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [availableTables, setAvailableTables] = useState<any[]>([]);
+  const [selectedTable, setSelectedTable] = useState<string | null>(null);
 
   const availableTimes = [
     '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', 
     '20:00', '20:30', '21:00', '21:30'
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!date) {
       toast.error('Please select a date');
       return;
     }
+
+    if (!user) {
+      toast.error('Please login to make a reservation');
+      navigate('/login');
+      return;
+    }
     
     setIsSubmitting(true);
     
-    // Simulate API request
-    setTimeout(() => {
+    try {
+      // Create the reservation in the database
+      const formattedDate = format(date, 'yyyy-MM-dd');
+      
+      const reservationData = {
+        user_id: user.id,
+        restaurant_location_id: restaurant.locations?.[0]?.id, // Assuming the first location
+        table_id: selectedTable || undefined,
+        reservation_date: formattedDate,
+        reservation_time: time,
+        party_size: parseInt(guests),
+        special_requests: specialRequests,
+        status: 'confirmed'
+      };
+      
+      const reservation = await reservationApi.create(reservationData);
+      
       toast.success('Booking confirmed!', {
         description: `Your table at ${restaurant.name} for ${guests} guests on ${format(date, 'EEEE, MMMM d')} at ${time} has been reserved.`,
       });
-      setIsSubmitting(false);
+      
       navigate('/booking-confirmed');
-    }, 1500);
+    } catch (error: any) {
+      console.error('Error creating reservation:', error);
+      toast.error('Failed to create reservation', {
+        description: error.message || 'Please try again later',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const checkAvailability = async () => {
+    if (!date) {
+      toast.error('Please select a date');
+      return;
+    }
+
+    const formattedDate = format(date, 'yyyy-MM-dd');
+    
+    try {
+      // Restaurant has locations, get available tables for the first location
+      if (restaurant.locations && restaurant.locations.length > 0) {
+        const locationId = restaurant.locations[0].id;
+        const tables = await tableApi.getAvailable(locationId, formattedDate, time);
+        
+        // Filter tables by capacity
+        const guestsCount = parseInt(guests);
+        const suitableTables = tables.filter(table => table.capacity >= guestsCount);
+        
+        setAvailableTables(suitableTables);
+        
+        if (suitableTables.length === 0) {
+          toast.error('No tables available for the selected time and party size');
+        } else {
+          // Select the first available table by default
+          setSelectedTable(suitableTables[0].id);
+          toast.success(`${suitableTables.length} tables available!`);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking availability:', error);
+      toast.error('Failed to check table availability');
+    }
   };
 
   return (
@@ -132,11 +203,51 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
             </SelectContent>
           </Select>
         </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="special-requests">Special requests</Label>
+          <Textarea 
+            id="special-requests" 
+            placeholder="Any allergies, special occasions, or seating preferences?"
+            value={specialRequests}
+            onChange={(e) => setSpecialRequests(e.target.value)}
+            className="min-h-[80px]"
+          />
+        </div>
+
+        {availableTables.length > 0 && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Select a table</label>
+            <Select value={selectedTable || ''} onValueChange={setSelectedTable}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choose a table" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableTables.map((table) => (
+                  <SelectItem key={table.id} value={table.id}>
+                    Table {table.table_number} (Seats {table.capacity})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        
+        <div className="space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={checkAvailability}
+          >
+            Check availability
+          </Button>
+        </div>
         
         <Button 
           type="submit" 
           className="w-full"
-          disabled={isSubmitting}
+          disabled={isSubmitting || availableTables.length === 0}
         >
           {isSubmitting ? 'Processing...' : 'Complete reservation'}
         </Button>
