@@ -55,6 +55,7 @@ export const menuItemApi = {
     price: number,
     image_url?: string,
     category_id?: string,
+    restaurant_id?: string,
     is_available?: boolean
   }) => {
     try {

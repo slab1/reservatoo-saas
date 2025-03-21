@@ -1,22 +1,56 @@
-
 import { useParams, Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { BookingForm } from '@/components/BookingForm';
-import { restaurants } from '@/lib/data';
-import { cn } from '@/lib/utils';
+import { restaurantApi } from '@/api/restaurant';
+import { Restaurant } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Star, MapPin, Phone, Globe, Clock, ChevronLeft, Info, MapPinned, Menu, Utensils } from 'lucide-react';
 
+
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
-  
-  // Find the restaurant by ID, fallback to the first one if not found
-  const restaurant = restaurants.find(r => r.id === id) || restaurants[0];
-  
+
+  useEffect(() => {
+    const fetchRestaurant = async () => {
+      try {
+        const data = await restaurantApi.getById(id!);
+        setRestaurant(data);
+      } catch (err) {
+        setError('Failed to fetch restaurant details.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    const fetchRestaurants = async () => {
+      try {
+        const data = await restaurantApi.getAll();
+        setRestaurants(data);
+      } catch (err) {
+        setError('Failed to fetch restaurants.');
+      }
+    };
+
+    fetchRestaurant();
+    fetchRestaurants();
+    fetchRestaurant();
+  }, [id]);
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>{error}</div>;
+  }
+
   if (!restaurant) {
     return <div>Restaurant not found</div>;
   }
@@ -24,17 +58,15 @@ export default function RestaurantDetails() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      
       <main className="flex-grow pt-20">
         {/* Hero Image */}
         <div className="aspect-[5/2] md:aspect-[3/1] w-full relative overflow-hidden">
           <img
-            src={restaurant.image}
+            src={restaurant.imageUrl}
             alt={restaurant.name}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-          
           <div className="absolute inset-x-0 bottom-0 p-4 md:p-8 container mx-auto">
             <Link to="/restaurants" className="inline-flex items-center text-white/80 hover:text-white text-sm md:text-base mb-2">
               <ChevronLeft className="w-4 h-4 mr-1" /> Back to restaurants
@@ -46,7 +78,7 @@ export default function RestaurantDetails() {
                     {restaurant.cuisine}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs font-medium">
-                    {restaurant.price}
+                    {`${restaurant.price}`}
                   </span>
                 </div>
                 <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">
@@ -59,11 +91,10 @@ export default function RestaurantDetails() {
                   </div>
                   <div className="flex items-center">
                     <MapPin className="w-4 h-4 mr-1" />
-                    <span>{restaurant.location}</span>
+                    <span>{restaurant.location?.[0]?.address}</span>
                   </div>
                 </div>
               </div>
-              
               <div className="w-full md:w-auto">
                 <Button asChild size="lg" className="w-full md:w-auto">
                   <a href="#reservation">Reserve a table</a>
@@ -72,7 +103,6 @@ export default function RestaurantDetails() {
             </div>
           </div>
         </div>
-        
         {/* Content */}
         <div className="container mx-auto px-4 md:px-6 py-8 md:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
@@ -93,7 +123,6 @@ export default function RestaurantDetails() {
                     Location
                   </TabsTrigger>
                 </TabsList>
-                
                 <TabsContent value="overview" className="space-y-8 animate-fade-in">
                   <section>
                     <h2 className="text-2xl font-semibold mb-4">About</h2>
@@ -101,11 +130,10 @@ export default function RestaurantDetails() {
                       {restaurant.description}
                     </p>
                   </section>
-                  
                   <section>
                     <h2 className="text-2xl font-semibold mb-4">Features</h2>
                     <div className="flex flex-wrap gap-2">
-                      {restaurant.features.map((feature) => (
+                      {Array.isArray(restaurant.features) && restaurant.features.map((feature) => (
                         <span 
                           key={feature}
                           className="text-sm rounded-full px-3 py-1 bg-secondary text-secondary-foreground"
@@ -115,11 +143,10 @@ export default function RestaurantDetails() {
                       ))}
                     </div>
                   </section>
-                  
                   <section>
                     <h2 className="text-2xl font-semibold mb-4">Opening Hours</h2>
                     <div className="space-y-3">
-                      {restaurant.openingHours.map((item, index) => (
+                      {restaurant.opening_hours.map((item, index) => (
                         <div key={index} className="flex justify-between items-center">
                           <div className="flex items-center">
                             <Clock className="w-4 h-4 mr-2 text-muted-foreground" />
@@ -131,7 +158,6 @@ export default function RestaurantDetails() {
                     </div>
                   </section>
                 </TabsContent>
-                
                 <TabsContent value="menu" className="animate-fade-in">
                   <div className="rounded-lg border p-8 text-center">
                     <Utensils className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
@@ -142,7 +168,6 @@ export default function RestaurantDetails() {
                     </p>
                   </div>
                 </TabsContent>
-                
                 <TabsContent value="location" className="animate-fade-in">
                   <div className="aspect-[16/9] bg-muted rounded-lg overflow-hidden mb-4">
                     <div className="w-full h-full flex items-center justify-center bg-accent">
@@ -154,7 +179,7 @@ export default function RestaurantDetails() {
                     <div className="space-y-2">
                       <div className="flex items-center text-sm">
                         <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
-                        <span>123 Main Street, {restaurant.location}</span>
+                        <span>123 Main Street, {restaurant.location?.[0]?.address}</span>
                       </div>
                       <div className="flex items-center text-sm">
                         <Phone className="w-4 h-4 mr-2 text-muted-foreground" />
@@ -169,19 +194,16 @@ export default function RestaurantDetails() {
                 </TabsContent>
               </Tabs>
             </div>
-            
             {/* Sidebar - Booking Form */}
             <div id="reservation" className="lg:row-start-1">
               <BookingForm restaurant={restaurant} />
             </div>
           </div>
         </div>
-        
         {/* Similar Restaurants */}
         <section className="py-12 bg-muted/30">
           <div className="container mx-auto px-4 md:px-6">
             <h2 className="text-2xl font-bold mb-8">You Might Also Like</h2>
-            
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {restaurants
                 .filter(r => r.id !== restaurant.id && r.cuisine === restaurant.cuisine)
@@ -194,7 +216,7 @@ export default function RestaurantDetails() {
                     <Link to={`/restaurants/${similarRestaurant.id}`}>
                       <div className="aspect-[3/2] relative">
                         <img 
-                          src={similarRestaurant.image} 
+                          src={similarRestaurant.imageUrl} 
                           alt={similarRestaurant.name}
                           className="w-full h-full object-cover"
                         />
@@ -212,7 +234,7 @@ export default function RestaurantDetails() {
                             <span className="text-sm font-medium">{similarRestaurant.rating}</span>
                           </div>
                         </div>
-                        <p className="text-sm text-muted-foreground">{similarRestaurant.location} • {similarRestaurant.price}</p>
+                        <p className="text-sm text-muted-foreground">{similarRestaurant.location?.[0]?.address} • {`${similarRestaurant.price}`}</p>
                       </div>
                     </Link>
                   </div>
@@ -221,7 +243,6 @@ export default function RestaurantDetails() {
           </div>
         </section>
       </main>
-      
       <Footer />
     </div>
   );

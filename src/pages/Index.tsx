@@ -4,6 +4,7 @@ import { Hero } from '@/components/Hero';
 import { Footer } from '@/components/Footer';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import { restaurants } from '@/lib/data';
+import { restaurantApi } from '@/api/restaurant'
 import { ChevronRight, Star, Utensils, Clock, Calendar, Users, ThumbsUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -111,7 +112,7 @@ const Index = () => {
                   <Link to={`/restaurants/${restaurant.id}`}>
                     <div className="aspect-[4/3] relative">
                       <img 
-                        src={restaurant.image} 
+                        src={restaurant.imageUrl} 
                         alt={restaurant.name}
                         className="w-full h-full object-cover"
                       />

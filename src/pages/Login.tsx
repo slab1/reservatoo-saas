@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -84,10 +83,12 @@ export default function Login() {
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
+                          aria-invalid={!!form.formState.errors.email}
+                          aria-describedby="email-error"
                         />
                       </div>
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage id="email-error" />
                   </FormItem>
                 )}
               />
@@ -107,6 +108,8 @@ export default function Login() {
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
+                          aria-invalid={!!form.formState.errors.password}
+                          aria-describedby="password-error"
                         />
                         <Button
                           type="button"
@@ -114,6 +117,7 @@ export default function Login() {
                           size="icon"
                           className="absolute right-0 top-0"
                           onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? 
                             <EyeOff className="h-5 w-5 text-muted-foreground" /> : 
@@ -122,7 +126,7 @@ export default function Login() {
                         </Button>
                       </div>
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage id="password-error" />
                   </FormItem>
                 )}
               />

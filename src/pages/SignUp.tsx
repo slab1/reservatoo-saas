@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -43,11 +42,11 @@ export default function SignUp() {
     
     try {
       await signup(data.name, data.email, data.password);
-      toast.success('Account created successfully!');
-      navigate('/profile');
-    } catch (err: any) {
+      toast.success('Account created successfully! Please check your email to verify your account.');
+      navigate('/verify-email');
+    } catch (err: unknown) {
       console.error('Sign up error:', err);
-      setError(err.message || 'An error occurred during sign up. Please try again.');
+      setError((err as Error).message || 'An error occurred during sign up. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -64,7 +63,7 @@ export default function SignUp() {
         </CardHeader>
         <CardContent>
           {error && (
-            <Alert variant="destructive" className="mb-4">
+            <Alert variant="destructive" className="mb-4" aria-live="assertive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
@@ -82,6 +81,7 @@ export default function SignUp() {
                         <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           placeholder="Enter your name"
+                          aria-label="Full Name"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
@@ -105,6 +105,7 @@ export default function SignUp() {
                         <Input
                           type="email"
                           placeholder="you@example.com"
+                          aria-label="Email"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
@@ -128,6 +129,7 @@ export default function SignUp() {
                         <Input
                           type={showPassword ? "text" : "password"}
                           placeholder="Create a password"
+                          aria-label="Password"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
@@ -138,6 +140,7 @@ export default function SignUp() {
                           size="icon"
                           className="absolute right-0 top-0"
                           onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? 
                             <EyeOff className="h-5 w-5 text-muted-foreground" /> : 

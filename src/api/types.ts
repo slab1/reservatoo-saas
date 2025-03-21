@@ -1,8 +1,15 @@
-
 // Type definitions for our models
-export type UserRole = 'superadmin' | 'admin' | 'manager' | 'staff' | 'user';
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json }
+  | Json[];
 
-export type Profile = {
+export type UserRole = "superadmin" | "admin" | "manager" | "staff" | "user";
+
+export interface Profile {
   id: string;
   first_name: string;
   last_name: string;
@@ -10,19 +17,26 @@ export type Profile = {
   phone?: string;
   created_at: string;
   updated_at: string;
-};
+  reservations?: Reservation[];
+}
 
-export type Restaurant = {
+export interface Restaurant {
   id: string;
   name: string;
+  cuisine: string;
   description?: string;
-  image_url?: string;
+  price: string;
+  imageUrl?: string;
+  rating?: number;
+  features?: string[];
+  opening_hours: { days: string; hours: string }[];
   created_at: string;
-  updated_at: string;
-  locations?: RestaurantLocation[];
-};
+  updated_At: string;
+  adminId: string;
+  locations?: RestaurantLocation[]; // ✅ Fixed: Plural for multiple locations
+}
 
-export type RestaurantLocation = {
+export interface RestaurantLocation {
   id: string;
   restaurant_id: string;
   address: string;
@@ -34,57 +48,60 @@ export type RestaurantLocation = {
   operating_hours?: Record<string, string>;
   created_at: string;
   updated_at: string;
-  restaurant?: Restaurant;
+  restaurant?: Restaurant; // ✅ Fixed: Singular, since a location belongs to ONE restaurant
   tables?: Table[];
-};
+  reservations?: Reservation[];
+}
 
-export type Table = {
+export interface Table {
   id: string;
   restaurant_location_id: string;
-  table_number: string;
+  table_number: number;
   capacity: number;
   is_available: boolean;
   section?: string;
   created_at: string;
   updated_at: string;
   location?: RestaurantLocation;
-};
+  reservations?: Reservation[];
+}
 
-export type MenuItem = {
+export interface MenuItem {
   id: string;
   name: string;
   description?: string;
   price: number;
-  image_url?: string;
+  imageUrl?: string;
   category_id?: string;
+  restaurant_id?: string;
   is_available: boolean;
   created_at: string;
   updated_at: string;
   category?: MenuCategory;
-};
+}
 
-export type MenuCategory = {
+export interface MenuCategory {
   id: string;
   name: string;
   description?: string;
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
-};
+}
 
-export type Reservation = {
+export interface Reservation {
   id: string;
-  user_id: string;
-  restaurant_location_id?: string;
-  table_id?: string;
-  reservation_date: string;
-  reservation_time: string;
-  party_size: number;
+  userId: string;
+  restaurantLocationId?: string;
+  tableId?: string;
+  reservationDate: string;
+  reservationTime: string;
+  partySize: number;
   status: string;
-  special_requests?: string;
+  specialRequests?: string;
   created_at: string;
   updated_at: string;
   user?: Profile;
   location?: RestaurantLocation;
   table?: Table;
-};
+}

@@ -214,7 +214,7 @@ export default function Profile() {
             <CardContent>
               {user.reservations && user.reservations.length > 0 ? (
                 <div className="space-y-4">
-                  {user.reservations.map((reservation: any) => (
+                  {user.reservations.map((reservation: { id: string; restaurantName: string; date: string; time: string; guests: number; }) => (
                     <Card key={reservation.id}>
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between">
