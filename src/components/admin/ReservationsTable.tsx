@@ -1,8 +1,7 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { reservationApi } from "@/api";
+import { reservationApi } from "@/api/reservation";
 import { Reservation } from "@/api/types";
 import { 
   Table, 

@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation } from "./types";
@@ -51,6 +50,21 @@ export const reservationApi = {
       return handleApiError(error);
     }
   },
+
+  getAll: async () => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .select("*, user:profiles(*), location:restaurant_locations(*), table:tables(*)")
+        .order("reservation_date", { ascending: false });
+      
+      if (error) throw error;
+      
+      return data as Reservation[];
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
   
   create: async (reservation: {
     user_id: string,
@@ -89,6 +103,23 @@ export const reservationApi = {
       const { data, error } = await supabase
         .from("reservations")
         .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      return data as Reservation;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  updateStatus: async (id: string, status: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .update({ status })
         .eq("id", id)
         .select()
         .single();
