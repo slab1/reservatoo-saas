@@ -1,0 +1,156 @@
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { userRoleApi } from "@/api/userRole";
+import { UserRole } from "@/api/types";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
+
+type UserWithRole = {
+  user_id: string;
+  role: UserRole;
+  created_at: string;
+  profiles: {
+    first_name: string;
+    last_name: string;
+    email: string;
+  };
+};
+
+export function UsersTable() {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { 
+    data: users, 
+    isLoading, 
+    error, 
+    refetch 
+  } = useQuery({
+    queryKey: ["users"],
+    queryFn: userRoleApi.getAllRoles
+  });
+
+  const handleRoleChange = async (userId: string, newRole: UserRole) => {
+    try {
+      await userRoleApi.updateRole(userId, newRole);
+      toast.success(`User role updated to ${newRole}`);
+      refetch();
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      toast.error("Failed to update user role");
+    }
+  };
+
+  const filteredUsers = users?.filter((user: UserWithRole) => {
+    const searchLower = searchTerm.toLowerCase();
+    const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
+    const email = user.profiles.email.toLowerCase();
+    
+    return fullName.includes(searchLower) || email.includes(searchLower);
+  }) || [];
+
+  if (error) {
+    return <div>Error loading users: {(error as Error).message}</div>;
+  }
+
+  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin'];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Users & Permissions</h2>
+      </div>
+
+      <div>
+        <Input
+          placeholder="Search users..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="max-w-sm mb-4"
+        />
+      </div>
+
+      {isLoading ? (
+        <div>Loading users...</div>
+      ) : (
+        <div className="border rounded-md">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Join Date</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center">
+                    No users found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredUsers.map((user: UserWithRole) => (
+                  <TableRow key={user.user_id}>
+                    <TableCell className="font-medium">
+                      {`${user.profiles.first_name} ${user.profiles.last_name}`}
+                    </TableCell>
+                    <TableCell>{user.profiles.email}</TableCell>
+                    <TableCell>
+                      <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
+                        user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
+                        user.role === 'staff' ? 'bg-green-100 text-green-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(user.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Select 
+                        value={user.role} 
+                        onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                      >
+                        <SelectTrigger className="w-[130px]">
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLES.map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {role.charAt(0).toUpperCase() + role.slice(1)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}

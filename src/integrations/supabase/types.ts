@@ -43,6 +43,7 @@ export type Database = {
           is_available: boolean
           name: string
           price: number
+          restaurant_id: string | null
           updated_at: string
         }
         Insert: {
@@ -54,6 +55,7 @@ export type Database = {
           is_available?: boolean
           name: string
           price: number
+          restaurant_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -65,6 +67,7 @@ export type Database = {
           is_available?: boolean
           name?: string
           price?: number
+          restaurant_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -223,27 +226,45 @@ export type Database = {
       }
       restaurants: {
         Row: {
+          adminId: string | null
           created_at: string
+          cuisine: string | null
           description: string | null
+          features: string | null
           id: string
-          image_url: string | null
+          imageUrl: string | null
           name: string
+          "opening _hours": string | null
+          price: string | null
+          rating: number | null
           updated_at: string
         }
         Insert: {
+          adminId?: string | null
           created_at?: string
+          cuisine?: string | null
           description?: string | null
+          features?: string | null
           id?: string
-          image_url?: string | null
+          imageUrl?: string | null
           name: string
+          "opening _hours"?: string | null
+          price?: string | null
+          rating?: number | null
           updated_at?: string
         }
         Update: {
+          adminId?: string | null
           created_at?: string
+          cuisine?: string | null
           description?: string | null
+          features?: string | null
           id?: string
-          image_url?: string | null
+          imageUrl?: string | null
           name?: string
+          "opening _hours"?: string | null
+          price?: string | null
+          rating?: number | null
           updated_at?: string
         }
         Relationships: []
