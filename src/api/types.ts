@@ -26,13 +26,13 @@ export interface Restaurant {
   cuisine: string;
   description?: string;
   price: string;
-  imageUrl?: string;
+  image_url?: string;
   rating?: number;
-  features?: string[];
-  opening_hours: { days: string; hours: string }[];
-  created_at: string;
-  updated_At: string;
-  adminId: string;
+  features?: Json;
+  opening_hours: Json;
+  created_at?: string;
+  updated_at: string;
+  admin_id: string;
   locations?: RestaurantLocation[]; // ✅ Fixed: Plural for multiple locations
 }
 
@@ -48,6 +48,7 @@ export interface RestaurantLocation {
   operating_hours?: Record<string, string>;
   created_at: string;
   updated_at: string;
+  delete_at?: string;
   restaurant?: Restaurant; // ✅ Fixed: Singular, since a location belongs to ONE restaurant
   tables?: Table[];
   reservations?: Reservation[];
@@ -71,7 +72,7 @@ export interface MenuItem {
   name: string;
   description?: string;
   price: number;
-  imageUrl?: string;
+  image_url?: string;
   category_id?: string;
   restaurant_id?: string;
   is_available: boolean;
@@ -91,14 +92,14 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  userId: string;
-  restaurantLocationId?: string;
-  tableId?: string;
-  reservationDate: string;
-  reservationTime: string;
-  partySize: number;
+  user_id: string;
+  restaurant_location_id?: string;
+  table_id?: string;
+  reservation_date: string;
+  reservation_time: string;
+  party_size: number;
   status: string;
-  specialRequests?: string;
+  special_requests?: string;
   created_at: string;
   updated_at: string;
   user?: Profile;

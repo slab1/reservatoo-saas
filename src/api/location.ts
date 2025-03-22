@@ -3,12 +3,28 @@ import { handleApiError } from "./utils";
 import { RestaurantLocation } from "./types";
 
 export const locationApi = {
-  getAll: async () => {
+  getAll: async (
+    page = 1,
+    limit = 10,
+    filters = {},
+    sortBy = "created_at",
+    order = "asc"
+  ) => {
     try {
-      const { data, error } = await supabase
-        .from("restaurant_locations")
-        .select("*, restaurants(*), tables(*)");
+      const start = (page - 1) * limit;
+      const end = start + limit - 1;
 
+      const query = supabase
+        .from("restaurant_locations")
+        .select("*, restaurants(*), tables(*)")
+        .order(sortBy, { ascending: order === "asc" })
+        .range(start, end)
+        .eq("deleted_at", null);
+
+      // Apply filters dynamically
+      Object.keys(filters).forEach((key) => {});
+
+      const { data, error } = await query;
       if (error) throw error;
 
       return data as RestaurantLocation[];
@@ -17,15 +33,15 @@ export const locationApi = {
     }
   },
 
-  getByRestaurant: async (restaurantId: string) => {
+  getByRestaurant: async (restaurant_id: string) => {
     try {
       const { data, error } = await supabase
         .from("restaurant_locations")
         .select("*, tables(*)")
-        .eq("restaurant_id", restaurantId);
+        .eq("restaurant_id", restaurant_id)
+        .eq("deleted_at", null);
 
       if (error) throw error;
-
       return data as RestaurantLocation[];
     } catch (error) {
       return handleApiError(error);
@@ -38,10 +54,10 @@ export const locationApi = {
         .from("restaurant_locations")
         .select("*, restaurants(*), tables(*)")
         .eq("id", id)
+        .eq("deleted_at", null)
         .single();
 
       if (error) throw error;
-
       return data as RestaurantLocation;
     } catch (error) {
       return handleApiError(error);
@@ -50,46 +66,39 @@ export const locationApi = {
 
   create: async (locationData: Partial<RestaurantLocation>) => {
     try {
+      const validLocationData = {
+        address: locationData.address ?? "",
+        city: locationData.city ?? "",
+        state: locationData.state ?? "",
+        zip: locationData.zip ?? "",
+        phone: locationData.phone ?? "",
+        email: locationData.email ?? "",
+        restaurant_id: locationData.restaurant_id ?? "",
+        operating_hours: locationData.operating_hours ?? {},
+        created_at: locationData.created_at ?? new Date().toISOString(),
+      };
+
       const { data, error } = await supabase
         .from("restaurant_locations")
-        .insert(locationData)
+        .insert(validLocationData)
         .select()
         .single();
 
       if (error) throw error;
-
       return data as RestaurantLocation;
     } catch (error) {
       return handleApiError(error);
     }
   },
 
-  update: async (id: string, locationData: Partial<RestaurantLocation>) => {
-    try {
-      const { data, error } = await supabase
-        .from("restaurant_locations")
-        .update(locationData)
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      return data as RestaurantLocation;
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  delete: async (id: string) => {
+  softDelete: async (id: string) => {
     try {
       const { error } = await supabase
         .from("restaurant_locations")
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq("id", id);
 
       if (error) throw error;
-
       return true;
     } catch (error) {
       return handleApiError(error);

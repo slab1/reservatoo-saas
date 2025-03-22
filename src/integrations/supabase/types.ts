@@ -193,6 +193,7 @@ export type Database = {
           restaurant_id: string;
           state: string;
           updated_at: string;
+          deleted_at: string;
           zip: string;
         };
         Insert: {
@@ -206,6 +207,7 @@ export type Database = {
           restaurant_id: string;
           state: string;
           updated_at?: string;
+          deleted_at?: string;
           zip: string;
         };
         Update: {
@@ -219,6 +221,7 @@ export type Database = {
           restaurant_id?: string;
           state?: string;
           updated_at?: string;
+          deleted_at?: string;
           zip?: string;
         };
         Relationships: [
@@ -235,7 +238,7 @@ export type Database = {
         Row: {
           id: string;
           name: string;
-          imageUrl: string;
+          image_url: string;
           cuisine: string;
           price: string;
           rating: number;
@@ -244,12 +247,12 @@ export type Database = {
           features: Json;
           created_at: string;
           updated_at: string;
-          adminId: string;
+          admin_id: string;
         };
         Insert: {
           id?: string;
           name: string;
-          imageurl: string;
+          image_url: string;
           cuisine: string;
           price: string;
           rating: number;
@@ -258,12 +261,12 @@ export type Database = {
           features: Json;
           created_at: string;
           updated_at: string;
-          adminId: string;
+          admin_id: string;
         };
         Update: {
           id?: string;
           name?: string;
-          imageUrl?: string;
+          image_url?: string;
           cuisine?: string;
           price?: string;
           rating?: number;
@@ -272,7 +275,7 @@ export type Database = {
           features?: Json;
           created_at: string;
           updated_at: string;
-          adminId: string;
+          admin_id: string;
         };
         Relationships: [];
       };

@@ -1,7 +1,6 @@
-
 import { Link } from 'react-router-dom';
 import { Star, MapPin, ChevronRight } from 'lucide-react';
-import { Restaurant } from '@/lib/data';
+import { Restaurant } from '@/api/types';
 import { cn } from '@/lib/utils';
 
 interface RestaurantCardProps {
@@ -25,7 +24,7 @@ export function RestaurantCard({ restaurant, featured = false }: RestaurantCardP
       )}>
         <div className="aspect-[4/3] relative overflow-hidden">
           <img 
-            src={restaurant.image} 
+            src={restaurant.image_url} 
             alt={restaurant.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -54,7 +53,7 @@ export function RestaurantCard({ restaurant, featured = false }: RestaurantCardP
           
           <div className="flex items-center text-muted-foreground text-sm mb-3">
             <MapPin className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
-            <span>{restaurant.location}</span>
+            <span>{restaurant.locations?.[0]?.address || "No location available"}</span>
             <span className="mx-2">•</span>
             <span>{restaurant.price}</span>
           </div>
@@ -63,16 +62,17 @@ export function RestaurantCard({ restaurant, featured = false }: RestaurantCardP
             {restaurant.description}
           </p>
           
-          {featured && (
+          {featured && Array.isArray(restaurant.features) && restaurant.features.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
-              {restaurant.features.slice(0, 3).map((feature) => (
-                <span 
-                  key={feature}
-                  className="text-xs rounded-full px-2.5 py-0.5 bg-secondary text-secondary-foreground"
-                >
-                  {feature}
-                </span>
-              ))}
+             {restaurant.features.slice(0, 3).map((feature, index) => (
+          <span 
+            key={index} // Use index as a fallback key
+            className="text-xs rounded-full px-2.5 py-0.5 bg-secondary text-secondary-foreground"
+          >
+            {String(feature)}  // Ensure the feature is a string
+          </span>
+        ))}
+
               {restaurant.features.length > 3 && (
                 <span className="text-xs rounded-full px-2.5 py-0.5 bg-secondary text-secondary-foreground">
                   +{restaurant.features.length - 3} more

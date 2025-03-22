@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation } from "./types";
 
-type ReservationInput = Omit<Reservation, "id" | "createdAt" | "updatedAt">; // Exclude auto-generated fields
+type ReservationInput = Omit<Reservation, "id" | "created_at" | "updated_at">;
 
 const handleSupabaseResponse = async <T>(
   promise: Promise<{ data: T | null; error: unknown }>
@@ -16,15 +16,16 @@ const handleSupabaseResponse = async <T>(
 export const reservationApi = {
   getByUserId: async (userId: string) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .select(
-            "id, reservation_date, reservation_time, party_size, status, special_requests, location:restaurant_locations(id, name), table:tables(id, number)"
-          )
-          .eq("user_id", userId)
-          .order("reservation_date", { ascending: false })
-      )) as Reservation[];
+      const { data, error } = await supabase
+        .from("reservations")
+        .select(
+          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
+        )
+        .eq("user_id", userId)
+        .order("reservation_date", { ascending: false });
+
+      if (error) throw error;
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -32,15 +33,16 @@ export const reservationApi = {
 
   getByLocationId: async (locationId: string) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .select(
-            "id, reservation_date, reservation_time, party_size, status, special_requests, user:profiles(id, name), table:tables(id, number)"
-          )
-          .eq("restaurant_location_id", locationId)
-          .order("reservation_date", { ascending: true })
-      )) as Reservation[];
+      const { data, error } = await supabase
+        .from("reservations")
+        .select(
+          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
+        )
+        .eq("restaurant_location_id", locationId)
+        .order("reservation_date", { ascending: true });
+
+      if (error) throw error;
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -48,15 +50,16 @@ export const reservationApi = {
 
   getById: async (id: string) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .select(
-            "id, reservation_date, reservation_time, party_size, status, special_requests, user:profiles(id, name), location:restaurant_locations(id, name), table:tables(id, number)"
-          )
-          .eq("id", id)
-          .single()
-      )) as Reservation;
+      const { data, error } = await supabase
+        .from("reservations")
+        .select(
+          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
+        )
+        .eq("id", id)
+        .single();
+
+      if (error) throw error;
+      return data as Reservation;
     } catch (error) {
       return handleApiError(error);
     }
@@ -64,13 +67,16 @@ export const reservationApi = {
 
   create: async (reservation: ReservationInput) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .insert(reservation)
-          .select("id, reservation_date, reservation_time, party_size, status")
-          .single()
-      )) as Reservation;
+      const { data, error } = await supabase
+        .from("reservations")
+        .insert(reservation)
+        .select(
+          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+        )
+        .single();
+
+      if (error) throw error;
+      return data as Reservation;
     } catch (error) {
       return handleApiError(error);
     }
@@ -78,13 +84,16 @@ export const reservationApi = {
 
   update: async (id: string, updates: Partial<ReservationInput>) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .update(updates)
-          .eq("id", id)
-          .select("id, reservation_date, reservation_time, party_size, status")
-      )) as Reservation;
+      const { data, error } = await supabase
+        .from("reservations")
+        .update(updates)
+        .eq("id", id)
+        .select(
+          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+        );
+
+      if (error) throw error;
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -92,14 +101,15 @@ export const reservationApi = {
 
   cancel: async (id: string) => {
     try {
-      return (await handleSupabaseResponse(
-        supabase
-          .from("reservations")
-          .update({ status: "cancelled" })
-          .eq("id", id)
-          .select("id, status")
-          .single()
-      )) as Reservation;
+      const { data, error } = await supabase
+        .from("reservations")
+        .update({ status: "cancelled" })
+        .eq("id", id)
+        .select("id, status, updated_at")
+        .single();
+
+      if (error) throw error;
+      return data as Reservation;
     } catch (error) {
       return handleApiError(error);
     }
@@ -107,9 +117,13 @@ export const reservationApi = {
 
   delete: async (id: string) => {
     try {
-      const data = await handleSupabaseResponse(
-        supabase.from("reservations").delete().eq("id", id).select().single()
-      );
+      const { data, error } = await supabase
+        .from("reservations")
+        .delete()
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw error;
       return !!data; // Return `true` if deletion was successful
     } catch (error) {
       return handleApiError(error);

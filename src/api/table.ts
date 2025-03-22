@@ -33,13 +33,12 @@ export const tableApi = {
   },
 
   getAvailableTables: async (
-  location_id: string,
-  date: string,
-  time: string,
-  partySize: number,
+    location_id: string,
+    date: string,
+    time: string,
+    partySize: number
   ) => {
     try {
-      // First get all tables at this location with sufficient capacity
       const { data: allTables, error: tablesError } = await supabase
         .from("tables")
         .select("*")
@@ -53,7 +52,6 @@ export const tableApi = {
         return [];
       }
 
-      // Then filter out tables that are already reserved at this time
       const tableIds = allTables.map((table) => table.id);
 
       const { data: reservations, error: reservationsError } = await supabase
@@ -66,7 +64,6 @@ export const tableApi = {
 
       if (reservationsError) throw reservationsError;
 
-      // Filter out tables that are already reserved
       const reservedTableIds = new Set(
         (reservations || []).map((r) => r.table_id)
       );
@@ -82,9 +79,29 @@ export const tableApi = {
 
   create: async (tableData: Partial<Table>) => {
     try {
+      if (
+        !tableData.capacity ||
+        !tableData.restaurant_location_id ||
+        !tableData.table_number
+      ) {
+        throw new Error(
+          "Missing required fields: capacity, restaurant_location_id, table_number"
+        );
+      }
+
+      const validTableData = {
+        capacity: tableData.capacity,
+        restaurant_location_id: tableData.restaurant_location_id,
+        table_number: tableData.table_number,
+        section: tableData.section ?? null,
+        is_available: tableData.is_available ?? true,
+        created_at: tableData.created_at ?? new Date().toISOString(),
+        updated_at: tableData.updated_at ?? new Date().toISOString(),
+      };
+
       const { data, error } = await supabase
         .from("tables")
-        .insert(tableData)
+        .insert(validTableData)
         .select()
         .single();
 
@@ -98,9 +115,14 @@ export const tableApi = {
 
   update: async (id: string, tableData: Partial<Table>) => {
     try {
+      const validTableData = {
+        ...tableData,
+        updated_at: new Date().toISOString(),
+      };
+
       const { data, error } = await supabase
         .from("tables")
-        .update(tableData)
+        .update(validTableData)
         .eq("id", id)
         .select()
         .single();

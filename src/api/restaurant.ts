@@ -1,118 +1,140 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { Restaurant, RestaurantLocation } from "./types";
+import { Restaurant } from "./types";
 
-type RestaurantFromDb = Omit<Restaurant, "price"> & { price: string };
+const restaurantApi = {
+  getAll: async () => {
+    try {
+      const { data, error } = await supabase.from("restaurants").select("*");
+      if (error) {
+        console.error("Supabase error in getAll:", error);
+        return handleApiError(error);
+      }
+      console.log("Fetched Restaurants:", data);
+      return data;
+    } catch (error) {
+      console.error("Caught error in getAll:", error);
+      return handleApiError(error);
+    }
+  },
 
-const mapRestaurantFromDb = (item: RestaurantFromDb): Restaurant => ({
-  ...item,
-  price: "",
-  createdAt: item.createdAt,
-  updatedAt: item.updatedAt,
-});
+  getByLocationId: async (locationId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .select("*")
+        .eq("restaurant_location_id", locationId)
+        .order("reservation_date", { ascending: true });
+      if (error) {
+        console.error("Supabase error in getByLocationId:", error);
+        return handleApiError(error);
+      }
+      return data;
+    } catch (error) {
+      console.error("Caught error in getByLocationId:", error);
+      return handleApiError(error);
+    }
+  },
 
-const withDefaults = (
-  restaurant: Partial<Restaurant>
-): Partial<Restaurant> => ({
-  id: restaurant.id,
-  name: restaurant.name || "",
-  imageUrl: restaurant.imageUrl || "",
-  cuisine: restaurant.cuisine || "",
-  price: restaurant.price || "",
-  rating: restaurant.rating || 0,
-  description: restaurant.description || "",
-  opening_hours: restaurant.opening_hours || [],
-  features: restaurant.features || [],
-  createdAt: restaurant.createdAt || new Date().toISOString(),
-  updatedAt: restaurant.updatedAt || new Date().toISOString(),
-  adminId: restaurant.adminId || "",
-});
+  getById: async (id: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (error) {
+        console.error("Supabase error in getById:", error);
+        return handleApiError(error);
+      }
+      console.log("Fetched Restaurant Details:", data);
+      return data;
+    } catch (error) {
+      console.error("Caught error in getById:", error);
+      return handleApiError(error);
+    }
+  },
 
-// ✅ Fixed function: Ensures it receives a Promise
-const fetchRestaurantData = async <T>(
-  query: Promise<{ data: T | null; error: unknown }>
-): Promise<T> => {
-  const { data, error } = await query;
-  if (error) throw new Error(`Supabase error: ${JSON.stringify(error)}`);
-  if (!data) throw new Error("No data returned");
-  return data;
+ create: async (restaurant: Restaurant) => {
+  try {
+    const formattedRestaurant = {
+      ...restaurant,
+      created_at: restaurant.created_at ?? new Date().toISOString(), // Ensure it's always included
+      updated_at: new Date().toISOString(),
+      image_url: restaurant.image_url ?? "",
+      rating: restaurant.rating ?? 0,
+      description: restaurant.description ?? "",
+      opening_hours: JSON.stringify(restaurant.opening_hours ?? {}),
+      features: JSON.stringify(restaurant.features ?? {}),
+    };
+
+    const { data, error } = await supabase
+      .from("restaurants")
+      .insert([formattedRestaurant])
+      .select("*")
+      .single();
+
+    if (error) {
+      console.error("Supabase error in create:", error);
+      return handleApiError(error);
+    }
+    return data;
+  } catch (error) {
+    console.error("Caught error in create:", error);
+    return handleApiError(error);
+  }
+},
+
+  update: async (id: string, updates: Partial<Restaurant>) => {
+    try {
+      const formattedUpdates = {
+        ...updates,
+        image_url: updates.image_url ?? "",
+        rating: updates.rating ?? 0,
+        description: updates.description ?? "",
+        opening_hours: updates.opening_hours ?? {}, // Keep as an object
+        features: updates.features ?? {}, // Keep as an object
+        admin_id: updates.admin_id ?? "", // Ensure it's always included
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data, error } = await supabase
+        .from("restaurants")
+        .update(formattedUpdates)
+        .eq("id", id)
+        .select("*");
+
+      if (error) {
+        console.error("Supabase error in update:", error);
+        return handleApiError(error);
+      }
+      return data;
+    } catch (error) {
+      console.error("Caught error in update:", error);
+      return handleApiError(error);
+    }
+  },
+
+  delete: async (id: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .delete()
+        .eq("id", id)
+        .select("id")
+        .single();
+
+      if (error) {
+        console.error("Supabase error in delete:", error);
+        return handleApiError(error);
+      }
+      return data;
+    } catch (error) {
+      console.error("Caught error in delete:", error);
+      return handleApiError(error);
+    }
+  },
 };
 
-export const restaurantApi = {
-  getAll: async (): Promise<Restaurant[]> => {
-    try {
-      const data = await fetchRestaurantData(
-        supabase
-          .from("restaurants")
-          .select("*, locations:restaurant_locations(*)") // ✅ Fix: `select()` returns a PostgrestFilterBuilder, but `fetchRestaurantData()` expects a Promise. We now await it.
-      );
-      return data.map(mapRestaurantFromDb);
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  getById: async (id: string): Promise<Restaurant> => {
-    try {
-      const data = await fetchRestaurantData(
-        supabase
-          .from("restaurants")
-          .select("*, locations:restaurant_locations(*)")
-          .eq("id", id)
-          .single() // ✅ Fix: `.single()` ensures it resolves to a Promise
-      );
-      return mapRestaurantFromDb(data as RestaurantFromDb);
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  create: async (restaurant: Partial<Restaurant>): Promise<Restaurant> => {
-    try {
-      const data = await fetchRestaurantData(
-        supabase
-          .from("restaurants")
-          .insert(withDefaults(restaurant))
-          .select()
-          .single() // ✅ Fix: Ensures it resolves to a Promise
-      );
-      return mapRestaurantFromDb(data as RestaurantFromDb);
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  update: async (
-    id: string,
-    updates: Partial<Restaurant>
-  ): Promise<Restaurant> => {
-    try {
-      const data = await fetchRestaurantData(
-        supabase
-          .from("restaurants")
-          .update({
-            ...updates,
-            price: updates.price?.toString() || "",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", id)
-          .select()
-          .single() // ✅ Fix: Ensures it resolves to a Promise
-      );
-      return data as Restaurant;
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  delete: async (id: string): Promise<boolean> => {
-    try {
-      await fetchRestaurantData(
-        supabase.from("restaurants").delete().eq("id", id) // ✅ Fix: Ensures it resolves to a Promise
-      );
-      return true;
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-};
+export default restaurantApi;

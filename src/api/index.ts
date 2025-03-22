@@ -1,7 +1,7 @@
 
 import { authApi } from './auth';
 import { profileApi } from './profile';
-import { restaurantApi } from './restaurant';
+import  restaurantApi  from './restaurant';
 import { locationApi } from './location';
 import { tableApi } from './table';
 import { menuCategoryApi } from './menuCategory';
