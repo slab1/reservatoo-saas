@@ -57,7 +57,9 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: UserWithRole) => {
+  const filteredUsers = users?.filter((user: any) => {
+    if (!user.profiles || typeof user.profiles !== 'object') return false;
+    
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
     const email = user.profiles.email.toLowerCase();
@@ -108,7 +110,7 @@ export function UsersTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((user: UserWithRole) => (
+                filteredUsers.map((user: any) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
                       {`${user.profiles.first_name} ${user.profiles.last_name}`}

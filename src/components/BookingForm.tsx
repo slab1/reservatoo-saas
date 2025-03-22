@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -55,8 +56,8 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
     const formattedDate = format(date, 'yyyy-MM-dd');
     
     try {
-      if (restaurant.location && restaurant.location.length > 0) {
-        const locationId = restaurant.location[0].id;
+      if (restaurant.locations && restaurant.locations.length > 0) {
+        const locationId = restaurant.locations[0].id;
         const tables = await tableApi.getAvailable(locationId, formattedDate, time);
         
         const guestsCount = parseInt(guests);
@@ -75,7 +76,7 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
       console.error('Error checking availability:', error);
       toast.error('Failed to check table availability');
     }
-  }, [date, time, guests, restaurant.location]);
+  }, [date, time, guests, restaurant.locations]);
 
   useEffect(() => {
     if (date && time && guests) {
@@ -103,7 +104,7 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
       const formattedDate = format(date, 'yyyy-MM-dd');
       const reservationData = {
         user_id: user.id,
-        restaurant_location_id: restaurant.location?.[0]?.id,
+        restaurant_location_id: restaurant.locations?.[0]?.id,
         table_id: selectedTable || undefined,
         reservation_date: formattedDate,
         reservation_time: time,

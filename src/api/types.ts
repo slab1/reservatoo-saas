@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -33,7 +34,7 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
-  locations?: RestaurantLocation[]; // ✅ Fixed: Plural for multiple locations
+  locations?: RestaurantLocation[]; // Changed from location to locations
 }
 
 export interface RestaurantLocation {
@@ -49,7 +50,7 @@ export interface RestaurantLocation {
   created_at: string;
   updated_at: string;
   delete_at?: string;
-  restaurant?: Restaurant; // ✅ Fixed: Singular, since a location belongs to ONE restaurant
+  restaurant?: Restaurant;
   tables?: Table[];
   reservations?: Reservation[];
 }
