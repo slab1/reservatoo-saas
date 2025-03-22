@@ -5,7 +5,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { restaurantApi } from "@/api/restaurant";
+import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Textarea } from "@/components/ui/textarea";
 

@@ -1,3 +1,4 @@
+
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
@@ -23,6 +24,7 @@ export default function RestaurantDetails() {
         const data = await restaurantApi.getById(id!);
         setRestaurant({
           ...data,
+          admin_id: data.adminId || "", 
           features: Array.isArray(data.features) 
             ? data.features 
             : typeof data.features === 'string' 
@@ -44,9 +46,9 @@ export default function RestaurantDetails() {
     const fetchRestaurants = async () => {
       try {
         const data = await restaurantApi.getAll();
-        const formattedData = data.map((restaurant: Restaurant) => ({
+        const formattedData = data.map((restaurant: any) => ({
           ...restaurant,
-          admin_id: restaurant.admin_id, // Ensure proper mapping
+          admin_id: restaurant.adminId || "",
           features: Array.isArray(restaurant.features) 
             ? restaurant.features 
             : typeof restaurant.features === 'string' 

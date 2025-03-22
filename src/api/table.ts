@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Table } from "./types";
@@ -32,7 +33,7 @@ export const tableApi = {
     }
   },
 
-  getAvailableTables: async (
+  getAvailable: async (
     location_id: string,
     date: string,
     time: string,
@@ -77,6 +78,15 @@ export const tableApi = {
     }
   },
 
+  getAvailableTables: async (
+    location_id: string,
+    date: string,
+    time: string,
+    partySize: number
+  ) => {
+    return tableApi.getAvailable(location_id, date, time, partySize);
+  },
+
   create: async (tableData: Partial<Table>) => {
     try {
       if (
@@ -92,7 +102,7 @@ export const tableApi = {
       const validTableData = {
         capacity: tableData.capacity,
         restaurant_location_id: tableData.restaurant_location_id,
-        table_number: tableData.table_number,
+        table_number: tableData.table_number.toString(),
         section: tableData.section ?? null,
         is_available: tableData.is_available ?? true,
         created_at: tableData.created_at ?? new Date().toISOString(),
@@ -117,6 +127,7 @@ export const tableApi = {
     try {
       const validTableData = {
         ...tableData,
+        table_number: tableData.table_number?.toString(),
         updated_at: new Date().toISOString(),
       };
 

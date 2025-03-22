@@ -34,7 +34,7 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
-  locations?: RestaurantLocation[]; // Changed from location to locations
+  locations?: RestaurantLocation[]; 
 }
 
 export interface RestaurantLocation {
@@ -49,7 +49,7 @@ export interface RestaurantLocation {
   operating_hours?: Record<string, string>;
   created_at: string;
   updated_at: string;
-  delete_at?: string;
+  deleted_at?: string;
   restaurant?: Restaurant;
   tables?: Table[];
   reservations?: Reservation[];
@@ -58,7 +58,7 @@ export interface RestaurantLocation {
 export interface Table {
   id: string;
   restaurant_location_id: string;
-  table_number: number;
+  table_number: string; // Changed from number to string to match database
   capacity: number;
   is_available: boolean;
   section?: string;
@@ -106,4 +106,15 @@ export interface Reservation {
   user?: Profile;
   location?: RestaurantLocation;
   table?: Table;
+}
+
+export interface ReservationInput {
+  user_id: string;
+  restaurant_location_id?: string;
+  table_id?: string;
+  reservation_date: string;
+  reservation_time: string;
+  party_size: number;
+  special_requests?: string;
+  status?: string;
 }

@@ -1,8 +1,9 @@
+
 import { supabase } from "../integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Restaurant } from "./types";
 
-const restaurantApi = {
+export const restaurantApi = {
   getAll: async () => {
     try {
       const { data, error } = await supabase.from("restaurants").select("*");
@@ -55,17 +56,20 @@ const restaurantApi = {
     }
   },
 
- create: async (restaurant: Restaurant) => {
+ create: async (restaurant: Partial<Restaurant>) => {
   try {
     const formattedRestaurant = {
-      ...restaurant,
-      created_at: restaurant.created_at ?? new Date().toISOString(), // Ensure it's always included
+      name: restaurant.name,
+      cuisine: restaurant.cuisine || "",
+      description: restaurant.description || "",
+      price: restaurant.price || "",
+      image_url: restaurant.image_url || "",
+      rating: restaurant.rating || 0,
+      features: restaurant.features || {},
+      opening_hours: restaurant.opening_hours || {},
+      admin_id: restaurant.admin_id || "",
+      created_at: restaurant.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      image_url: restaurant.image_url ?? "",
-      rating: restaurant.rating ?? 0,
-      description: restaurant.description ?? "",
-      opening_hours: JSON.stringify(restaurant.opening_hours ?? {}),
-      features: JSON.stringify(restaurant.features ?? {}),
     };
 
     const { data, error } = await supabase
@@ -89,13 +93,15 @@ const restaurantApi = {
     try {
       const formattedUpdates = {
         ...updates,
-        image_url: updates.image_url ?? "",
-        rating: updates.rating ?? 0,
-        description: updates.description ?? "",
-        opening_hours: updates.opening_hours ?? {}, // Keep as an object
-        features: updates.features ?? {}, // Keep as an object
-        admin_id: updates.admin_id ?? "", // Ensure it's always included
-        created_at: new Date().toISOString(),
+        name: updates.name,
+        cuisine: updates.cuisine || "",
+        description: updates.description || "",
+        price: updates.price || "",
+        image_url: updates.image_url || "",
+        rating: updates.rating || 0,
+        features: updates.features || {},
+        opening_hours: updates.opening_hours || {},
+        admin_id: updates.admin_id || "",
         updated_at: new Date().toISOString(),
       };
 

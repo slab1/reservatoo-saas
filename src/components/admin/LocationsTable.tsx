@@ -1,9 +1,8 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { locationApi } from "@/api/location";
-import { restaurantApi } from "@/api/restaurant";
+import restaurantApi from "@/api/restaurant";
 import { Restaurant, RestaurantLocation } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +23,7 @@ export function LocationsTable() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const { 
-    data: restaurants, 
+    data: restaurants = [], 
     isLoading: isLoadingRestaurants 
   } = useQuery({
     queryKey: ["restaurants"],

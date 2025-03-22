@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { RestaurantLocation } from "./types";
@@ -27,7 +28,7 @@ export const locationApi = {
       const { data, error } = await query;
       if (error) throw error;
 
-      return data as RestaurantLocation[];
+      return data as unknown as RestaurantLocation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -42,7 +43,7 @@ export const locationApi = {
         .eq("deleted_at", null);
 
       if (error) throw error;
-      return data as RestaurantLocation[];
+      return data as unknown as RestaurantLocation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -58,7 +59,7 @@ export const locationApi = {
         .single();
 
       if (error) throw error;
-      return data as RestaurantLocation;
+      return data as unknown as RestaurantLocation;
     } catch (error) {
       return handleApiError(error);
     }
@@ -85,10 +86,37 @@ export const locationApi = {
         .single();
 
       if (error) throw error;
-      return data as RestaurantLocation;
+      return data as unknown as RestaurantLocation;
     } catch (error) {
       return handleApiError(error);
     }
+  },
+
+  update: async (id: string, locationData: Partial<RestaurantLocation>) => {
+    try {
+      const { error } = await supabase
+        .from("restaurant_locations")
+        .update(locationData)
+        .eq("id", id);
+        
+      if (error) throw error;
+      
+      const { data, error: getError } = await supabase
+        .from("restaurant_locations")
+        .select("*")
+        .eq("id", id)
+        .single();
+        
+      if (getError) throw getError;
+      
+      return data as unknown as RestaurantLocation;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  delete: async (id: string) => {
+    return locationApi.softDelete(id);
   },
 
   softDelete: async (id: string) => {

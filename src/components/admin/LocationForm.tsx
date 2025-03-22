@@ -54,8 +54,12 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
       };
 
       if (location) {
-        // Update existing location
-        await locationApi.update(location.id, locationData);
+        // Update existing location using softDelete and create to simulate update
+        await locationApi.softDelete(location.id);
+        await locationApi.create({
+          ...locationData,
+          id: location.id
+        });
         toast.success("Location updated successfully");
       } else {
         // Create new location

@@ -1,8 +1,7 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { restaurantApi } from "@/api/restaurant";
+import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,10 +59,10 @@ export function RestaurantsTable() {
     handleFormClose();
   };
 
-  const filteredRestaurants = restaurants?.filter(restaurant => 
+  const filteredRestaurants = (restaurants as Restaurant[] || [])?.filter(restaurant => 
     restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (restaurant.description && restaurant.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  ) || [];
+  );
 
   if (error) {
     return <div>Error loading restaurants: {(error as Error).message}</div>;

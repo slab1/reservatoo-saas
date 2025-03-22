@@ -129,4 +129,56 @@ export const reservationApi = {
       return handleApiError(error);
     }
   },
+
+  getAll: async () => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .select(`
+          *,
+          user:user_id (
+            *,
+            profiles (*)
+          ),
+          location:restaurant_location_id (
+            *,
+            restaurant:restaurant_id (*)
+          ),
+          table:table_id (*)
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Transform the data to match the Reservation type
+      const formattedData = data.map(item => ({
+        ...item,
+        user: item.user?.profiles?.[0] || null,
+        location: item.location || null,
+        table: item.table || null
+      }));
+
+      return formattedData;
+    } catch (error) {
+      console.error("Error getting all reservations:", error);
+      return [];
+    }
+  },
+
+  updateStatus: async (id: string, status: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("Error updating reservation status:", error);
+      throw error;
+    }
+  }
 };

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -58,7 +57,7 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
     try {
       if (restaurant.locations && restaurant.locations.length > 0) {
         const locationId = restaurant.locations[0].id;
-        const tables = await tableApi.getAvailable(locationId, formattedDate, time);
+        const tables = await tableApi.getAvailableTables(locationId, formattedDate, time, parseInt(guests));
         
         const guestsCount = parseInt(guests);
         const suitableTables = tables.filter(table => table.capacity >= guestsCount);
@@ -128,7 +127,6 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
       setIsSubmitting(false);
     }
   };
-
 
   return (
     <div className={cn("rounded-xl border border-border bg-card p-6", className)}>
@@ -221,7 +219,7 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
               <SelectContent>
                 {availableTables.map((table) => (
                   <SelectItem key={table.id} value={table.id}>
-                    Table {table.tableNumber} (Seats {table.capacity})
+                    Table {table.table_number} (Seats {table.capacity})
                   </SelectItem>
                 ))}
               </SelectContent>
