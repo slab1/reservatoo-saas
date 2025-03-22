@@ -58,7 +58,7 @@ export interface RestaurantLocation {
 export interface Table {
   id: string;
   restaurant_location_id: string;
-  table_number: string; // Changed from number to string to match database
+  table_number: string; // This is a string to match the database
   capacity: number;
   is_available: boolean;
   section?: string;

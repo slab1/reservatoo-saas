@@ -12,7 +12,8 @@ export const restaurantApi = {
         return handleApiError(error);
       }
       console.log("Fetched Restaurants:", data);
-      return data;
+      // Cast the data to the expected type
+      return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in getAll:", error);
       return handleApiError(error);
@@ -49,59 +50,58 @@ export const restaurantApi = {
         return handleApiError(error);
       }
       console.log("Fetched Restaurant Details:", data);
-      return data;
+      return data as unknown as Restaurant;
     } catch (error) {
       console.error("Caught error in getById:", error);
       return handleApiError(error);
     }
   },
 
- create: async (restaurant: Partial<Restaurant>) => {
-  try {
-    const formattedRestaurant = {
-      name: restaurant.name,
-      cuisine: restaurant.cuisine || "",
-      description: restaurant.description || "",
-      price: restaurant.price || "",
-      image_url: restaurant.image_url || "",
-      rating: restaurant.rating || 0,
-      features: restaurant.features || {},
-      opening_hours: restaurant.opening_hours || {},
-      admin_id: restaurant.admin_id || "",
-      created_at: restaurant.created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+  create: async (restaurant: Partial<Restaurant>) => {
+    try {
+      const formattedRestaurant = {
+        name: restaurant.name || "",
+        cuisine: restaurant.cuisine || "",
+        description: restaurant.description || "",
+        price: restaurant.price || "",
+        image_url: restaurant.image_url || "",
+        rating: restaurant.rating || 0,
+        features: restaurant.features || {},
+        opening_hours: restaurant.opening_hours || {},
+        adminId: restaurant.admin_id || "", // Map admin_id to adminId for DB
+        created_at: restaurant.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
 
-    const { data, error } = await supabase
-      .from("restaurants")
-      .insert([formattedRestaurant])
-      .select("*")
-      .single();
+      const { data, error } = await supabase
+        .from("restaurants")
+        .insert([formattedRestaurant])
+        .select("*")
+        .single();
 
-    if (error) {
-      console.error("Supabase error in create:", error);
+      if (error) {
+        console.error("Supabase error in create:", error);
+        return handleApiError(error);
+      }
+      return data as unknown as Restaurant;
+    } catch (error) {
+      console.error("Caught error in create:", error);
       return handleApiError(error);
     }
-    return data;
-  } catch (error) {
-    console.error("Caught error in create:", error);
-    return handleApiError(error);
-  }
-},
+  },
 
   update: async (id: string, updates: Partial<Restaurant>) => {
     try {
       const formattedUpdates = {
-        ...updates,
         name: updates.name,
         cuisine: updates.cuisine || "",
         description: updates.description || "",
         price: updates.price || "",
         image_url: updates.image_url || "",
         rating: updates.rating || 0,
-        features: updates.features || {},
-        opening_hours: updates.opening_hours || {},
-        admin_id: updates.admin_id || "",
+        features: typeof updates.features === 'string' ? updates.features : JSON.stringify(updates.features || {}),
+        opening_hours: typeof updates.opening_hours === 'string' ? updates.opening_hours : JSON.stringify(updates.opening_hours || {}),
+        adminId: updates.admin_id || "", // Map admin_id to adminId for DB
         updated_at: new Date().toISOString(),
       };
 
@@ -115,7 +115,7 @@ export const restaurantApi = {
         console.error("Supabase error in update:", error);
         return handleApiError(error);
       }
-      return data;
+      return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in update:", error);
       return handleApiError(error);
