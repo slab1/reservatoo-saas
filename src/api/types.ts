@@ -29,7 +29,7 @@ export interface Restaurant {
   price: string;
   image_url?: string;
   rating?: number;
-  features?: Json;
+  features?: string | Json;  // Updated to accept string or Json
   opening_hours: Json;
   created_at?: string;
   updated_at: string;

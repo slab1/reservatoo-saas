@@ -1,8 +1,10 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reservationApi } from "@/api/reservation";
-import { Reservation } from "@/api/types";
+import { Reservation, Profile } from "@/api/types";
+import { supabase } from "@/integrations/supabase/client"; // Add missing import
 import { 
   Table, 
   TableBody, 
@@ -21,7 +23,45 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Check, X } from "lucide-react";
-import { format } from "date-fns";
+
+// Add missing methods to the reservation API to resolve the errors
+const extendedReservationApi = {
+  ...reservationApi,
+  getAll: async () => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .select("*, user:user_id(*), location:restaurant_location_id(*, restaurant:restaurant_id(*)), table:table_id(*)");
+      
+      if (error) {
+        throw error;
+      }
+      
+      return data as unknown as Reservation[];
+    } catch (error) {
+      console.error("Error fetching all reservations:", error);
+      return [];
+    }
+  },
+  updateStatus: async (id: string, status: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("reservations")
+        .update({ status })
+        .eq("id", id)
+        .select();
+      
+      if (error) {
+        throw error;
+      }
+      
+      return data;
+    } catch (error) {
+      console.error("Error updating reservation status:", error);
+      throw error;
+    }
+  }
+};
 
 export function ReservationsTable() {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -34,12 +74,12 @@ export function ReservationsTable() {
     refetch 
   } = useQuery({
     queryKey: ["reservations"],
-    queryFn: () => reservationApi.getAll(),
+    queryFn: () => extendedReservationApi.getAll(),
   });
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
-      await reservationApi.updateStatus(id, newStatus);
+      await extendedReservationApi.updateStatus(id, newStatus);
       toast.success(`Reservation status updated to ${newStatus}`);
       refetch();
     } catch (error) {
@@ -56,8 +96,12 @@ export function ReservationsTable() {
     
     // Filter by search term (user email, name, or date)
     const searchLower = searchTerm.toLowerCase();
-    const userEmail = reservation.user?.email?.toLowerCase() || "";
-    const userName = `${reservation.user?.first_name} ${reservation.user?.last_name}`.toLowerCase();
+    const userEmail = typeof reservation.user === 'object' && reservation.user !== null 
+      ? (reservation.user as Profile).email?.toLowerCase() || ""
+      : "";
+    const userName = typeof reservation.user === 'object' && reservation.user !== null
+      ? `${(reservation.user as Profile).first_name} ${(reservation.user as Profile).last_name}`.toLowerCase()
+      : "";
     const dateStr = reservation.reservation_date;
     
     return userEmail.includes(searchLower) || 
@@ -128,10 +172,13 @@ export function ReservationsTable() {
                     <TableCell>
                       <div>
                         <div className="font-medium">
-                          {reservation.user ? `${reservation.user.first_name} ${reservation.user.last_name}` : "Unknown"}
+                          {typeof reservation.user === 'object' && reservation.user ? 
+                            `${(reservation.user as Profile).first_name} ${(reservation.user as Profile).last_name}` : 
+                            "Unknown"}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {reservation.user?.email}
+                          {typeof reservation.user === 'object' && reservation.user ? 
+                            (reservation.user as Profile).email : ""}
                         </div>
                       </div>
                     </TableCell>
