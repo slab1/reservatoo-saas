@@ -1,4 +1,3 @@
-
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
@@ -9,6 +8,7 @@ import { Restaurant } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Star, MapPin, Phone, Globe, Clock, ChevronLeft, Info, MapPinned, Menu, Utensils } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();

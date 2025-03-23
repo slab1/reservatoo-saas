@@ -99,8 +99,8 @@ export const restaurantApi = {
         price: updates.price || "",
         image_url: updates.image_url || "",
         rating: updates.rating || 0,
-        features: typeof updates.features === 'string' ? updates.features : JSON.stringify(updates.features || {}),
-        opening_hours: typeof updates.opening_hours === 'string' ? updates.opening_hours : JSON.stringify(updates.opening_hours || {}),
+        features: typeof updates.features === 'object' ? JSON.stringify(updates.features) : (updates.features || ""),
+        opening_hours: typeof updates.opening_hours === 'object' ? JSON.stringify(updates.opening_hours) : (updates.opening_hours || "{}"),
         adminId: updates.admin_id || "", // Map admin_id to adminId for DB
         updated_at: new Date().toISOString(),
       };
