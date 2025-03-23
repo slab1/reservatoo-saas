@@ -66,9 +66,9 @@ export const restaurantApi = {
         price: restaurant.price || "",
         image_url: restaurant.image_url || "",
         rating: restaurant.rating || 0,
-        features: restaurant.features || {},
+        features: restaurant.features || "",
         opening_hours: restaurant.opening_hours || {},
-        adminId: restaurant.admin_id || "", // Map admin_id to adminId for DB
+        admin_id: restaurant.admin_id || "", // Map admin_id to adminId for DB
         created_at: restaurant.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };

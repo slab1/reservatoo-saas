@@ -24,7 +24,7 @@ export default function RestaurantDetails() {
         const data = await restaurantApi.getById(id!);
         setRestaurant({
           ...data,
-          admin_id: data.adminId || "", 
+          admin_id: data.admin_id || "", 
           features: Array.isArray(data.features) 
             ? data.features 
             : typeof data.features === 'string' 
@@ -46,9 +46,9 @@ export default function RestaurantDetails() {
     const fetchRestaurants = async () => {
       try {
         const data = await restaurantApi.getAll();
-        const formattedData = data.map((restaurant: any) => ({
+        const formattedData = data.map((restaurant: Restaurant) => ({
           ...restaurant,
-          admin_id: restaurant.adminId || "",
+          admin_id: restaurant.admin_id || "",
           features: Array.isArray(restaurant.features) 
             ? restaurant.features 
             : typeof restaurant.features === 'string' 
