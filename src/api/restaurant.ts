@@ -74,9 +74,9 @@ export const restaurantApi = {
         price: restaurant.price || "",
         image_url: restaurant.image_url || "",
         rating: restaurant.rating || 0,
-        features: features || "",
-        opening_hours: opening_hours || "{}",
-        admin_id: restaurant.admin_id || "", // Map admin_id to admin_id for DB
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
+        adminId: restaurant.admin_id || "", // Map admin_id to adminId for DB
         created_at: restaurant.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
@@ -116,9 +116,9 @@ export const restaurantApi = {
         price: updates.price || "",
         image_url: updates.image_url || "",
         rating: updates.rating || 0,
-        features: features || "",
-        opening_hours: opening_hours || "{}",
-        admin_id: updates.admin_id || "", // Map admin_id to admin_id for DB
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
+        adminId: updates.admin_id || "", // Map admin_id to adminId for DB
         updated_at: new Date().toISOString(),
       };
 

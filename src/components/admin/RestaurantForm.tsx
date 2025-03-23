@@ -32,7 +32,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           name,
           description,
           image_url: imageUrl,
-          admin_id: restaurant.admin_id,
+          admin_id: restaurant.admin_id || restaurant.adminId, // Handle both property names
         });
         toast.success("Restaurant updated successfully");
       } else {
