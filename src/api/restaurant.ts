@@ -65,7 +65,7 @@ export const restaurantApi = {
         price: restaurant.price || "",
         image_url: restaurant.image_url || "",
         rating: restaurant.rating || 0,
-        features: typeof restaurant.features === 'object' ? JSON.stringify(restaurant.features) : (restaurant.features || ""),
+        features: restaurant.features || ""),
         opening_hours: typeof restaurant.opening_hours === 'object' ? JSON.stringify(restaurant.opening_hours) : (restaurant.opening_hours || "{}"),
         admin_id: restaurant.admin_id || "", // Map admin_id to admin_id for DB
         created_at: restaurant.created_at || new Date().toISOString(),
