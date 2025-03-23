@@ -1,3 +1,4 @@
+
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
@@ -52,12 +53,12 @@ export default function RestaurantDetails() {
           features: Array.isArray(restaurant.features) 
             ? restaurant.features 
             : typeof restaurant.features === 'string' 
-              ? JSON.parse(restaurant.features) 
+              ? JSON.parse(restaurant.features as string) 
               : [],
           opening_hours: Array.isArray(restaurant.opening_hours) 
             ? restaurant.opening_hours 
             : typeof restaurant.opening_hours === 'string' 
-              ? JSON.parse(restaurant.opening_hours) 
+              ? JSON.parse(restaurant.opening_hours as string) 
               : [],
         }));
         setRestaurants(formattedData);
