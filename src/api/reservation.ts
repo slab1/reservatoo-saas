@@ -1,17 +1,7 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { Reservation } from "./types";
-
-type ReservationInput = Omit<Reservation, "id" | "created_at" | "updated_at">;
-
-const handleSupabaseResponse = async <T>(
-  promise: Promise<{ data: T | null; error: unknown }>
-): Promise<T> => {
-  const { data, error } = await promise;
-  if (error) throw new Error(`Supabase error: ${JSON.stringify(error)}`);
-  if (!data) throw new Error("No data returned");
-  return data;
-};
+import { Reservation, ReservationInput } from "./types";
 
 export const reservationApi = {
   getByUserId: async (userId: string) => {
@@ -180,5 +170,24 @@ export const reservationApi = {
       console.error("Error updating reservation status:", error);
       throw error;
     }
+  },
+  
+  // New method to subscribe to reservation status changes
+  subscribeToStatusChanges: (callback: (payload: any) => void) => {
+    const channel = supabase
+      .channel('reservation_status_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'reservations',
+          filter: 'status=eq.confirmed',
+        },
+        callback
+      )
+      .subscribe();
+
+    return channel;
   }
 };
