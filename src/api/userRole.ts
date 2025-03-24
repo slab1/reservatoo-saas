@@ -55,13 +55,27 @@ export const userRoleApi = {
   
   getAllRoles: async () => {
     try {
+      // Modified query to properly join user_roles with profiles
       const { data, error } = await supabase
         .from("user_roles")
-        .select("*, profiles!inner(first_name, last_name, email)");
+        .select(`
+          id,
+          user_id,
+          role,
+          created_at,
+          updated_at,
+          profiles:user_id(first_name, last_name, email)
+        `);
       
       if (error) throw error;
       
-      return data;
+      // Transform the data to a format that matches the component expectations
+      const transformedData = data.map(item => ({
+        ...item,
+        profiles: item.profiles || { first_name: "", last_name: "", email: "" }
+      }));
+      
+      return transformedData;
     } catch (error) {
       return handleApiError(error);
     }
