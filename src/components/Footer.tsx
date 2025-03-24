@@ -1,6 +1,7 @@
 
 import { Link } from 'react-router-dom';
-import { Facebook, Twitter, Instagram, Youtube } from 'lucide-react';
+import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from 'lucide-react';
+import { Button } from './ui/button';
 
 export function Footer() {
   return (
@@ -16,10 +17,10 @@ export function Footer() {
               The easiest way to discover and book restaurants online.
             </p>
             <div className="flex space-x-4">
-              <SocialLink href="#" icon={<Facebook size={18} />} label="Facebook" />
-              <SocialLink href="#" icon={<Twitter size={18} />} label="Twitter" />
-              <SocialLink href="#" icon={<Instagram size={18} />} label="Instagram" />
-              <SocialLink href="#" icon={<Youtube size={18} />} label="YouTube" />
+              <SocialLink href="https://facebook.com" icon={<Facebook size={18} />} label="Facebook" />
+              <SocialLink href="https://twitter.com" icon={<Twitter size={18} />} label="Twitter" />
+              <SocialLink href="https://instagram.com" icon={<Instagram size={18} />} label="Instagram" />
+              <SocialLink href="https://youtube.com" icon={<Youtube size={18} />} label="YouTube" />
             </div>
           </div>
           
@@ -27,16 +28,17 @@ export function Footer() {
             <h3 className="font-medium text-sm mb-4">For Diners</h3>
             <ul className="space-y-3">
               <FooterLink href="/restaurants">Find Restaurants</FooterLink>
-              <FooterLink href="/reservations">My Reservations</FooterLink>
               <FooterLink href="/about">About Us</FooterLink>
               <FooterLink href="/help">Help Center</FooterLink>
+              <FooterLink href="/login">Sign In</FooterLink>
+              <FooterLink href="/signup">Create Account</FooterLink>
             </ul>
           </div>
           
           <div>
             <h3 className="font-medium text-sm mb-4">For Restaurants</h3>
             <ul className="space-y-3">
-              <FooterLink href="/partner">Restaurant Login</FooterLink>
+              <FooterLink href="/admin">Restaurant Dashboard</FooterLink>
               <FooterLink href="/partner">Partner With Us</FooterLink>
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/case-studies">Success Stories</FooterLink>
@@ -44,33 +46,46 @@ export function Footer() {
           </div>
           
           <div>
-            <h3 className="font-medium text-sm mb-4">Legal</h3>
-            <ul className="space-y-3">
-              <FooterLink href="/terms">Terms of Service</FooterLink>
-              <FooterLink href="/privacy">Privacy Policy</FooterLink>
-              <FooterLink href="/cookies">Cookie Policy</FooterLink>
-              <FooterLink href="/accessibility">Accessibility</FooterLink>
+            <h3 className="font-medium text-sm mb-4">Contact Us</h3>
+            <ul className="space-y-4">
+              <li className="flex items-start">
+                <Mail className="w-4 h-4 text-primary mt-1 mr-2" />
+                <a href="mailto:info@reservatoo.com" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  info@reservatoo.com
+                </a>
+              </li>
+              <li className="flex items-start">
+                <Phone className="w-4 h-4 text-primary mt-1 mr-2" />
+                <a href="tel:+15551234567" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  +1 (555) 123-4567
+                </a>
+              </li>
+              <li className="flex items-start">
+                <MapPin className="w-4 h-4 text-primary mt-1 mr-2" />
+                <span className="text-sm text-muted-foreground">
+                  123 Reservation Ave<br />
+                  San Francisco, CA 94103
+                </span>
+              </li>
+              <li className="mt-4">
+                <Button asChild variant="outline" size="sm" className="w-full">
+                  <Link to="/contact">Contact Us</Link>
+                </Button>
+              </li>
             </ul>
           </div>
         </div>
         
         <div className="border-t border-border mt-12 pt-6 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-muted-foreground text-sm mb-4 md:mb-0">
+          <div className="flex flex-wrap gap-4 mb-4 md:mb-0">
+            <FooterLegalLink href="/terms">Terms of Service</FooterLegalLink>
+            <FooterLegalLink href="/privacy">Privacy Policy</FooterLegalLink>
+            <FooterLegalLink href="/cookies">Cookie Policy</FooterLegalLink>
+            <FooterLegalLink href="/accessibility">Accessibility</FooterLegalLink>
+          </div>
+          <p className="text-muted-foreground text-sm">
             &copy; {new Date().getFullYear()} Reservatoo. All rights reserved.
           </p>
-          <div className="flex items-center space-x-3">
-            <select className="text-sm bg-background border rounded-md px-3 py-1.5">
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-              <option value="es">Español</option>
-              <option value="de">Deutsch</option>
-            </select>
-            <select className="text-sm bg-background border rounded-md px-3 py-1.5">
-              <option value="usd">$ USD</option>
-              <option value="eur">€ EUR</option>
-              <option value="gbp">£ GBP</option>
-            </select>
-          </div>
         </div>
       </div>
     </footer>
@@ -90,12 +105,25 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   );
 }
 
+function FooterLegalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link 
+      to={href} 
+      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+    >
+      {children}
+    </Link>
+  );
+}
+
 function SocialLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
   return (
     <a 
       href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       aria-label={label}
-      className="w-8 h-8 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-primary hover:bg-accent transition-colors"
+      className="w-8 h-8 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
     >
       {icon}
     </a>
