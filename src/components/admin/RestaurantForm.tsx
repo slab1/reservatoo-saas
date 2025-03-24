@@ -32,6 +32,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           name,
           description,
           image_url: imageUrl,
+          admin_id: restaurant.admin_id, // Only use admin_id from Restaurant type
         });
         toast.success("Restaurant updated successfully");
       } else {
@@ -40,6 +41,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           name,
           description,
           image_url: imageUrl,
+          admin_id: "",
         });
         toast.success("Restaurant created successfully");
       }

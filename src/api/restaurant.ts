@@ -12,7 +12,6 @@ export const restaurantApi = {
         return handleApiError(error);
       }
       console.log("Fetched Restaurants:", data);
-      // Cast the data to the expected type
       return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in getAll:", error);
@@ -59,6 +58,15 @@ export const restaurantApi = {
 
   create: async (restaurant: Partial<Restaurant>) => {
     try {
+      // Convert features and opening_hours to string if they are objects
+      const features = typeof restaurant.features === 'object' 
+        ? JSON.stringify(restaurant.features) 
+        : restaurant.features;
+
+      const opening_hours = typeof restaurant.opening_hours === 'object'
+        ? JSON.stringify(restaurant.opening_hours)
+        : restaurant.opening_hours;
+
       const formattedRestaurant = {
         name: restaurant.name || "",
         cuisine: restaurant.cuisine || "",
@@ -66,16 +74,16 @@ export const restaurantApi = {
         price: restaurant.price || "",
         image_url: restaurant.image_url || "",
         rating: restaurant.rating || 0,
-        features: restaurant.features || "",
-        opening_hours: restaurant.opening_hours || {},
-        admin_id: restaurant.admin_id || "", // Map admin_id to adminId for DB
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
+        adminId: restaurant.admin_id || "", // Map admin_id to adminId for DB
         created_at: restaurant.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
 
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([formattedRestaurant])
+        .insert(formattedRestaurant)
         .select("*")
         .single();
 
@@ -92,6 +100,15 @@ export const restaurantApi = {
 
   update: async (id: string, updates: Partial<Restaurant>) => {
     try {
+      // Convert features and opening_hours to string if they are objects
+      const features = typeof updates.features === 'object' 
+        ? JSON.stringify(updates.features) 
+        : updates.features;
+
+      const opening_hours = typeof updates.opening_hours === 'object'
+        ? JSON.stringify(updates.opening_hours)
+        : updates.opening_hours;
+
       const formattedUpdates = {
         name: updates.name,
         cuisine: updates.cuisine || "",
@@ -99,8 +116,8 @@ export const restaurantApi = {
         price: updates.price || "",
         image_url: updates.image_url || "",
         rating: updates.rating || 0,
-        features: typeof updates.features === 'object' ? JSON.stringify(updates.features) : (updates.features || ""),
-        opening_hours: typeof updates.opening_hours === 'object' ? JSON.stringify(updates.opening_hours) : (updates.opening_hours || "{}"),
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
         adminId: updates.admin_id || "", // Map admin_id to adminId for DB
         updated_at: new Date().toISOString(),
       };

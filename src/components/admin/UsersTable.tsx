@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 
 type UserWithRole = {
+  id: string;
   user_id: string;
   role: UserRole;
   created_at: string;
@@ -57,12 +58,12 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: any) => {
-    if (!user.profiles || typeof user.profiles !== 'object') return false;
+  const filteredUsers = users?.filter((user: UserWithRole) => {
+    if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
-    const email = user.profiles.email.toLowerCase();
+    const email = user.profiles.email?.toLowerCase() || "";
     
     return fullName.includes(searchLower) || email.includes(searchLower);
   }) || [];
@@ -71,7 +72,7 @@ export function UsersTable() {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
-  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin'];
+  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
 
   return (
     <div className="space-y-4">
@@ -110,7 +111,7 @@ export function UsersTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((user: any) => (
+                filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
                       {`${user.profiles.first_name} ${user.profiles.last_name}`}
@@ -118,6 +119,7 @@ export function UsersTable() {
                     <TableCell>{user.profiles.email}</TableCell>
                     <TableCell>
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
                         user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
                         user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
                         user.role === 'staff' ? 'bg-green-100 text-green-800' :
