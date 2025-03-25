@@ -17,6 +17,7 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
+<<<<<<< HEAD
     // Debug: log user and loading state
     console.log("Admin page loaded. isLoading:", isLoading, "user:", user);
 
@@ -26,6 +27,12 @@ export default function Admin() {
         navigate("/login");
       } else if (!(user.role === "superadmin" || user.role === "admin" || user.role === "manager")) {
         toast.error(`You don't have permission to access this page. Your role is: ${user.role}`);
+=======
+    // Redirect if not admin, manager, or superadmin
+    if (!isLoading && user) {
+      if (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin') {
+        toast.error("You don't have permission to access this page");
+>>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
         navigate("/");
       }
     }
@@ -35,11 +42,18 @@ export default function Admin() {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
+<<<<<<< HEAD
   // Additional check: log if user doesn't meet role requirements
   if (!user || !(user.role === "superadmin" || user.role === "admin" || user.role === "manager")) {
     console.error("User not authorized:", user);
+=======
+  if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin')) {
+>>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
     return null;
   }
+
+  // Check if user can access the users tab (only admin and superadmin)
+  const canManageUsers = user.role === 'admin' || user.role === 'superadmin';
 
   return (
     <div className="container mx-auto py-10">
@@ -52,7 +66,7 @@ export default function Admin() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid grid-cols-4 md:w-[600px]">
+          <TabsList className="grid grid-cols-5 md:w-[750px]">
             <TabsTrigger value="overview">
               <LayoutDashboard className="mr-2 h-4 w-4" />
               Overview
@@ -69,7 +83,11 @@ export default function Admin() {
               <CalendarDays className="mr-2 h-4 w-4" />
               Reservations
             </TabsTrigger>
+<<<<<<< HEAD
             {(user.role === "admin" || user.role === "superadmin") && (
+=======
+            {canManageUsers && (
+>>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
               <TabsTrigger value="users">
                 <Users className="mr-2 h-4 w-4" />
                 Users
@@ -126,7 +144,11 @@ export default function Admin() {
                 <Button onClick={() => setActiveTab("restaurants")}>Manage Restaurants</Button>
                 <Button onClick={() => setActiveTab("reservations")}>View Reservations</Button>
                 <Button onClick={() => setActiveTab("locations")}>Manage Locations</Button>
+<<<<<<< HEAD
                 {(user.role === "admin" || user.role === "superadmin") && (
+=======
+                {canManageUsers && (
+>>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
                   <Button onClick={() => setActiveTab("users")}>Manage Users</Button>
                 )}
               </CardContent>
@@ -145,7 +167,11 @@ export default function Admin() {
             <ReservationsTable />
           </TabsContent>
 
+<<<<<<< HEAD
           {(user.role === "admin" || user.role === "superadmin") && (
+=======
+          {canManageUsers && (
+>>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
             <TabsContent value="users">
               <UsersTable />
             </TabsContent>

@@ -79,5 +79,19 @@ export const userRoleApi = {
     } catch (error) {
       return handleApiError(error);
     }
+  },
+  
+  // Check if a user has a specific role or higher in the hierarchy
+  hasRoleOrHigher: async (userId: string, requiredRole: UserRole) => {
+    try {
+      const { data, error } = await supabase
+        .rpc('user_has_role', { user_id: userId, required_role: requiredRole });
+      
+      if (error) throw error;
+      
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
   }
 };

@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label";
 import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Textarea } from "@/components/ui/textarea";
+import { RestaurantGallery } from "./RestaurantGallery";
+import { Image } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -20,7 +23,11 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [description, setDescription] = useState(restaurant?.description || "");
   const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
+  const { user } = useAuth();
 
+  const canManageGallery = user && (user.role === 'manager' || user.role === 'admin' || user.role === 'superadmin');
+  
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -54,10 +61,25 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     }
   };
 
+  // If showing gallery, render that instead
+  if (showGallery && restaurant) {
+    return <RestaurantGallery restaurantId={restaurant.id} onClose={() => setShowGallery(false)} />;
+  }
+
   return (
     <Card className="w-full max-w-2xl mx-auto my-4">
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>{restaurant ? "Edit Restaurant" : "Add New Restaurant"}</CardTitle>
+        {restaurant && canManageGallery && (
+          <Button 
+            variant="outline" 
+            onClick={() => setShowGallery(true)}
+            className="flex items-center gap-2"
+          >
+            <Image className="h-4 w-4" />
+            Manage Gallery
+          </Button>
+        )}
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">

@@ -8,7 +8,7 @@ export type Json =
   | { [key: string]: Json }
   | Json[];
 
-export type UserRole = "superadmin" | "admin" | "manager" | "staff" | "user";
+export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 
 export interface Profile {
   id: string;
@@ -34,7 +34,17 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
-  locations?: RestaurantLocation[]; 
+  locations?: RestaurantLocation[];
+  menuCategories?: MenuCategory[];
+  gallery?: RestaurantGalleryImage[];
+}
+
+export interface RestaurantGalleryImage {
+  id: string;
+  restaurant_id: string;
+  url: string;
+  caption?: string;
+  created_at: string;
 }
 
 export interface RestaurantLocation {
@@ -89,6 +99,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
+  menu_items?: MenuItem[];
 }
 
 export interface Reservation {
@@ -117,4 +128,31 @@ export interface ReservationInput {
   party_size: number;
   special_requests?: string;
   status?: string;
+}
+
+// Restaurant deletion log
+export interface RestaurantDeletionLog {
+  id: string;
+  restaurant_id: string;
+  reason: string;
+  deleted_at: string;
+  deleted_by?: string;
+}
+
+// Payment related types
+export interface PaymentIntent {
+  id: string;
+  client_secret: string;
+  amount: number;
+  currency: string;
+  status: string;
+  created_at: number;
+}
+
+export interface PartnershipPlan {
+  id: string;
+  name: string;
+  price: number;
+  features: string[];
+  is_popular?: boolean;
 }
