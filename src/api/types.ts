@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -116,4 +117,22 @@ export interface ReservationInput {
   party_size: number;
   special_requests?: string;
   status?: string;
+}
+
+// Payment related types
+export interface PaymentIntent {
+  id: string;
+  client_secret: string;
+  amount: number;
+  currency: string;
+  status: string;
+  created_at: number;
+}
+
+export interface PartnershipPlan {
+  id: string;
+  name: string;
+  price: number;
+  features: string[];
+  is_popular?: boolean;
 }

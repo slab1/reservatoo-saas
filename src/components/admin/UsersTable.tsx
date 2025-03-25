@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
+import { roleApi } from "@/api/role";
 import { UserRole } from "@/api/types";
+import { useAuth } from "@/hooks/use-auth";
 import { 
   Table, 
   TableBody, 
@@ -21,6 +23,11 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
+import { AlertCircle } from "lucide-react";
+import { 
+  Alert,
+  AlertDescription 
+} from "@/components/ui/alert";
 
 type UserWithRole = {
   id: string;
@@ -37,6 +44,7 @@ type UserWithRole = {
 
 export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { user: currentUser } = useAuth();
 
   const { 
     data: users, 
@@ -49,6 +57,17 @@ export function UsersTable() {
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
+    if (!currentUser || !currentUser.role) {
+      toast.error("You don't have permission to update roles");
+      return;
+    }
+
+    // Check if current user can assign this role
+    if (!roleApi.canManageRole(currentUser.role, newRole)) {
+      toast.error(`You don't have permission to assign the ${newRole} role`);
+      return;
+    }
+
     try {
       await userRoleApi.updateRole(userId, newRole);
       toast.success(`User role updated to ${newRole}`);
@@ -73,8 +92,18 @@ export function UsersTable() {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
-  // Updated roles array to include superadmin
+  // All available roles
   const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
+  
+  // Get roles current user can manage
+  const manageableRoles = currentUser?.role 
+    ? roleApi.getManageableRoles(currentUser.role)
+    : [];
+  
+  // Add current user's role level if they're admin or superadmin
+  if (currentUser?.role === 'admin') {
+    manageableRoles.push('admin');
+  }
 
   return (
     <div className="space-y-4">
@@ -90,6 +119,15 @@ export function UsersTable() {
           className="max-w-sm mb-4"
         />
       </div>
+
+      {currentUser?.role === 'superadmin' && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            As a superadmin, you can manage all user roles including other admins.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {isLoading ? (
         <div>Loading users...</div>
@@ -113,7 +151,7 @@ export function UsersTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((user: any) => (
+                filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
                       {`${user.profiles.first_name} ${user.profiles.last_name}`}
@@ -134,21 +172,32 @@ export function UsersTable() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Select 
-                        value={user.role} 
-                        onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
-                      >
-                        <SelectTrigger className="w-[130px]">
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLES.map((role) => (
-                            <SelectItem key={role} value={role}>
-                              {role.charAt(0).toUpperCase() + role.slice(1)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {/* Disable role management for users with equal/higher roles than current user */}
+                      {currentUser?.role && roleApi.canManageRole(currentUser.role, user.role) ? (
+                        <Select 
+                          value={user.role} 
+                          onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                        >
+                          <SelectTrigger className="w-[130px]">
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {/* Show only roles the current user can assign */}
+                            {ROLES.filter(role => 
+                              currentUser.role === 'superadmin' || 
+                              manageableRoles.includes(role)
+                            ).map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {role.charAt(0).toUpperCase() + role.slice(1)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Button variant="outline" disabled className="w-[130px]">
+                          No permission
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
