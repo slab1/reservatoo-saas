@@ -29,5 +29,10 @@ export const roleApi = {
   canManageRole: (userRole: UserRole, targetRole: UserRole): boolean => {
     // User can't manage their own role level or higher
     return ROLE_HIERARCHY[userRole] > ROLE_HIERARCHY[targetRole];
+  },
+
+  // Check if the user can delete restaurants (only superadmins can)
+  canDeleteRestaurant: (userRole: UserRole | undefined): boolean => {
+    return userRole === 'superadmin';
   }
 };

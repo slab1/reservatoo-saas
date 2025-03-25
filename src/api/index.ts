@@ -1,13 +1,15 @@
 
 import { authApi } from './auth';
 import { profileApi } from './profile';
-import  restaurantApi  from './restaurant';
+import restaurantApi from './restaurant';
 import { locationApi } from './location';
 import { tableApi } from './table';
 import { menuCategoryApi } from './menuCategory';
 import { menuItemApi } from './menuItem';
 import { reservationApi } from './reservation';
 import { userRoleApi } from './userRole';
+import { roleApi } from './role';
+import { paymentApi } from './payment';
 
 export * from './types';
 
@@ -21,4 +23,6 @@ export default {
   menuItem: menuItemApi,
   reservation: reservationApi,
   userRole: userRoleApi,
+  role: roleApi,
+  payment: paymentApi,
 };

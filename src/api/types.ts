@@ -34,7 +34,17 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
-  locations?: RestaurantLocation[]; 
+  locations?: RestaurantLocation[];
+  menuCategories?: MenuCategory[];
+  gallery?: RestaurantGalleryImage[];
+}
+
+export interface RestaurantGalleryImage {
+  id: string;
+  restaurant_id: string;
+  url: string;
+  caption?: string;
+  created_at: string;
 }
 
 export interface RestaurantLocation {
@@ -89,6 +99,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
+  menu_items?: MenuItem[];
 }
 
 export interface Reservation {

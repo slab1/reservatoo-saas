@@ -1,4 +1,3 @@
-
 import { supabase } from "../integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Restaurant } from "./types";
@@ -39,17 +38,48 @@ export const restaurantApi = {
 
   getById: async (id: string) => {
     try {
-      const { data, error } = await supabase
+      // First get the restaurant details
+      const { data: restaurant, error: restaurantError } = await supabase
         .from("restaurants")
         .select("*")
         .eq("id", id)
         .single();
-      if (error) {
-        console.error("Supabase error in getById:", error);
-        return handleApiError(error);
+      
+      if (restaurantError) {
+        console.error("Supabase error in getById (restaurant):", restaurantError);
+        return handleApiError(restaurantError);
       }
-      console.log("Fetched Restaurant Details:", data);
-      return data as unknown as Restaurant;
+      
+      // Then get the locations for this restaurant
+      const { data: locations, error: locationsError } = await supabase
+        .from("restaurant_locations")
+        .select("*")
+        .eq("restaurant_id", id);
+      
+      if (locationsError) {
+        console.error("Supabase error in getById (locations):", locationsError);
+        return handleApiError(locationsError);
+      }
+      
+      // Get menu categories and items for this restaurant
+      const { data: menuCategories, error: menuCategoriesError } = await supabase
+        .from("menu_categories")
+        .select("*, menu_items(*)");
+      
+      if (menuCategoriesError) {
+        console.error("Supabase error in getById (menu categories):", menuCategoriesError);
+        return handleApiError(menuCategoriesError);
+      }
+      
+      // Combine all the data
+      const result = {
+        ...restaurant,
+        locations: locations,
+        menuCategories: menuCategories,
+      };
+      
+      console.log("Fetched Restaurant Details:", result);
+      return result as unknown as Restaurant;
     } catch (error) {
       console.error("Caught error in getById:", error);
       return handleApiError(error);
@@ -139,8 +169,23 @@ export const restaurantApi = {
     }
   },
 
-  delete: async (id: string) => {
+  delete: async (id: string, reason: string = "") => {
     try {
+      // Log the deletion reason first
+      const { error: logError } = await supabase
+        .from("restaurant_deletion_logs")
+        .insert({
+          restaurant_id: id,
+          reason: reason,
+          deleted_at: new Date().toISOString()
+        });
+
+      if (logError) {
+        console.error("Supabase error logging deletion reason:", logError);
+        return handleApiError(logError);
+      }
+
+      // Now delete the restaurant
       const { data, error } = await supabase
         .from("restaurants")
         .delete()

@@ -8,14 +8,25 @@ import restaurantApi from '@/api/restaurant';
 import { Restaurant } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Star, MapPin, Phone, Globe, Clock, ChevronLeft, Info, MapPinned, Menu, Utensils } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { 
+  Star, 
+  MapPin, 
+  Phone, 
+  Globe, 
+  Clock, 
+  ChevronLeft, 
+  Info, 
+  MapPinned, 
+  Menu as MenuIcon, 
+  Utensils,
+  Image as ImageIcon
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -44,43 +55,19 @@ export default function RestaurantDetails() {
       }
     };
 
-    const fetchRestaurants = async () => {
-      try {
-        const data = await restaurantApi.getAll();
-        const formattedData = data.map((restaurant: Restaurant) => ({
-          ...restaurant,
-          admin_id: restaurant.admin_id || "",
-          features: Array.isArray(restaurant.features) 
-            ? restaurant.features 
-            : typeof restaurant.features === 'string' 
-              ? JSON.parse(restaurant.features as string) 
-              : [],
-          opening_hours: Array.isArray(restaurant.opening_hours) 
-            ? restaurant.opening_hours 
-            : typeof restaurant.opening_hours === 'string' 
-              ? JSON.parse(restaurant.opening_hours as string) 
-              : [],
-        }));
-        setRestaurants(formattedData);
-      } catch (err) {
-        setError('Failed to fetch restaurants.');
-      }
-    };
-
     fetchRestaurant();
-    fetchRestaurants();
   }, [id]);
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
   if (error) {
-    return <div>{error}</div>;
+    return <div className="flex items-center justify-center min-h-screen text-red-500">{error}</div>;
   }
 
   if (!restaurant) {
-    return <div>Restaurant not found</div>;
+    return <div className="flex items-center justify-center min-h-screen">Restaurant not found</div>;
   }
 
   return (
@@ -89,7 +76,7 @@ export default function RestaurantDetails() {
       <main className="flex-grow pt-20">
         <div className="aspect-[5/2] md:aspect-[3/1] w-full relative overflow-hidden">
           <img
-            src={restaurant.image_url}
+            src={restaurant.image_url || 'https://placehold.co/1200x400/e2e8f0/64748b?text=Restaurant+Image'}
             alt={restaurant.name}
             className="w-full h-full object-cover"
           />
@@ -114,12 +101,14 @@ export default function RestaurantDetails() {
                 <div className="flex items-center text-white/90 text-sm md:text-base">
                   <div className="flex items-center mr-4">
                     <Star className="w-4 h-4 text-yellow-400 mr-1" />
-                    <span>{restaurant.rating}</span>
+                    <span>{restaurant.rating || "No ratings yet"}</span>
                   </div>
-                  <div className="flex items-center">
-                    <MapPin className="w-4 h-4 mr-1" />
-                    <span>{restaurant.locations?.[0]?.address}</span>
-                  </div>
+                  {restaurant.locations && restaurant.locations.length > 0 && (
+                    <div className="flex items-center">
+                      <MapPin className="w-4 h-4 mr-1" />
+                      <span>{restaurant.locations[0].address}, {restaurant.locations[0].city}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="w-full md:w-auto">
@@ -140,14 +129,151 @@ export default function RestaurantDetails() {
                     Overview
                   </TabsTrigger>
                   <TabsTrigger value="menu" className="flex items-center">
-                    <Menu className="mr-2 h-4 w-4" />
+                    <MenuIcon className="mr-2 h-4 w-4" />
                     Menu
                   </TabsTrigger>
                   <TabsTrigger value="location" className="flex items-center">
                     <MapPinned className="mr-2 h-4 w-4" />
                     Location
                   </TabsTrigger>
+                  <TabsTrigger value="gallery" className="flex items-center">
+                    <ImageIcon className="mr-2 h-4 w-4" />
+                    Gallery
+                  </TabsTrigger>
                 </TabsList>
+                
+                <TabsContent value="overview">
+                  <div className="space-y-4">
+                    <h2 className="text-2xl font-bold">About {restaurant.name}</h2>
+                    <p className="text-gray-700">{restaurant.description || "No description available."}</p>
+                    
+                    {restaurant.features && restaurant.features.length > 0 && (
+                      <div>
+                        <h3 className="text-xl font-semibold mb-2">Features</h3>
+                        <ul className="grid grid-cols-2 gap-2">
+                          {Array.isArray(restaurant.features) ? 
+                            restaurant.features.map((feature, index) => (
+                              <li key={index} className="flex items-center">
+                                <CheckIcon className="mr-2 h-4 w-4 text-green-500" />
+                                {feature}
+                              </li>
+                            )) : 
+                            <li>No features listed</li>
+                          }
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="menu">
+                  <div className="space-y-6">
+                    <h2 className="text-2xl font-bold">Menu</h2>
+                    
+                    {restaurant.menuCategories && restaurant.menuCategories.length > 0 ? (
+                      restaurant.menuCategories.map(category => (
+                        <div key={category.id} className="space-y-4">
+                          <h3 className="text-xl font-semibold border-b pb-2">{category.name}</h3>
+                          {category.menu_items && category.menu_items.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {category.menu_items.map(item => (
+                                <Card key={item.id}>
+                                  <CardContent className="p-4">
+                                    <div className="flex justify-between">
+                                      <div>
+                                        <h4 className="font-semibold">{item.name}</h4>
+                                        <p className="text-sm text-gray-600">{item.description}</p>
+                                      </div>
+                                      <p className="font-semibold">${item.price}</p>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          ) : (
+                            <p>No items in this category</p>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <p>No menu available for this restaurant</p>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="location">
+                  <div className="space-y-6">
+                    <h2 className="text-2xl font-bold">Locations</h2>
+                    
+                    {restaurant.locations && restaurant.locations.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {restaurant.locations.map(location => (
+                          <Card key={location.id}>
+                            <CardContent className="p-4">
+                              <h3 className="font-semibold text-lg mb-2">{location.city} Location</h3>
+                              <div className="space-y-2">
+                                <div className="flex items-start">
+                                  <MapPin className="h-5 w-5 mr-2 mt-0.5 text-gray-500" />
+                                  <span>
+                                    {location.address}, {location.city}, {location.state} {location.zip}
+                                  </span>
+                                </div>
+                                <div className="flex items-center">
+                                  <Phone className="h-5 w-5 mr-2 text-gray-500" />
+                                  <span>{location.phone}</span>
+                                </div>
+                                {location.email && (
+                                  <div className="flex items-center">
+                                    <Globe className="h-5 w-5 mr-2 text-gray-500" />
+                                    <span>{location.email}</span>
+                                  </div>
+                                )}
+                                {location.operating_hours && (
+                                  <div className="flex items-start">
+                                    <Clock className="h-5 w-5 mr-2 mt-0.5 text-gray-500" />
+                                    <div>
+                                      <h4 className="font-medium">Hours:</h4>
+                                      <ul className="text-sm">
+                                        {Object.entries(location.operating_hours).map(([day, hours]) => (
+                                          <li key={day}>{day}: {hours}</li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>No locations available for this restaurant</p>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="gallery">
+                  <div className="space-y-6">
+                    <h2 className="text-2xl font-bold">Gallery</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {restaurant.gallery ? (
+                        Array.isArray(restaurant.gallery) ? 
+                          restaurant.gallery.map((image, index) => (
+                            <div key={index} className="aspect-square overflow-hidden rounded-md">
+                              <img 
+                                src={image.url} 
+                                alt={image.caption || `Gallery image ${index + 1}`} 
+                                className="w-full h-full object-cover transition-transform hover:scale-105"
+                              />
+                            </div>
+                          )) : 
+                          <p>No gallery images available</p>
+                      ) : (
+                        <p>No gallery images available for this restaurant</p>
+                      )}
+                    </div>
+                  </div>
+                </TabsContent>
               </Tabs>
             </div>
             <div id="reservation" className="lg:row-start-1">
@@ -158,5 +284,25 @@ export default function RestaurantDetails() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+// Helper component for the check icon
+function CheckIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg 
+      xmlns="http://www.w3.org/2000/svg" 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      {...props}
+    >
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
   );
 }
