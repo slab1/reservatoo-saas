@@ -174,6 +174,65 @@ export type Database = {
           },
         ]
       }
+      restaurant_deletion_logs: {
+        Row: {
+          deleted_at: string
+          deleted_by: string | null
+          id: string
+          reason: string
+          restaurant_id: string
+        }
+        Insert: {
+          deleted_at: string
+          deleted_by?: string | null
+          id?: string
+          reason: string
+          restaurant_id: string
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string | null
+          id?: string
+          reason?: string
+          restaurant_id?: string
+        }
+        Relationships: []
+      }
+      restaurant_gallery: {
+        Row: {
+          caption: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          restaurant_id: string
+          url: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          restaurant_id: string
+          url: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          restaurant_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_gallery_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_locations: {
         Row: {
           address: string

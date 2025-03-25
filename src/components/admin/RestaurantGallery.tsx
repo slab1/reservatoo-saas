@@ -1,23 +1,14 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Trash, Plus, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
-import { roleApi } from "@/api/role";
-
-interface GalleryImage {
-  id: string;
-  url: string;
-  caption?: string;
-  restaurant_id: string;
-  created_at: string;
-}
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Trash2, Plus, Image } from "lucide-react";
+import restaurantApi from "@/api/restaurant";
+import { RestaurantGalleryImage } from "@/api/types";
 
 interface RestaurantGalleryProps {
   restaurantId: string;
@@ -25,179 +16,183 @@ interface RestaurantGalleryProps {
 }
 
 export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryProps) {
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [galleryImages, setGalleryImages] = useState<RestaurantGalleryImage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState("");
   const [newImageCaption, setNewImageCaption] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { user } = useAuth();
-
-  const canManageGallery = user && (user.role === 'manager' || user.role === 'admin' || user.role === 'superadmin');
 
   useEffect(() => {
-    fetchGalleryImages();
+    const fetchGallery = async () => {
+      try {
+        const images = await restaurantApi.getGallery(restaurantId);
+        setGalleryImages(images);
+      } catch (error) {
+        console.error("Error fetching gallery:", error);
+        toast.error("Failed to load gallery images");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGallery();
   }, [restaurantId]);
 
-  const fetchGalleryImages = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("restaurant_gallery")
-        .select("*")
-        .eq("restaurant_id", restaurantId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setImages(data || []);
-    } catch (error) {
-      console.error("Error fetching gallery images:", error);
-      toast.error("Failed to load gallery images");
-    } finally {
-      setIsLoading(false);
+  const handleAddImage = async () => {
+    if (!newImageUrl) {
+      toast.error("Image URL is required");
+      return;
     }
-  };
 
-  const handleAddImage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newImageUrl.trim()) return;
-    
     setIsSubmitting(true);
-    try {
-      const { data, error } = await supabase
-        .from("restaurant_gallery")
-        .insert({
-          restaurant_id: restaurantId,
-          url: newImageUrl,
-          caption: newImageCaption || null,
-        })
-        .select()
-        .single();
 
-      if (error) throw error;
-      
-      setImages([data as GalleryImage, ...images]);
+    try {
+      const newImage = await restaurantApi.addGalleryImage({
+        restaurant_id: restaurantId,
+        url: newImageUrl,
+        caption: newImageCaption
+      });
+
+      setGalleryImages([...galleryImages, newImage]);
       setNewImageUrl("");
       setNewImageCaption("");
+      setIsAddDialogOpen(false);
       toast.success("Image added to gallery");
     } catch (error) {
-      console.error("Error adding gallery image:", error);
-      toast.error("Failed to add gallery image");
+      console.error("Error adding image:", error);
+      toast.error("Failed to add image");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeleteImage = async (imageId: string) => {
-    if (!confirm("Are you sure you want to delete this image?")) return;
-    
-    try {
-      const { error } = await supabase
-        .from("restaurant_gallery")
-        .delete()
-        .eq("id", imageId);
+  const handleDeleteImage = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this image?")) {
+      return;
+    }
 
-      if (error) throw error;
-      
-      setImages(images.filter(img => img.id !== imageId));
+    try {
+      await restaurantApi.deleteGalleryImage(id);
+      setGalleryImages(galleryImages.filter(img => img.id !== id));
       toast.success("Image deleted from gallery");
     } catch (error) {
-      console.error("Error deleting gallery image:", error);
-      toast.error("Failed to delete gallery image");
+      console.error("Error deleting image:", error);
+      toast.error("Failed to delete image");
     }
   };
 
-  if (!canManageGallery) {
-    return (
-      <Card className="w-full max-w-2xl mx-auto my-4">
-        <CardHeader>
-          <CardTitle>Restaurant Gallery</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-center py-4">You do not have permission to manage the gallery.</p>
-        </CardContent>
-        <CardFooter className="flex justify-end">
-          <Button onClick={onClose}>Close</Button>
-        </CardFooter>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="w-full max-w-4xl mx-auto my-4">
+    <Card className="w-full">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Manage Restaurant Gallery</CardTitle>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        <form onSubmit={handleAddImage} className="space-y-4 border-b pb-6">
-          <h3 className="text-lg font-medium">Add New Image</h3>
-          <div className="space-y-2">
-            <Label htmlFor="imageUrl">Image URL</Label>
-            <Input
-              id="imageUrl"
-              value={newImageUrl}
-              onChange={(e) => setNewImageUrl(e.target.value)}
-              placeholder="https://example.com/image.jpg"
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="imageCaption">Caption (optional)</Label>
-            <Textarea
-              id="imageCaption"
-              value={newImageCaption}
-              onChange={(e) => setNewImageCaption(e.target.value)}
-              placeholder="Enter image caption"
-            />
-          </div>
-          <Button type="submit" disabled={isSubmitting || !newImageUrl.trim()}>
-            <Plus className="mr-2 h-4 w-4" />
-            {isSubmitting ? "Adding..." : "Add Image"}
+        <CardTitle>Restaurant Gallery</CardTitle>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => setIsAddDialogOpen(true)}
+            className="flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Add Image
           </Button>
-        </form>
-
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Gallery Images</h3>
-          
-          {isLoading ? (
-            <p className="text-center py-4">Loading gallery images...</p>
-          ) : images.length === 0 ? (
-            <p className="text-center py-4">No images in gallery yet</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {images.map((image) => (
-                <div key={image.id} className="relative group">
-                  <div className="aspect-square rounded-md overflow-hidden border">
-                    <img 
-                      src={image.url} 
-                      alt={image.caption || "Gallery image"} 
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 bg-black/70 text-white p-2 text-sm">
-                    {image.caption || "No caption"}
-                  </div>
+          <Button variant="ghost" onClick={onClose}>
+            Back to Restaurant
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="text-center py-10">Loading gallery...</div>
+        ) : galleryImages.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground">
+            <Image className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
+            <p>No images in the gallery yet.</p>
+            <p className="text-sm">Click "Add Image" to add your first gallery image.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {galleryImages.map((image) => (
+              <div key={image.id} className="relative group rounded-md overflow-hidden border border-border">
+                <img 
+                  src={image.url} 
+                  alt={image.caption || "Restaurant gallery image"} 
+                  className="w-full h-56 object-cover"
+                />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
                   <Button 
-                    variant="destructive" 
-                    size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                    variant="destructive"
+                    size="sm"
+                    className="flex items-center gap-1"
                     onClick={() => handleDeleteImage(image.id)}
                   >
-                    <Trash className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" />
+                    Delete
                   </Button>
                 </div>
-              ))}
+                {image.caption && (
+                  <div className="p-2 text-sm">
+                    {image.caption}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Gallery Image</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="imageUrl">Image URL</Label>
+                <Input
+                  id="imageUrl"
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  placeholder="https://example.com/image.jpg"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="caption">Caption (optional)</Label>
+                <Input
+                  id="caption"
+                  value={newImageCaption}
+                  onChange={(e) => setNewImageCaption(e.target.value)}
+                  placeholder="Enter image caption"
+                />
+              </div>
+              {newImageUrl && (
+                <div className="mt-4">
+                  <p className="text-sm mb-2">Preview:</p>
+                  <img
+                    src={newImageUrl}
+                    alt="Preview"
+                    className="max-h-40 object-contain border rounded-md"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = "https://placehold.co/600x400?text=Invalid+Image+URL";
+                    }}
+                  />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleAddImage} 
+                disabled={isSubmitting || !newImageUrl}
+              >
+                {isSubmitting ? "Adding..." : "Add Image"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
-      
-      <CardFooter className="flex justify-end">
-        <Button onClick={onClose}>Close</Button>
-      </CardFooter>
     </Card>
   );
 }

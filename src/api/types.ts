@@ -130,6 +130,15 @@ export interface ReservationInput {
   status?: string;
 }
 
+// Restaurant deletion log
+export interface RestaurantDeletionLog {
+  id: string;
+  restaurant_id: string;
+  reason: string;
+  deleted_at: string;
+  deleted_by?: string;
+}
+
 // Payment related types
 export interface PaymentIntent {
   id: string;
