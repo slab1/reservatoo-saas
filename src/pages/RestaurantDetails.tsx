@@ -26,10 +26,17 @@ export default function RestaurantDetails() {
         setRestaurant({
           ...data,
           admin_id: data.admin_id || "", 
-          features: Array.isArray(data.features) 
-            ? data.features 
-            : typeof data.features === 'string' 
-              ? JSON.parse(data.features) 
+          features:Array.isArray(data.features)
+            ? data.features
+            : typeof data.features === 'string'
+              ? (() => {
+                  try {
+                    return JSON.parse(data.features);
+                  } catch (e) {
+                    // Fallback: if the string is not valid JSON, assume it's a comma‐separated list.
+                    return data.features.split(',').map((s) => s.trim());
+                  }
+                })()
               : [],
           opening_hours: Array.isArray(data.opening_hours) 
             ? data.opening_hours 
@@ -50,10 +57,17 @@ export default function RestaurantDetails() {
         const formattedData = data.map((restaurant: Restaurant) => ({
           ...restaurant,
           admin_id: restaurant.admin_id || "",
-          features: Array.isArray(restaurant.features) 
-            ? restaurant.features 
-            : typeof restaurant.features === 'string' 
-              ? JSON.parse(restaurant.features as string) 
+          features:Array.isArray(restaurant.features)
+            ? restaurant.features
+            : typeof restaurant.features === 'string'
+              ? (() => {
+                  try {
+                    return JSON.parse(restaurant.features);
+                  } catch (e) {
+                    // Fallback: if the string is not valid JSON, assume it's a comma‐separated list.
+                    return restaurant.features.split(',').map((s) => s.trim());
+                  }
+                })()
               : [],
           opening_hours: Array.isArray(restaurant.opening_hours) 
             ? restaurant.opening_hours 

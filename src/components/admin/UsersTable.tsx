@@ -1,25 +1,24 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { UserRole } from "@/api/types";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from "@/components/ui/select";
 
 type UserWithRole = {
@@ -37,14 +36,9 @@ type UserWithRole = {
 export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { 
-    data: users, 
-    isLoading, 
-    error, 
-    refetch 
-  } = useQuery({
+  const { data: users, isLoading, error, refetch } = useQuery({
     queryKey: ["users"],
-    queryFn: userRoleApi.getAllRoles
+    queryFn: userRoleApi.getAllRoles,
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -58,21 +52,24 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: UserWithRole) => {
-    if (!user.profiles) return false;
-    
+  // Convert and filter users to expected type
+  const filteredUsers = (
+    ((users as unknown) as UserWithRole[]) || []
+  ).filter((user) => {
+    // Ensure profiles is a valid object
+    if (!user.profiles || typeof user.profiles !== "object") return false;
+
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
     const email = user.profiles.email?.toLowerCase() || "";
-    
     return fullName.includes(searchLower) || email.includes(searchLower);
-  }) || [];
+  });
 
   if (error) {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
-  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
+  const ROLES: UserRole[] = ["user", "staff", "manager", "admin", "superadmin"];
 
   return (
     <div className="space-y-4">
@@ -118,23 +115,32 @@ export function UsersTable() {
                     </TableCell>
                     <TableCell>{user.profiles.email}</TableCell>
                     <TableCell>
-                      <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
-                        user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
-                        user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                        user.role === 'staff' ? 'bg-green-100 text-green-800' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
-                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                      <div
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          user.role === "superadmin"
+                            ? "bg-purple-100 text-purple-800"
+                            : user.role === "admin"
+                            ? "bg-purple-100 text-purple-800"
+                            : user.role === "manager"
+                            ? "bg-blue-100 text-blue-800"
+                            : user.role === "staff"
+                            ? "bg-green-100 text-green-800"
+                            : "bg-gray-100 text-gray-800"
+                        }`}
+                      >
+                        {user.role.charAt(0).toUpperCase() +
+                          user.role.slice(1)}
                       </div>
                     </TableCell>
                     <TableCell>
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Select 
-                        value={user.role} 
-                        onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                      <Select
+                        value={user.role}
+                        onValueChange={(value) =>
+                          handleRoleChange(user.user_id, value as UserRole)
+                        }
                       >
                         <SelectTrigger className="w-[130px]">
                           <SelectValue placeholder="Select role" />

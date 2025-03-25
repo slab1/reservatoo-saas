@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,15 +17,17 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
-    // Redirect if not admin or manager
-    if (!isLoading && user) {
-      if (user.role !== 'admin' && user.role !== 'manager') {
-        toast.error("You don't have permission to access this page");
+    // Debug: log user and loading state
+    console.log("Admin page loaded. isLoading:", isLoading, "user:", user);
+
+    if (!isLoading) {
+      if (!user) {
+        toast.error("Please login to access this page");
+        navigate("/login");
+      } else if (!(user.role === "superadmin" || user.role === "admin" || user.role === "manager")) {
+        toast.error(`You don't have permission to access this page. Your role is: ${user.role}`);
         navigate("/");
       }
-    } else if (!isLoading && !user) {
-      toast.error("Please login to access this page");
-      navigate("/login");
     }
   }, [user, isLoading, navigate]);
 
@@ -34,7 +35,9 @@ export default function Admin() {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
-  if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
+  // Additional check: log if user doesn't meet role requirements
+  if (!user || !(user.role === "superadmin" || user.role === "admin" || user.role === "manager")) {
+    console.error("User not authorized:", user);
     return null;
   }
 
@@ -66,7 +69,7 @@ export default function Admin() {
               <CalendarDays className="mr-2 h-4 w-4" />
               Reservations
             </TabsTrigger>
-            {user.role === 'admin' && (
+            {(user.role === "admin" || user.role === "superadmin") && (
               <TabsTrigger value="users">
                 <Users className="mr-2 h-4 w-4" />
                 Users
@@ -123,7 +126,7 @@ export default function Admin() {
                 <Button onClick={() => setActiveTab("restaurants")}>Manage Restaurants</Button>
                 <Button onClick={() => setActiveTab("reservations")}>View Reservations</Button>
                 <Button onClick={() => setActiveTab("locations")}>Manage Locations</Button>
-                {user.role === 'admin' && (
+                {(user.role === "admin" || user.role === "superadmin") && (
                   <Button onClick={() => setActiveTab("users")}>Manage Users</Button>
                 )}
               </CardContent>
@@ -142,7 +145,7 @@ export default function Admin() {
             <ReservationsTable />
           </TabsContent>
 
-          {user.role === 'admin' && (
+          {(user.role === "admin" || user.role === "superadmin") && (
             <TabsContent value="users">
               <UsersTable />
             </TabsContent>

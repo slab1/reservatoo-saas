@@ -153,7 +153,7 @@ export function LocationsTable() {
               ) : (
                 filteredLocations.map((location) => (
                   <TableRow key={location.id}>
-                    <TableCell className="font-medium">{location.restaurant?.name || "Unknown"}</TableCell>
+                    <TableCell className="font-medium">{location.restaurant?.name || "Restaurant"}</TableCell>
                     <TableCell>{location.address}</TableCell>
                     <TableCell>{location.city}</TableCell>
                     <TableCell>{location.state}</TableCell>
