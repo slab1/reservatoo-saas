@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -8,7 +7,7 @@ export type Json =
   | { [key: string]: Json }
   | Json[];
 
-export type UserRole = "superadmin" | "admin" | "manager" | "staff" | "user";
+export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 
 export interface Profile {
   id: string;

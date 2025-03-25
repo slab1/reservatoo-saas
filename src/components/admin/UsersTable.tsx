@@ -73,6 +73,7 @@ export function UsersTable() {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
+  // Updated roles array to include superadmin
   const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
 
   return (
@@ -120,7 +121,7 @@ export function UsersTable() {
                     <TableCell>{user.profiles.email}</TableCell>
                     <TableCell>
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
+                        user.role === 'superadmin' ? 'bg-purple-200 text-purple-900' :
                         user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
                         user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
                         user.role === 'staff' ? 'bg-green-100 text-green-800' :
