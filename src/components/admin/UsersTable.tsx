@@ -27,6 +27,7 @@ type UserWithRole = {
   user_id: string;
   role: UserRole;
   created_at: string;
+  updated_at: string;
   profiles: {
     first_name: string;
     last_name: string;
@@ -58,7 +59,7 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: UserWithRole) => {
+  const filteredUsers = users?.filter((user: any) => {
     if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
@@ -111,7 +112,7 @@ export function UsersTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((user: UserWithRole) => (
+                filteredUsers.map((user: any) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
                       {`${user.profiles.first_name} ${user.profiles.last_name}`}
