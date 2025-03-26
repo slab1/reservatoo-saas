@@ -27,12 +27,10 @@ export default function RestaurantDetails() {
         const restaurantData = await restaurantApi.getById(id);
         setRestaurant(restaurantData);
         
-        // Set locations from the restaurant data
         if (restaurantData.locations) {
           setLocations(restaurantData.locations);
         }
         
-        // Extract menu items from the menu categories
         const allMenuItems: MenuItem[] = [];
         if (restaurantData.menuCategories) {
           restaurantData.menuCategories.forEach(category => {
@@ -91,15 +89,12 @@ export default function RestaurantDetails() {
     try {
       if (typeof features === 'string') {
         if (features.startsWith('[') || features.startsWith('{')) {
-          // Try parsing as JSON if it looks like a JSON string
           return JSON.parse(features);
         }
-        // Otherwise, split by commas if it's a simple string
         return features.split(',').map(f => f.trim());
       }
       return features;
     } catch (e) {
-      // If parsing fails, just return as an array of one string
       return [features];
     }
   };
@@ -328,7 +323,7 @@ export default function RestaurantDetails() {
                 <CardTitle>Make a Reservation</CardTitle>
               </CardHeader>
               <CardContent>
-                <BookingForm restaurantId={id} locations={locations} />
+                <BookingForm restaurant={restaurant} />
               </CardContent>
             </Card>
           </div>
