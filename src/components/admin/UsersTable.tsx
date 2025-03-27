@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
 import { UserRole } from "@/api/types";
-<<<<<<< HEAD
 import {
   Table,
   TableBody,
@@ -12,7 +11,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-=======
 import { useAuth } from "@/hooks/use-auth";
 import { 
   Table, 
@@ -21,7 +19,6 @@ import {
   TableHead, 
   TableHeader, 
   TableRow 
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,19 +79,13 @@ export function UsersTable() {
     }
   };
 
-<<<<<<< HEAD
   // Convert and filter users to expected type
   const filteredUsers = (
     ((users as unknown) as UserWithRole[]) || []
   ).filter((user) => {
     // Ensure profiles is a valid object
-    if (!user.profiles || typeof user.profiles !== "object") return false;
+    if (!user.profiles || typeof user.profiles !== "object") return false
 
-=======
-  const filteredUsers = users?.filter((user: any) => {
-    if (!user.profiles) return false;
-    
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
     const email = user.profiles.email?.toLowerCase() || "";
@@ -105,9 +96,6 @@ export function UsersTable() {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
-<<<<<<< HEAD
-  const ROLES: UserRole[] = ["user", "staff", "manager", "admin", "superadmin"];
-=======
   // All available roles
   const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
   
@@ -120,7 +108,6 @@ export function UsersTable() {
   if (currentUser?.role === 'admin') {
     manageableRoles.push('admin');
   }
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
 
   return (
     <div className="space-y-4">
@@ -175,7 +162,6 @@ export function UsersTable() {
                     </TableCell>
                     <TableCell>{user.profiles.email}</TableCell>
                     <TableCell>
-<<<<<<< HEAD
                       <div
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           user.role === "superadmin"
@@ -191,7 +177,6 @@ export function UsersTable() {
                       >
                         {user.role.charAt(0).toUpperCase() +
                           user.role.slice(1)}
-=======
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         user.role === 'superadmin' ? 'bg-purple-200 text-purple-900' :
                         user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
@@ -200,14 +185,12 @@ export function UsersTable() {
                         'bg-gray-100 text-gray-800'
                       }`}>
                         {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
                       </div>
                     </TableCell>
                     <TableCell>
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-<<<<<<< HEAD
                       <Select
                         value={user.role}
                         onValueChange={(value) =>
@@ -225,7 +208,6 @@ export function UsersTable() {
                           ))}
                         </SelectContent>
                       </Select>
-=======
                       {/* Disable role management for users with equal/higher roles than current user */}
                       {currentUser?.role && roleApi.canManageRole(currentUser.role, user.role) ? (
                         <Select 
@@ -252,7 +234,6 @@ export function UsersTable() {
                           No permission
                         </Button>
                       )}
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
                     </TableCell>
                   </TableRow>
                 ))

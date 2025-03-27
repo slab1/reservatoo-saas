@@ -24,7 +24,6 @@ export default function RestaurantDetails() {
       if (!id) return;
       
       try {
-<<<<<<< HEAD
         const data = await restaurantApi.getById(id!);
         setRestaurant({
           ...data,
@@ -49,7 +48,6 @@ export default function RestaurantDetails() {
         });
       } catch (err) {
         setError('Failed to fetch restaurant details.');
-=======
         const restaurantData = await restaurantApi.getById(id);
         setRestaurant(restaurantData);
         
@@ -71,13 +69,11 @@ export default function RestaurantDetails() {
         
       } catch (error) {
         console.error("Error fetching restaurant details:", error);
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
       } finally {
         setLoading(false);
       }
-    }
+    };
 
-<<<<<<< HEAD
     const fetchRestaurants = async () => {
       try {
         const data = await restaurantApi.getAll();
@@ -110,9 +106,7 @@ export default function RestaurantDetails() {
 
     fetchRestaurant();
     fetchRestaurants();
-=======
     fetchRestaurantDetails();
->>>>>>> 9be71f04a7e41aec34bcbda94897bb4537c3db72
   }, [id]);
 
   if (loading) {
