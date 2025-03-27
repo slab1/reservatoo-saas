@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { Footer } from '@/components/Footer';
 import { RestaurantCard } from '@/components/RestaurantCard';
-import restaurantApi from '@/api/restaurant';
+import restaurantApi from '@/api/restaurant/index';
 import { ChevronRight, Star, Utensils, Calendar, ThumbsUp, MapPin, Clock, Star as StarIcon, Settings, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Restaurant } from '@/api/types';

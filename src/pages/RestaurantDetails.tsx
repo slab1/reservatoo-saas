@@ -24,30 +24,6 @@ export default function RestaurantDetails() {
       if (!id) return;
       
       try {
-        const data = await restaurantApi.getById(id!);
-        setRestaurant({
-          ...data,
-          admin_id: data.admin_id || "", 
-          features:Array.isArray(data.features)
-            ? data.features
-            : typeof data.features === 'string'
-              ? (() => {
-                  try {
-                    return JSON.parse(data.features);
-                  } catch (e) {
-                    // Fallback: if the string is not valid JSON, assume it's a comma‐separated list.
-                    return data.features.split(',').map((s) => s.trim());
-                  }
-                })()
-              : [],
-          opening_hours: Array.isArray(data.opening_hours) 
-            ? data.opening_hours 
-            : typeof data.opening_hours === 'string' 
-              ? JSON.parse(data.opening_hours) 
-              : [],
-        });
-      } catch (err) {
-        setError('Failed to fetch restaurant details.');
         const restaurantData = await restaurantApi.getById(id);
         setRestaurant(restaurantData);
         
@@ -70,40 +46,8 @@ export default function RestaurantDetails() {
       } finally {
         setLoading(false);
       }
-    };
+    }
 
-    const fetchRestaurants = async () => {
-      try {
-        const data = await restaurantApi.getAll();
-        const formattedData = data.map((restaurant: Restaurant) => ({
-          ...restaurant,
-          admin_id: restaurant.admin_id || "",
-          features:Array.isArray(restaurant.features)
-            ? restaurant.features
-            : typeof restaurant.features === 'string'
-              ? (() => {
-                  try {
-                    return JSON.parse(restaurant.features);
-                  } catch (e) {
-                    // Fallback: if the string is not valid JSON, assume it's a comma‐separated list.
-                    return restaurant.features.split(',').map((s) => s.trim());
-                  }
-                })()
-              : [],
-          opening_hours: Array.isArray(restaurant.opening_hours) 
-            ? restaurant.opening_hours 
-            : typeof restaurant.opening_hours === 'string' 
-              ? JSON.parse(restaurant.opening_hours as string) 
-              : [],
-        }));
-        setRestaurants(formattedData);
-      } catch (err) {
-        setError('Failed to fetch restaurants.');
-      }
-    };
-
-    fetchRestaurant();
-    fetchRestaurants();
     fetchRestaurantDetails();
   }, [id]);
 

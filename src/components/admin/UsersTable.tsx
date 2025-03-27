@@ -1,16 +1,10 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
 import { UserRole } from "@/api/types";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 import { useAuth } from "@/hooks/use-auth";
 import { 
   Table, 
@@ -22,12 +16,12 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
+import { 
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
+  SelectValue
 } from "@/components/ui/select";
 import { AlertCircle } from "lucide-react";
 import { 
@@ -52,9 +46,14 @@ export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user: currentUser } = useAuth();
 
-  const { data: users, isLoading, error, refetch } = useQuery({
+  const { 
+    data: users, 
+    isLoading, 
+    error, 
+    refetch 
+  } = useQuery({
     queryKey: ["users"],
-    queryFn: userRoleApi.getAllRoles,
+    queryFn: userRoleApi.getAllRoles
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -79,18 +78,15 @@ export function UsersTable() {
     }
   };
 
-  // Convert and filter users to expected type
-  const filteredUsers = (
-    ((users as unknown) as UserWithRole[]) || []
-  ).filter((user) => {
-    // Ensure profiles is a valid object
-    if (!user.profiles || typeof user.profiles !== "object") return false
-
+  const filteredUsers = users?.filter((user: any) => {
+    if (!user.profiles) return false;
+    
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
     const email = user.profiles.email?.toLowerCase() || "";
+    
     return fullName.includes(searchLower) || email.includes(searchLower);
-  });
+  }) || [];
 
   if (error) {
     return <div>Error loading users: {(error as Error).message}</div>;
@@ -162,21 +158,6 @@ export function UsersTable() {
                     </TableCell>
                     <TableCell>{user.profiles.email}</TableCell>
                     <TableCell>
-                      <div
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          user.role === "superadmin"
-                            ? "bg-purple-100 text-purple-800"
-                            : user.role === "admin"
-                            ? "bg-purple-100 text-purple-800"
-                            : user.role === "manager"
-                            ? "bg-blue-100 text-blue-800"
-                            : user.role === "staff"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {user.role.charAt(0).toUpperCase() +
-                          user.role.slice(1)}
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         user.role === 'superadmin' ? 'bg-purple-200 text-purple-900' :
                         user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
@@ -191,23 +172,6 @@ export function UsersTable() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Select
-                        value={user.role}
-                        onValueChange={(value) =>
-                          handleRoleChange(user.user_id, value as UserRole)
-                        }
-                      >
-                        <SelectTrigger className="w-[130px]">
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLES.map((role) => (
-                            <SelectItem key={role} value={role}>
-                              {role.charAt(0).toUpperCase() + role.slice(1)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                       {/* Disable role management for users with equal/higher roles than current user */}
                       {currentUser?.role && roleApi.canManageRole(currentUser.role, user.role) ? (
                         <Select 

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Search, MapPin, Filter, X } from "lucide-react";
 import { Restaurant } from "@/api/types";
-import restaurantApi from "@/api/restaurant";
+import restaurantApi from "@/api/restaurant/index";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
