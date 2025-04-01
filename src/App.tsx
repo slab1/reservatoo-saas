@@ -1,65 +1,73 @@
-
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+} from "react-router-dom";
+import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+
 import { AuthProvider } from "@/hooks/use-auth";
-import Index from "./pages/Index";
-import RestaurantDetails from "./pages/RestaurantDetails";
-import BookingConfirmed from "./pages/Booking";
-import SignUp from "./pages/SignUp";
-import Login from "./pages/Login";
-import Profile from "./pages/Profile";
-import Admin from "./pages/Admin";
-import Restaurants from "./pages/Restaurants";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import Help from "./pages/Help";
-import Partner from "./pages/Partner";
-import Pricing from "./pages/Pricing";
-import CaseStudies from "./pages/CaseStudies";
-import TermsOfService from "./pages/TermsOfService";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import CookiePolicy from "./pages/CookiePolicy";
-import Accessibility from "./pages/Accessibility";
+import Index from "@/pages/Index";
+import About from "@/pages/About";
+import Login from "@/pages/Login";
+import SignUp from "@/pages/SignUp";
+import Restaurants from "@/pages/Restaurants";
+import RestaurantDetails from "@/pages/RestaurantDetails";
+import Booking from "@/pages/Booking";
+import Contact from "@/pages/Contact";
+import Help from "@/pages/Help";
+import Profile from "@/pages/Profile";
+import Admin from "@/pages/Admin";
+import Pricing from "@/pages/Pricing";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
+import CaseStudies from "@/pages/CaseStudies";
+import CookiePolicy from "@/pages/CookiePolicy";
+import Accessibility from "@/pages/Accessibility";
+import Partner from "@/pages/Partner";
+import NotFound from "@/pages/NotFound";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import RestaurantOwner from "@/pages/RestaurantOwner";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/restaurants" element={<Restaurants />} />
-            <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-            <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/help" element={<Help />} />
-            <Route path="/partner" element={<Partner />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/case-studies" element={<CaseStudies />} />
-            <Route path="/terms" element={<TermsOfService />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
-            <Route path="/cookies" element={<CookiePolicy />} />
-            <Route path="/accessibility" element={<Accessibility />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Header /> 
+          <main>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/restaurants" element={<Restaurants />} />
+              <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+              <Route path="/booking" element={<Booking />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/terms-of-service" element={<TermsOfService />} />
+              <Route path="/case-studies" element={<CaseStudies />} />
+              <Route path="/cookie-policy" element={<CookiePolicy />} />
+              <Route path="/accessibility" element={<Accessibility />} />
+              <Route path="/partner" element={<Partner />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+          <Footer />
+          <Toaster />
         </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
 
-export default App;
+export default App

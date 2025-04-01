@@ -6,11 +6,12 @@ import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Users, Utensils, CalendarDays, MapPin } from "lucide-react";
+import { LayoutDashboard, Users, Utensils, CalendarDays, MapPin, CreditCard } from "lucide-react";
 import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
 import { UsersTable } from "@/components/admin/UsersTable";
+import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
 
 export default function Admin() {
   const { user, isLoading } = useAuth();
@@ -38,8 +39,9 @@ export default function Admin() {
     return null;
   }
 
-  // Check if user can access the users tab (only admin and superadmin)
+  // Check if user can access different tabs
   const canManageUsers = user.role === 'admin' || user.role === 'superadmin';
+  const canCreateDemoPayments = user.role === 'superadmin';
 
   return (
     <div className="container mx-auto py-10">
@@ -52,7 +54,7 @@ export default function Admin() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid grid-cols-5 md:w-[750px]">
+          <TabsList className="grid grid-cols-6 md:w-[900px]">
             <TabsTrigger value="overview">
               <LayoutDashboard className="mr-2 h-4 w-4" />
               Overview
@@ -73,6 +75,12 @@ export default function Admin() {
               <TabsTrigger value="users">
                 <Users className="mr-2 h-4 w-4" />
                 Users
+              </TabsTrigger>
+            )}
+            {canCreateDemoPayments && (
+              <TabsTrigger value="payments">
+                <CreditCard className="mr-2 h-4 w-4" />
+                Payments
               </TabsTrigger>
             )}
           </TabsList>
@@ -129,6 +137,9 @@ export default function Admin() {
                 {canManageUsers && (
                   <Button onClick={() => setActiveTab("users")}>Manage Users</Button>
                 )}
+                {canCreateDemoPayments && (
+                  <Button onClick={() => setActiveTab("payments")}>Create Demo Payment</Button>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -148,6 +159,12 @@ export default function Admin() {
           {canManageUsers && (
             <TabsContent value="users">
               <UsersTable />
+            </TabsContent>
+          )}
+
+          {canCreateDemoPayments && (
+            <TabsContent value="payments">
+              <DemoPaymentForm />
             </TabsContent>
           )}
         </Tabs>

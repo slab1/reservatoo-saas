@@ -29,7 +29,9 @@ export function UserNav() {
   }
   
   // Check if user can access admin dashboard
-  const canAccessAdmin = user.role === 'admin' || user.role === 'manager' || user.role === 'superadmin';
+  const canAccessAdmin = user.role === 'admin' || user.role === 'superadmin';
+  // Check if user is a restaurant manager
+  const isRestaurantManager = user.role === 'manager';
   
   return (
     <DropdownMenu>
@@ -57,6 +59,11 @@ export function UserNav() {
         {canAccessAdmin && (
           <DropdownMenuItem asChild>
             <Link to="/admin">Admin Dashboard</Link>
+          </DropdownMenuItem>
+        )}
+        {isRestaurantManager && (
+          <DropdownMenuItem asChild>
+            <Link to="/restaurant-owner">Restaurant Dashboard</Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
