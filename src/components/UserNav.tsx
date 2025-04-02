@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
-import { User, LogOut } from 'lucide-react';
+import { User, LogOut, Calendar, ChefHat } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,9 @@ export function UserNav() {
   }
   
   // Check if user can access admin dashboard
-  const canAccessAdmin = user.role === 'admin' || user.role === 'manager' || user.role === 'superadmin';
+  const canAccessAdmin = user.role === 'admin' || user.role === 'superadmin';
+  // Check if user is a restaurant manager
+  const isRestaurantManager = user.role === 'manager';
   
   return (
     <DropdownMenu>
@@ -59,8 +61,22 @@ export function UserNav() {
             <Link to="/admin">Admin Dashboard</Link>
           </DropdownMenuItem>
         )}
+        {isRestaurantManager && (
+          <DropdownMenuItem asChild>
+            <Link to="/restaurant-owner">Restaurant Dashboard</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
-          <Link to="/reservations">My Reservations</Link>
+          <Link to="/reservations">
+            <Calendar className="mr-2 h-4 w-4" />
+            My Reservations
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/chefs-warehouse">
+            <ChefHat className="mr-2 h-4 w-4" />
+            Chefs Warehouse
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout} className="text-red-500">

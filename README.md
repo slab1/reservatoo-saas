@@ -1,69 +1,131 @@
-# Welcome to your Lovable project
 
-## Project info
+# Restaurant Reservation App
 
-**URL**: https://lovable.dev/projects/9e02d30c-365d-4b0b-b3c3-aefa65ab1e5a
+A modern, feature-rich restaurant reservation platform with chef booking services that connects diners with restaurants and professional chefs.
 
-## How can I edit this code?
+## Features
 
-There are several ways of editing your application.
+### Core Restaurant Functionality
+- **Restaurant Listings**: Browse restaurants with detailed information, photos, and reviews
+- **Reservation System**: Book tables at your favorite restaurants
+- **User Accounts**: Manage your profile, reservations, and preferences
+- **Restaurant Management**: Dashboard for restaurant owners to manage locations and bookings
+- **Admin Portal**: Complete admin functionality to oversee the platform
 
-**Use Lovable**
+### Chefs Warehouse
+- **Professional Chef Booking**: Hire experienced chefs to cook at your home or event
+- **Chef Profiles**: Browse detailed chef profiles with specialties, pricing, and availability
+- **Cuisine Filtering**: Find chefs specialized in various cuisines
+- **Booking Management**: Schedule chef services and manage your bookings
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/9e02d30c-365d-4b0b-b3c3-aefa65ab1e5a) and start prompting.
+## Tech Stack
 
-Changes made via Lovable will be committed automatically to this repo.
+### Frontend
+- React 18
+- TypeScript
+- TailwindCSS
+- shadcn/ui components 
+- Tanstack React Query for data fetching
+- React Router for navigation
+- Lucide React for icons
 
-**Use your preferred IDE**
+### Backend
+- Supabase for authentication, database, and storage
+- PostgreSQL database
+- Row Level Security for data protection
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Getting Started
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Prerequisites
+- Node.js 16.x or later
+- npm 8.x or later
 
-Follow these steps:
+### Installation
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd restaurant-reservation-app
+```
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+2. Install dependencies:
+```bash
+npm install
+```
 
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+3. Start the development server:
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+4. Open your browser and navigate to:
+```
+http://localhost:5173
+```
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Project Structure
 
-**Use GitHub Codespaces**
+```
+project-root/
+├── public/               # Static assets
+├── src/
+│   ├── api/              # API integration layer
+│   ├── components/       # Reusable UI components
+│   │   ├── admin/        # Admin-specific components
+│   │   ├── booking/      # Booking-related components
+│   │   ├── ui/           # shadcn/ui components
+│   ├── hooks/            # Custom React hooks
+│   ├── integrations/     # External service integrations
+│   │   └── supabase/     # Supabase client and types
+│   ├── lib/              # Utility functions and constants
+│   ├── pages/            # Page components
+│   └── App.tsx           # Main application component
+├── supabase/             # Supabase configuration and functions
+└── README.md
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Authentication
 
-## What technologies are used for this project?
+The application uses Supabase Authentication with the following user roles:
+- **Anonymous**: Can browse restaurants and chef profiles
+- **Authenticated Users**: Can make reservations and book chefs
+- **Restaurant Managers**: Can manage their restaurant details and reservations
+- **Admins**: Have full access to the platform management
 
-This project is built with .
+## Database Schema
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+The main tables in the database include:
+- **profiles**: User profile information
+- **restaurants**: Restaurant details
+- **restaurant_locations**: Restaurant physical locations
+- **tables**: Available tables at each location
+- **reservations**: User reservations for restaurants
+- **chefs**: Professional chef profiles
+- **chef_bookings**: Bookings for chef services
 
-## How can I deploy this project?
+## Deployment
 
-Simply open [Lovable](https://lovable.dev/projects/9e02d30c-365d-4b0b-b3c3-aefa65ab1e5a) and click on Share -> Publish.
+This project can be deployed to any hosting service that supports Node.js applications. For optimal performance with Supabase, we recommend:
 
-## I want to use a custom domain - is that possible?
+- Vercel
+- Netlify
+- AWS Amplify
 
-We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Acknowledgments
+
+- [shadcn/ui](https://ui.shadcn.com/) for the beautiful UI components
+- [Supabase](https://supabase.io/) for the backend infrastructure
+- [TailwindCSS](https://tailwindcss.com/) for the styling
+- [Tanstack React Query](https://tanstack.com/query/latest) for data fetching
