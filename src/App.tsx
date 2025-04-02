@@ -32,6 +32,7 @@ import NotFound from "@/pages/NotFound";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import ChefsWarehouse from "@/pages/ChefsWarehouse";
+import Features from "@/pages/Features";
 
 const queryClient = new QueryClient();
 
@@ -64,6 +65,7 @@ function App() {
               <Route path="/accessibility" element={<Accessibility />} />
               <Route path="/partner" element={<Partner />} />
               <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+              <Route path="/features" element={<Features />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
