@@ -9,6 +9,113 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      chef_bookings: {
+        Row: {
+          booking_date: string
+          booking_time: string
+          chef_id: string
+          created_at: string
+          duration: number
+          guest_count: number
+          id: string
+          location: string
+          menu_description: string | null
+          special_requests: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          booking_date: string
+          booking_time: string
+          chef_id: string
+          created_at?: string
+          duration: number
+          guest_count: number
+          id?: string
+          location: string
+          menu_description?: string | null
+          special_requests?: string | null
+          status?: string
+          total_amount: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          booking_date?: string
+          booking_time?: string
+          chef_id?: string
+          created_at?: string
+          duration?: number
+          guest_count?: number
+          id?: string
+          location?: string
+          menu_description?: string | null
+          special_requests?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chef_bookings_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chefs: {
+        Row: {
+          available_dates: string[] | null
+          bio: string | null
+          created_at: string
+          hourly_rate: number
+          id: string
+          image: string | null
+          languages: string[] | null
+          location: string
+          name: string
+          signature_dishes: string[] | null
+          specialty: string
+          updated_at: string
+          years_experience: number
+        }
+        Insert: {
+          available_dates?: string[] | null
+          bio?: string | null
+          created_at?: string
+          hourly_rate: number
+          id?: string
+          image?: string | null
+          languages?: string[] | null
+          location: string
+          name: string
+          signature_dishes?: string[] | null
+          specialty: string
+          updated_at?: string
+          years_experience: number
+        }
+        Update: {
+          available_dates?: string[] | null
+          bio?: string | null
+          created_at?: string
+          hourly_rate?: number
+          id?: string
+          image?: string | null
+          languages?: string[] | null
+          location?: string
+          name?: string
+          signature_dishes?: string[] | null
+          specialty?: string
+          updated_at?: string
+          years_experience?: number
+        }
+        Relationships: []
+      }
       menu_categories: {
         Row: {
           created_at: string

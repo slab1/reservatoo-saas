@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { ChefHat, Search, Filter, ShoppingBag, Clock, MapPin, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuCheckboxItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
 
 // Sample chef specialties for filtering
 const specialties = [
@@ -22,68 +25,47 @@ const specialties = [
   "Vegan", "Seafood", "Molecular", "BBQ", "Farm-to-Table"
 ];
 
-// Sample chef data (this would come from your API in a real app)
-const chefsData = [
-  {
-    id: "chef-1",
-    name: "Olivia Martinez",
-    image: "https://images.unsplash.com/photo-1583394293214-28ded15ee548?q=80&w=1000",
-    specialty: "Mediterranean",
-    years_experience: 12,
-    location: "Downtown",
-    hourly_rate: 85,
-    bio: "Award-winning chef specializing in Mediterranean cuisine with a modern twist. Previously head chef at The Coastal Kitchen.",
-    available_dates: ["2023-10-15", "2023-10-16", "2023-10-18"],
-    signature_dishes: ["Seafood Paella", "Lamb Tagine", "Olive Oil Cake"],
-    languages: ["English", "Spanish", "French"],
-  },
-  {
-    id: "chef-2",
-    name: "James Chen",
-    image: "https://images.unsplash.com/photo-1581299894007-aaa50297cf16?q=80&w=1000",
-    specialty: "Japanese",
-    years_experience: 15,
-    location: "Marina District",
-    hourly_rate: 95,
-    bio: "Classically trained in Japan with expertise in traditional and fusion Japanese cuisine. Michelin-starred restaurant experience.",
-    available_dates: ["2023-10-14", "2023-10-17", "2023-10-19"],
-    signature_dishes: ["Omakase Sushi", "Miso Black Cod", "Wagyu Tataki"],
-    languages: ["English", "Japanese", "Mandarin"],
-  },
-  {
-    id: "chef-3",
-    name: "Sophie Laurent",
-    image: "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=1000",
-    specialty: "French",
-    years_experience: 10,
-    location: "Highland Park",
-    hourly_rate: 90,
-    bio: "Passionate about French culinary traditions with a focus on seasonal ingredients and exquisite presentation.",
-    available_dates: ["2023-10-15", "2023-10-20", "2023-10-21"],
-    signature_dishes: ["Coq au Vin", "Crème Brûlée", "Duck Confit"],
-    languages: ["English", "French"],
-  },
-  {
-    id: "chef-4",
-    name: "Marcus Johnson",
-    image: "https://images.unsplash.com/photo-1566554273541-37a9ca77b91f?q=80&w=1000",
-    specialty: "Farm-to-Table",
-    years_experience: 8,
-    location: "Central District",
-    hourly_rate: 75,
-    bio: "Focused on sustainable cooking and farm-to-table practices. Creates menus based on local and seasonal availability.",
-    available_dates: ["2023-10-16", "2023-10-18", "2023-10-22"],
-    signature_dishes: ["Seasonal Vegetable Risotto", "Heritage Pork Chop", "Wild Mushroom Tart"],
-    languages: ["English"],
-  }
-];
+// Chef type definition
+interface Chef {
+  id: string;
+  name: string;
+  image: string | null;
+  specialty: string;
+  years_experience: number;
+  location: string;
+  hourly_rate: number;
+  bio: string | null;
+  available_dates: string[] | null;
+  signature_dishes: string[] | null;
+  languages: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
 
-function ChefCard({ chef }: { chef: any }) {
+function ChefCard({ chef }: { chef: Chef }) {
+  const { user } = useAuth();
+  
+  const handleBookChef = () => {
+    if (!user) {
+      toast.error("Please log in to book a chef", {
+        action: {
+          label: "Log in",
+          onClick: () => window.location.href = "/login"
+        }
+      });
+      return;
+    }
+    
+    toast.success(`Booking form for ${chef.name} will open soon`, {
+      description: "This feature is coming soon!"
+    });
+  };
+  
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow">
       <div className="aspect-[4/3] relative overflow-hidden">
         <img 
-          src={chef.image} 
+          src={chef.image || "https://placehold.co/600x400?text=No+Image"} 
           alt={chef.name} 
           className="w-full h-full object-cover transition-transform hover:scale-105 duration-500"
         />
@@ -102,7 +84,7 @@ function ChefCard({ chef }: { chef: any }) {
             </CardDescription>
           </div>
           <Avatar>
-            <AvatarImage src={chef.image} />
+            <AvatarImage src={chef.image || undefined} />
             <AvatarFallback>{chef.name.split(' ').map((n: string) => n[0]).join('')}</AvatarFallback>
           </Avatar>
         </div>
@@ -123,7 +105,7 @@ function ChefCard({ chef }: { chef: any }) {
         <div className="mt-3">
           <h4 className="text-sm font-medium mb-2">Signature Dishes:</h4>
           <div className="flex flex-wrap gap-1">
-            {chef.signature_dishes.map((dish: string) => (
+            {chef.signature_dishes && chef.signature_dishes.map((dish: string) => (
               <Badge key={dish} variant="secondary" className="font-normal">
                 {dish}
               </Badge>
@@ -133,7 +115,7 @@ function ChefCard({ chef }: { chef: any }) {
       </CardContent>
       
       <CardFooter>
-        <Button className="w-full">Book Chef</Button>
+        <Button className="w-full" onClick={handleBookChef}>Book Chef</Button>
       </CardFooter>
     </Card>
   );
@@ -142,22 +124,33 @@ function ChefCard({ chef }: { chef: any }) {
 export default function ChefsWarehouse() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
-  const [filteredChefs, setFilteredChefs] = useState(chefsData);
+  const [filteredChefs, setFilteredChefs] = useState<Chef[]>([]);
 
-  // This would be a real API call in a production app
-  const { isLoading } = useQuery({
+  // Fetch chefs from Supabase
+  const { data: chefs, isLoading, error } = useQuery({
     queryKey: ["chefs"],
     queryFn: async () => {
-      // Simulating API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return chefsData;
-    },
-    onSuccess: (data) => {
-      applyFilters(data);
+      const { data, error } = await supabase
+        .from('chefs')
+        .select('*');
+      
+      if (error) {
+        console.error("Error fetching chefs:", error);
+        throw error;
+      }
+      
+      return data as Chef[];
     }
   });
 
-  const applyFilters = (data: any[]) => {
+  // Update filtered chefs when chefs data or filters change
+  useEffect(() => {
+    if (!chefs) return;
+    
+    applyFilters(chefs);
+  }, [chefs, searchTerm, selectedSpecialties]);
+
+  const applyFilters = (data: Chef[]) => {
     let filtered = [...data];
     
     // Filter by search term
@@ -166,7 +159,7 @@ export default function ChefsWarehouse() {
       filtered = filtered.filter(chef => 
         chef.name.toLowerCase().includes(term) || 
         chef.specialty.toLowerCase().includes(term) ||
-        chef.signature_dishes.some((dish: string) => dish.toLowerCase().includes(term))
+        chef.signature_dishes?.some((dish: string) => dish.toLowerCase().includes(term))
       );
     }
     
@@ -191,8 +184,26 @@ export default function ChefsWarehouse() {
   const clearFilters = () => {
     setSearchTerm("");
     setSelectedSpecialties([]);
-    setFilteredChefs(chefsData);
+    if (chefs) setFilteredChefs(chefs);
   };
+
+  // Handle error if any
+  if (error) {
+    return (
+      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
+        <div className="bg-card border rounded-xl p-6 max-w-md">
+          <ChefHat className="h-12 w-12 text-destructive mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-center mb-2">Error Loading Chefs</h2>
+          <p className="text-muted-foreground text-center mb-4">
+            We couldn't load the chef profiles. Please try again later.
+          </p>
+          <Button className="w-full" onClick={() => window.location.reload()}>
+            Refresh Page
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -217,10 +228,7 @@ export default function ChefsWarehouse() {
               <Input
                 placeholder="Search by chef name, cuisine or signature dish..."
                 value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  applyFilters(chefsData);
-                }}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
               />
             </div>
@@ -243,10 +251,7 @@ export default function ChefsWarehouse() {
                     <DropdownMenuCheckboxItem
                       key={specialty}
                       checked={selectedSpecialties.includes(specialty)}
-                      onCheckedChange={() => {
-                        toggleSpecialty(specialty);
-                        applyFilters(chefsData);
-                      }}
+                      onCheckedChange={() => toggleSpecialty(specialty)}
                     >
                       {specialty}
                     </DropdownMenuCheckboxItem>
@@ -313,27 +318,45 @@ export default function ChefsWarehouse() {
           </TabsContent>
           
           <TabsContent value="available" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {chefsData.slice(0, 2).map((chef) => (
-                <ChefCard key={chef.id} chef={chef} />
-              ))}
-            </div>
+            {!isLoading && chefs && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {chefs
+                  .filter(chef => chef.available_dates && chef.available_dates.length > 0)
+                  .slice(0, 4)
+                  .map((chef) => (
+                    <ChefCard key={chef.id} chef={chef} />
+                  ))
+                }
+              </div>
+            )}
           </TabsContent>
           
           <TabsContent value="featured" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {chefsData.slice(1, 3).map((chef) => (
-                <ChefCard key={chef.id} chef={chef} />
-              ))}
-            </div>
+            {!isLoading && chefs && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {chefs
+                  .filter(chef => chef.specialty === 'Mediterranean' || chef.specialty === 'Japanese')
+                  .slice(0, 4)
+                  .map((chef) => (
+                    <ChefCard key={chef.id} chef={chef} />
+                  ))
+                }
+              </div>
+            )}
           </TabsContent>
           
           <TabsContent value="new" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {chefsData.slice(3, 4).map((chef) => (
-                <ChefCard key={chef.id} chef={chef} />
-              ))}
-            </div>
+            {!isLoading && chefs && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[...chefs]
+                  .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+                  .slice(0, 2)
+                  .map((chef) => (
+                    <ChefCard key={chef.id} chef={chef} />
+                  ))
+                }
+              </div>
+            )}
           </TabsContent>
         </Tabs>
         
