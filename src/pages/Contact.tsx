@@ -93,7 +93,7 @@ export default function Contact() {
                     <address className="not-italic text-muted-foreground">
                       123 Reservation Ave<br />
                       San Francisco, CA 94103<br />
-                      United States
+                      Lagos States
                     </address>
                   </div>
                 </div>
