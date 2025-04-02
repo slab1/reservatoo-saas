@@ -29,8 +29,9 @@ import CookiePolicy from "@/pages/CookiePolicy";
 import Accessibility from "@/pages/Accessibility";
 import Partner from "@/pages/Partner";
 import NotFound from "@/pages/NotFound";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import ChefsWarehouse from "@/pages/ChefsWarehouse";
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ function App() {
               <Route path="/cookie-policy" element={<CookiePolicy />} />
               <Route path="/accessibility" element={<Accessibility />} />
               <Route path="/partner" element={<Partner />} />
+              <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
