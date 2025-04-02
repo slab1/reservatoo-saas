@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
-import { User, LogOut } from 'lucide-react';
+import { User, LogOut, Calendar } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,7 +67,10 @@ export function UserNav() {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          <Link to="/reservations">My Reservations</Link>
+          <Link to="/reservations">
+            <Calendar className="mr-2 h-4 w-4" />
+            My Reservations
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout} className="text-red-500">

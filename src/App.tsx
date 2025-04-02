@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -14,10 +15,12 @@ import SignUp from "@/pages/SignUp";
 import Restaurants from "@/pages/Restaurants";
 import RestaurantDetails from "@/pages/RestaurantDetails";
 import Booking from "@/pages/Booking";
+import Reservations from "@/pages/Reservations";
 import Contact from "@/pages/Contact";
 import Help from "@/pages/Help";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
+import RestaurantOwner from "@/pages/RestaurantOwner";
 import Pricing from "@/pages/Pricing";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
@@ -28,7 +31,6 @@ import Partner from "@/pages/Partner";
 import NotFound from "@/pages/NotFound";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import RestaurantOwner from "@/pages/RestaurantOwner";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +49,7 @@ function App() {
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/restaurants/:id" element={<RestaurantDetails />} />
               <Route path="/booking" element={<Booking />} />
+              <Route path="/reservations" element={<Reservations />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/help" element={<Help />} />
               <Route path="/profile" element={<Profile />} />
