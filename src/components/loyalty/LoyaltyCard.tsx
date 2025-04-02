@@ -24,6 +24,7 @@ export function LoyaltyCard() {
 
   const loadUserPoints = async () => {
     try {
+      if (!user) return;
       const data = await loyaltyApi.getUserPoints(user.id);
       setPoints(data.points || 0);
       setTier(data.tier || "Bronze");
@@ -50,9 +51,16 @@ export function LoyaltyCard() {
     }
 
     try {
-      await loyaltyApi.redeemReward(user.id, rewardId);
-      toast.success("Reward redeemed successfully!");
-      loadUserPoints(); // Refresh points
+      if (!user) return;
+      const result = await loyaltyApi.redeemReward(user.id, rewardId);
+      if (result.success) {
+        toast.success("Reward redeemed successfully!");
+        setPoints(result.newPointsBalance);
+        // Refresh tier if needed
+        setTier(getTierFromPoints(result.newPointsBalance));
+      } else {
+        toast.error("Failed to redeem reward");
+      }
     } catch (err) {
       console.error("Error redeeming reward", err);
       toast.error("Failed to redeem reward");
@@ -64,6 +72,13 @@ export function LoyaltyCard() {
     if (tier === "Silver") return { name: "Gold", points: 500 };
     if (tier === "Gold") return { name: "Platinum", points: 1000 };
     return { name: "Platinum", points: 1000 };
+  };
+
+  const getTierFromPoints = (points: number): string => {
+    if (points >= 1000) return "Platinum";
+    if (points >= 500) return "Gold";
+    if (points >= 200) return "Silver";
+    return "Bronze";
   };
 
   const nextTier = getNextTier();

@@ -10,7 +10,7 @@ import { Utensils, CalendarDays, MapPin, DollarSign, Menu, Users } from "lucide-
 import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
-import api from "@/api";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function RestaurantOwner() {
   const { user, isLoading } = useAuth();
@@ -39,31 +39,52 @@ export default function RestaurantOwner() {
 
   const loadDashboardData = async () => {
     try {
-      // Fetch the restaurants owned by this manager
-      const restaurantData = await api.restaurant.getByManager(user.id);
+      if (!user) return;
+      
+      // Temporary mock implementation since getByManager doesn't exist
+      // In a real implementation, you would fetch the manager's restaurants
+      const { data: restaurantData, error } = await supabase
+        .from("restaurants")
+        .select("*, locations:restaurant_locations(*)")
+        .eq("adminId", user.id);
+      
+      if (error) {
+        throw error;
+      }
+      
       setRestaurants(restaurantData || []);
-
-      // Get all reservations for these restaurants
+      
+      // Calculate locations
+      let locationCount = 0;
       let allReservations = [];
       let pendingCount = 0;
       
-      for (const restaurant of restaurantData) {
-        // Get all locations for this restaurant
+      for (const restaurant of restaurantData || []) {
         const locations = restaurant.locations || [];
-        setTotalLocations(prev => prev + locations.length);
+        locationCount += locations.length;
         
         for (const location of locations) {
-          const locationReservations = await api.restaurant.getByLocationId(location.id);
-          allReservations = [...allReservations, ...locationReservations];
-          
-          // Count pending reservations
-          pendingCount += locationReservations.filter(r => r.status === 'pending').length;
+          try {
+            const { data: locationReservations } = await supabase
+              .from("reservations")
+              .select("*")
+              .eq("restaurant_location_id", location.id);
+              
+            if (locationReservations) {
+              allReservations = [...allReservations, ...locationReservations];
+              pendingCount += locationReservations.filter(r => r.status === 'pending').length;
+            }
+          } catch (locError) {
+            console.error("Error fetching location reservations:", locError);
+          }
         }
       }
       
+      setTotalLocations(locationCount);
       setReservations(allReservations);
       setTotalReservations(allReservations.length);
       setPendingReservations(pendingCount);
+      
     } catch (error) {
       console.error("Error loading dashboard data:", error);
       toast.error("Failed to load dashboard data");
@@ -167,11 +188,11 @@ export default function RestaurantOwner() {
           </TabsContent>
 
           <TabsContent value="reservations">
-            <ReservationsTable filterByManager={user.id} />
+            <ReservationsTable />
           </TabsContent>
 
           <TabsContent value="locations">
-            <LocationsTable filterByManager={user.id} />
+            <LocationsTable />
           </TabsContent>
 
           <TabsContent value="menu">

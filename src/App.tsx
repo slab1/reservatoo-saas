@@ -41,40 +41,42 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Header /> 
-          <main>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="/restaurants" element={<Restaurants />} />
-              <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-              <Route path="/booking" element={<Booking />} />
-              <Route path="/reservations" element={<Reservations />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/help" element={<Help />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-              <Route path="/terms-of-service" element={<TermsOfService />} />
-              <Route path="/case-studies" element={<CaseStudies />} />
-              <Route path="/cookie-policy" element={<CookiePolicy />} />
-              <Route path="/accessibility" element={<Accessibility />} />
-              <Route path="/partner" element={<Partner />} />
-              <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
-              <Route path="/features" element={<Features />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </main>
-          <Footer />
-          <Toaster />
+          <div className="flex flex-col min-h-screen">
+            <Header /> 
+            <main className="flex-grow">
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/restaurants" element={<Restaurants />} />
+                <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+                <Route path="/booking" element={<Booking />} />
+                <Route path="/reservations" element={<Reservations />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/help" element={<Help />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+                <Route path="/pricing" element={<Pricing />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                <Route path="/terms-of-service" element={<TermsOfService />} />
+                <Route path="/case-studies" element={<CaseStudies />} />
+                <Route path="/cookie-policy" element={<CookiePolicy />} />
+                <Route path="/accessibility" element={<Accessibility />} />
+                <Route path="/partner" element={<Partner />} />
+                <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+                <Route path="/features" element={<Features />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </main>
+            <Footer />
+            <Toaster />
+          </div>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
   );
 }
 
-export default App
+export default App;
