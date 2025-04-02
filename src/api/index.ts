@@ -10,6 +10,7 @@ import { reservationApi } from './reservation';
 import { userRoleApi } from './userRole';
 import { roleApi } from './role';
 import { paymentApi } from './payment';
+import { loyaltyApi } from './loyalty';
 
 export * from './types';
 
@@ -25,4 +26,5 @@ export default {
   userRole: userRoleApi,
   role: roleApi,
   payment: paymentApi,
+  loyalty: loyaltyApi,
 };
