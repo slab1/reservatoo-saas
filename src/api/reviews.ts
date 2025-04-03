@@ -2,9 +2,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 
-// This file contains mock implementations for review functionality
-// since the actual tables don't exist in the database yet
-
 export interface Review {
   id: string;
   restaurant_id: string;
@@ -30,107 +27,173 @@ export interface ReviewLike {
   created_at: string;
 }
 
-// Mock data for reviews
-const MOCK_REVIEWS: Review[] = [
-  {
-    id: "1",
-    restaurant_id: "800e0ffd-df9d-427a-9321-d3c657f76fce",
-    user_id: "mock-user-1",
-    rating: 5,
-    comment: "Incredible experience! The food was amazing and service impeccable.",
-    created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    updated_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    helpful_count: 12,
-    user: {
-      first_name: "John",
-      last_name: "Doe",
-      email: "john@example.com"
-    }
-  },
-  {
-    id: "2",
-    restaurant_id: "800e0ffd-df9d-427a-9321-d3c657f76fce",
-    user_id: "mock-user-2",
-    rating: 4,
-    comment: "Great food, but the wait was a bit long. Would still recommend!",
-    created_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-    updated_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-    helpful_count: 8,
-    user: {
-      first_name: "Jane",
-      last_name: "Smith",
-      email: "jane@example.com"
-    }
-  }
-];
-
-const MOCK_LIKES: ReviewLike[] = [
-  {
-    id: "1",
-    review_id: "1",
-    user_id: "mock-user-2",
-    created_at: new Date().toISOString()
-  },
-  {
-    id: "2",
-    review_id: "2",
-    user_id: "mock-user-1",
-    created_at: new Date().toISOString()
-  }
-];
-
 export const reviewsApi = {
   getByRestaurantId: async (restaurantId: string): Promise<Review[]> => {
-    // Return filtered mock data instead of querying database
-    return MOCK_REVIEWS.filter(review => review.restaurant_id === restaurantId);
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_reviews')
+        .select(`
+          *,
+          user:user_id(
+            first_name,
+            last_name,
+            email,
+            avatar_url
+          )
+        `)
+        .eq('restaurant_id', restaurantId);
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+      return [];
+    }
   },
   
   addReview: async (review: Omit<Review, 'id' | 'created_at' | 'updated_at' | 'helpful_count'>): Promise<Review> => {
-    // Create a new review object
-    const newReview: Review = {
-      id: Math.random().toString(36).substring(2, 15),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      helpful_count: 0,
-      ...review
-    };
-    
-    // In a real implementation, this would add the review to the database
-    return newReview;
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_reviews')
+        .insert({
+          restaurant_id: review.restaurant_id,
+          user_id: review.user_id,
+          rating: review.rating,
+          comment: review.comment
+        })
+        .select()
+        .single();
+        
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("Error adding review:", error);
+      throw error;
+    }
   },
   
   updateReview: async (id: string, review: Partial<Review>): Promise<Review> => {
-    // Find the review in mock data
-    const existingReview = MOCK_REVIEWS.find(r => r.id === id);
-    if (!existingReview) {
-      throw new Error("Review not found");
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_reviews')
+        .update({
+          rating: review.rating,
+          comment: review.comment,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("Error updating review:", error);
+      throw error;
     }
-    
-    // Return updated review
-    return {
-      ...existingReview,
-      ...review,
-      updated_at: new Date().toISOString()
-    };
   },
   
   deleteReview: async (id: string): Promise<void> => {
-    // Mock implementation
-    return;
+    try {
+      const { error } = await supabase
+        .from('restaurant_reviews')
+        .delete()
+        .eq('id', id);
+      
+      if (error) throw error;
+    } catch (error) {
+      console.error("Error deleting review:", error);
+      throw error;
+    }
   },
   
   likeReview: async (reviewId: string, userId: string): Promise<void> => {
-    // Mock implementation
-    return;
+    try {
+      // First increment the helpful_count on the review
+      const { error: updateError } = await supabase.rpc('increment_helpful_count', {
+        review_id: reviewId
+      });
+      
+      if (updateError) {
+        // If the RPC isn't available, fallback to direct update
+        const { data: review } = await supabase
+          .from('restaurant_reviews')
+          .select('helpful_count')
+          .eq('id', reviewId)
+          .single();
+          
+        if (review) {
+          await supabase
+            .from('restaurant_reviews')
+            .update({ helpful_count: (review.helpful_count || 0) + 1 })
+            .eq('id', reviewId);
+        }
+      }
+      
+      // Then add the like record
+      const { error } = await supabase
+        .from('review_likes')
+        .insert({
+          review_id: reviewId,
+          user_id: userId
+        });
+      
+      if (error) throw error;
+    } catch (error) {
+      console.error("Error liking review:", error);
+      throw error;
+    }
   },
   
   unlikeReview: async (reviewId: string, userId: string): Promise<void> => {
-    // Mock implementation
-    return;
+    try {
+      // First decrement the helpful_count on the review
+      const { error: updateError } = await supabase.rpc('decrement_helpful_count', {
+        review_id: reviewId
+      });
+      
+      if (updateError) {
+        // If the RPC isn't available, fallback to direct update
+        const { data: review } = await supabase
+          .from('restaurant_reviews')
+          .select('helpful_count')
+          .eq('id', reviewId)
+          .single();
+          
+        if (review && review.helpful_count > 0) {
+          await supabase
+            .from('restaurant_reviews')
+            .update({ helpful_count: review.helpful_count - 1 })
+            .eq('id', reviewId);
+        }
+      }
+      
+      // Then remove the like record
+      const { error } = await supabase
+        .from('review_likes')
+        .delete()
+        .eq('review_id', reviewId)
+        .eq('user_id', userId);
+      
+      if (error) throw error;
+    } catch (error) {
+      console.error("Error unliking review:", error);
+      throw error;
+    }
   },
   
   getUserLikes: async (userId: string): Promise<string[]> => {
-    // Return review IDs that the user has liked
-    return MOCK_LIKES.filter(like => like.user_id === userId).map(like => like.review_id);
+    try {
+      const { data, error } = await supabase
+        .from('review_likes')
+        .select('review_id')
+        .eq('user_id', userId);
+      
+      if (error) throw error;
+      return data?.map(like => like.review_id) || [];
+    } catch (error) {
+      console.error("Error fetching user likes:", error);
+      return [];
+    }
   }
 };

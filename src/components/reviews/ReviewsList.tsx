@@ -69,10 +69,14 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
   async function checkUserReview() {
     if (!user) return;
     
-    // Check if the user has already reviewed this restaurant
-    const userReviews = await reviewsApi.getByRestaurantId(restaurantId);
-    const hasReviewed = userReviews.some(review => review.user_id === user.id);
-    setHasUserReviewed(hasReviewed);
+    try {
+      // Check if the user has already reviewed this restaurant
+      const userReviews = await reviewsApi.getByRestaurantId(restaurantId);
+      const hasReviewed = userReviews.some(review => review.user_id === user.id);
+      setHasUserReviewed(hasReviewed);
+    } catch (error) {
+      console.error("Error checking user reviews:", error);
+    }
   }
 
   const handleLikeReview = async (reviewId: string, currentlyLiked: boolean) => {
