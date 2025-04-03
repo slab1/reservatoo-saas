@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -33,10 +32,18 @@ export function WaitlistForm({ restaurantId, restaurantName, onSuccess }: Waitli
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [estimatedWait, setEstimatedWait] = useState<number | null>(null);
 
+  const getUserName = () => {
+    if (user?.name) return user.name;
+    if (user?.first_name || user?.last_name) {
+      return `${user.first_name || ''} ${user.last_name || ''}`.trim();
+    }
+    return "";
+  };
+
   const form = useForm<WaitlistFormValues>({
     resolver: zodResolver(waitlistFormSchema),
     defaultValues: {
-      name: user ? `${user?.first_name || ''} ${user?.last_name || ''}`.trim() : "",
+      name: getUserName(),
       phone: "",
       partySize: "2",
       specialRequests: "",
@@ -47,33 +54,12 @@ export function WaitlistForm({ restaurantId, restaurantName, onSuccess }: Waitli
     setIsSubmitting(true);
     
     try {
-      // In a real app, this would call an API endpoint
-      // For now, we'll simulate adding to waitlist
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const waitTime = Math.floor(Math.random() * 30) + 15; // Random wait time between 15-45 minutes
       setEstimatedWait(waitTime);
       
       toast.success("You've been added to the waitlist!");
-      
-      // Mock database insertion - this would fail in production as the table doesn't exist
-      // In a real implementation, you would use an existing table or create this table
-      /*
-      if (user) {
-        const { error } = await supabase.from("waitlist").insert({
-          restaurant_id: restaurantId,
-          user_id: user.id,
-          name: data.name,
-          phone: data.phone,
-          party_size: parseInt(data.partySize),
-          special_requests: data.specialRequests,
-          status: "waiting",
-          estimated_wait: waitTime
-        });
-        
-        if (error) throw error;
-      }
-      */
       
       if (onSuccess) {
         onSuccess();

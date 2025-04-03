@@ -3,95 +3,48 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Utensils, CalendarDays, MapPin, DollarSign, Menu, Users } from "lucide-react";
-import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
+import { Utensils, CalendarDays, MapPin, DollarSign, Menu } from "lucide-react";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
-import { supabase } from "@/integrations/supabase/client";
+import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
+import { MenuTab } from "@/components/restaurant-owner/MenuTab";
+import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
+import { useDashboardData } from "@/components/restaurant-owner/useDashboardData";
 
 export default function RestaurantOwner() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
-  const [restaurants, setRestaurants] = useState([]);
-  const [reservations, setReservations] = useState([]);
-  const [totalReservations, setTotalReservations] = useState(0);
-  const [pendingReservations, setPendingReservations] = useState(0);
-  const [totalLocations, setTotalLocations] = useState(0);
+  
+  // Use the custom hook to manage dashboard data
+  const {
+    restaurants,
+    reservations,
+    totalReservations,
+    pendingReservations,
+    totalLocations,
+    isLoading: dataLoading
+  } = useDashboardData(user);
 
   useEffect(() => {
     // Redirect if not a restaurant owner
-    if (!isLoading && user) {
+    if (!authLoading && user) {
       if (user.role !== 'manager') {
         toast.error("You don't have permission to access this page");
         navigate("/");
-      } else {
-        loadDashboardData();
       }
-    } else if (!isLoading && !user) {
+    } else if (!authLoading && !user) {
       toast.error("Please login to access this page");
       navigate("/login");
     }
-  }, [user, isLoading, navigate]);
+  }, [user, authLoading, navigate]);
 
-  const loadDashboardData = async () => {
-    try {
-      if (!user) return;
-      
-      // Temporary mock implementation since getByManager doesn't exist
-      // In a real implementation, you would fetch the manager's restaurants
-      const { data: restaurantData, error } = await supabase
-        .from("restaurants")
-        .select("*, locations:restaurant_locations(*)")
-        .eq("adminId", user.id);
-      
-      if (error) {
-        throw error;
-      }
-      
-      setRestaurants(restaurantData || []);
-      
-      // Calculate locations
-      let locationCount = 0;
-      let allReservations = [];
-      let pendingCount = 0;
-      
-      for (const restaurant of restaurantData || []) {
-        const locations = restaurant.locations || [];
-        locationCount += locations.length;
-        
-        for (const location of locations) {
-          try {
-            const { data: locationReservations } = await supabase
-              .from("reservations")
-              .select("*")
-              .eq("restaurant_location_id", location.id);
-              
-            if (locationReservations) {
-              allReservations = [...allReservations, ...locationReservations];
-              pendingCount += locationReservations.filter(r => r.status === 'pending').length;
-            }
-          } catch (locError) {
-            console.error("Error fetching location reservations:", locError);
-          }
-        }
-      }
-      
-      setTotalLocations(locationCount);
-      setReservations(allReservations);
-      setTotalReservations(allReservations.length);
-      setPendingReservations(pendingCount);
-      
-    } catch (error) {
-      console.error("Error loading dashboard data:", error);
-      toast.error("Failed to load dashboard data");
-    }
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
   };
 
-  if (isLoading) {
+  if (authLoading || dataLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
@@ -133,58 +86,14 @@ export default function RestaurantOwner() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Your Restaurants</CardTitle>
-                  <Utensils className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{restaurants.length}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Restaurant Locations</CardTitle>
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{totalLocations}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Reservations</CardTitle>
-                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{totalReservations}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Pending Reservations</CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{pendingReservations}</div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Commonly used management tasks</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-4">
-                <Button onClick={() => setActiveTab("reservations")}>Manage Reservations</Button>
-                <Button onClick={() => setActiveTab("locations")}>Manage Locations</Button>
-                <Button onClick={() => setActiveTab("menu")}>Edit Menu</Button>
-                <Button onClick={() => setActiveTab("payments")}>View Payments</Button>
-              </CardContent>
-            </Card>
+          <TabsContent value="overview">
+            <OverviewTab 
+              restaurants={restaurants}
+              totalLocations={totalLocations}
+              totalReservations={totalReservations}
+              pendingReservations={pendingReservations}
+              onTabChange={handleTabChange}
+            />
           </TabsContent>
 
           <TabsContent value="reservations">
@@ -196,45 +105,11 @@ export default function RestaurantOwner() {
           </TabsContent>
 
           <TabsContent value="menu">
-            <Card>
-              <CardHeader>
-                <CardTitle>Menu Management</CardTitle>
-                <CardDescription>Manage your restaurant's menu items</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-4">Select a restaurant to manage its menu:</p>
-                {restaurants.length > 0 ? (
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {restaurants.map(restaurant => (
-                      <Card key={restaurant.id} className="cursor-pointer hover:bg-gray-50">
-                        <CardHeader>
-                          <CardTitle>{restaurant.name}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <Button>Manage Menu</Button>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <p>No restaurants found. Please add a restaurant first.</p>
-                )}
-              </CardContent>
-            </Card>
+            <MenuTab restaurants={restaurants} />
           </TabsContent>
 
           <TabsContent value="payments">
-            <Card>
-              <CardHeader>
-                <CardTitle>Payment History</CardTitle>
-                <CardDescription>View and manage payments for your restaurants</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-4">
-                  Payment history feature is coming soon.
-                </p>
-              </CardContent>
-            </Card>
+            <PaymentsTab />
           </TabsContent>
         </Tabs>
       </div>

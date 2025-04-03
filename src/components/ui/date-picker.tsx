@@ -1,32 +1,44 @@
-"use client";
 
-import React from "react";
-import ReactDatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-import { CalendarIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import * as React from "react"
+import { format } from "date-fns"
+import { Calendar as CalendarIcon } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
-interface DatePickerProps {
-  date: Date;
-  onSelect: (date: Date | null) => void;
-  placeholder?: string;
-  className?: string;
+export interface DatePickerProps {
+  date: Date | undefined
+  onSelect: (date: Date | undefined) => void
 }
 
-export function DatePicker({ date, onSelect, placeholder = "Select a date", className }: DatePickerProps) {
+export function DatePicker({ date, onSelect }: DatePickerProps) {
   return (
-    <div className={cn("relative flex items-center", className)}>
-      <ReactDatePicker
-        selected={date}
-        onChange={onSelect}
-        dateFormat="yyyy-MM-dd"
-        className="w-full px-3 py-2 border rounded-md shadow-sm text-sm bg-white dark:bg-gray-900"
-        placeholderText={placeholder}
-      />
-      <Button variant="ghost" size="icon" className="absolute right-2">
-        <CalendarIcon className="w-4 h-4 text-gray-500" />
-      </Button>
-    </div>
-  );
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant={"outline"}
+          className={cn(
+            "w-full justify-start text-left font-normal",
+            !date && "text-muted-foreground"
+          )}
+        >
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {date ? format(date, "PPP") : <span>Pick a date</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={date}
+          onSelect={onSelect}
+          initialFocus
+        />
+      </PopoverContent>
+    </Popover>
+  )
 }

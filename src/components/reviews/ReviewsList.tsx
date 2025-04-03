@@ -7,23 +7,7 @@ import { Star, ThumbsUp, Flag, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewForm } from "@/components/ReviewForm";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
-
-interface Review {
-  id: string;
-  user_id: string;
-  restaurant_id: string;
-  rating: number;
-  comment: string;
-  created_at: string;
-  user: {
-    first_name: string;
-    last_name: string;
-    avatar_url?: string;
-  };
-  helpful_count: number;
-  user_has_liked?: boolean;
-}
+import { reviewsApi, Review } from "@/api/reviews";
 
 interface ReviewsListProps {
   restaurantId: string;
@@ -53,50 +37,27 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
     try {
       setLoading(true);
       
-      // In a real implementation, this would be a proper API call
-      const { data, error } = await supabase
-        .from("restaurant_reviews")
-        .select(`
-          *,
-          user:user_id (
-            first_name,
-            last_name,
-            avatar_url
-          )
-        `)
-        .eq("restaurant_id", restaurantId)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-      
-      if (error) throw error;
+      // Use our API instead of direct Supabase calls
+      const fetchedReviews = await reviewsApi.getByRestaurantId(restaurantId);
       
       // Calculate average rating
-      if (data && data.length > 0) {
-        const total = data.reduce((sum, review) => sum + review.rating, 0);
-        setAverageRating(parseFloat((total / data.length).toFixed(1)));
+      if (fetchedReviews.length > 0) {
+        const total = fetchedReviews.reduce((sum, review) => sum + review.rating, 0);
+        setAverageRating(parseFloat((total / fetchedReviews.length).toFixed(1)));
       }
       
       // Check if user has liked any reviews
       if (user) {
-        const userLikes = await Promise.all(
-          data.map(async (review) => {
-            const { data: likeData } = await supabase
-              .from("review_likes")
-              .select("*")
-              .eq("review_id", review.id)
-              .eq("user_id", user.id)
-              .single();
-            
-            return {
-              ...review,
-              user_has_liked: !!likeData
-            };
-          })
-        );
+        const userLikedReviewIds = await reviewsApi.getUserLikes(user.id);
         
-        setReviews(userLikes);
+        const reviewsWithLikes = fetchedReviews.map(review => ({
+          ...review,
+          user_has_liked: userLikedReviewIds.includes(review.id)
+        }));
+        
+        setReviews(reviewsWithLikes);
       } else {
-        setReviews(data || []);
+        setReviews(fetchedReviews);
       }
     } catch (error) {
       console.error("Error fetching reviews:", error);
@@ -106,18 +67,15 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
   }
 
   async function checkUserReview() {
+    if (!user) return;
+    
     try {
-      const { data } = await supabase
-        .from("restaurant_reviews")
-        .select("*")
-        .eq("restaurant_id", restaurantId)
-        .eq("user_id", user.id)
-        .single();
-      
-      setHasUserReviewed(!!data);
+      // Check if the user has already reviewed this restaurant
+      const userReviews = await reviewsApi.getByRestaurantId(restaurantId);
+      const hasReviewed = userReviews.some(review => review.user_id === user.id);
+      setHasUserReviewed(hasReviewed);
     } catch (error) {
-      // User hasn't reviewed
-      setHasUserReviewed(false);
+      console.error("Error checking user reviews:", error);
     }
   }
 
@@ -127,19 +85,10 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
     try {
       if (currentlyLiked) {
         // Unlike the review
-        await supabase
-          .from("review_likes")
-          .delete()
-          .eq("review_id", reviewId)
-          .eq("user_id", user.id);
+        await reviewsApi.unlikeReview(reviewId, user.id);
       } else {
         // Like the review
-        await supabase
-          .from("review_likes")
-          .insert({
-            review_id: reviewId,
-            user_id: user.id
-          });
+        await reviewsApi.likeReview(reviewId, user.id);
       }
       
       // Update the reviews state
@@ -207,7 +156,7 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
           <div className="mb-6 p-4 border rounded-lg">
             <ReviewForm 
               restaurantId={restaurantId} 
-              onSubmitted={handleReviewSubmitted} 
+              onReviewSubmitted={handleReviewSubmitted} 
               onCancel={() => setShowForm(false)}
             />
           </div>
