@@ -7,7 +7,7 @@ import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { reviewsApi } from "@/api/reviews";
 
-interface ReviewFormProps {
+export interface ReviewFormProps {
   restaurantId: string;
   onReviewSubmitted?: () => void;
   onCancel?: () => void;

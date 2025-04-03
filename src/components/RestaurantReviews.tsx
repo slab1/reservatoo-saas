@@ -27,6 +27,10 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
     ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)
     : "N/A";
 
+  const handleReviewSubmitted = () => {
+    refetch();
+  };
+
   return (
     <div className="mt-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
@@ -42,7 +46,7 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
         )}
       </div>
 
-      <ReviewForm restaurantId={restaurantId} onReviewSubmitted={refetch} />
+      <ReviewForm restaurantId={restaurantId} onReviewSubmitted={handleReviewSubmitted} />
 
       {isLoading ? (
         <div className="text-center py-8">Loading reviews...</div>

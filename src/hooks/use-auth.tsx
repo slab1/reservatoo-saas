@@ -5,7 +5,7 @@ import { Profile, UserRole } from '@/api/types';
 import { profileApi } from '@/api/profile';
 import { authApi } from '@/api/auth';
 
-type User = {
+export type User = {
   id: string;
   name?: string;
   email: string;
@@ -14,6 +14,8 @@ type User = {
   role?: UserRole;
   reservations?: any[];
   createdAt: string;
+  first_name?: string;
+  last_name?: string;
 };
 
 type AuthContextType = {
@@ -32,12 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Check if user is logged in
     const fetchUser = async () => {
       setIsLoading(true);
 
       try {
-        // Get current session
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
@@ -45,27 +45,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         
         if (session) {
-          // Get user data
           const { data: { user: authUser }, error: userError } = await supabase.auth.getUser();
           
           if (userError || !authUser) {
             throw userError || new Error('User not found');
           }
           
-          // Get profile data
           const profileData = await profileApi.getById(authUser.id);
           
-          // Get user role
           const role = await authApi.getUserRole(authUser.id);
           
-          setUser({
+          const userData: User = {
             id: authUser.id,
             email: authUser.email || '',
             name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
             phone: profileData?.phone,
             role: role || 'user',
             createdAt: profileData?.created_at,
-          });
+            first_name: profileData?.first_name,
+            last_name: profileData?.last_name
+          };
+          
+          setUser(userData);
         }
       } catch (error) {
         console.error('Error fetching user:', error);
@@ -76,7 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     fetchUser();
 
-    // Set up auth change listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
         fetchUser();
@@ -109,7 +109,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = async (name: string, email: string, password: string) => {
     try {
-      // Split name into first name and last name
       const nameParts = name.split(' ');
       const firstName = nameParts[0];
       const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
@@ -150,7 +149,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error('Not authenticated');
     
     try {
-      // Determine first name and last name if name is provided
       const profileData: Record<string, any> = {};
       
       if (data.name) {
@@ -161,7 +159,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (data.phone) profileData.phone = data.phone;
       
-      // Update profile
       const { data: updatedProfile, error } = await supabase
         .from("profiles")
         .update(profileData)
@@ -171,11 +168,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (error) throw error;
       
-      // Update user state
-      setUser({
+      const updatedUser = {
         ...user,
         ...data,
-      });
+        first_name: profileData.first_name || user.first_name,
+        last_name: profileData.last_name || user.last_name
+      };
+      
+      setUser(updatedUser);
       
       toast.success('Profile updated successfully');
       return updatedProfile;
