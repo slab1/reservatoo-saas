@@ -11,6 +11,7 @@ import { userRoleApi } from './userRole';
 import { roleApi } from './role';
 import { paymentApi } from './payment';
 import { loyaltyApi } from './loyalty';
+import { reviewsApi } from './reviews';
 
 export * from './types';
 
@@ -27,4 +28,5 @@ export default {
   role: roleApi,
   payment: paymentApi,
   loyalty: loyaltyApi,
+  reviews: reviewsApi
 };
