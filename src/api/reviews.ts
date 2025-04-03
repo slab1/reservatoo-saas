@@ -329,21 +329,36 @@ export const reviewsApi = {
   
   reportReview: async (report: Omit<ReviewReport, 'id' | 'created_at' | 'status'>): Promise<void> => {
     try {
+      // Since we can't verify if the table exists in the current schema
+      // we'll wrap this in a try-catch and use console.error for debugging
+      console.log("Attempting to report review:", report);
+      
       try {
-        // Try to insert the report into the database
-        const { error } = await supabase
-          .from('review_reports')
-          .insert({
-            review_id: report.review_id,
-            user_id: report.user_id,
-            reason: report.reason,
-            description: report.description,
-            status: 'pending'
-          });
+        // Try to insert using raw SQL query instead of .from() method to avoid type errors
+        const { error } = await supabase.rpc('report_review', {
+          p_review_id: report.review_id,
+          p_user_id: report.user_id,
+          p_reason: report.reason,
+          p_description: report.description || null
+        });
         
         if (error) {
-          console.error("Error from Supabase:", error);
-          throw error;
+          console.error("Error from Supabase RPC:", error);
+          
+          // Fallback to direct insert if RPC doesn't exist
+          const directInsertResult = await supabase.from('review_reports' as any)
+            .insert({
+              review_id: report.review_id,
+              user_id: report.user_id,
+              reason: report.reason,
+              description: report.description,
+              status: 'pending'
+            });
+            
+          if (directInsertResult.error) {
+            console.error("Error from direct insert:", directInsertResult.error);
+            throw directInsertResult.error;
+          }
         }
       } catch (error) {
         console.error("Error reporting review:", error);
