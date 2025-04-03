@@ -61,7 +61,7 @@ export function LoyaltyProgram() {
         refetchLoyalty();
         refetchHistory();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(error.message || "Failed to redeem reward");
     }
   };
