@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 
@@ -334,31 +333,20 @@ export const reviewsApi = {
       console.log("Attempting to report review:", report);
       
       try {
-        // Try to insert using raw SQL query instead of .from() method to avoid type errors
-        const { error } = await supabase.rpc('report_review', {
-          p_review_id: report.review_id,
-          p_user_id: report.user_id,
-          p_reason: report.reason,
-          p_description: report.description || null
-        });
-        
-        if (error) {
-          console.error("Error from Supabase RPC:", error);
-          
-          // Fallback to direct insert if RPC doesn't exist
-          const directInsertResult = await supabase.from('review_reports' as any)
-            .insert({
-              review_id: report.review_id,
-              user_id: report.user_id,
-              reason: report.reason,
-              description: report.description,
-              status: 'pending'
-            });
+        // Direct insert approach to avoid RPC type errors
+        const { error } = await supabase
+          .from('review_reports')
+          .insert({
+            review_id: report.review_id,
+            user_id: report.user_id,
+            reason: report.reason,
+            description: report.description || null,
+            status: 'pending'
+          });
             
-          if (directInsertResult.error) {
-            console.error("Error from direct insert:", directInsertResult.error);
-            throw directInsertResult.error;
-          }
+        if (error) {
+          console.error("Error reporting review:", error);
+          throw error;
         }
       } catch (error) {
         console.error("Error reporting review:", error);
