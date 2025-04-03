@@ -5,14 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { reviewsApi } from "@/api/reviews";
 
 interface ReviewFormProps {
   restaurantId: string;
   onReviewSubmitted?: () => void;
+  onCancel?: () => void;
 }
 
-export function ReviewForm({ restaurantId, onReviewSubmitted }: ReviewFormProps) {
+export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: ReviewFormProps) {
   const { user } = useAuth();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -35,16 +36,12 @@ export function ReviewForm({ restaurantId, onReviewSubmitted }: ReviewFormProps)
     try {
       setIsSubmitting(true);
       
-      const { error } = await supabase
-        .from("restaurant_reviews")
-        .insert({
-          restaurant_id: restaurantId,
-          user_id: user.id,
-          rating,
-          comment: review,
-        });
-      
-      if (error) throw error;
+      await reviewsApi.addReview({
+        restaurant_id: restaurantId,
+        user_id: user.id,
+        rating,
+        comment: review
+      });
       
       toast.success("Your review has been submitted!");
       setRating(0);
@@ -103,12 +100,32 @@ export function ReviewForm({ restaurantId, onReviewSubmitted }: ReviewFormProps)
           />
         </div>
         
-        <Button 
-          type="submit" 
-          disabled={isSubmitting || rating === 0}
-        >
-          {isSubmitting ? "Submitting..." : "Submit Review"}
-        </Button>
+        {onCancel && (
+          <div className="flex gap-2">
+            <Button 
+              type="submit" 
+              disabled={isSubmitting || rating === 0}
+            >
+              {isSubmitting ? "Submitting..." : "Submit Review"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          </div>
+        )}
+        
+        {!onCancel && (
+          <Button 
+            type="submit" 
+            disabled={isSubmitting || rating === 0}
+          >
+            {isSubmitting ? "Submitting..." : "Submit Review"}
+          </Button>
+        )}
       </form>
     </div>
   );

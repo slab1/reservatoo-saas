@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,7 +44,7 @@ export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
       guestCount: "",
       specialRequests: "",
       contact: {
-        name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : "",
+        name: user ? user.email.split('@')[0] : "",
         email: user?.email || "",
         phone: "",
       },

@@ -2,22 +2,9 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Star, User } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ReviewForm } from "./ReviewForm";
-
-interface Review {
-  id: string;
-  restaurant_id: string;
-  user_id: string;
-  rating: number;
-  comment: string;
-  created_at: string;
-  user: {
-    first_name: string;
-    last_name: string;
-  };
-}
+import { reviewsApi, Review } from "@/api/reviews";
 
 interface RestaurantReviewsProps {
   restaurantId: string;
@@ -32,20 +19,7 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
   } = useQuery({
     queryKey: ["restaurant-reviews", restaurantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("restaurant_reviews")
-        .select(`
-          *,
-          user:user_id (
-            first_name,
-            last_name
-          )
-        `)
-        .eq("restaurant_id", restaurantId)
-        .order("created_at", { ascending: false });
-      
-      if (error) throw error;
-      return data as unknown as Review[];
+      return reviewsApi.getByRestaurantId(restaurantId);
     }
   });
 

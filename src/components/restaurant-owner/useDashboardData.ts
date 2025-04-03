@@ -2,7 +2,12 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { User } from "@/hooks/use-auth";
+
+type User = {
+  id: string;
+  email: string;
+  role?: string;
+};
 
 export function useDashboardData(user: User | null) {
   const [restaurants, setRestaurants] = useState([]);

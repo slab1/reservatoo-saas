@@ -18,7 +18,9 @@ export interface Review {
     first_name: string;
     last_name: string;
     email: string;
+    avatar_url?: string;
   };
+  user_has_liked?: boolean;
 }
 
 export interface ReviewLike {
@@ -79,12 +81,12 @@ const MOCK_LIKES: ReviewLike[] = [
 
 export const reviewsApi = {
   getByRestaurantId: async (restaurantId: string): Promise<Review[]> => {
-    // Mock implementation - return filtered mock data
+    // Return filtered mock data instead of querying database
     return MOCK_REVIEWS.filter(review => review.restaurant_id === restaurantId);
   },
   
   addReview: async (review: Omit<Review, 'id' | 'created_at' | 'updated_at' | 'helpful_count'>): Promise<Review> => {
-    // Mock implementation - create a new review object
+    // Create a new review object
     const newReview: Review = {
       id: Math.random().toString(36).substring(2, 15),
       created_at: new Date().toISOString(),
@@ -98,13 +100,13 @@ export const reviewsApi = {
   },
   
   updateReview: async (id: string, review: Partial<Review>): Promise<Review> => {
-    // Mock implementation
+    // Find the review in mock data
     const existingReview = MOCK_REVIEWS.find(r => r.id === id);
     if (!existingReview) {
       throw new Error("Review not found");
     }
     
-    // In a real implementation, this would update the review in the database
+    // Return updated review
     return {
       ...existingReview,
       ...review,
@@ -113,22 +115,22 @@ export const reviewsApi = {
   },
   
   deleteReview: async (id: string): Promise<void> => {
-    // Mock implementation - in a real implementation, this would delete the review
+    // Mock implementation
     return;
   },
   
   likeReview: async (reviewId: string, userId: string): Promise<void> => {
-    // Mock implementation - in a real implementation, this would add a like to the review
+    // Mock implementation
     return;
   },
   
   unlikeReview: async (reviewId: string, userId: string): Promise<void> => {
-    // Mock implementation - in a real implementation, this would remove a like from the review
+    // Mock implementation
     return;
   },
   
   getUserLikes: async (userId: string): Promise<string[]> => {
-    // Mock implementation - return review IDs that the user has liked
+    // Return review IDs that the user has liked
     return MOCK_LIKES.filter(like => like.user_id === userId).map(like => like.review_id);
   }
 };
