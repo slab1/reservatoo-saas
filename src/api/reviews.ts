@@ -330,6 +330,7 @@ export const reviewsApi = {
   reportReview: async (report: Omit<ReviewReport, 'id' | 'created_at' | 'status'>): Promise<void> => {
     try {
       try {
+        // Try to insert the report into the database
         const { error } = await supabase
           .from('review_reports')
           .insert({
@@ -340,10 +341,13 @@ export const reviewsApi = {
             status: 'pending'
           });
         
-        if (error) throw error;
+        if (error) {
+          console.error("Error from Supabase:", error);
+          throw error;
+        }
       } catch (error) {
         console.error("Error reporting review:", error);
-        // No mock implementation for reports
+        // No mock implementation for reports since they're not displayed client-side
       }
     } catch (error) {
       console.error("Error reporting review:", error);

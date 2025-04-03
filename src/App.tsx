@@ -6,30 +6,30 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "sonner";
 
 // Pages
-import { Index } from "@/pages/Index";
-import { NotFound } from "@/pages/NotFound";
-import { Restaurants } from "@/pages/Restaurants";
-import { RestaurantDetails } from "@/pages/RestaurantDetails";
-import { Reservations } from "@/pages/Reservations";
-import { Login } from "@/pages/Login";
-import { SignUp } from "@/pages/SignUp";
-import { About } from "@/pages/About";
-import { Help } from "@/pages/Help";
-import { ChefsWarehouse } from "@/pages/ChefsWarehouse";
-import { Features } from "@/pages/Features";
-import { Pricing } from "@/pages/Pricing";
-import { Contact } from "@/pages/Contact";
-import { Admin } from "@/pages/Admin";
-import { RestaurantOwner } from "@/pages/RestaurantOwner";
-import { VerifyEmail } from "@/pages/VerifyEmail";
-import { Profile } from "@/pages/Profile";
-import { Partner } from "@/pages/Partner";
-import { CaseStudies } from "@/pages/CaseStudies";
-import { Booking } from "@/pages/Booking";
-import { TermsOfService } from "@/pages/TermsOfService";
-import { PrivacyPolicy } from "@/pages/PrivacyPolicy";
-import { CookiePolicy } from "@/pages/CookiePolicy";
-import { Accessibility } from "@/pages/Accessibility";
+import Index from "@/pages/Index";
+import NotFound from "@/pages/NotFound";
+import Restaurants from "@/pages/Restaurants";
+import RestaurantDetails from "@/pages/RestaurantDetails";
+import Reservations from "@/pages/Reservations";
+import Login from "@/pages/Login";
+import SignUp from "@/pages/SignUp";
+import About from "@/pages/About";
+import Help from "@/pages/Help";
+import ChefsWarehouse from "@/pages/ChefsWarehouse";
+import Features from "@/pages/Features";
+import Pricing from "@/pages/Pricing";
+import Contact from "@/pages/Contact";
+import Admin from "@/pages/Admin";
+import RestaurantOwner from "@/pages/RestaurantOwner";
+import VerifyEmail from "@/pages/VerifyEmail";
+import Profile from "@/pages/Profile";
+import Partner from "@/pages/Partner";
+import CaseStudies from "@/pages/CaseStudies";
+import Booking from "@/pages/Booking";
+import TermsOfService from "@/pages/TermsOfService";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import CookiePolicy from "@/pages/CookiePolicy";
+import Accessibility from "@/pages/Accessibility";
 
 // Components
 import { Header } from "@/components/Header";
@@ -79,7 +79,6 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
-          {/* Footer is only rendered once here and not in individual pages */}
           <Footer />
         </div>
         <Toaster />
