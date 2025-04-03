@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,41 +7,41 @@ import { Button } from "@/components/ui/button";
 import { loyaltyApi } from "@/api/loyalty";
 import { toast } from "sonner";
 
+// Define the type for rewards
+interface Reward {
+  id: string;
+  name: string;
+  description: string;
+  points_required: number;
+}
+
 export function LoyaltyCard() {
   const { user } = useAuth();
-  const [points, setPoints] = useState(0);
-  const [tier, setTier] = useState("Bronze");
-  const [loading, setLoading] = useState(true);
-  const [rewards, setRewards] = useState<any[]>([]);
+  const [points, setPoints] = useState<number>(0);
+  const [tier, setTier] = useState<string>("Bronze");
+  const [loading, setLoading] = useState<boolean>(true);
+  const [rewards, setRewards] = useState<Reward[]>([]);
 
   useEffect(() => {
-    if (user) {
-      loadUserPoints();
-      loadRewards();
-    }
-  }, [user]);
+    if (!user) return;
 
-  const loadUserPoints = async () => {
-    try {
-      if (!user) return;
-      const data = await loyaltyApi.getUserPoints(user.id);
-      setPoints(data.points || 0);
-      setTier(data.tier || "Bronze");
-    } catch (err) {
-      console.error("Error loading loyalty points", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchLoyaltyData = async () => {
+      try {
+        const data = await loyaltyApi.getUserPoints(user.id);
+        setPoints(data.points || 0);
+        setTier(data.tier || "Bronze");
 
-  const loadRewards = async () => {
-    try {
-      const data = await loyaltyApi.getRewards();
-      setRewards(data || []);
-    } catch (err) {
-      console.error("Error loading rewards", err);
-    }
-  };
+        const rewardsData: Reward[] = await loyaltyApi.getRewards();
+        setRewards(rewardsData || []);
+      } catch (err) {
+        console.error("Error loading loyalty data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLoyaltyData();
+  }, [user]); // ✅ No unnecessary dependencies
 
   const handleRedeemReward = async (rewardId: string, pointsRequired: number) => {
     if (points < pointsRequired) {
@@ -56,7 +55,6 @@ export function LoyaltyCard() {
       if (result.success) {
         toast.success("Reward redeemed successfully!");
         setPoints(result.newPointsBalance);
-        // Refresh tier if needed
         setTier(getTierFromPoints(result.newPointsBalance));
       } else {
         toast.error("Failed to redeem reward");

@@ -50,21 +50,26 @@ export function LoyaltyProgram() {
     enabled: !!user
   });
   
-  const handleRedeemReward = async (rewardId: string) => {
-    if (!user) return;
-    
-    try {
-      const result = await loyaltyApi.redeemReward(user.id, rewardId);
-      
-      if (result.success) {
-        toast.success("Reward redeemed successfully!");
-        refetchLoyalty();
-        refetchHistory();
-      }
-    } catch (error: unknown) {
-      toast.error(error.message || "Failed to redeem reward");
+ const handleRedeemReward = async (rewardId: string) => {
+  if (!user) return;
+
+  try {
+    const result = await loyaltyApi.redeemReward(user.id, rewardId);
+
+    if (result.success) {
+      toast.success("Reward redeemed successfully!");
+      refetchLoyalty();
+      refetchHistory();
     }
-  };
+  } catch (error) {
+    if (error instanceof Error) {
+      toast.error(error.message);
+    } else {
+      toast.error("Failed to redeem reward");
+    }
+  }
+};
+
   
   const isLoading = isLoadingLoyalty || isLoadingRewards || isLoadingHistory;
   const points = loyaltyData?.points || 0;
