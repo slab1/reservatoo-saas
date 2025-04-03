@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,6 +27,7 @@ import {
   Alert,
   AlertDescription 
 } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type UserWithRole = {
   id: string;
@@ -99,11 +99,6 @@ export function UsersTable() {
   const manageableRoles = currentUser?.role 
     ? roleApi.getManageableRoles(currentUser.role)
     : [];
-  
-  // Add current user's role level if they're admin or superadmin
-  if (currentUser?.role === 'admin') {
-    manageableRoles.push('admin');
-  }
 
   return (
     <div className="space-y-4">
@@ -128,9 +123,23 @@ export function UsersTable() {
           </AlertDescription>
         </Alert>
       )}
+      
+      {currentUser?.role === 'admin' && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            As an admin, you can manage restaurant managers, staff, and regular users.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {isLoading ? (
-        <div>Loading users...</div>
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
       ) : (
         <div className="border rounded-md">
           <Table>
@@ -172,7 +181,7 @@ export function UsersTable() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      {/* Disable role management for users with equal/higher roles than current user */}
+                      {/* Allow role management based on updated permissions */}
                       {currentUser?.role && roleApi.canManageRole(currentUser.role, user.role) ? (
                         <Select 
                           value={user.role} 
@@ -184,7 +193,15 @@ export function UsersTable() {
                           <SelectContent>
                             {/* Show only roles the current user can assign */}
                             {ROLES.filter(role => 
+                              // Superadmin can assign any role
                               currentUser.role === 'superadmin' || 
+                              // Admin can assign manager, staff, and user roles
+                              (currentUser.role === 'admin' && 
+                               (role === 'manager' || role === 'staff' || role === 'user')) ||
+                              // Manager can assign staff and user roles 
+                              (currentUser.role === 'manager' && 
+                               (role === 'staff' || role === 'user')) ||
+                              // Other roles can only assign what's in their manageable roles
                               manageableRoles.includes(role)
                             ).map((role) => (
                               <SelectItem key={role} value={role}>

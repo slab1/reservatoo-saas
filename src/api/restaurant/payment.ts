@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { paymentApi } from "../payment";
@@ -82,7 +81,7 @@ export const restaurantPaymentApi = {
     }
   },
 
-  // Create a demo payment (for superadmin only)
+  // Create a demo payment (for admins only)
   createDemoPayment: async (amount: number, description: string) => {
     try {
       // Create a demo payment intent
@@ -98,6 +97,30 @@ export const restaurantPaymentApi = {
       return paymentIntent;
     } catch (error) {
       console.error("Error creating demo payment:", error);
+      return handleApiError(error);
+    }
+  },
+  
+  // Create a memo payment (for admins only)
+  createMemoPayment: async (amount: number, description: string, memo: string) => {
+    try {
+      // Create a memo payment intent with additional memo data
+      const paymentIntent = await paymentApi.createPaymentIntent(amount, "usd", {
+        type: "memo_payment",
+        description,
+        memo
+      });
+
+      if (!paymentIntent || !paymentIntent.clientSecret) {
+        throw new Error("Failed to create memo payment intent");
+      }
+      
+      // Store the memo payment in the database for reference
+      // This would be implemented in a real application
+      
+      return paymentIntent;
+    } catch (error) {
+      console.error("Error creating memo payment:", error);
       return handleApiError(error);
     }
   }

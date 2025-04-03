@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { ChefHat, Search, Filter, ShoppingBag, Clock, MapPin, ExternalLink } from "lucide-react";
@@ -18,14 +17,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { ChefWaitlistForm } from "@/components/waitlist/ChefWaitlistForm";
 
-// Sample chef specialties for filtering
 const specialties = [
   "Italian", "French", "Japanese", "Mediterranean", "Pastry", 
   "Vegan", "Seafood", "Molecular", "BBQ", "Farm-to-Table"
 ];
 
-// Chef type definition
 interface Chef {
   id: string;
   name: string;
@@ -44,6 +43,11 @@ interface Chef {
 
 function ChefCard({ chef }: { chef: Chef }) {
   const { user } = useAuth();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  const handleChefSuccess = () => {
+    setTimeout(() => setIsDialogOpen(false), 3000);
+  };
   
   const handleBookChef = () => {
     if (!user) {
@@ -56,9 +60,7 @@ function ChefCard({ chef }: { chef: Chef }) {
       return;
     }
     
-    toast.success(`Booking form for ${chef.name} will open soon`, {
-      description: "This feature is coming soon!"
-    });
+    setIsDialogOpen(true);
   };
   
   return (
@@ -79,7 +81,7 @@ function ChefCard({ chef }: { chef: Chef }) {
           <div>
             <CardTitle className="text-xl">{chef.name}</CardTitle>
             <CardDescription className="flex items-center mt-1">
-              <ChefHat className="h-4 w-4 mr-1" />
+              <ChefHat className="mr-2 h-4 w-4" />
               {chef.specialty} Cuisine
             </CardDescription>
           </div>
@@ -115,7 +117,18 @@ function ChefCard({ chef }: { chef: Chef }) {
       </CardContent>
       
       <CardFooter>
-        <Button className="w-full" onClick={handleBookChef}>Book Chef</Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="w-full" onClick={handleBookChef}>Book Chef</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <ChefWaitlistForm 
+              chefId={chef.id} 
+              chefName={chef.name} 
+              onSuccess={handleChefSuccess}
+            />
+          </DialogContent>
+        </Dialog>
       </CardFooter>
     </Card>
   );
@@ -126,7 +139,6 @@ export default function ChefsWarehouse() {
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [filteredChefs, setFilteredChefs] = useState<Chef[]>([]);
 
-  // Fetch chefs from Supabase
   const { data: chefs, isLoading, error } = useQuery({
     queryKey: ["chefs"],
     queryFn: async () => {
@@ -143,7 +155,6 @@ export default function ChefsWarehouse() {
     }
   });
 
-  // Update filtered chefs when chefs data or filters change
   useEffect(() => {
     if (!chefs) return;
     
@@ -153,7 +164,6 @@ export default function ChefsWarehouse() {
   const applyFilters = (data: Chef[]) => {
     let filtered = [...data];
     
-    // Filter by search term
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       filtered = filtered.filter(chef => 
@@ -163,7 +173,6 @@ export default function ChefsWarehouse() {
       );
     }
     
-    // Filter by specialty
     if (selectedSpecialties.length > 0) {
       filtered = filtered.filter(chef => 
         selectedSpecialties.includes(chef.specialty)
@@ -187,7 +196,6 @@ export default function ChefsWarehouse() {
     if (chefs) setFilteredChefs(chefs);
   };
 
-  // Handle error if any
   if (error) {
     return (
       <div className="min-h-screen bg-muted/30 flex items-center justify-center">
