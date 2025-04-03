@@ -1,16 +1,41 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Star, User } from "lucide-react";
+import { Star, User, Flag } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewForm } from "./ReviewForm";
 import { reviewsApi, Review } from "@/api/reviews";
+import { useAuth } from "@/hooks/use-auth";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 
 interface RestaurantReviewsProps {
   restaurantId: string;
 }
 
 export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
+  const { user } = useAuth();
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
+  const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+
   const { 
     data: reviews, 
     isLoading, 
@@ -29,6 +54,50 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
 
   const handleReviewSubmitted = () => {
     refetch();
+  };
+
+  const openReportDialog = (reviewId: string) => {
+    if (!user) {
+      toast.error("You must be logged in to report a review");
+      return;
+    }
+    setReportingReviewId(reviewId);
+    setIsReportDialogOpen(true);
+  };
+
+  const closeReportDialog = () => {
+    setIsReportDialogOpen(false);
+    setReportReason("");
+    setReportDescription("");
+    setReportingReviewId(null);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!user || !reportingReviewId) return;
+    
+    if (!reportReason) {
+      toast.error("Please select a reason for your report");
+      return;
+    }
+    
+    try {
+      setReportSubmitting(true);
+      
+      await reviewsApi.reportReview({
+        review_id: reportingReviewId,
+        user_id: user.id,
+        reason: reportReason,
+        description: reportDescription
+      });
+      
+      toast.success("Review reported successfully");
+      closeReportDialog();
+    } catch (error) {
+      console.error("Error reporting review:", error);
+      toast.error("Failed to submit report. Please try again.");
+    } finally {
+      setReportSubmitting(false);
+    }
   };
 
   return (
@@ -94,10 +163,68 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
               <div className="mt-3">
                 {review.comment}
               </div>
+              
+              <div className="mt-3 flex justify-end">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => openReportDialog(review.id)}
+                  className="text-muted-foreground"
+                >
+                  <Flag className="h-4 w-4 mr-1" />
+                  Report
+                </Button>
+              </div>
             </div>
           ))}
         </div>
       )}
+      
+      <Dialog open={isReportDialogOpen} onOpenChange={setIsReportDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Report Review</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Reason for reporting</label>
+              <Select value={reportReason} onValueChange={setReportReason}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="inappropriate">Inappropriate content</SelectItem>
+                  <SelectItem value="spam">Spam</SelectItem>
+                  <SelectItem value="fake">Fake review</SelectItem>
+                  <SelectItem value="offensive">Offensive language</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Additional details (optional)</label>
+              <Textarea 
+                placeholder="Please provide any additional details about this report"
+                value={reportDescription}
+                onChange={(e) => setReportDescription(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={closeReportDialog}>Cancel</Button>
+            <Button 
+              onClick={handleSubmitReport} 
+              disabled={reportSubmitting || !reportReason}
+            >
+              {reportSubmitting ? "Submitting..." : "Submit Report"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

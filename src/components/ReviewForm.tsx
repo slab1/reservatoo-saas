@@ -59,7 +59,14 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
   };
 
   if (!user) {
-    return null;
+    return (
+      <div className="bg-muted/50 border rounded-lg p-6 mt-6 text-center">
+        <p className="text-muted-foreground mb-3">You must be logged in to leave a review.</p>
+        <Button variant="outline" asChild>
+          <a href="/login">Log in</a>
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -100,14 +107,15 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
           />
         </div>
         
-        {onCancel && (
-          <div className="flex gap-2">
-            <Button 
-              type="submit" 
-              disabled={isSubmitting || rating === 0}
-            >
-              {isSubmitting ? "Submitting..." : "Submit Review"}
-            </Button>
+        <div className="flex gap-2">
+          <Button 
+            type="submit" 
+            disabled={isSubmitting || rating === 0}
+          >
+            {isSubmitting ? "Submitting..." : "Submit Review"}
+          </Button>
+          
+          {onCancel && (
             <Button
               type="button"
               variant="outline"
@@ -115,17 +123,8 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
             >
               Cancel
             </Button>
-          </div>
-        )}
-        
-        {!onCancel && (
-          <Button 
-            type="submit" 
-            disabled={isSubmitting || rating === 0}
-          >
-            {isSubmitting ? "Submitting..." : "Submit Review"}
-          </Button>
-        )}
+          )}
+        </div>
       </form>
     </div>
   );

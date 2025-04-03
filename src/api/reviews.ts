@@ -27,6 +27,16 @@ export interface ReviewLike {
   created_at: string;
 }
 
+export interface ReviewReport {
+  id: string;
+  review_id: string;
+  user_id: string;
+  reason: string;
+  description?: string;
+  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+  created_at: string;
+}
+
 // Mock data as a fallback when database tables aren't ready yet
 const mockReviews: Review[] = [
   {
@@ -70,7 +80,7 @@ export const reviewsApi = {
           .from('restaurant_reviews')
           .select(`
             *,
-            user:user_id(
+            user:profiles(
               first_name,
               last_name,
               email,
@@ -80,7 +90,20 @@ export const reviewsApi = {
           .eq('restaurant_id', restaurantId);
 
         if (error) throw error;
-        return data || [];
+        
+        // Handle cases where user relation may not be found
+        const reviews = data?.map(review => {
+          // If user is null or an error object, set it to undefined
+          if (!review.user || typeof review.user === 'string' || (review.user as any).error) {
+            return {
+              ...review,
+              user: undefined
+            } as Review;
+          }
+          return review as unknown as Review;
+        }) || [];
+        
+        return reviews;
       } catch (error) {
         console.error("Falling back to mock data:", error);
         // Return mock data filtered by restaurant_id
@@ -195,13 +218,7 @@ export const reviewsApi = {
       try {
         // First increment the helpful_count on the review
         try {
-          const { error: updateError } = await supabase.rpc('increment_helpful_count', {
-            review_id: reviewId
-          });
-          if (updateError) throw updateError;
-        } catch (rpcError) {
-          console.error("Fallback for RPC:", rpcError);
-          // Direct update as fallback
+          // Instead of using RPC, do a direct update
           const { data: review } = await supabase
             .from('restaurant_reviews')
             .select('helpful_count')
@@ -214,6 +231,8 @@ export const reviewsApi = {
               .update({ helpful_count: (review.helpful_count || 0) + 1 })
               .eq('id', reviewId);
           }
+        } catch (error) {
+          console.error("Error updating helpful count:", error);
         }
         
         // Then add the like record
@@ -245,13 +264,7 @@ export const reviewsApi = {
       try {
         // First decrement the helpful_count on the review
         try {
-          const { error: updateError } = await supabase.rpc('decrement_helpful_count', {
-            review_id: reviewId
-          });
-          if (updateError) throw updateError;
-        } catch (rpcError) {
-          console.error("Fallback for RPC:", rpcError);
-          // Direct update as fallback
+          // Instead of using RPC, do a direct update
           const { data: review } = await supabase
             .from('restaurant_reviews')
             .select('helpful_count')
@@ -264,6 +277,8 @@ export const reviewsApi = {
               .update({ helpful_count: review.helpful_count - 1 })
               .eq('id', reviewId);
           }
+        } catch (error) {
+          console.error("Error updating helpful count:", error);
         }
         
         // Then remove the like record
@@ -309,6 +324,30 @@ export const reviewsApi = {
     } catch (error) {
       console.error("Error fetching user likes:", error);
       return [];
+    }
+  },
+  
+  reportReview: async (report: Omit<ReviewReport, 'id' | 'created_at' | 'status'>): Promise<void> => {
+    try {
+      try {
+        const { error } = await supabase
+          .from('review_reports')
+          .insert({
+            review_id: report.review_id,
+            user_id: report.user_id,
+            reason: report.reason,
+            description: report.description,
+            status: 'pending'
+          });
+        
+        if (error) throw error;
+      } catch (error) {
+        console.error("Error reporting review:", error);
+        // No mock implementation for reports
+      }
+    } catch (error) {
+      console.error("Error reporting review:", error);
+      throw error;
     }
   }
 };
