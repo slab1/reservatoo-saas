@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChefHat, Search, Filter, ShoppingBag, Clock, MapPin, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -155,32 +155,35 @@ export default function ChefsWarehouse() {
     }
   });
 
-  useEffect(() => {
-    if (!chefs) return;
-    
-    applyFilters(chefs);
-  }, [chefs, searchTerm, selectedSpecialties]);
+const applyFilters = useCallback((data: Chef[]) => {
+  let filtered = [...data];
 
-  const applyFilters = (data: Chef[]) => {
-    let filtered = [...data];
-    
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(chef => 
-        chef.name.toLowerCase().includes(term) || 
+  if (searchTerm) {
+    const term = searchTerm.toLowerCase();
+    filtered = filtered.filter(
+      (chef) =>
+        chef.name.toLowerCase().includes(term) ||
         chef.specialty.toLowerCase().includes(term) ||
-        chef.signature_dishes?.some((dish: string) => dish.toLowerCase().includes(term))
-      );
-    }
-    
-    if (selectedSpecialties.length > 0) {
-      filtered = filtered.filter(chef => 
-        selectedSpecialties.includes(chef.specialty)
-      );
-    }
-    
-    setFilteredChefs(filtered);
-  };
+        chef.signature_dishes?.some((dish: string) =>
+          dish.toLowerCase().includes(term)
+        )
+    );
+  }
+
+  if (selectedSpecialties.length > 0) {
+    filtered = filtered.filter((chef) =>
+      selectedSpecialties.includes(chef.specialty)
+    );
+  }
+
+  setFilteredChefs(filtered);
+}, [searchTerm, selectedSpecialties]);
+
+useEffect(() => {
+  if (!chefs) return;
+
+  applyFilters(chefs);
+}, [chefs, searchTerm, selectedSpecialties, applyFilters]);
 
   const toggleSpecialty = (specialty: string) => {
     setSelectedSpecialties(prev => 
