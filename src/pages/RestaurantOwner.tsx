@@ -11,6 +11,7 @@ import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
 import { useDashboardData } from "@/components/restaurant-owner/useDashboardData";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RestaurantOwner() {
   const { user, isLoading: authLoading } = useAuth();
@@ -24,7 +25,8 @@ export default function RestaurantOwner() {
     totalReservations,
     pendingReservations,
     totalLocations,
-    isLoading: dataLoading
+    isLoading: dataLoading,
+    loadDashboardData
   } = useDashboardData(user);
 
   useEffect(() => {
@@ -45,7 +47,21 @@ export default function RestaurantOwner() {
   };
 
   if (authLoading || dataLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return (
+      <div className="container mx-auto py-10 px-4">
+        <div className="space-y-6">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-96" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    );
   }
 
   if (!user || user.role !== 'manager') {
@@ -53,7 +69,7 @@ export default function RestaurantOwner() {
   }
 
   return (
-    <div className="container mx-auto py-10">
+    <div className="container mx-auto py-10 px-4">
       <div className="flex flex-col gap-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Restaurant Management Dashboard</h1>
@@ -62,9 +78,9 @@ export default function RestaurantOwner() {
           </p>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid grid-cols-5 md:w-[750px]">
-            <TabsTrigger value="overview">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground">
+            <TabsTrigger value="overview" className="inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
               <Utensils className="mr-2 h-4 w-4" />
               Overview
             </TabsTrigger>
