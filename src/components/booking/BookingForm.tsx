@@ -9,8 +9,9 @@ import { Restaurant, Table, RestaurantLocation } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
 import { reservationApi } from '@/api/reservation';
 import { tableApi } from '@/api/table';
+import { PaymentModal } from '@/components/payment/PaymentModal';
 
-// Import our new components
+// Import our components
 import { DateSelector } from './DateSelector';
 import { TimeSelector } from './TimeSelector';
 import { GuestSelector } from './GuestSelector';
@@ -37,6 +38,9 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [availableTables, setAvailableTables] = useState<Table[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [depositAmount, setDepositAmount] = useState(10); // $10 default deposit
+  const [reservationId, setReservationId] = useState<string | null>(null);
 
   const checkAvailability = useCallback(async () => {
     if (!date) {
@@ -75,7 +79,7 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
     }
   }, [date, time, guests, checkAvailability]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleInitiateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!date) {
@@ -89,8 +93,6 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
       return;
     }
     
-    setIsSubmitting(true);
-    
     try {
       const formattedDate = format(date, 'yyyy-MM-dd');
       const reservationData = {
@@ -101,34 +103,55 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
         reservation_time: time,
         party_size: parseInt(guests),
         special_requests: specialRequests,
-        status: 'confirmed'
+        status: 'pending' // Changed from 'confirmed' to 'pending'
       };
-      await reservationApi.create(reservationData);
       
-      toast.success('Booking confirmed!', {
-        description: `Your table at ${restaurant.name} for ${guests} guests on ${format(date, 'EEEE, MMMM d')} at ${time} has been reserved.`,
-      });
+      // Create reservation with 'pending' status
+      const newReservation = await reservationApi.create(reservationData);
+      setReservationId(newReservation.id);
       
-      navigate('/booking-confirmed');
+      // Calculate deposit amount based on party size
+      const calculatedDeposit = Math.max(parseInt(guests) * 5, 10);
+      setDepositAmount(calculatedDeposit);
+      
+      // Show payment modal
+      setShowPaymentModal(true);
+      
     } catch (error) {
       console.error('Error creating reservation:', error);
       toast.error('Failed to create reservation', {
         description: (error instanceof Error ? error.message : 'Please try again later'),
       });
-    } finally {
-      setIsSubmitting(false);
     }
+  };
+
+  const handlePaymentCompleted = () => {
+    toast.success('Booking request submitted!', {
+      description: `Your table request at ${restaurant.name} for ${guests} guests on ${format(date!, 'EEEE, MMMM d')} at ${time} is pending confirmation.`,
+    });
+    
+    navigate('/booking-confirmed');
   };
 
   return (
     <div className={cn("rounded-xl border border-border bg-card p-6", className)}>
-      <h3 className="text-lg font-semibold mb-4">Reserve a table</h3>
+      <div className="mb-6">
+        <h3 className="text-lg font-semibold">Reserve a table</h3>
+        <p className="text-sm text-muted-foreground mt-1">
+          Complete your reservation in just a few steps
+        </p>
+      </div>
       
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleInitiateBooking} className="space-y-4">
         <DateSelector date={date} setDate={setDate} />
-        <TimeSelector time={time} setTime={setTime} availableTimes={availableTimes} />
-        <GuestSelector guests={guests} setGuests={setGuests} />
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <TimeSelector time={time} setTime={setTime} availableTimes={availableTimes} />
+          <GuestSelector guests={guests} setGuests={setGuests} />
+        </div>
+        
         <SpecialRequestsField specialRequests={specialRequests} setSpecialRequests={setSpecialRequests} />
+        
         <TableSelector 
           availableTables={availableTables} 
           selectedTable={selectedTable} 
@@ -154,10 +177,26 @@ export function BookingForm({ restaurant, className }: BookingFormProps) {
           {isSubmitting ? 'Processing...' : 'Complete reservation'}
         </Button>
         
-        <p className="text-xs text-muted-foreground text-center">
-          No credit card required. Free cancellation.
-        </p>
+        <div className="space-y-2 text-xs text-muted-foreground">
+          <p className="text-center">
+            You'll pay a ${depositAmount} deposit to secure your table
+          </p>
+          <p className="text-center">
+            Free cancellation up to 24 hours before
+          </p>
+        </div>
       </form>
+
+      {showPaymentModal && reservationId && (
+        <PaymentModal
+          open={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+          amount={depositAmount}
+          reservationId={reservationId}
+          restaurantName={restaurant.name}
+          onSuccess={handlePaymentCompleted}
+        />
+      )}
     </div>
   );
 }

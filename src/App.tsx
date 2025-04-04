@@ -1,90 +1,85 @@
+import React, { useEffect } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
+import { Toaster } from 'sonner';
 
-import { Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider } from "@/hooks/use-auth";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as SonnerToaster } from "sonner";
-
-// Pages
-import Index from "@/pages/Index";
-import NotFound from "@/pages/NotFound";
-import Restaurants from "@/pages/Restaurants";
-import RestaurantDetails from "@/pages/RestaurantDetails";
-import Reservations from "@/pages/Reservations";
-import Login from "@/pages/Login";
-import SignUp from "@/pages/SignUp";
-import About from "@/pages/About";
-import Help from "@/pages/Help";
-import ChefsWarehouse from "@/pages/ChefsWarehouse";
-import Features from "@/pages/Features";
-import Pricing from "@/pages/Pricing";
-import Contact from "@/pages/Contact";
-import Admin from "@/pages/Admin";
-import RestaurantOwner from "@/pages/RestaurantOwner";
-import VerifyEmail from "@/pages/VerifyEmail";
-import Profile from "@/pages/Profile";
-import Partner from "@/pages/Partner";
-import CaseStudies from "@/pages/CaseStudies";
-import Booking from "@/pages/Booking";
-import TermsOfService from "@/pages/TermsOfService";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import CookiePolicy from "@/pages/CookiePolicy";
-import Accessibility from "@/pages/Accessibility";
-
-// Components
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-
-// Create a new QueryClient instance
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+import Index from '@/pages/Index';
+import Restaurants from '@/pages/Restaurants';
+import RestaurantDetails from '@/pages/RestaurantDetails';
+import BookingConfirmed from '@/pages/BookingConfirmed';
+import Login from '@/pages/Login';
+import SignUp from '@/pages/SignUp';
+import VerifyEmail from '@/pages/VerifyEmail';
+import Profile from '@/pages/Profile';
+import Reservations from '@/pages/Reservations';
+import About from '@/pages/About';
+import Features from '@/pages/Features';
+import CaseStudies from '@/pages/CaseStudies';
+import Partner from '@/pages/Partner';
+import Help from '@/pages/Help';
+import Pricing from '@/pages/Pricing';
+import Contact from '@/pages/Contact';
+import Accessibility from '@/pages/Accessibility';
+import TermsOfService from '@/pages/TermsOfService';
+import PrivacyPolicy from '@/pages/PrivacyPolicy';
+import CookiePolicy from '@/pages/CookiePolicy';
+import ChefsWarehouse from '@/pages/ChefsWarehouse';
+import Admin from '@/pages/Admin';
+import RestaurantOwner from '@/pages/RestaurantOwner';
+import NotFound from '@/pages/NotFound';
 
 function App() {
+  const location = useLocation();
+
+  useEffect(() => {
+    // Function to handle route changes
+    const handleRouteChange = () => {
+      // Example: Log the route change to the console
+      console.log('Route changed to:', location.pathname);
+      
+      // You can add more sophisticated analytics or tracking here
+      // For example, using Google Analytics, Mixpanel, etc.
+    };
+
+    // Call the function on initial render and when the location changes
+    handleRouteChange();
+
+    // Return a cleanup function to avoid memory leaks
+    return () => {
+      // Optional: Clean up any event listeners or subscriptions here
+    };
+  }, [location]);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <div className="flex flex-col min-h-screen">
-          <Header />
-          <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/restaurants" element={<Restaurants />} />
-              <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-              <Route path="/reservations" element={<Reservations />} />
-              <Route path="/booking/:restaurantId" element={<Booking />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/chef" element={<ChefsWarehouse />} />
-              <Route path="/features" element={<Features />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/help" element={<Help />} />
-              <Route path="/admin/*" element={<Admin />} />
-              <Route path="/restaurant-owner/*" element={<RestaurantOwner />} />
-              <Route path="/partner" element={<Partner />} />
-              <Route path="/case-studies" element={<CaseStudies />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/cookies" element={<CookiePolicy />} />
-              <Route path="/accessibility" element={<Accessibility />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </main>
-          <Footer />
-        </div>
-        <Toaster />
-        <SonnerToaster position="top-right" />
-      </AuthProvider>
-    </QueryClientProvider>
+    <>
+      <Toaster position="bottom-right" richColors closeButton />
+
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/restaurants" element={<Restaurants />} />
+        <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+        <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/reservations" element={<Reservations />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/features" element={<Features />} />
+        <Route path="/case-studies" element={<CaseStudies />} />
+        <Route path="/partner" element={<Partner />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/accessibility" element={<Accessibility />} />
+        <Route path="/terms-of-service" element={<TermsOfService />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/cookie-policy" element={<CookiePolicy />} />
+        <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }
 

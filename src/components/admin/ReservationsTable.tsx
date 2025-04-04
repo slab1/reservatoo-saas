@@ -1,10 +1,9 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reservationApi } from "@/api/reservation";
 import { Reservation, Profile } from "@/api/types";
-import { supabase } from "@/integrations/supabase/client"; // Add missing import
+import { supabase } from "@/integrations/supabase/client";
 import { 
   Table, 
   TableBody, 
@@ -24,7 +23,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Check, X } from "lucide-react";
 
-// Add missing methods to the reservation API to resolve the errors
 const extendedReservationApi = {
   ...reservationApi,
   getAll: async () => {
@@ -80,7 +78,15 @@ export function ReservationsTable() {
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
       await extendedReservationApi.updateStatus(id, newStatus);
-      toast.success(`Reservation status updated to ${newStatus}`);
+      
+      if (newStatus === 'confirmed') {
+        toast.success('Reservation confirmed! The customer has been notified.');
+      } else if (newStatus === 'cancelled') {
+        toast.success('Reservation cancelled. The customer has been notified.');
+      } else if (newStatus === 'completed') {
+        toast.success('Reservation marked as completed.');
+      }
+      
       refetch();
     } catch (error) {
       console.error("Error updating reservation status:", error);
@@ -89,12 +95,10 @@ export function ReservationsTable() {
   };
 
   const filteredReservations = reservations?.filter(reservation => {
-    // Filter by status
     if (statusFilter !== "all" && reservation.status !== statusFilter) {
       return false;
     }
     
-    // Filter by search term (user email, name, or date)
     const searchLower = searchTerm.toLowerCase();
     const userEmail = typeof reservation.user === 'object' && reservation.user !== null 
       ? (reservation.user as Profile).email?.toLowerCase() || ""
@@ -193,7 +197,7 @@ export function ReservationsTable() {
                     <TableCell>
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         reservation.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                        reservation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        reservation.status === 'pending' ? 'bg-amber-100 text-amber-800' :
                         reservation.status === 'cancelled' ? 'bg-red-100 text-red-800' :
                         'bg-blue-100 text-blue-800'
                       }`}>
