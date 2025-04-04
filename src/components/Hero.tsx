@@ -1,7 +1,7 @@
 
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Search, MapPin, Utensils } from 'lucide-react';
+import { Search, MapPin, Utensils, ChevronRight } from 'lucide-react';
 
 export function Hero() {
   return (
@@ -37,10 +37,13 @@ export function Hero() {
           
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-fade-up" style={{ animationDelay: '300ms' }}>
             <Button asChild size="lg" className="w-full sm:w-auto text-base font-medium">
-              <Link to="/restaurants">Browse Restaurants</Link>
+              <Link to="/restaurants" className="flex items-center">
+                Browse Restaurants
+                <ChevronRight className="ml-1 h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="w-full sm:w-auto text-base group">
-              <Link to="/restaurants">
+              <Link to="/restaurants" className="flex items-center">
                 <Search className="w-4 h-4 mr-2 transition-transform group-hover:-rotate-12" /> 
                 Search by Cuisine
               </Link>

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,9 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Restaurant, MenuItem, RestaurantLocation } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
-import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel";
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
@@ -105,34 +107,40 @@ export default function RestaurantDetails() {
   return (
     <div>
       <Header />
-      <main className="container mx-auto py-6">
-        <div className="relative h-96 w-full rounded-lg overflow-hidden mb-8">
+      <main className="container mx-auto py-6 px-4">
+        {/* Hero section */}
+        <div className="relative h-72 md:h-96 w-full rounded-xl overflow-hidden mb-8">
           <img
             src={image_url || "https://placehold.co/1200x400?text=No+Image+Available"}
             alt={name}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-            <h1 className="text-3xl md:text-4xl font-bold text-white">{name}</h1>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {cuisine && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded flex items-center">
-                  <Utensils className="h-3 w-3 mr-1" />
-                  {cuisine}
-                </span>
-              )}
-              {price && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded flex items-center">
-                  <DollarSign className="h-3 w-3 mr-1" />
-                  {price}
-                </span>
-              )}
-              {rating && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded flex items-center">
-                  <Star className="h-3 w-3 mr-1" fill="currentColor" />
-                  {rating.toFixed(1)}
-                </span>
-              )}
+            <div className="max-w-4xl">
+              <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{name}</h1>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {cuisine && (
+                  <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
+                    <Utensils className="h-3 w-3 mr-1" />
+                    {cuisine}
+                  </span>
+                )}
+                {price && (
+                  <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
+                    <DollarSign className="h-3 w-3 mr-1" />
+                    {price}
+                  </span>
+                )}
+                {rating && (
+                  <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
+                    <Star className="h-3 w-3 mr-1" fill="currentColor" />
+                    {rating.toFixed(1)}
+                  </span>
+                )}
+              </div>
+              <p className="text-white/90 text-sm md:text-base line-clamp-2 max-w-2xl">
+                {description}
+              </p>
             </div>
           </div>
         </div>
@@ -141,10 +149,18 @@ export default function RestaurantDetails() {
           <div className="lg:col-span-2">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="w-full grid grid-cols-4">
-                <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="menu">Menu</TabsTrigger>
-                <TabsTrigger value="locations">Locations</TabsTrigger>
-                <TabsTrigger value="gallery">Gallery</TabsTrigger>
+                <TabsTrigger value="overview" className="flex items-center gap-1.5">
+                  <Utensils className="h-4 w-4" /> Overview
+                </TabsTrigger>
+                <TabsTrigger value="menu" className="flex items-center gap-1.5">
+                  <DollarSign className="h-4 w-4" /> Menu
+                </TabsTrigger>
+                <TabsTrigger value="locations" className="flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4" /> Locations
+                </TabsTrigger>
+                <TabsTrigger value="gallery" className="flex items-center gap-1.5">
+                  <Image className="h-4 w-4" /> Gallery
+                </TabsTrigger>
               </TabsList>
               
               <TabsContent value="overview" className="mt-6">
@@ -191,7 +207,7 @@ export default function RestaurantDetails() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {menuItems.map((item) => (
-                          <Card key={item.id} className="overflow-hidden">
+                          <Card key={item.id} className="overflow-hidden hover:shadow-md transition-all">
                             {item.image_url && (
                               <div className="h-36">
                                 <img
@@ -288,29 +304,10 @@ export default function RestaurantDetails() {
                     <CardDescription>Images of our restaurant</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {!restaurant.gallery || restaurant.gallery.length === 0 ? (
-                      <div className="text-center py-10 text-muted-foreground">
-                        <Image className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-                        <p>No gallery images available.</p>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {restaurant.gallery.map((image) => (
-                          <div key={image.id} className="relative rounded-md overflow-hidden border border-border">
-                            <img 
-                              src={image.url} 
-                              alt={image.caption || "Restaurant gallery image"} 
-                              className="w-full h-56 object-cover"
-                            />
-                            {image.caption && (
-                              <div className="p-2 text-sm">
-                                {image.caption}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <RestaurantGalleryCarousel 
+                      images={restaurant.gallery || []} 
+                      fallbackImage={image_url || "https://placehold.co/1200x800?text=No+Images+Available"}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -318,11 +315,27 @@ export default function RestaurantDetails() {
           </div>
 
           <div>
-            <Card>
+            <Card className="sticky top-6">
               <CardHeader>
                 <CardTitle>Make a Reservation</CardTitle>
+                <CardDescription>Book your table now</CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="bg-muted/40 rounded-lg p-4 mb-4 flex flex-col gap-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    <CalendarRange className="h-4 w-4 text-primary" />
+                    <span>Tables available today</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Users className="h-4 w-4 text-primary" />
+                    <span>For parties up to 8 people</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Clock className="h-4 w-4 text-primary" />
+                    <span>Usually responds within 10 minutes</span>
+                  </div>
+                </div>
+                
                 <BookingForm restaurant={restaurant} />
               </CardContent>
             </Card>
