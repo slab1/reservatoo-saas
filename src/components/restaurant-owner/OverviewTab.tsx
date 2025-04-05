@@ -1,14 +1,24 @@
 
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Utensils, CalendarDays, MapPin, DollarSign, Menu, Users, TrendingUp, AlertCircle } from "lucide-react";
-import { StatsOverview } from "@/components/restaurant-owner/StatsOverview";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarDays, ChevronRight, PlusCircle, Restaurant, Settings, BarChart3 } from "lucide-react";
+import { StatsOverview } from "./StatsOverview";
+import { AnalyticsDashboard } from "./AnalyticsDashboard";
+
+interface Restaurant {
+  id: string;
+  name: string;
+  locations?: any[];
+}
 
 interface OverviewTabProps {
-  restaurants: any[];
+  restaurants: Restaurant[];
   totalLocations: number;
   totalReservations: number;
   pendingReservations: number;
+  reservations?: any[];
   onTabChange: (tab: string) => void;
 }
 
@@ -17,135 +27,170 @@ export function OverviewTab({
   totalLocations,
   totalReservations,
   pendingReservations,
+  reservations = [],
   onTabChange
 }: OverviewTabProps) {
+  const [timeRange, setTimeRange] = useState<'week' | 'month' | 'year'>('week');
+  const [analyticsView, setAnalyticsView] = useState<'basic' | 'detailed'>('basic');
+  
   return (
     <div className="space-y-6">
-      <StatsOverview 
+      <StatsOverview
         restaurantCount={restaurants.length}
         locationCount={totalLocations}
         totalReservations={totalReservations}
         pendingReservations={pendingReservations}
       />
-
-      {pendingReservations > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center">
-              <AlertCircle className="h-5 w-5 mr-2 text-orange-500" />
-              Action Required
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm mb-4">
-              You have {pendingReservations} pending {pendingReservations === 1 ? 'reservation' : 'reservations'} that require confirmation.
-            </p>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="border-orange-300 text-orange-700"
-              onClick={() => onTabChange("reservations")}
-            >
-              Review Reservations
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Commonly used management tasks</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <Button 
-              onClick={() => onTabChange("reservations")}
-              variant="outline"
-              className="h-auto flex flex-col items-center justify-center p-4 gap-2"
-            >
-              <CalendarDays className="h-8 w-8 mb-1" />
-              <span>Manage Reservations</span>
-            </Button>
-            <Button 
-              onClick={() => onTabChange("locations")}
-              variant="outline"
-              className="h-auto flex flex-col items-center justify-center p-4 gap-2"
-            >
-              <MapPin className="h-8 w-8 mb-1" />
-              <span>Manage Locations</span>
-            </Button>
-            <Button 
-              onClick={() => onTabChange("menu")}
-              variant="outline"
-              className="h-auto flex flex-col items-center justify-center p-4 gap-2"
-            >
-              <Menu className="h-8 w-8 mb-1" />
-              <span>Edit Menu</span>
-            </Button>
-            <Button 
-              onClick={() => onTabChange("payments")}
-              variant="outline"
-              className="h-auto flex flex-col items-center justify-center p-4 gap-2"
-            >
-              <DollarSign className="h-8 w-8 mb-1" />
-              <span>View Payments</span>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
       
-      {restaurants.length > 0 ? (
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
+        <div className="flex items-center space-x-2">
+          <TabsList>
+            <TabsTrigger 
+              value="week" 
+              className={`${timeRange === 'week' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+              onClick={() => setTimeRange('week')}
+            >
+              Week
+            </TabsTrigger>
+            <TabsTrigger 
+              value="month"
+              className={`${timeRange === 'month' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+              onClick={() => setTimeRange('month')}
+            >
+              Month
+            </TabsTrigger>
+            <TabsTrigger 
+              value="year"
+              className={`${timeRange === 'year' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+              onClick={() => setTimeRange('year')}
+            >
+              Year
+            </TabsTrigger>
+          </TabsList>
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex items-center"
+            onClick={() => setAnalyticsView(analyticsView === 'basic' ? 'detailed' : 'basic')}
+          >
+            <BarChart3 className="mr-1 h-4 w-4" />
+            {analyticsView === 'basic' ? 'Detailed View' : 'Simple View'}
+          </Button>
+        </div>
+      </div>
+      
+      <AnalyticsDashboard 
+        reservationsData={reservations || []}
+        timeRange={timeRange}
+      />
+      
+      <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Your Restaurants</CardTitle>
-            <CardDescription>Overview of your restaurant properties</CardDescription>
+            <CardDescription>
+              Manage your restaurant portfolio
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {restaurants.map((restaurant) => (
-                <div key={restaurant.id} className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0">
-                  <div className="flex items-center">
-                    <div className="h-12 w-12 rounded bg-muted mr-4 overflow-hidden">
-                      {restaurant.image_url ? (
-                        <img 
-                          src={restaurant.image_url} 
-                          alt={restaurant.name} 
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-muted">
-                          <Utensils className="h-6 w-6 text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
+          <CardContent className="space-y-4">
+            {restaurants.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground">
+                <Restaurant className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
+                <p>No restaurants yet.</p>
+                <p className="text-sm">Start by adding your first restaurant.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {restaurants.slice(0, 3).map((restaurant) => (
+                  <div
+                    key={restaurant.id}
+                    className="flex items-center justify-between p-3 border rounded-md"
+                  >
                     <div>
-                      <h4 className="font-medium">{restaurant.name}</h4>
+                      <p className="font-medium">{restaurant.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {restaurant.locations?.length || 0} {(restaurant.locations?.length || 0) === 1 ? 'location' : 'locations'}
+                        {(restaurant.locations?.length || 0)} location{(restaurant.locations?.length || 0) !== 1 ? 's' : ''}
                       </p>
                     </div>
+                    <Button variant="ghost" size="sm">
+                      <Settings className="h-4 w-4" />
+                      <span className="sr-only">Settings</span>
+                    </Button>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => onTabChange("menu")}>
-                    Manage
-                  </Button>
-                </div>
-              ))}
-            </div>
+                ))}
+                
+                {restaurants.length > 3 && (
+                  <div className="text-center">
+                    <Button variant="link" onClick={() => onTabChange("restaurants")}>
+                      View all {restaurants.length} restaurants
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            <Button className="w-full" variant="outline">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add New Restaurant
+            </Button>
           </CardContent>
         </Card>
-      ) : (
+        
         <Card>
-          <CardContent className="pt-6 text-center">
-            <div className="mx-auto rounded-full bg-muted h-12 w-12 flex items-center justify-center mb-4">
-              <Utensils className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-medium">No restaurants found</h3>
-            <p className="text-sm text-muted-foreground mt-2 mb-4">You haven't added any restaurants yet.</p>
-            <Button>Add Restaurant</Button>
+          <CardHeader>
+            <CardTitle>Recent Reservations</CardTitle>
+            <CardDescription>
+              Review your latest booking requests
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!reservations || reservations.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground">
+                <CalendarDays className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
+                <p>No reservations yet.</p>
+                <p className="text-sm">All your new reservations will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {reservations.slice(0, 3).map((reservation) => (
+                  <div
+                    key={reservation.id}
+                    className="flex items-center justify-between p-3 border rounded-md"
+                  >
+                    <div>
+                      <p className="font-medium">
+                        {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {reservation.reservation_date}, {reservation.reservation_time}
+                      </p>
+                    </div>
+                    <div 
+                      className={`px-2 py-1 text-xs font-semibold rounded-full
+                        ${reservation.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                          reservation.status === 'pending' ? 'bg-amber-100 text-amber-800' :
+                          reservation.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                          'bg-blue-100 text-blue-800'}`}
+                    >
+                      {reservation.status.charAt(0).toUpperCase() + reservation.status.slice(1)}
+                    </div>
+                  </div>
+                ))}
+                
+                <Button 
+                  onClick={() => onTabChange('reservations')} 
+                  className="w-full" 
+                  variant="secondary"
+                >
+                  View All Reservations 
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
-      )}
+      </div>
     </div>
   );
 }
