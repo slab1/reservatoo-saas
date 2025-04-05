@@ -22,7 +22,7 @@ export type User = {
 
 type AuthContextType = {
   user: User | null;
-  login: (email: string, password: string) => Promise<Profile>;
+  login: (email: string, password: string) => Promise<User | null>;
   signup: (name: string, email: string, password: string) => Promise<Profile>;
   logout: () => void;
   updateUserProfile: (data: Partial<User>) => Promise<Profile>;
@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error('Not authenticated');
     
     try {
-      const profileData: Record<string, unknown> = {};
+      const profileData: Record<string, string> = {};
       
       if (data.name) {
         const nameParts = data.name.split(' ');
