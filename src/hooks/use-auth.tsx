@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const fetchUserData = async (authUser: any) => {
+  const fetchUserData = async (authUser: User) => {
     try {
       const profileData = await profileApi.getById(authUser.id);
       const role = await authApi.getUserRole(authUser.id);
@@ -247,9 +247,8 @@ const signup = async (name: string, email: string, password: string): Promise<Us
         await refreshUserData();
       }
       toast.success(`User role updated to ${role}`);
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to update user role');
-      throw error;
+   } catch (error) {
+      return handleApiError(error);
     }
   };
 
