@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loyaltyApi, LoyaltyReward, LoyaltyTransaction } from "@/api/loyalty";
+import { LoyaltyPoints } from "@/api/types";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatDistanceToNow } from "date-fns";
@@ -32,10 +33,12 @@ export function LoyaltyCard() {
     const fetchLoyaltyData = async () => {
       try {
         // Fetch user loyalty data
-        const data = await loyaltyApi.getUserPoints(user.id);
-        setPoints(data.points || 0);
-        setTier(data.tier || "Bronze");
-        setTransactionHistory(data.transaction_history || []);
+        const data = await loyaltyApi.getUserPointsWithHistory(user.id);
+        if (data) {
+          setPoints(data.points || 0);
+          setTier(data.tier || "Bronze");
+          setTransactionHistory(data.transaction_history || []);
+        }
 
         // Fetch available rewards
         const rewardsData = await loyaltyApi.getRewards();
@@ -63,13 +66,17 @@ export function LoyaltyCard() {
       
       if (result.success) {
         toast.success("Reward redeemed successfully!");
-        setPoints(result.newPointsBalance);
-        setTier(getTierFromPoints(result.newPointsBalance));
+        if (result.newPointsBalance !== undefined) {
+          setPoints(result.newPointsBalance);
+          setTier(getTierFromPoints(result.newPointsBalance));
+        }
         
         // Refresh transaction history
         if (user) {
-          const updatedData = await loyaltyApi.getUserPoints(user.id);
-          setTransactionHistory(updatedData.transaction_history || []);
+          const updatedData = await loyaltyApi.getUserPointsWithHistory(user.id);
+          if (updatedData && updatedData.transaction_history) {
+            setTransactionHistory(updatedData.transaction_history);
+          }
         }
       } else {
         toast.error("Failed to redeem reward");
@@ -115,7 +122,7 @@ export function LoyaltyCard() {
   };
 
   const getTierBenefits = () => {
-    return loyaltyApi.getTierBenefits(tier);
+    return loyaltyApi.getTierBenefits();
   };
 
   const nextTier = getNextTier();
@@ -135,6 +142,9 @@ export function LoyaltyCard() {
       </Card>
     );
   }
+
+  const tierBenefits = getTierBenefits();
+  const currentTierBenefits = tierBenefits[tier as keyof typeof tierBenefits] || [];
 
   return (
     <>
@@ -198,7 +208,7 @@ export function LoyaltyCard() {
                 {tier} Benefits
               </h4>
               <ul className="mt-2 space-y-1.5">
-                {getTierBenefits().map((benefit, i) => (
+                {currentTierBenefits.map((benefit, i) => (
                   <li key={i} className="flex items-start text-sm">
                     <Check className="h-4 w-4 mr-1.5 mt-0.5 text-primary flex-shrink-0" />
                     <span>{benefit}</span>

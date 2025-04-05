@@ -4,6 +4,9 @@ import { handleApiError } from "./utils";
 import { WaitlistEntry } from "./types";
 import { toast } from "sonner";
 
+// Re-export the WaitlistEntry type so it can be imported from this module
+export { WaitlistEntry };
+
 export const waitlistApi = {
   addToWaitlist: async (entry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'>): Promise<WaitlistEntry> => {
     try {
@@ -19,7 +22,7 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data as WaitlistEntry;
+      return data as unknown as WaitlistEntry;
     } catch (error) {
       console.error('Error adding to waitlist:', error);
       return handleApiError(error);
@@ -36,7 +39,7 @@ export const waitlistApi = {
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      return data as WaitlistEntry[];
+      return data as unknown as WaitlistEntry[];
     } catch (error) {
       console.error('Error getting waitlist:', error);
       return handleApiError(error);
@@ -57,7 +60,7 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data as WaitlistEntry;
+      return data as unknown as WaitlistEntry;
     } catch (error) {
       console.error('Error updating waitlist status:', error);
       return handleApiError(error);
@@ -79,7 +82,8 @@ export const waitlistApi = {
 
       if (error) throw error;
       
-      toast.success(`Guest ${(data as WaitlistEntry).name} has been notified`);
+      const typedData = data as unknown as WaitlistEntry;
+      toast.success(`Guest ${typedData.name} has been notified`);
       return true;
     } catch (error) {
       console.error('Error notifying guest:', error);

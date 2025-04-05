@@ -67,6 +67,14 @@ export default function RestaurantOwner() {
 
   // Create a restaurant object for components that expect a restaurant prop
   const selectedRestaurant = userRestaurants.find(r => r.id === selectedRestaurantId) || null;
+  
+  // Default values for overview tab
+  const dummyProps = {
+    totalLocations: userRestaurants.length,
+    totalReservations: 0,
+    pendingReservations: 0,
+    onTabChange: (tab: string) => setActiveTab(tab)
+  };
 
   return (
     <div className="container mx-auto py-10">
@@ -128,7 +136,8 @@ export default function RestaurantOwner() {
             </TabsList>
 
             <TabsContent value="overview" className="space-y-8">
-              <OverviewTab restaurants={userRestaurants} />
+              <OverviewTab restaurants={userRestaurants} 
+                {...dummyProps} />
             </TabsContent>
 
             <TabsContent value="menu" className="space-y-8">
@@ -136,7 +145,9 @@ export default function RestaurantOwner() {
             </TabsContent>
             
             <TabsContent value="waitlist" className="space-y-8">
-              {selectedRestaurantId && <WaitlistManagement restaurantId={selectedRestaurantId} />}
+              {selectedRestaurantId && (
+                <WaitlistManagement restaurantId={selectedRestaurantId} />
+              )}
             </TabsContent>
 
             <TabsContent value="payments" className="space-y-8">

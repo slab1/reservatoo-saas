@@ -4,6 +4,8 @@ import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
 import { toast } from "sonner";
 
+export { LoyaltyReward, LoyaltyTransaction }; // Export these types for use in components
+
 export const loyaltyApi = {
   /**
    * Get loyalty points for a user
@@ -26,7 +28,7 @@ export const loyaltyApi = {
         throw error;
       }
       
-      return data as LoyaltyPoints;
+      return data as unknown as LoyaltyPoints;
     } catch (error) {
       console.error("Error getting user points:", error);
       return handleApiError(error);
@@ -50,7 +52,7 @@ export const loyaltyApi = {
       
       if (error) throw error;
       
-      return data as LoyaltyPoints;
+      return data as unknown as LoyaltyPoints;
     } catch (error) {
       console.error("Error creating user points:", error);
       return handleApiError(error);
@@ -79,7 +81,7 @@ export const loyaltyApi = {
       // Combine the data
       return {
         ...pointsData,
-        transaction_history: transactions as LoyaltyTransaction[]
+        transaction_history: transactions as unknown as LoyaltyTransaction[]
       };
     } catch (error) {
       console.error("Error getting user points with history:", error);
@@ -192,7 +194,7 @@ export const loyaltyApi = {
       
       if (error) throw error;
       
-      return data as LoyaltyReward[];
+      return data as unknown as LoyaltyReward[];
     } catch (error) {
       console.error("Error getting available rewards:", error);
       return handleApiError(error);
@@ -220,14 +222,16 @@ export const loyaltyApi = {
         throw new Error("User points not found");
       }
       
+      const typedReward = reward as unknown as LoyaltyReward;
+      
       // Check if user has enough points
-      if (userPoints.points < (reward as LoyaltyReward).points_required) {
+      if (userPoints.points < typedReward.points_required) {
         toast.error("You don't have enough points for this reward");
         return { success: false };
       }
       
       // Start a transaction to deduct points
-      const newPointsBalance = userPoints.points - (reward as LoyaltyReward).points_required;
+      const newPointsBalance = userPoints.points - typedReward.points_required;
       const { error: pointsError } = await supabase
         .from('loyalty_points' as any)
         .update({
@@ -244,7 +248,7 @@ export const loyaltyApi = {
         .insert({
           user_id: userId,
           reward_id: rewardId,
-          points_used: (reward as LoyaltyReward).points_required
+          points_used: typedReward.points_required
         });
       
       if (redemptionError) throw redemptionError;
@@ -254,13 +258,13 @@ export const loyaltyApi = {
         .from('loyalty_transactions' as any)
         .insert({
           user_id: userId,
-          points: -(reward as LoyaltyReward).points_required,
-          reason: `Redeemed reward: ${(reward as LoyaltyReward).name}`
+          points: -typedReward.points_required,
+          reason: `Redeemed reward: ${typedReward.name}`
         });
       
       if (transactionError) throw transactionError;
       
-      toast.success(`You've redeemed ${(reward as LoyaltyReward).name}!`);
+      toast.success(`You've redeemed ${typedReward.name}!`);
       return { success: true, newPointsBalance };
     } catch (error) {
       console.error("Error redeeming reward:", error);

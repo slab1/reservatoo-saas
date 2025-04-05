@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string

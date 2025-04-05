@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -55,10 +54,8 @@ export function WaitlistForm({ restaurantId, restaurantName, onSuccess }: Waitli
     setIsSubmitting(true);
     
     try {
-      // Calculate estimated wait time (in a real app, this would be based on current queue length)
       const waitTime = Math.floor(Math.random() * 30) + 15; // Random wait time between 15-45 minutes
       
-      // Create the waitlist entry
       const waitlistEntry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'> = {
         restaurant_id: restaurantId,
         name: data.name,
