@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Profile, UserRole } from '@/api/types';
+import { Profile, Reservation, UserRole } from '@/api/types';
+import { handleApiError } from "@/api/utils";
 import { profileApi } from '@/api/profile';
 import { authApi } from '@/api/auth';
 
@@ -12,7 +13,7 @@ export type User = {
   phone?: string;
   address?: string;
   role?: UserRole;
-  reservations?: any[];
+  reservations?: Reservation[];
   createdAt: string;
   first_name?: string;
   last_name?: string;
@@ -20,10 +21,10 @@ export type User = {
 
 type AuthContextType = {
   user: User | null;
-  login: (email: string, password: string) => Promise<any>;
-  signup: (name: string, email: string, password: string) => Promise<any>;
+  login: (email: string, password: string) => Promise<Profile>;
+  signup: (name: string, email: string, password: string) => Promise<Profile>;
   logout: () => void;
-  updateUserProfile: (data: Partial<User>) => Promise<any>;
+  updateUserProfile: (data: Partial<User>) => Promise<Profile>;
   isLoading: boolean;
 };
 
@@ -101,9 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       toast.success('Logged in successfully');
       return data;
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to login');
-      throw error;
+      } catch (error) {
+      return handleApiError(error);
     }
   };
 
@@ -128,11 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       toast.success('Signed up successfully');
       return data;
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to sign up');
-      throw error;
+     } catch (error) {
+      return handleApiError(error);
     }
   };
+
 
   const logout = async () => {
     try {
@@ -140,8 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw error;
       setUser(null);
       toast.success('Logged out successfully');
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to logout');
+    } catch (error) {
+      return handleApiError(error);
     }
   };
 
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error('Not authenticated');
     
     try {
-      const profileData: Record<string, any> = {};
+      const profileData: Record<string, unknown> = {};
       
       if (data.name) {
         const nameParts = data.name.split(' ');
@@ -179,9 +179,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       toast.success('Profile updated successfully');
       return updatedProfile;
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to update profile');
-      throw error;
+   } catch (error) {
+      return handleApiError(error);
     }
   };
 

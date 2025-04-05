@@ -9,6 +9,7 @@ export type Json =
   | Json[];
 
 export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
+export type User = 'customer' | 'partner';
 
 export interface Profile {
   id: string;
