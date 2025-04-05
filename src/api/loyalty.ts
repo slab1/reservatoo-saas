@@ -1,38 +1,32 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-
-// Mock data for loyalty points since the tables don't exist yet
-const MOCK_LOYALTY_DATA = {
-  tiers: {
-    Bronze: { min: 0, max: 199 },
-    Silver: { min: 200, max: 499 },
-    Gold: { min: 500, max: 999 },
-    Platinum: { min: 1000, max: Infinity }
-  },
-  rewards: [
-    { id: '1', name: 'Free Dessert', description: 'Complimentary dessert with any main course', points_required: 100 },
-    { id: '2', name: 'Priority Seating', description: 'Skip the waitlist at participating restaurants', points_required: 250 },
-    { id: '3', name: '10% Discount', description: '10% off your entire bill', points_required: 400 },
-    { id: '4', name: 'Chef\'s Table Experience', description: 'Exclusive dining at the chef\'s table', points_required: 800 }
-  ]
-};
+import { toast } from "sonner";
 
 // Type definitions for loyalty-related data
-type LoyaltyPoints = {
+export type LoyaltyPoints = {
   user_id: string;
   points: number;
   tier: string;
+  transaction_history?: LoyaltyTransaction[];
 };
 
-type LoyaltyReward = {
+export type LoyaltyReward = {
   id: string;
   name: string;
   description: string;
   points_required: number;
+  is_active: boolean;
 };
 
-type LoyaltyRedemption = {
+export type LoyaltyTier = {
+  name: string;
+  min: number;
+  max: number;
+  benefits: string[];
+};
+
+export type LoyaltyRedemption = {
   id: string;
   user_id: string;
   reward_id: string;
@@ -41,55 +35,197 @@ type LoyaltyRedemption = {
   reward?: LoyaltyReward;
 };
 
+export type LoyaltyTransaction = {
+  id: string;
+  user_id: string;
+  points: number; // Can be positive (earned) or negative (spent)
+  reason: string;
+  created_at: string;
+};
+
+// The tiers lookup table
+const LOYALTY_TIERS: Record<string, LoyaltyTier> = {
+  Bronze: { 
+    name: 'Bronze', 
+    min: 0, 
+    max: 199,
+    benefits: [
+      'Earn 1 point for every $5 spent',
+      'Birthday reward notification',
+    ]
+  },
+  Silver: { 
+    name: 'Silver', 
+    min: 200, 
+    max: 499,
+    benefits: [
+      'Earn 1.5 points for every $5 spent',
+      'Priority waitlist',
+      'Birthday reward notification',
+    ]
+  },
+  Gold: { 
+    name: 'Gold', 
+    min: 500, 
+    max: 999,
+    benefits: [
+      'Earn 2 points for every $5 spent',
+      'Priority waitlist',
+      'Complimentary dessert on birthday',
+      'Free dessert once per month',
+    ]
+  },
+  Platinum: { 
+    name: 'Platinum', 
+    min: 1000, 
+    max: Infinity,
+    benefits: [
+      'Earn 3 points for every $5 spent',
+      'VIP waitlist priority',
+      'Complimentary bottle of wine on birthday',
+      'Monthly dining credit',
+      'No cancellation fees',
+    ] 
+  }
+};
+
 export const loyaltyApi = {
   getUserPoints: async (userId: string): Promise<LoyaltyPoints> => {
     try {
-      // Since the loyalty_points table doesn't exist, return mock data
-      // In a real implementation, this would query the database
-      const points = Math.floor(Math.random() * 1200); // Random points between 0-1200
-      const tier = getTierFromPoints(points);
+      // Get user points from the loyalty_points table
+      const { data: pointsData, error: pointsError } = await supabase
+        .from('loyalty_points')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
       
-      return { user_id: userId, points, tier };
+      if (pointsError) {
+        console.log("No existing loyalty points record found, creating new one");
+        
+        // If no record exists, create a new one with 0 points
+        const { data: newPointsData, error: newPointsError } = await supabase
+          .from('loyalty_points')
+          .insert({
+            user_id: userId,
+            points: 0,
+            tier: 'Bronze'
+          })
+          .select('*')
+          .single();
+        
+        if (newPointsError) {
+          console.error("Error creating loyalty points record:", newPointsError);
+          return { user_id: userId, points: 0, tier: "Bronze" };
+        }
+        
+        return newPointsData as LoyaltyPoints;
+      }
+      
+      // Get the transaction history
+      const { data: transactionHistory } = await supabase
+        .from('loyalty_transactions')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      
+      return { 
+        ...pointsData,
+        transaction_history: transactionHistory as LoyaltyTransaction[] || []
+      } as LoyaltyPoints;
     } catch (error) {
       console.error("Error in getUserPoints:", error);
       return { user_id: userId, points: 0, tier: "Bronze" };
     }
   },
   
-  addPoints: async (userId: string, points: number): Promise<LoyaltyPoints> => {
+  // Add points to a user's account
+  addPoints: async (userId: string, points: number, reason: string): Promise<LoyaltyPoints> => {
     try {
-      // Mock implementation - in reality, this would update the database
-      const currentPoints = await loyaltyApi.getUserPoints(userId);
-      const newTotal = currentPoints.points + points;
-      const tier = getTierFromPoints(newTotal);
+      // First, get current points
+      const currentData = await loyaltyApi.getUserPoints(userId);
+      const newTotal = currentData.points + points;
+      const newTier = getTierFromPoints(newTotal);
       
-      return { 
-        user_id: userId, 
-        points: newTotal, 
-        tier 
-      };
+      // Record the transaction
+      const { error: transactionError } = await supabase
+        .from('loyalty_transactions')
+        .insert({
+          user_id: userId,
+          points: points,
+          reason: reason,
+          created_at: new Date().toISOString()
+        });
+      
+      if (transactionError) throw transactionError;
+      
+      // Update the points total
+      const { data, error } = await supabase
+        .from('loyalty_points')
+        .update({ 
+          points: newTotal, 
+          tier: newTier,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId)
+        .select('*')
+        .single();
+      
+      if (error) throw error;
+      
+      // Check if user has gone up a tier
+      if (newTier !== currentData.tier) {
+        toast.success(`Congratulations! You've reached ${newTier} tier!`);
+      }
+      
+      return data as LoyaltyPoints;
     } catch (error) {
       console.error("Error in addPoints:", error);
-      return { user_id: userId, points, tier: getTierFromPoints(points) };
+      return handleApiError(error);
     }
   },
   
+  // Get all available rewards
   getRewards: async (): Promise<LoyaltyReward[]> => {
     try {
-      // Return mock rewards data
-      return MOCK_LOYALTY_DATA.rewards;
+      const { data, error } = await supabase
+        .from('loyalty_rewards')
+        .select('*')
+        .eq('is_active', true)
+        .order('points_required', { ascending: true });
+      
+      if (error) throw error;
+      return data as LoyaltyReward[];
     } catch (error) {
       console.error("Error in getRewards:", error);
       return [];
     }
   },
   
-  redeemReward: async (userId: string, rewardId: string): Promise<{success: boolean, redemption: LoyaltyRedemption, newPointsBalance: number}> => {
+  // Get tier benefits
+  getTierBenefits: (tier: string): string[] => {
+    return LOYALTY_TIERS[tier]?.benefits || [];
+  },
+  
+  // Get all tiers
+  getAllTiers: (): LoyaltyTier[] => {
+    return Object.values(LOYALTY_TIERS);
+  },
+  
+  // Redeem a reward
+  redeemReward: async (userId: string, rewardId: string): Promise<{success: boolean, redemption: LoyaltyRedemption | null, newPointsBalance: number}> => {
     try {
+      // Get user points
       const userPoints = await loyaltyApi.getUserPoints(userId);
-      const reward = MOCK_LOYALTY_DATA.rewards.find(r => r.id === rewardId);
       
-      if (!reward) {
+      // Get reward details
+      const { data: reward, error: rewardError } = await supabase
+        .from('loyalty_rewards')
+        .select('*')
+        .eq('id', rewardId)
+        .single();
+      
+      if (rewardError || !reward) {
         throw new Error("Reward not found");
       }
       
@@ -97,48 +233,81 @@ export const loyaltyApi = {
         throw new Error("Not enough points to redeem this reward");
       }
       
-      // Mock redemption process
-      const newTotal = userPoints.points - reward.points_required;
-      
-      // Return success response with mock data
-      return {
-        success: true,
-        redemption: {
-          id: Math.random().toString(36).substring(2, 15),
+      // Start a transaction
+      // 1. Record the redemption
+      const { data: redemptionData, error: redemptionError } = await supabase
+        .from('loyalty_redemptions')
+        .insert({
           user_id: userId,
           reward_id: rewardId,
           points_used: reward.points_required,
-          created_at: new Date().toISOString(),
+          created_at: new Date().toISOString()
+        })
+        .select('*')
+        .single();
+      
+      if (redemptionError) throw redemptionError;
+      
+      // 2. Deduct points from user balance
+      const newTotal = userPoints.points - reward.points_required;
+      const newTier = getTierFromPoints(newTotal);
+      
+      const { data: updatedPoints, error: pointsError } = await supabase
+        .from('loyalty_points')
+        .update({
+          points: newTotal,
+          tier: newTier,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId)
+        .select('*')
+        .single();
+      
+      if (pointsError) throw pointsError;
+      
+      // 3. Record the transaction
+      await supabase
+        .from('loyalty_transactions')
+        .insert({
+          user_id: userId,
+          points: -reward.points_required,
+          reason: `Redeemed: ${reward.name}`,
+          created_at: new Date().toISOString()
+        });
+      
+      return {
+        success: true,
+        redemption: {
+          ...redemptionData,
           reward
-        },
+        } as LoyaltyRedemption,
         newPointsBalance: newTotal
       };
-    } catch (error) {
-      return handleApiError(error);
+    } catch (error: any) {
+      console.error("Error in redeemReward:", error);
+      toast.error(error.message || "Failed to redeem reward");
+      return {
+        success: false,
+        redemption: null,
+        newPointsBalance: 0
+      };
     }
   },
   
+  // Get user's redemption history
   getUserRedemptionHistory: async (userId: string): Promise<LoyaltyRedemption[]> => {
     try {
-      // Mock redemption history
-      return [
-        {
-          id: '1',
-          user_id: userId,
-          reward_id: '2',
-          points_used: 250,
-          created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-          reward: MOCK_LOYALTY_DATA.rewards[1]
-        },
-        {
-          id: '2',
-          user_id: userId,
-          reward_id: '1',
-          points_used: 100,
-          created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          reward: MOCK_LOYALTY_DATA.rewards[0]
-        }
-      ];
+      const { data, error } = await supabase
+        .from('loyalty_redemptions')
+        .select(`
+          *,
+          reward:reward_id(*)
+        `)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      return data as unknown as LoyaltyRedemption[];
     } catch (error) {
       console.error("Error getting redemption history:", error);
       return [];

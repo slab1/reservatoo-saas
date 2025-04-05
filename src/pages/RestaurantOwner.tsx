@@ -4,12 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Utensils, CalendarDays, MapPin, DollarSign, Menu } from "lucide-react";
+import { Utensils, CalendarDays, MapPin, DollarSign, Menu, Settings, Clock } from "lucide-react";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
+import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCustomizer";
 import { useDashboardData } from "@/components/restaurant-owner/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -88,6 +89,10 @@ export default function RestaurantOwner() {
               <CalendarDays className="mr-2 h-4 w-4" />
               Reservations
             </TabsTrigger>
+            <TabsTrigger value="waitlist">
+              <Clock className="mr-2 h-4 w-4" />
+              Waitlist
+            </TabsTrigger>
             <TabsTrigger value="locations">
               <MapPin className="mr-2 h-4 w-4" />
               Locations
@@ -95,6 +100,10 @@ export default function RestaurantOwner() {
             <TabsTrigger value="menu">
               <Menu className="mr-2 h-4 w-4" />
               Menu
+            </TabsTrigger>
+            <TabsTrigger value="customize">
+              <Settings className="mr-2 h-4 w-4" />
+              Customize
             </TabsTrigger>
             <TabsTrigger value="payments">
               <DollarSign className="mr-2 h-4 w-4" />
@@ -108,6 +117,7 @@ export default function RestaurantOwner() {
               totalLocations={totalLocations}
               totalReservations={totalReservations}
               pendingReservations={pendingReservations}
+              reservations={reservations}
               onTabChange={handleTabChange}
             />
           </TabsContent>
@@ -116,12 +126,43 @@ export default function RestaurantOwner() {
             <ReservationsTable />
           </TabsContent>
 
+          <TabsContent value="waitlist">
+            {restaurants.length > 0 && (
+              <div className="space-y-6">
+                <div className="mb-4">
+                  <h2 className="text-2xl font-bold">Waitlist Management</h2>
+                  <p className="text-muted-foreground">
+                    Manage your restaurant's waitlist and guest notifications
+                  </p>
+                </div>
+                <div className="grid gap-6">
+                  {restaurants.map((restaurant) => (
+                    <div key={restaurant.id} className="space-y-4">
+                      <h3 className="text-lg font-medium">{restaurant.name} Waitlist</h3>
+                      <div className="border rounded-xl p-6 bg-card">
+                        {restaurant?.id && (
+                          <div className="py-4 px-2">
+                            <WaitlistManagement restaurantId={restaurant.id} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </TabsContent>
+
           <TabsContent value="locations">
             <LocationsTable />
           </TabsContent>
 
           <TabsContent value="menu">
             <MenuTab restaurants={restaurants} />
+          </TabsContent>
+
+          <TabsContent value="customize">
+            <RestaurantCustomizer />
           </TabsContent>
 
           <TabsContent value="payments">
