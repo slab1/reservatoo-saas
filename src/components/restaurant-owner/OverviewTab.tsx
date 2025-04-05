@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, ChevronRight, PlusCircle, Restaurant, Settings, BarChart3 } from "lucide-react";
+import { CalendarDays, ChevronRight, PlusCircle, Utensils, Settings, BarChart3 } from "lucide-react";
 import { StatsOverview } from "./StatsOverview";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
 
@@ -96,7 +96,7 @@ export function OverviewTab({
           <CardContent className="space-y-4">
             {restaurants.length === 0 ? (
               <div className="text-center py-6 text-muted-foreground">
-                <Restaurant className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
+                <Utensils className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
                 <p>No restaurants yet.</p>
                 <p className="text-sm">Start by adding your first restaurant.</p>
               </div>
