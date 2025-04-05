@@ -1,10 +1,10 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
 import { toast } from "sonner";
 
-export { LoyaltyReward, LoyaltyTransaction }; // Export these types for use in components
+// Export these types for use in components - using export type for isolation mode
+export type { LoyaltyReward, LoyaltyTransaction }; 
 
 export const loyaltyApi = {
   /**

@@ -137,7 +137,10 @@ export default function RestaurantOwner() {
 
             <TabsContent value="overview" className="space-y-8">
               <OverviewTab restaurants={userRestaurants} 
-                {...dummyProps} />
+                totalLocations={userRestaurants.length}
+                totalReservations={0}
+                pendingReservations={0}
+                onTabChange={(tab) => setActiveTab(tab)} />
             </TabsContent>
 
             <TabsContent value="menu" className="space-y-8">
