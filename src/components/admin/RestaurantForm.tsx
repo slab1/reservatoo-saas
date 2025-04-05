@@ -1,5 +1,4 @@
-
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +11,7 @@ import { RestaurantGallery } from "./RestaurantGallery";
 import { Image, Upload } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureStorageBuckets } from "@/integrations/supabase/setupStorage";
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -30,6 +30,10 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
 
+  useEffect(() => {
+    ensureStorageBuckets();
+  }, []);
+
   const canManageGallery = user && (user.role === 'manager' || user.role === 'admin' || user.role === 'superadmin');
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,19 +51,25 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     try {
       let finalImageUrl = imageUrl;
       
-      // If a new image was selected, upload it to Supabase Storage
       if (imageFile) {
+        await ensureStorageBuckets();
+        
         const fileExt = imageFile.name.split('.').pop();
         const fileName = `${Date.now()}.${fileExt}`;
-        const filePath = `restaurants/${fileName}`;
+        const filePath = `${fileName}`;
         
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError, data } = await supabase.storage
           .from('restaurant-images')
-          .upload(filePath, imageFile);
+          .upload(filePath, imageFile, {
+            cacheControl: '3600',
+            upsert: true
+          });
         
-        if (uploadError) throw uploadError;
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          throw uploadError;
+        }
         
-        // Get public URL
         const { data: { publicUrl } } = supabase.storage
           .from('restaurant-images')
           .getPublicUrl(filePath);
@@ -67,22 +77,22 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
         finalImageUrl = publicUrl;
       }
 
+      const adminId = restaurant?.admin_id || (user?.id || "");
+
       if (restaurant) {
-        // Update existing restaurant
         await restaurantApi.update(restaurant.id, {
           name,
           description,
           image_url: finalImageUrl,
-          admin_id: restaurant.admin_id,
+          admin_id: adminId,
         });
         toast.success("Restaurant updated successfully");
       } else {
-        // Create new restaurant
         await restaurantApi.create({
           name,
           description,
           image_url: finalImageUrl,
-          admin_id: "",
+          admin_id: adminId,
         });
         toast.success("Restaurant created successfully");
       }
@@ -95,7 +105,6 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     }
   };
 
-  // If showing gallery, render that instead
   if (showGallery && restaurant) {
     return <RestaurantGallery restaurantId={restaurant.id} onClose={() => setShowGallery(false)} />;
   }

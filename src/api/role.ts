@@ -19,7 +19,10 @@ export const roleApi = {
   
   // Get all roles that this role can manage
   getManageableRoles: (userRole: UserRole): UserRole[] => {
-    const userRoleLevel = ROLE_HIERARCHY[userRole];
+    // Superadmins can manage all roles
+    if (userRole === 'superadmin') {
+      return ['admin', 'manager', 'staff', 'user'];
+    }
     
     // Special case for admin - can manage managers, staff, and users
     if (userRole === 'admin') {
@@ -33,12 +36,17 @@ export const roleApi = {
     
     // Default case - can manage roles below their level
     return Object.entries(ROLE_HIERARCHY)
-      .filter(([_, level]) => level < userRoleLevel) // Only roles below current level
+      .filter(([_, level]) => level < ROLE_HIERARCHY[userRole]) // Only roles below current level
       .map(([role]) => role as UserRole);
   },
   
   // Check if user can manage another user with the given role
   canManageRole: (userRole: UserRole, targetRole: UserRole): boolean => {
+    // Superadmin can manage all roles
+    if (userRole === 'superadmin') {
+      return true;
+    }
+    
     // Special case for admin - can manage managers, staff, and users
     if (userRole === 'admin' && (targetRole === 'manager' || targetRole === 'staff' || targetRole === 'user')) {
       return true;
@@ -46,11 +54,6 @@ export const roleApi = {
     
     // Special case for managers - can manage staff and users
     if (userRole === 'manager' && (targetRole === 'staff' || targetRole === 'user')) {
-      return true;
-    }
-    
-    // Superadmin can manage all roles
-    if (userRole === 'superadmin') {
       return true;
     }
     
