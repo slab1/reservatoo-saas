@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -155,4 +154,41 @@ export interface PartnershipPlan {
   price: number;
   features: string[];
   is_popular?: boolean;
+}
+
+// Loyalty related types
+export interface LoyaltyPoints {
+  id: string;
+  user_id: string;
+  points: number;
+  tier: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoyaltyReward {
+  id: string;
+  name: string;
+  description?: string;
+  points_required: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoyaltyRedemption {
+  id: string;
+  user_id: string;
+  reward_id: string;
+  points_used: number;
+  created_at: string;
+  reward?: LoyaltyReward;
+}
+
+export interface LoyaltyTransaction {
+  id: string;
+  user_id: string;
+  points: number;
+  reason: string;
+  created_at: string;
 }

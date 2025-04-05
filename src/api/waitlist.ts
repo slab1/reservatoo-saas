@@ -93,7 +93,7 @@ export const waitlistApi = {
 
       if (error) throw error;
       
-      toast.success(`Guest ${data.name} has been notified`);
+      toast.success(`Guest ${(data as WaitlistEntry).name} has been notified`);
       return true;
     } catch (error) {
       console.error('Error notifying guest:', error);
