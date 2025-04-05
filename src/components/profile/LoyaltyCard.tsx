@@ -68,8 +68,8 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
     
     setRedeeming(true);
     try {
-      const success = await loyaltyApi.redeemReward(user.id, rewardId);
-      if (success) {
+      const result = await loyaltyApi.redeemReward(user.id, rewardId);
+      if (result.success) {
         // Refresh data
         const pointsData = await loyaltyApi.getUserPointsWithHistory(user.id);
         setLoyaltyData(pointsData);
@@ -121,6 +121,7 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
 
   const tierProgress = getTierProgress(loyaltyData.points, loyaltyData.tier);
   const currentTierInfo = (tierThresholds as any)[loyaltyData.tier];
+  const tierBenefits = loyaltyApi.getTierBenefits();
 
   return (
     <Card className={`${standalone ? 'max-w-md mx-auto' : ''}`}>

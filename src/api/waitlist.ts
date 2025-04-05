@@ -1,28 +1,14 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
+import { WaitlistEntry } from "./types";
 import { toast } from "sonner";
-
-export interface WaitlistEntry {
-  id?: string;
-  restaurant_id: string;
-  name: string;
-  phone: string;
-  party_size: number;
-  special_requests?: string;
-  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
-  estimated_wait_time?: number;
-  created_at?: string;
-  updated_at?: string;
-  notification_sent?: boolean;
-  user_id?: string;
-}
 
 export const waitlistApi = {
   addToWaitlist: async (entry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'>): Promise<WaitlistEntry> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist' as any)
         .insert({
           ...entry,
           status: 'waiting',
@@ -43,7 +29,7 @@ export const waitlistApi = {
   getRestaurantWaitlist: async (restaurantId: string): Promise<WaitlistEntry[]> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist' as any)
         .select('*')
         .eq('restaurant_id', restaurantId)
         .in('status', ['waiting', 'seated'])
@@ -60,7 +46,7 @@ export const waitlistApi = {
   updateStatus: async (entryId: string, status: WaitlistEntry['status'], additional?: Partial<WaitlistEntry>): Promise<WaitlistEntry> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist' as any)
         .update({
           status,
           updated_at: new Date().toISOString(),
@@ -82,7 +68,7 @@ export const waitlistApi = {
     try {
       // In a real application, this would send an SMS via Twilio or similar service
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist' as any)
         .update({
           notification_sent: true,
           updated_at: new Date().toISOString()

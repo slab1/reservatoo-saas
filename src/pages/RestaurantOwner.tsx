@@ -65,6 +65,9 @@ export default function RestaurantOwner() {
     );
   }
 
+  // Create a restaurant object for components that expect a restaurant prop
+  const selectedRestaurant = userRestaurants.find(r => r.id === selectedRestaurantId) || null;
+
   return (
     <div className="container mx-auto py-10">
       <div className="mb-10">
@@ -125,15 +128,15 @@ export default function RestaurantOwner() {
             </TabsList>
 
             <TabsContent value="overview" className="space-y-8">
-              <OverviewTab restaurantId={selectedRestaurantId} />
+              <OverviewTab restaurants={userRestaurants} />
             </TabsContent>
 
             <TabsContent value="menu" className="space-y-8">
-              <MenuTab restaurantId={selectedRestaurantId} />
+              <MenuTab restaurants={userRestaurants} />
             </TabsContent>
             
             <TabsContent value="waitlist" className="space-y-8">
-              <WaitlistManagement restaurantId={selectedRestaurantId} />
+              {selectedRestaurantId && <WaitlistManagement restaurantId={selectedRestaurantId} />}
             </TabsContent>
 
             <TabsContent value="payments" className="space-y-8">

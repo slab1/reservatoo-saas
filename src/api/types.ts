@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -164,6 +165,7 @@ export interface LoyaltyPoints {
   tier: string;
   created_at: string;
   updated_at: string;
+  transaction_history?: LoyaltyTransaction[];
 }
 
 export interface LoyaltyReward {
@@ -191,4 +193,20 @@ export interface LoyaltyTransaction {
   points: number;
   reason: string;
   created_at: string;
+}
+
+// Waitlist types
+export interface WaitlistEntry {
+  id?: string;
+  restaurant_id: string;
+  name: string;
+  phone: string;
+  party_size: number;
+  special_requests?: string;
+  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
+  estimated_wait_time?: number;
+  created_at?: string;
+  updated_at?: string;
+  notification_sent?: boolean;
+  user_id?: string;
 }

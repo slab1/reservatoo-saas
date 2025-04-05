@@ -10,8 +10,10 @@ export const loyaltyApi = {
    */
   getUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
+      // We need to cast the table name to any to avoid TypeScript errors
+      // This is because the Supabase types don't know about our custom tables yet
       const { data, error } = await supabase
-        .from("loyalty_points")
+        .from('loyalty_points' as any)
         .select("*")
         .eq("user_id", userId)
         .single();
@@ -37,7 +39,7 @@ export const loyaltyApi = {
   createUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
       const { data, error } = await supabase
-        .from("loyalty_points")
+        .from('loyalty_points' as any)
         .insert({
           user_id: userId,
           points: 0,
@@ -67,7 +69,7 @@ export const loyaltyApi = {
       
       // Get the transaction history
       const { data: transactions, error: transactionError } = await supabase
-        .from("loyalty_transactions")
+        .from('loyalty_transactions' as any)
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
@@ -99,7 +101,7 @@ export const loyaltyApi = {
       
       // Start a transaction
       const { data: _, error: pointsError } = await supabase
-        .from("loyalty_points")
+        .from('loyalty_points' as any)
         .update({
           points: currentPoints.points + points,
           updated_at: new Date().toISOString()
@@ -110,7 +112,7 @@ export const loyaltyApi = {
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from("loyalty_transactions")
+        .from('loyalty_transactions' as any)
         .insert({
           user_id: userId,
           points,
@@ -156,7 +158,7 @@ export const loyaltyApi = {
       // Only update if tier changed
       if (newTier !== points.tier) {
         const { error } = await supabase
-          .from("loyalty_points")
+          .from('loyalty_points' as any)
           .update({
             tier: newTier,
             updated_at: new Date().toISOString()
@@ -183,7 +185,7 @@ export const loyaltyApi = {
   getAvailableRewards: async (): Promise<LoyaltyReward[]> => {
     try {
       const { data, error } = await supabase
-        .from("loyalty_rewards")
+        .from('loyalty_rewards' as any)
         .select("*")
         .eq("is_active", true)
         .order("points_required", { ascending: true });
@@ -200,11 +202,11 @@ export const loyaltyApi = {
   /**
    * Redeem a reward
    */
-  redeemReward: async (userId: string, rewardId: string): Promise<boolean> => {
+  redeemReward: async (userId: string, rewardId: string): Promise<{ success: boolean; newPointsBalance?: number }> => {
     try {
       // Get the reward details first
       const { data: reward, error: rewardError } = await supabase
-        .from("loyalty_rewards")
+        .from('loyalty_rewards' as any)
         .select("*")
         .eq("id", rewardId)
         .single();
@@ -221,14 +223,15 @@ export const loyaltyApi = {
       // Check if user has enough points
       if (userPoints.points < (reward as LoyaltyReward).points_required) {
         toast.error("You don't have enough points for this reward");
-        return false;
+        return { success: false };
       }
       
       // Start a transaction to deduct points
+      const newPointsBalance = userPoints.points - (reward as LoyaltyReward).points_required;
       const { error: pointsError } = await supabase
-        .from("loyalty_points")
+        .from('loyalty_points' as any)
         .update({
-          points: userPoints.points - (reward as LoyaltyReward).points_required,
+          points: newPointsBalance,
           updated_at: new Date().toISOString()
         })
         .eq("user_id", userId);
@@ -237,7 +240,7 @@ export const loyaltyApi = {
       
       // Record the redemption
       const { error: redemptionError } = await supabase
-        .from("loyalty_redemptions")
+        .from('loyalty_redemptions' as any)
         .insert({
           user_id: userId,
           reward_id: rewardId,
@@ -248,7 +251,7 @@ export const loyaltyApi = {
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from("loyalty_transactions")
+        .from('loyalty_transactions' as any)
         .insert({
           user_id: userId,
           points: -(reward as LoyaltyReward).points_required,
@@ -258,11 +261,11 @@ export const loyaltyApi = {
       if (transactionError) throw transactionError;
       
       toast.success(`You've redeemed ${(reward as LoyaltyReward).name}!`);
-      return true;
+      return { success: true, newPointsBalance };
     } catch (error) {
       console.error("Error redeeming reward:", error);
       toast.error("Failed to redeem reward");
-      return false;
+      return { success: false };
     }
   },
 
@@ -272,8 +275,8 @@ export const loyaltyApi = {
   getUserRedemptionHistory: async (userId: string): Promise<LoyaltyRedemption[]> => {
     try {
       const { data, error } = await supabase
-        .from("loyalty_redemptions")
-        .select("*, reward:reward_id(*)")
+        .from('loyalty_redemptions' as any)
+        .select(`*, reward:reward_id(*)`)
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       
@@ -284,5 +287,24 @@ export const loyaltyApi = {
       console.error("Error getting redemption history:", error);
       return handleApiError(error);
     }
+  },
+
+  /**
+   * Helper method for components that need rewards
+   */
+  getRewards: async (): Promise<LoyaltyReward[]> => {
+    return loyaltyApi.getAvailableRewards();
+  },
+
+  /**
+   * Get tier benefits for display
+   */
+  getTierBenefits: () => {
+    return {
+      Bronze: ["Earn base points", "Birthday bonus"],
+      Silver: ["5% bonus points", "Special offers", "Priority reservations"],
+      Gold: ["10% bonus points", "Free appetizer", "VIP service", "Priority waitlist"],
+      Platinum: ["15% bonus points", "Free dessert", "Dedicated concierge", "Special events access"]
+    };
   }
 };
