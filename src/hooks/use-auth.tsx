@@ -6,6 +6,7 @@ import { Profile, Reservation, UserRole } from '@/api/types';
 import { handleApiError } from "@/api/utils";
 import { profileApi } from '@/api/profile';
 import { authApi } from '@/api/auth';
+import { userRoleApi } from '@/api/userRole';
 
 export type User = {
   id: string;
@@ -27,13 +28,57 @@ type AuthContextType = {
   logout: () => void;
   updateUserProfile: (data: Partial<User>) => Promise<Profile | null>;
   isLoading: boolean;
+  refreshUserData: () => Promise<void>;
+  setUserRole: (userId: string, role: UserRole) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Fix: Properly define AuthProvider as a React function component
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const fetchUserData = async (authUser: any) => {
+    try {
+      const profileData = await profileApi.getById(authUser.id);
+      const role = await authApi.getUserRole(authUser.id);
+      
+      const userData: User = {
+        id: authUser.id,
+        email: authUser.email || '',
+        name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
+        phone: profileData?.phone,
+        role: role || 'user',
+        createdAt: profileData?.created_at,
+        first_name: profileData?.first_name,
+        last_name: profileData?.last_name
+      };
+      
+      setUser(userData);
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    }
+  };
+
+  const refreshUserData = async () => {
+    if (!user) return;
+    
+    try {
+      setIsLoading(true);
+      const { data: { user: authUser }, error } = await supabase.auth.getUser();
+      
+      if (error || !authUser) {
+        throw error || new Error('User not found');
+      }
+      
+      await fetchUserData(authUser);
+    } catch (error) {
+      console.error('Error refreshing user data:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -53,22 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             throw userError || new Error('User not found');
           }
           
-          const profileData = await profileApi.getById(authUser.id);
-          
-          const role = await authApi.getUserRole(authUser.id);
-          
-          const userData: User = {
-            id: authUser.id,
-            email: authUser.email || '',
-            name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
-            phone: profileData?.phone,
-            role: role || 'user',
-            createdAt: profileData?.created_at,
-            first_name: profileData?.first_name,
-            last_name: profileData?.last_name
-          };
-          
-          setUser(userData);
+          await fetchUserData(authUser);
         }
       } catch (error) {
         console.error('Error fetching user:', error);
@@ -210,6 +240,19 @@ const signup = async (name: string, email: string, password: string): Promise<Us
     }
   };
 
+  const setUserRole = async (userId: string, role: UserRole) => {
+    try {
+      await userRoleApi.updateRole(userId, role);
+      if (userId === user?.id) {
+        await refreshUserData();
+      }
+      toast.success(`User role updated to ${role}`);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update user role');
+      throw error;
+    }
+  };
+
   const value = {
     user,
     login,
@@ -217,6 +260,8 @@ const signup = async (name: string, email: string, password: string): Promise<Us
     logout,
     updateUserProfile,
     isLoading,
+    refreshUserData,
+    setUserRole
   };
 
   return (
@@ -233,4 +278,3 @@ export const useAuth = () => {
   }
   return context;
 };
-

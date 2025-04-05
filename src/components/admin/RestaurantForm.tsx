@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,9 @@ import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Textarea } from "@/components/ui/textarea";
 import { RestaurantGallery } from "./RestaurantGallery";
-import { Image } from "lucide-react";
+import { Image, Upload } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -24,22 +25,55 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(restaurant?.image_url || null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
 
   const canManageGallery = user && (user.role === 'manager' || user.role === 'admin' || user.role === 'superadmin');
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      let finalImageUrl = imageUrl;
+      
+      // If a new image was selected, upload it to Supabase Storage
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop();
+        const fileName = `${Date.now()}.${fileExt}`;
+        const filePath = `restaurants/${fileName}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('restaurant-images')
+          .upload(filePath, imageFile);
+        
+        if (uploadError) throw uploadError;
+        
+        // Get public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('restaurant-images')
+          .getPublicUrl(filePath);
+        
+        finalImageUrl = publicUrl;
+      }
+
       if (restaurant) {
         // Update existing restaurant
         await restaurantApi.update(restaurant.id, {
           name,
           description,
-          image_url: imageUrl,
-          admin_id: restaurant.admin_id, // Only use admin_id from Restaurant type
+          image_url: finalImageUrl,
+          admin_id: restaurant.admin_id,
         });
         toast.success("Restaurant updated successfully");
       } else {
@@ -47,7 +81,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
         await restaurantApi.create({
           name,
           description,
-          image_url: imageUrl,
+          image_url: finalImageUrl,
           admin_id: "",
         });
         toast.success("Restaurant created successfully");
@@ -104,13 +138,71 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">Image URL</Label>
-            <Input
-              id="imageUrl"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="Enter image URL"
-            />
+            <Label>Restaurant Image</Label>
+            <div className="flex flex-col gap-4">
+              {imagePreview && (
+                <div className="relative w-full h-48 rounded-lg overflow-hidden border">
+                  <img 
+                    src={imagePreview} 
+                    alt="Restaurant preview" 
+                    className="w-full h-full object-cover" 
+                  />
+                </div>
+              )}
+              
+              <div className="flex items-center gap-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  className="flex gap-2" 
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" />
+                  {imagePreview ? 'Change Image' : 'Upload Image'}
+                </Button>
+                <Input 
+                  id="image-upload"
+                  type="file"
+                  accept="image/*"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                
+                {imagePreview && (
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="text-destructive hover:text-destructive" 
+                    onClick={() => {
+                      setImagePreview(null);
+                      setImageFile(null);
+                      setImageUrl("");
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = '';
+                      }
+                    }}
+                  >
+                    Remove Image
+                  </Button>
+                )}
+              </div>
+              
+              <p className="text-xs text-muted-foreground">
+                Or you can provide an image URL:
+              </p>
+              <Input
+                id="imageUrl"
+                value={imageUrl}
+                onChange={(e) => {
+                  setImageUrl(e.target.value);
+                  if (e.target.value && !imageFile) {
+                    setImagePreview(e.target.value);
+                  }
+                }}
+                placeholder="Enter image URL (optional if uploading)"
+              />
+            </div>
           </div>
         </CardContent>
         <CardFooter className="flex justify-between">
