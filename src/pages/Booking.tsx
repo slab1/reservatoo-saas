@@ -130,7 +130,12 @@ export default function Booking() {
                     
                     <div>
                       <h3 className="text-lg font-medium mb-1">Features</h3>
-                      <p>{restaurant.features || "Outdoor seating, Private dining"}</p>
+                      <p>{typeof restaurant.features === 'string' 
+                          ? restaurant.features 
+                          : restaurant.features 
+                            ? JSON.stringify(restaurant.features) 
+                            : "Outdoor seating, Private dining"}
+                      </p>
                     </div>
                     
                     <div>
