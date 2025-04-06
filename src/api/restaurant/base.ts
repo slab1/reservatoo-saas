@@ -9,12 +9,20 @@ import { Restaurant } from "../types";
 export const restaurantBaseApi = {
   getAll: async () => {
     try {
+      console.log("Fetching all restaurants...");
+      
       const { data, error } = await supabase.from("restaurants").select("*");
       if (error) {
         console.error("Supabase error in getAll:", error);
         return handleApiError(error);
       }
-      console.log("Fetched Restaurants:", data);
+      
+      if (!data) {
+        console.log("No restaurants found");
+        return [];
+      }
+      
+      console.log(`Fetched ${data.length} restaurants successfully`);
       return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in getAll:", error);
