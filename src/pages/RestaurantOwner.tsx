@@ -12,6 +12,7 @@ import { Restaurant } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
 import { toast } from "sonner";
 import { Utensils, Menu, CreditCard, Settings, Clock } from "lucide-react";
+import { roleApi } from "@/api/role";
 
 export default function RestaurantOwner() {
   const { user } = useAuth();
@@ -29,10 +30,20 @@ export default function RestaurantOwner() {
       
       try {
         setLoading(true);
-        const restaurants = await restaurantApi.getAll();
+        const allRestaurants = await restaurantApi.getAll();
+        let ownedRestaurants: Restaurant[] = [];
         
-        // Filter restaurants where user is the admin
-        const ownedRestaurants = restaurants.filter(restaurant => restaurant.admin_id === user.id);
+        // If superadmin or admin, show all restaurants
+        if (user.role === 'superadmin' || user.role === 'admin') {
+          ownedRestaurants = allRestaurants;
+        }
+        // If manager, only show restaurants where user is the admin
+        else if (user.role === 'manager') {
+          ownedRestaurants = allRestaurants.filter(restaurant => 
+            restaurant.admin_id === user.id
+          );
+        }
+        
         setUserRestaurants(ownedRestaurants);
         
         // Set the first restaurant as selected by default
@@ -48,16 +59,17 @@ export default function RestaurantOwner() {
     };
 
     fetchRestaurants();
-  }, [user]);
+  }, [user, selectedRestaurantId]);
 
-  if (!user) {
+  // Redirect if not authorized
+  if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin')) {
     return (
       <div className="container mx-auto py-10">
         <Card>
           <CardHeader>
             <CardTitle>Restaurant Owner Dashboard</CardTitle>
             <CardDescription>
-              Please log in to access your restaurant dashboard.
+              Please log in with appropriate permissions to access your restaurant dashboard.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -102,7 +114,9 @@ export default function RestaurantOwner() {
           <CardHeader>
             <CardTitle>No Restaurants Found</CardTitle>
             <CardDescription>
-              You don't have any restaurants yet. Create one to get started.
+              {user.role === 'superadmin' || user.role === 'admin' 
+                ? "No restaurants have been created yet. You can create one from the admin dashboard."
+                : "You don't have any restaurants yet. Create one to get started."}
             </CardDescription>
           </CardHeader>
           <CardContent>

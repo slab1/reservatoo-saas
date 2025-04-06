@@ -35,12 +35,12 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { user } = useAuth();
-  const canManageAnyRestaurant = roleApi.hasPermission(user?.role, 'superadmin') || roleApi.hasPermission(user?.role, 'admin');
+  const canManageAnyRestaurant = roleApi.hasPermission(user?.role, 'admin') || user?.role === 'superadmin';
 
   // Filter restaurants based on user role and permissions
   const filteredRestaurants = restaurants.filter(restaurant => {
     // Superadmins and admins can manage all restaurants
-    if (canManageAnyRestaurant) return true;
+    if (user?.role === 'superadmin' || user?.role === 'admin') return true;
     
     // Managers can only manage their assigned restaurants
     if (user?.role === 'manager' && restaurant.admin_id === user.id) return true;

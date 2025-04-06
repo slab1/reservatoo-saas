@@ -19,7 +19,7 @@ export const roleApi = {
   
   // Get all roles that this role can manage
   getManageableRoles: (userRole: UserRole): UserRole[] => {
-    // Superadmins can manage all roles
+    // Superadmins can manage all roles except their own
     if (userRole === 'superadmin') {
       return ['admin', 'manager', 'staff', 'user'];
     }
@@ -36,15 +36,15 @@ export const roleApi = {
     
     // Default case - can manage roles below their level
     return Object.entries(ROLE_HIERARCHY)
-      .filter(([_, level]) => level < ROLE_HIERARCHY[userRole]) // Only roles below current level
+      .filter(([_, level]) => level < ROLE_HIERARCHY[userRole])
       .map(([role]) => role as UserRole);
   },
   
   // Check if user can manage another user with the given role
   canManageRole: (userRole: UserRole, targetRole: UserRole): boolean => {
-    // Superadmin can manage all roles
+    // Superadmin can manage all roles except other superadmins
     if (userRole === 'superadmin') {
-      return true;
+      return targetRole !== 'superadmin';
     }
     
     // Special case for admin - can manage managers, staff, and users
@@ -64,5 +64,10 @@ export const roleApi = {
   // Check if the user can delete restaurants (only superadmins can)
   canDeleteRestaurant: (userRole: UserRole | undefined): boolean => {
     return userRole === 'superadmin';
+  },
+
+  // Check if the user can add or edit restaurants
+  canManageRestaurants: (userRole: UserRole | undefined): boolean => {
+    return userRole === 'superadmin' || userRole === 'admin' || userRole === 'manager';
   }
 };
