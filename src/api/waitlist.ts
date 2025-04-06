@@ -4,13 +4,27 @@ import { WaitlistEntry } from "./types";
 import { toast } from "sonner";
 
 // Re-export the WaitlistEntry type so it can be imported from this module
-export type { WaitlistEntry };
+ type LocalWaitlistEntry = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  phone: string;
+  party_size: number;
+  special_requests?: string;
+  estimated_wait_time?: number;
+  notification_sent?: boolean;
+  user_id?: string;
+  status: "waiting" | "seated" | "cancelled";
+  created_at: string;
+  updated_at: string;
+};
+
 
 export const waitlistApi = {
   addToWaitlist: async (entry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'>): Promise<WaitlistEntry> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist' as any)
+        .from('waitlist')
         .insert({
           ...entry,
           status: 'waiting',
@@ -21,7 +35,7 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data as unknown as WaitlistEntry;
+      return data as WaitlistEntry;
     } catch (error) {
       console.error('Error adding to waitlist:', error);
       return handleApiError(error);
@@ -31,14 +45,14 @@ export const waitlistApi = {
   getRestaurantWaitlist: async (restaurantId: string): Promise<WaitlistEntry[]> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist' as any)
+        .from('waitlist')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .in('status', ['waiting', 'seated'])
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      return data as unknown as WaitlistEntry[];
+      return data as  WaitlistEntry[];
     } catch (error) {
       console.error('Error getting waitlist:', error);
       return handleApiError(error);
@@ -48,7 +62,7 @@ export const waitlistApi = {
   updateStatus: async (entryId: string, status: WaitlistEntry['status'], additional?: Partial<WaitlistEntry>): Promise<WaitlistEntry> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist' as any)
+        .from('waitlist')
         .update({
           status,
           updated_at: new Date().toISOString(),
@@ -59,7 +73,7 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data as unknown as WaitlistEntry;
+      return data as  WaitlistEntry;
     } catch (error) {
       console.error('Error updating waitlist status:', error);
       return handleApiError(error);
@@ -70,7 +84,7 @@ export const waitlistApi = {
     try {
       // In a real application, this would send an SMS via Twilio or similar service
       const { data, error } = await supabase
-        .from('waitlist' as any)
+        .from('waitlist')
         .update({
           notification_sent: true,
           updated_at: new Date().toISOString()
@@ -81,7 +95,7 @@ export const waitlistApi = {
 
       if (error) throw error;
       
-      const typedData = data as unknown as WaitlistEntry;
+      const typedData = data as WaitlistEntry;
       toast.success(`Guest ${typedData.name} has been notified`);
       return true;
     } catch (error) {

@@ -15,7 +15,7 @@ export const loyaltyApi = {
       // We need to cast the table name to any to avoid TypeScript errors
       // This is because the Supabase types don't know about our custom tables yet
       const { data, error } = await supabase
-        .from('loyalty_points' as any)
+        .from('loyalty_points')
         .select("*")
         .eq("user_id", userId)
         .single();
@@ -41,7 +41,7 @@ export const loyaltyApi = {
   createUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
       const { data, error } = await supabase
-        .from('loyalty_points' as any)
+        .from('loyalty_points')
         .insert({
           user_id: userId,
           points: 0,
@@ -71,7 +71,7 @@ export const loyaltyApi = {
       
       // Get the transaction history
       const { data: transactions, error: transactionError } = await supabase
-        .from('loyalty_transactions' as any)
+        .from('loyalty_transactions')
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
@@ -81,7 +81,7 @@ export const loyaltyApi = {
       // Combine the data
       return {
         ...pointsData,
-        transaction_history: transactions as unknown as LoyaltyTransaction[]
+        transaction_history: transactions as LoyaltyTransaction[]
       };
     } catch (error) {
       console.error("Error getting user points with history:", error);
@@ -103,7 +103,7 @@ export const loyaltyApi = {
       
       // Start a transaction
       const { data: _, error: pointsError } = await supabase
-        .from('loyalty_points' as any)
+        .from('loyalty_points')
         .update({
           points: currentPoints.points + points,
           updated_at: new Date().toISOString()
@@ -114,7 +114,7 @@ export const loyaltyApi = {
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from('loyalty_transactions' as any)
+        .from('loyalty_transactions')
         .insert({
           user_id: userId,
           points,
@@ -160,7 +160,7 @@ export const loyaltyApi = {
       // Only update if tier changed
       if (newTier !== points.tier) {
         const { error } = await supabase
-          .from('loyalty_points' as any)
+          .from('loyalty_points')
           .update({
             tier: newTier,
             updated_at: new Date().toISOString()
@@ -187,14 +187,14 @@ export const loyaltyApi = {
   getAvailableRewards: async (): Promise<LoyaltyReward[]> => {
     try {
       const { data, error } = await supabase
-        .from('loyalty_rewards' as any)
+        .from('loyalty_rewards')
         .select("*")
         .eq("is_active", true)
         .order("points_required", { ascending: true });
       
       if (error) throw error;
       
-      return data as unknown as LoyaltyReward[];
+      return data as LoyaltyReward[];
     } catch (error) {
       console.error("Error getting available rewards:", error);
       return handleApiError(error);
@@ -208,7 +208,7 @@ export const loyaltyApi = {
     try {
       // Get the reward details first
       const { data: reward, error: rewardError } = await supabase
-        .from('loyalty_rewards' as any)
+        .from('loyalty_rewards')
         .select("*")
         .eq("id", rewardId)
         .single();
@@ -222,7 +222,7 @@ export const loyaltyApi = {
         throw new Error("User points not found");
       }
       
-      const typedReward = reward as unknown as LoyaltyReward;
+      const typedReward = reward as LoyaltyReward;
       
       // Check if user has enough points
       if (userPoints.points < typedReward.points_required) {
@@ -233,7 +233,7 @@ export const loyaltyApi = {
       // Start a transaction to deduct points
       const newPointsBalance = userPoints.points - typedReward.points_required;
       const { error: pointsError } = await supabase
-        .from('loyalty_points' as any)
+        .from('loyalty_points')
         .update({
           points: newPointsBalance,
           updated_at: new Date().toISOString()
@@ -244,7 +244,7 @@ export const loyaltyApi = {
       
       // Record the redemption
       const { error: redemptionError } = await supabase
-        .from('loyalty_redemptions' as any)
+        .from('loyalty_redemptions')
         .insert({
           user_id: userId,
           reward_id: rewardId,
@@ -255,7 +255,7 @@ export const loyaltyApi = {
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from('loyalty_transactions' as any)
+        .from('loyalty_transactions')
         .insert({
           user_id: userId,
           points: -typedReward.points_required,
@@ -279,14 +279,14 @@ export const loyaltyApi = {
   getUserRedemptionHistory: async (userId: string): Promise<LoyaltyRedemption[]> => {
     try {
       const { data, error } = await supabase
-        .from('loyalty_redemptions' as any)
+        .from('loyalty_redemptions')
         .select(`*, reward:reward_id(*)`)
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
       
-      return data as unknown as LoyaltyRedemption[];
+      return data as LoyaltyRedemption[];
     } catch (error) {
       console.error("Error getting redemption history:", error);
       return handleApiError(error);
