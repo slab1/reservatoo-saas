@@ -34,9 +34,11 @@ export default function Restaurants() {
   const { data: restaurants, isLoading, error } = useQuery({
     queryKey: ["restaurants"],
     queryFn: restaurantApi.getAll,
-    onError: (err) => {
-      console.error("Error fetching restaurants:", err);
-      toast.error("Failed to load restaurants. Please try again later.");
+    meta: {
+      onError: (err: Error) => {
+        console.error("Error fetching restaurants:", err);
+        toast.error("Failed to load restaurants. Please try again later.");
+      }
     }
   });
 
