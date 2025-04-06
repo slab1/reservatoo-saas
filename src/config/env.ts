@@ -7,7 +7,7 @@
 // Environment variables with defaults
 export const env = {
   // API credentials and endpoints
-  supabaseUrl: import.meta.env.VITE_SUPABASE_URL as string || 'https://reewcfpjlnufktvahtii.supabase.co ',
+  supabaseUrl: import.meta.env.VITE_SUPABASE_URL as string || 'https://reewcfpjlnufktvahtii.supabase.co',
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY as string || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY',
   
   // App configuration
