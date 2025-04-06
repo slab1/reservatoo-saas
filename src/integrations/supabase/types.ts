@@ -659,6 +659,27 @@ export type Database = {
           },
         ]
       }
+      roles: {
+        Row: {
+          created_at: string
+          id: number
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id: number
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tables: {
         Row: {
           capacity: number

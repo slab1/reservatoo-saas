@@ -1,5 +1,4 @@
-
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { ChefHat, Search, Filter, ShoppingBag, Clock, MapPin, ExternalLink, Plus, Edit, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -406,35 +405,35 @@ export default function ChefsWarehouse() {
     }
   });
 
-const applyFilters = useCallback((data: Chef[]) => {
-  let filtered = [...data];
+  const applyFilters = useCallback((data: Chef[]) => {
+    let filtered = [...data];
 
-  if (searchTerm) {
-    const term = searchTerm.toLowerCase();
-    filtered = filtered.filter(
-      (chef) =>
-        chef.name.toLowerCase().includes(term) ||
-        chef.specialty.toLowerCase().includes(term) ||
-        chef.signature_dishes?.some((dish: string) =>
-          dish.toLowerCase().includes(term)
-        )
-    );
-  }
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(
+        (chef) =>
+          chef.name.toLowerCase().includes(term) ||
+          chef.specialty.toLowerCase().includes(term) ||
+          chef.signature_dishes?.some((dish: string) =>
+            dish.toLowerCase().includes(term)
+          )
+      );
+    }
 
-  if (selectedSpecialties.length > 0) {
-    filtered = filtered.filter((chef) =>
-      selectedSpecialties.includes(chef.specialty)
-    );
-  }
+    if (selectedSpecialties.length > 0) {
+      filtered = filtered.filter((chef) =>
+        selectedSpecialties.includes(chef.specialty)
+      );
+    }
 
-  setFilteredChefs(filtered);
-}, [searchTerm, selectedSpecialties]);
+    setFilteredChefs(filtered);
+  }, [searchTerm, selectedSpecialties]);
 
-useEffect(() => {
-  if (!chefs) return;
+  useEffect(() => {
+    if (!chefs) return;
 
-  applyFilters(chefs);
-}, [chefs, searchTerm, selectedSpecialties, applyFilters]);
+    applyFilters(chefs);
+  }, [chefs, searchTerm, selectedSpecialties, applyFilters]);
 
   const toggleSpecialty = (specialty: string) => {
     setSelectedSpecialties(prev => 
