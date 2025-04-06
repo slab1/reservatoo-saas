@@ -1,5 +1,6 @@
 
 import { UserRole } from "./types";
+import { supabase } from "@/integrations/supabase/client";
 
 // Role hierarchy - higher roles have all the permissions of lower roles
 const ROLE_HIERARCHY: Record<UserRole, number> = {
@@ -41,24 +42,38 @@ export const roleApi = {
   },
   
   // Check if user can manage another user with the given role
-  canManageRole: (userRole: UserRole, targetRole: UserRole): boolean => {
-    // Superadmin can manage all roles except other superadmins
-    if (userRole === 'superadmin') {
-      return targetRole !== 'superadmin';
+  canManageRole: async (userRole: UserRole, targetRole: UserRole): Promise<boolean> => {
+    try {
+      // Use the SQL function we created
+      const { data, error } = await supabase.rpc('can_manage_role', { 
+        manager_role: userRole, 
+        target_role: targetRole 
+      });
+
+      if (error) throw error;
+      return !!data;
+    } catch (error) {
+      console.error('Error checking role management permission:', error);
+      
+      // Fallback to client-side logic if the RPC fails
+      // Superadmin can manage all roles except other superadmins
+      if (userRole === 'superadmin') {
+        return targetRole !== 'superadmin';
+      }
+      
+      // Special case for admin - can manage managers, staff, and users
+      if (userRole === 'admin') {
+        return targetRole === 'manager' || targetRole === 'staff' || targetRole === 'user';
+      }
+      
+      // Special case for managers - can manage staff and users
+      if (userRole === 'manager') {
+        return targetRole === 'staff' || targetRole === 'user';
+      }
+      
+      // User can't manage their own role level or higher
+      return ROLE_HIERARCHY[userRole] > ROLE_HIERARCHY[targetRole];
     }
-    
-    // Special case for admin - can manage managers, staff, and users
-    if (userRole === 'admin' && (targetRole === 'manager' || targetRole === 'staff' || targetRole === 'user')) {
-      return true;
-    }
-    
-    // Special case for managers - can manage staff and users
-    if (userRole === 'manager' && (targetRole === 'staff' || targetRole === 'user')) {
-      return true;
-    }
-    
-    // User can't manage their own role level or higher
-    return ROLE_HIERARCHY[userRole] > ROLE_HIERARCHY[targetRole];
   },
 
   // Check if the user can delete restaurants (only superadmins can)
@@ -68,6 +83,12 @@ export const roleApi = {
 
   // Check if the user can add or edit restaurants
   canManageRestaurants: (userRole: UserRole | undefined): boolean => {
+    // Now only superadmins can add restaurants
+    return userRole === 'superadmin';
+  },
+  
+  // Check if the user can edit restaurants (superadmin, admin, manager)
+  canEditRestaurants: (userRole: UserRole | undefined): boolean => {
     return userRole === 'superadmin' || userRole === 'admin' || userRole === 'manager';
   }
 };

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -54,11 +53,19 @@ export function RestaurantsTable() {
     queryFn: restaurantApi.getAll
   });
 
-  const canDeleteRestaurant = roleApi.canDeleteRestaurant(user?.role);
+  const canDeleteRestaurant = user?.role === 'superadmin';
+  const canCreateRestaurant = user?.role === 'superadmin';
+  const canEditRestaurant = user?.role === 'superadmin' || 
+                           user?.role === 'admin' || 
+                           user?.role === 'manager';
 
   const handleEdit = (restaurant: Restaurant) => {
-    setEditingRestaurant(restaurant);
-    setIsFormOpen(true);
+    if (canEditRestaurant) {
+      setEditingRestaurant(restaurant);
+      setIsFormOpen(true);
+    } else {
+      toast.error("You don't have permission to edit restaurants");
+    }
   };
 
   const handleDeleteClick = (restaurant: Restaurant) => {
@@ -97,8 +104,12 @@ export function RestaurantsTable() {
   };
 
   const handleImageClick = (restaurant: Restaurant) => {
-    setCurrentRestaurant(restaurant);
-    setImageUploadDialog(true);
+    if (canEditRestaurant) {
+      setCurrentRestaurant(restaurant);
+      setImageUploadDialog(true);
+    } else {
+      toast.error("You don't have permission to manage restaurant images");
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -113,7 +124,6 @@ export function RestaurantsTable() {
     try {
       setUploading(true);
       
-      // Upload to Supabase Storage
       const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${currentRestaurant.id}.${fileExt}`;
       const filePath = `restaurants/${fileName}`;
@@ -124,12 +134,10 @@ export function RestaurantsTable() {
       
       if (uploadError) throw uploadError;
       
-      // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from('restaurant-images')
         .getPublicUrl(filePath);
       
-      // Update restaurant with new image URL
       await restaurantApi.update(currentRestaurant.id, {
         image_url: publicUrl
       });
@@ -162,10 +170,12 @@ export function RestaurantsTable() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Restaurants</h2>
-        <Button onClick={() => setIsFormOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Restaurant
-        </Button>
+        {canCreateRestaurant && (
+          <Button onClick={() => setIsFormOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Restaurant
+          </Button>
+        )}
       </div>
 
       {isFormOpen && (
@@ -229,25 +239,30 @@ export function RestaurantsTable() {
                     <TableCell>{restaurant.locations?.length || 0} locations</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDeleteClick(restaurant)}
-                          disabled={!canDeleteRestaurant}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleImageClick(restaurant)}
-                          title="Manage Image"
-                        >
-                          <Image className="h-4 w-4" />
-                        </Button>
+                        {canEditRestaurant && (
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDeleteRestaurant && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDeleteClick(restaurant)}
+                          >
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canEditRestaurant && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleImageClick(restaurant)}
+                            title="Manage Image"
+                          >
+                            <Image className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

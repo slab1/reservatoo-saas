@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -62,13 +63,15 @@ export function UsersTable() {
       return;
     }
 
-    // Check if current user can assign this role
-    if (!roleApi.canManageRole(currentUser.role, newRole)) {
-      toast.error(`You don't have permission to assign the ${newRole} role`);
-      return;
-    }
-
     try {
+      // Check if current user can assign this role using the backend function
+      const canManage = await roleApi.canManageRole(currentUser.role, newRole);
+      
+      if (!canManage) {
+        toast.error(`You don't have permission to assign the ${newRole} role`);
+        return;
+      }
+
       await userRoleApi.updateRole(userId, newRole);
       toast.success(`User role updated to ${newRole}`);
       refetch();
@@ -181,33 +184,34 @@ export function UsersTable() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      {/* Allow role management based on updated permissions */}
-                      {currentUser?.role && roleApi.canManageRole(currentUser.role, user.role) ? (
+                      {currentUser?.role ? (
                         <Select 
-                          value={user.role} 
+                          defaultValue={user.role} 
                           onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                          disabled={user.user_id === currentUser.id} // Can't change own role
                         >
                           <SelectTrigger className="w-[130px]">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
-                            {/* Show only roles the current user can assign */}
-                            {ROLES.filter(role => 
-                              // Superadmin can assign any role
-                              currentUser.role === 'superadmin' || 
-                              // Admin can assign manager, staff, and user roles
-                              (currentUser.role === 'admin' && 
-                               (role === 'manager' || role === 'staff' || role === 'user')) ||
-                              // Manager can assign staff and user roles 
-                              (currentUser.role === 'manager' && 
-                               (role === 'staff' || role === 'user')) ||
-                              // Other roles can only assign what's in their manageable roles
-                              manageableRoles.includes(role)
-                            ).map((role) => (
-                              <SelectItem key={role} value={role}>
-                                {role.charAt(0).toUpperCase() + role.slice(1)}
-                              </SelectItem>
-                            ))}
+                            {ROLES.map((role) => {
+                              // Check if current user can assign this role
+                              const canAssign = 
+                                // Can't change own role
+                                user.user_id !== currentUser.id && 
+                                // Role is in the list of manageable roles for this user
+                                manageableRoles.includes(role);
+                                
+                              return (
+                                <SelectItem 
+                                  key={role} 
+                                  value={role}
+                                  disabled={!canAssign}
+                                >
+                                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                                </SelectItem>
+                              );
+                            })}
                           </SelectContent>
                         </Select>
                       ) : (
