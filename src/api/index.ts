@@ -13,6 +13,7 @@ import { paymentApi } from './payment';
 import { loyaltyApi } from './loyalty';
 import { reviewsApi } from './reviews';
 import { waitlistApi } from './waitlist';
+import { recurringReservationApi } from './recurringReservation';
 
 export * from './types';
 
@@ -30,5 +31,6 @@ export default {
   payment: paymentApi,
   loyalty: loyaltyApi,
   reviews: reviewsApi,
-  waitlist: waitlistApi
+  waitlist: waitlistApi,
+  recurringReservation: recurringReservationApi
 };
