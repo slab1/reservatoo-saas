@@ -2,18 +2,22 @@
 import { createClient } from '@supabase/supabase-js'
 import { env } from '@/config/env'
 
+// Ensure URLs are properly formatted - trim any whitespace
+const supabaseUrl = env.supabaseUrl.trim();
+const supabaseAnonKey = env.supabaseAnonKey.trim();
+
 // Check if required environment variables are available
-if (!env.supabaseUrl || !env.supabaseAnonKey) {
+if (!supabaseUrl || !supabaseAnonKey) {
   console.error('Required Supabase environment variables are missing!', { 
-    url: env.supabaseUrl,
-    key: env.supabaseAnonKey
+    url: supabaseUrl,
+    key: supabaseAnonKey ? '[REDACTED]' : undefined
   });
 }
 
 // Create a single supabase client for interacting with your database
 export const supabase = createClient(
-  env.supabaseUrl || '',  // Provide fallback empty string to prevent runtime errors
-  env.supabaseAnonKey || '',  // Provide fallback empty string to prevent runtime errors
+  supabaseUrl,
+  supabaseAnonKey,
   {
     auth: {
       autoRefreshToken: true,
