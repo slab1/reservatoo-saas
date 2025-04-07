@@ -64,7 +64,7 @@ export function UsersTable() {
     }
 
     try {
-      // Check if current user can assign this role using the backend function
+      // Check if current user can assign this role using the client-side function first
       const canManage = await roleApi.canManageRole(currentUser.role, newRole);
       
       if (!canManage) {
@@ -72,6 +72,7 @@ export function UsersTable() {
         return;
       }
 
+      // Proceed with the role update
       await userRoleApi.updateRole(userId, newRole);
       toast.success(`User role updated to ${newRole}`);
       refetch();

@@ -44,13 +44,18 @@ export const roleApi = {
   // Check if user can manage another user with the given role
   canManageRole: async (userRole: UserRole, targetRole: UserRole): Promise<boolean> => {
     try {
-      // Use the SQL function we created
+      // Try to use the database function first
       const { data, error } = await supabase.rpc('can_manage_role', { 
         manager_role: userRole, 
         target_role: targetRole 
       });
 
-      if (error) throw error;
+      // If there's an error with the RPC call, fall back to client-side logic
+      if (error) {
+        console.warn('Database function call failed, using client-side role checking:', error);
+        throw error;
+      }
+      
       return !!data;
     } catch (error) {
       console.error('Error checking role management permission:', error);
