@@ -12,7 +12,7 @@ export function LoyaltyProgramSummary() {
   
   const { data, isLoading, error } = useQuery({
     queryKey: ["loyalty", user?.id],
-    queryFn: () => user?.id ? loyaltyApi.getLoyaltyPoints(user.id) : null,
+    queryFn: () => user?.id ? loyaltyApi.getUserPoints(user.id) : null,
     enabled: !!user?.id
   });
   
