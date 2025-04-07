@@ -64,7 +64,11 @@ export function UsersTable() {
     refetch 
   } = useQuery({
     queryKey: ["users"],
-    queryFn: userRoleApi.getAllRoles
+    queryFn: async () => {
+      const userData = await userRoleApi.getAllRoles();
+      console.log("Fetched user data:", userData);
+      return userData;
+    }
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -96,7 +100,7 @@ export function UsersTable() {
     if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
-    const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
+    const fullName = `${user.profiles.first_name || ''} ${user.profiles.last_name || ''}`.toLowerCase();
     const email = user.profiles.email?.toLowerCase() || "";
     
     return fullName.includes(searchLower) || email.includes(searchLower);
@@ -134,6 +138,17 @@ export function UsersTable() {
         return 'bg-gray-100 text-gray-800';
     }
   };
+
+  // Debug profile data
+  const debugProfiles = () => {
+    console.log("Users data:", users);
+    if (users && users.length > 0) {
+      console.log("First user profiles:", users[0]?.profiles);
+    }
+  };
+
+  // Call debug function
+  debugProfiles();
 
   return (
     <div className="space-y-4">
@@ -198,9 +213,11 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-                      {`${user.profiles.first_name} ${user.profiles.last_name}`}
+                      {user.profiles && user.profiles.first_name && user.profiles.last_name 
+                        ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                        : "Unknown User"}
                     </TableCell>
-                    <TableCell>{user.profiles.email}</TableCell>
+                    <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
                       <Badge className={getRoleBadgeStyles(user.role)} variant="outline">
                         {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
@@ -231,11 +248,13 @@ export function UsersTable() {
                             <div className="grid grid-cols-2 gap-4">
                               <div>
                                 <h4 className="text-sm font-medium">Full Name</h4>
-                                <p>{`${user.profiles.first_name} ${user.profiles.last_name}`}</p>
+                                <p>{user.profiles && user.profiles.first_name && user.profiles.last_name 
+                                  ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                                  : "Unknown User"}</p>
                               </div>
                               <div>
                                 <h4 className="text-sm font-medium">Email</h4>
-                                <p>{user.profiles.email}</p>
+                                <p>{user.profiles?.email || "No email available"}</p>
                               </div>
                               <div>
                                 <h4 className="text-sm font-medium">Role</h4>
