@@ -23,12 +23,21 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Eye } from "lucide-react";
 import { 
   Alert,
   AlertDescription 
 } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 
 type UserWithRole = {
   id: string;
@@ -46,6 +55,7 @@ type UserWithRole = {
 export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user: currentUser } = useAuth();
+  const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
 
   const { 
     data: users, 
@@ -54,7 +64,11 @@ export function UsersTable() {
     refetch 
   } = useQuery({
     queryKey: ["users"],
-    queryFn: userRoleApi.getAllRoles
+    queryFn: async () => {
+      const userData = await userRoleApi.getAllRoles();
+      console.log("Fetched user data:", userData);
+      return userData;
+    }
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -64,7 +78,7 @@ export function UsersTable() {
     }
 
     try {
-      // Check if current user can assign this role using the backend function
+      // Check if current user can assign this role using the client-side function first
       const canManage = await roleApi.canManageRole(currentUser.role, newRole);
       
       if (!canManage) {
@@ -72,6 +86,7 @@ export function UsersTable() {
         return;
       }
 
+      // Proceed with the role update
       await userRoleApi.updateRole(userId, newRole);
       toast.success(`User role updated to ${newRole}`);
       refetch();
@@ -85,11 +100,16 @@ export function UsersTable() {
     if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
-    const fullName = `${user.profiles.first_name} ${user.profiles.last_name}`.toLowerCase();
+    const fullName = `${user.profiles.first_name || ''} ${user.profiles.last_name || ''}`.toLowerCase();
     const email = user.profiles.email?.toLowerCase() || "";
     
     return fullName.includes(searchLower) || email.includes(searchLower);
   }) || [];
+
+  // View user details function
+  const handleViewDetails = (user: UserWithRole) => {
+    setSelectedUser(user);
+  };
 
   if (error) {
     return <div>Error loading users: {(error as Error).message}</div>;
@@ -102,6 +122,33 @@ export function UsersTable() {
   const manageableRoles = currentUser?.role 
     ? roleApi.getManageableRoles(currentUser.role)
     : [];
+
+  // Helper function to get the role badge style
+  const getRoleBadgeStyles = (role: UserRole) => {
+    switch(role) {
+      case 'superadmin':
+        return 'bg-purple-200 text-purple-900';
+      case 'admin':
+        return 'bg-purple-100 text-purple-800';
+      case 'manager':
+        return 'bg-blue-100 text-blue-800';
+      case 'staff':
+        return 'bg-green-100 text-green-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  // Debug profile data
+  const debugProfiles = () => {
+    console.log("Users data:", users);
+    if (users && users.length > 0) {
+      console.log("First user profiles:", users[0]?.profiles);
+    }
+  };
+
+  // Call debug function
+  debugProfiles();
 
   return (
     <div className="space-y-4">
@@ -144,7 +191,7 @@ export function UsersTable() {
           <Skeleton className="h-20 w-full" />
         </div>
       ) : (
-        <div className="border rounded-md">
+        <div className="border rounded-md overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -152,7 +199,7 @@ export function UsersTable() {
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Join Date</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="w-[240px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -166,24 +213,72 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-                      {`${user.profiles.first_name} ${user.profiles.last_name}`}
+                      {user.profiles && user.profiles.first_name && user.profiles.last_name 
+                        ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                        : "Unknown User"}
                     </TableCell>
-                    <TableCell>{user.profiles.email}</TableCell>
+                    <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
-                      <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === 'superadmin' ? 'bg-purple-200 text-purple-900' :
-                        user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
-                        user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                        user.role === 'staff' ? 'bg-green-100 text-green-800' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
+                      <Badge className={getRoleBadgeStyles(user.role)} variant="outline">
                         {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                      </div>
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="flex items-center gap-2">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleViewDetails(user)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" /> View Details
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>User Details</DialogTitle>
+                            <DialogDescription>
+                              Complete information about the user
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <h4 className="text-sm font-medium">Full Name</h4>
+                                <p>{user.profiles && user.profiles.first_name && user.profiles.last_name 
+                                  ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                                  : "Unknown User"}</p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Email</h4>
+                                <p>{user.profiles?.email || "No email available"}</p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Role</h4>
+                                <Badge className={getRoleBadgeStyles(user.role)} variant="outline">
+                                  {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                </Badge>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Member Since</h4>
+                                <p>{new Date(user.created_at).toLocaleDateString()}</p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Last Updated</h4>
+                                <p>{new Date(user.updated_at).toLocaleDateString()}</p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">User ID</h4>
+                                <p className="text-xs text-muted-foreground break-all">{user.user_id}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+
                       {currentUser?.role ? (
                         <Select 
                           defaultValue={user.role} 
