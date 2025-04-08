@@ -128,17 +128,17 @@ export const recurringReservationApi = {
   update: async (id: string, updates: Partial<RecurringReservationInput>) => {
     try {
       // Format data for database
-      const dbUpdates: any = {};
+      const dbUpdates: Partial<RecurringReservationInput> = {};
       if (updates.name) dbUpdates.name = updates.name;
       if (updates.email) dbUpdates.email = updates.email;
       if (updates.phone) dbUpdates.phone = updates.phone;
-      if (updates.partySize) dbUpdates.party_size = updates.partySize;
-      if (updates.dayOfWeek) dbUpdates.day_of_week = updates.dayOfWeek;
+      if (updates.partySize) dbUpdates.partySize = updates.partySize;
+      if (updates.dayOfWeek) dbUpdates.dayOfWeek = updates.dayOfWeek;
       if (updates.time) dbUpdates.time = updates.time;
-      if ('tableId' in updates) dbUpdates.table_id = updates.tableId;
+      if ('tableId' in updates) dbUpdates.tableId = updates.tableId;
       if ('notes' in updates) dbUpdates.notes = updates.notes;
-      if (updates.startDate) dbUpdates.start_date = updates.startDate;
-      if ('endDate' in updates) dbUpdates.end_date = updates.endDate;
+      if (updates.startDate) dbUpdates.startDate = updates.startDate;
+      if ('endDate' in updates) dbUpdates.endDate = updates.endDate;
 
       const { data, error } = await supabase
         .from("recurring_reservations")

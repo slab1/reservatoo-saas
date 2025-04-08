@@ -11,12 +11,24 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { CalendarIcon, Plus, Settings, Users, Calendar as CalendarIcon2, Clock, X, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { recurringReservationApi, RecurringReservation } from "@/api/recurringReservation";
+import { recurringReservationApi, RecurringReservation, RecurringReservationInput } from "@/api/recurringReservation";
 import { useAuth } from "@/hooks/use-auth";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 interface RecurringReservationsProps {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  partySize: number;
+  dayOfWeek: string;
+  time: string;
+  tableId?: string;
+  notes?: string;
+  startDate: Date | string;
+  endDate?: Date | string;
   restaurantId: string;
+  userId: string;
 }
 
 export function RecurringReservations({ restaurantId }: RecurringReservationsProps) {
@@ -33,7 +45,18 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     partySize: 2,
     dayOfWeek: 'Friday',
     time: '19:00',
-    restaurantId
+    restaurantId,
+    startDate: '',
+    endDate: '', 
+    userId: '',
+    id: '',
+    name: '',
+    email: '',
+    phone: '',
+    tableId: '',
+    notes: '',
+    createdAt: '',
+    updatedAt: '', 
   });
   
   const [startDate, setStartDate] = useState<Date>(new Date());
@@ -77,12 +100,23 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       
-      const reservationData: any = {
+      const reservationData: RecurringReservation = {
         ...newReservation,
         startDate: startDate.toISOString().split('T')[0],
         endDate: endDate ? endDate.toISOString().split('T')[0] : null,
         restaurantId,
-        userId: user.id
+        userId: user.id,
+        partySize: Number(newReservation.partySize),
+        dayOfWeek: newReservation.dayOfWeek || 'Friday',
+        time: newReservation.time || '19:00',
+        id: newReservation.id || '',
+        name: newReservation.name || '',
+        email: newReservation.email || '',
+        phone: newReservation.phone || '',
+        tableId: newReservation.tableId || undefined,
+        notes: newReservation.notes || undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       
       const result = await recurringReservationApi.create(reservationData);
@@ -135,10 +169,20 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       
-      const updateData: any = {
+      const updateData: RecurringReservationInput = {
         ...newReservation,
-        startDate: startDate.toISOString().split('T')[0],
+startDate: startDate.toISOString().split('T')[0],
         endDate: endDate ? endDate.toISOString().split('T')[0] : null,
+        restaurantId,
+        userId: user.id,
+        partySize: Number(newReservation.partySize),
+        dayOfWeek: newReservation.dayOfWeek || 'Friday',
+        time: newReservation.time || '19:00',
+        name: newReservation.name || '',
+        email: newReservation.email || '',
+        phone: newReservation.phone || '',
+        tableId: newReservation.tableId || undefined,
+        notes: newReservation.notes || undefined,
       };
       
       const result = await recurringReservationApi.update(currentReservation.id, updateData);
