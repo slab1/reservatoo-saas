@@ -4,126 +4,196 @@ import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 
 /**
- * Base restaurant operations
+ * Basic restaurant operations (get all, get by id, create, update, delete)
  */
 export const restaurantBaseApi = {
   getAll: async () => {
     try {
-      const { data, error } = await supabase
-        .from("restaurants")
-        .select(`
-          *,
-          locations:restaurant_locations(*)
-        `)
-        .order("name");
-
+      const { data, error } = await supabase.from("restaurants").select("*");
       if (error) {
         console.error("Supabase error in getAll:", error);
         return handleApiError(error);
       }
-
-      return data || [];
+      console.log("Fetched Restaurants:", data);
+      return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in getAll:", error);
       return handleApiError(error);
     }
   },
 
-  getById: async (id) => {
+  getById: async (id: string) => {
     try {
-      const { data, error } = await supabase
+      // First get the restaurant details
+      const { data: restaurant, error: restaurantError } = await supabase
         .from("restaurants")
-        .select(`
-          *,
-          locations:restaurant_locations(*)
-        `)
+        .select("*")
         .eq("id", id)
         .single();
-
-      if (error) {
-        console.error("Supabase error in getById:", error);
-        return handleApiError(error);
+      
+      if (restaurantError) {
+        console.error("Supabase error in getById (restaurant):", restaurantError);
+        return handleApiError(restaurantError);
       }
-
-      return data;
+      
+      // Then get the locations for this restaurant
+      const { data: locations, error: locationsError } = await supabase
+        .from("restaurant_locations")
+        .select("*")
+        .eq("restaurant_id", id);
+      
+      if (locationsError) {
+        console.error("Supabase error in getById (locations):", locationsError);
+        return handleApiError(locationsError);
+      }
+      
+      // Get menu categories and items for this restaurant
+      const { data: menuCategories, error: menuCategoriesError } = await supabase
+        .from("menu_categories")
+        .select("*, menu_items(*)");
+      
+      if (menuCategoriesError) {
+        console.error("Supabase error in getById (menu categories):", menuCategoriesError);
+        return handleApiError(menuCategoriesError);
+      }
+      
+      // Get gallery images for this restaurant
+      const { data: gallery, error: galleryError } = await supabase
+        .from("restaurant_gallery")
+        .select("*")
+        .eq("restaurant_id", id);
+        
+      if (galleryError) {
+        console.error("Supabase error in getById (gallery):", galleryError);
+        return handleApiError(galleryError);
+      }
+      
+      // Combine all the data
+      const result = {
+        ...restaurant,
+        locations: locations,
+        menuCategories: menuCategories,
+        gallery: gallery || [],
+      };
+      
+      console.log("Fetched Restaurant Details:", result);
+      return result as unknown as Restaurant;
     } catch (error) {
       console.error("Caught error in getById:", error);
       return handleApiError(error);
     }
   },
 
-  create: async (restaurantData: Partial<Restaurant>) => {
+  create: async (restaurant: Partial<Restaurant>) => {
     try {
+      // Convert features and opening_hours to string if they are objects
+      const features = typeof restaurant.features === 'object' 
+        ? JSON.stringify(restaurant.features) 
+        : restaurant.features;
+
+      const opening_hours = typeof restaurant.opening_hours === 'object'
+        ? JSON.stringify(restaurant.opening_hours)
+        : restaurant.opening_hours;
+
+      const formattedRestaurant = {
+        name: restaurant.name || "",
+        cuisine: restaurant.cuisine || "",
+        description: restaurant.description || "",
+        price: restaurant.price || "",
+        image_url: restaurant.image_url || "",
+        rating: restaurant.rating || 0,
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
+        adminId: restaurant.admin_id || "", // Map admin_id to adminId for DB
+        created_at: restaurant.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData])
-        .select();
+        .insert(formattedRestaurant)
+        .select("*")
+        .single();
 
       if (error) {
         console.error("Supabase error in create:", error);
         return handleApiError(error);
       }
-
-      return data ? data[0] : null;
+      return data as unknown as Restaurant;
     } catch (error) {
       console.error("Caught error in create:", error);
       return handleApiError(error);
     }
   },
 
-  update: async (id: string, restaurantData: Partial<Restaurant>) => {
+  update: async (id: string, updates: Partial<Restaurant>) => {
     try {
+      // Convert features and opening_hours to string if they are objects
+      const features = typeof updates.features === 'object' 
+        ? JSON.stringify(updates.features) 
+        : updates.features;
+
+      const opening_hours = typeof updates.opening_hours === 'object'
+        ? JSON.stringify(updates.opening_hours)
+        : updates.opening_hours;
+
+      const formattedUpdates = {
+        name: updates.name,
+        cuisine: updates.cuisine || "",
+        description: updates.description || "",
+        price: updates.price || "",
+        image_url: updates.image_url || "",
+        rating: updates.rating || 0,
+        features: typeof features === 'boolean' || typeof features === 'number' ? String(features) : (features || ""),
+        opening_hours: typeof opening_hours === 'boolean' || typeof opening_hours === 'number' ? String(opening_hours) : (opening_hours || "{}"),
+        adminId: updates.admin_id || "", // Map admin_id to adminId for DB
+        updated_at: new Date().toISOString(),
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .update(restaurantData)
+        .update(formattedUpdates)
         .eq("id", id)
-        .select();
+        .select("*");
 
       if (error) {
         console.error("Supabase error in update:", error);
         return handleApiError(error);
       }
-
-      return data ? data[0] : null;
+      return data as unknown as Restaurant[];
     } catch (error) {
       console.error("Caught error in update:", error);
       return handleApiError(error);
     }
   },
 
-  delete: async (id: string, reason?: string) => {
+  delete: async (id: string, reason: string = "") => {
     try {
-      // If a reason is provided, log the deletion
-      if (reason) {
-        const { error: logError } = await supabase
-          .from("restaurant_deletion_logs")
-          .insert([{
-            restaurant_id: id,
-            reason,
-            deleted_at: new Date().toISOString(),
-            deleted_by: (await supabase.auth.getUser()).data.user?.id
-          }]);
+      // Log the deletion reason first
+      await supabase
+        .from("restaurant_deletion_logs")
+        .insert({
+          restaurant_id: id,
+          reason: reason,
+          deleted_at: new Date().toISOString()
+        });
 
-        if (logError) {
-          console.error("Error logging restaurant deletion:", logError);
-        }
-      }
-      
-      // Delete the restaurant
-      const { error } = await supabase
+      // Now delete the restaurant
+      const { data, error } = await supabase
         .from("restaurants")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .select("id")
+        .single();
 
       if (error) {
         console.error("Supabase error in delete:", error);
         return handleApiError(error);
       }
-
-      return { success: true };
+      return data;
     } catch (error) {
       console.error("Caught error in delete:", error);
       return handleApiError(error);
     }
-  }
+  },
 };

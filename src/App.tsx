@@ -1,3 +1,4 @@
+
 import React, { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -27,15 +28,10 @@ import Admin from '@/pages/Admin';
 import RestaurantOwner from '@/pages/RestaurantOwner';
 import NotFound from '@/pages/NotFound';
 
-import { ensureStorageBuckets } from "./integrations/supabase/setupStorage";
-
 function App() {
   const location = useLocation();
 
   useEffect(() => {
-    // Initialize storage buckets
-    ensureStorageBuckets();
-
     // Function to handle route changes
     const handleRouteChange = () => {
       // Example: Log the route change to the console

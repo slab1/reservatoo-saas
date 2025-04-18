@@ -2,8 +2,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
-import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
-
 
 export const reservationApi = {
   getByUserId: async (userId: string) => {
@@ -17,7 +15,7 @@ export const reservationApi = {
         .order("reservation_date", { ascending: false });
 
       if (error) throw error;
-      return data as Reservation[];
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -34,7 +32,7 @@ export const reservationApi = {
         .order("reservation_date", { ascending: true });
 
       if (error) throw error;
-      return data as Reservation[];
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -85,7 +83,7 @@ export const reservationApi = {
         );
 
       if (error) throw error;
-      return data as Reservation[];
+      return data as unknown as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -126,8 +124,7 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          `
+        .select(`
           *,
           user:user_id (
             *,
@@ -138,18 +135,17 @@ export const reservationApi = {
             restaurant:restaurant_id (*)
           ),
           table:table_id (*)
-        `
-        )
+        `)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       // Transform the data to match the Reservation type
-      const formattedData = data.map((item) => ({
+      const formattedData = data.map(item => ({
         ...item,
         user: item.user?.profiles?.[0] || null,
         location: item.location || null,
-        table: item.table || null,
+        table: item.table || null
       }));
 
       return formattedData;
@@ -175,25 +171,23 @@ export const reservationApi = {
       throw error;
     }
   },
-
+  
   // New method to subscribe to reservation status changes
-  subscribeToStatusChanges: (
-    callback: (payload: RealtimePostgresUpdatePayload<Reservation>) => void
-  ) => {
+  subscribeToStatusChanges: (callback: (payload: any) => void) => {
     const channel = supabase
-      .channel("reservation_status_changes")
+      .channel('reservation_status_changes')
       .on(
-        "postgres_changes",
+        'postgres_changes',
         {
-          event: "UPDATE",
-          schema: "public",
-          table: "reservations",
-          filter: "status=eq.confirmed",
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'reservations',
+          filter: 'status=eq.confirmed',
         },
         callback
       )
       .subscribe();
 
     return channel;
-  },
+  }
 };

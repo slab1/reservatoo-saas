@@ -37,7 +37,7 @@ export function LoyaltyProgram() {
     isLoading: isLoadingRewards
   } = useQuery({
     queryKey: ["loyalty-rewards"],
-    queryFn: () => loyaltyApi.getAvailableRewards()
+    queryFn: () => loyaltyApi.getRewards()
   });
   
   const {
@@ -228,7 +228,7 @@ export function LoyaltyProgram() {
                   </div>
                   <div className="flex-1">
                     <div className="flex justify-between">
-                      <h4 className="font-medium">{redemption.reward?.name}</h4>
+                      <h4 className="font-medium">{redemption.reward.name}</h4>
                       <span className="text-sm font-medium">
                         -{redemption.points_used} pts
                       </span>

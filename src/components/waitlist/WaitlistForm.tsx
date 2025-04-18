@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { ClockIcon } from "lucide-react";
-import { waitlistApi, WaitlistEntry } from "@/api/waitlist"; 
+import { supabase } from "@/integrations/supabase/client";
 
 const waitlistFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -54,21 +54,11 @@ export function WaitlistForm({ restaurantId, restaurantName, onSuccess }: Waitli
     setIsSubmitting(true);
     
     try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       const waitTime = Math.floor(Math.random() * 30) + 15; // Random wait time between 15-45 minutes
-      
-      const waitlistEntry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'> = {
-        restaurant_id: restaurantId,
-        name: data.name,
-        phone: data.phone,
-        party_size: parseInt(data.partySize),
-        special_requests: data.specialRequests,
-        estimated_wait_time: waitTime,
-        user_id: user?.id
-      };
-      
-      await waitlistApi.addToWaitlist(waitlistEntry);
-      
       setEstimatedWait(waitTime);
+      
       toast.success("You've been added to the waitlist!");
       
       if (onSuccess) {

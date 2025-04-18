@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -105,13 +106,7 @@ export const userRoleApi = {
           profiles:user_id(first_name, last_name, email)
         `);
       
-      if (error) {
-        console.error("Error fetching user roles:", error);
-        throw error;
-      }
-      
-      // Log the data to help debug
-      console.log("User roles data from API:", data);
+      if (error) throw error;
       
       // Transform the data to a format that matches the component expectations
       const transformedData = data.map(item => ({
@@ -121,7 +116,6 @@ export const userRoleApi = {
       
       return transformedData;
     } catch (error) {
-      console.error("Error in getAllRoles:", error);
       return handleApiError(error);
     }
   },

@@ -1,16 +1,5 @@
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
-import {
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  BarChart as RechartsBarChart,
-  Bar,
-  AreaChart as RechartsAreaChart,
-  Area
-} from 'recharts';
 
 import { cn } from "@/lib/utils"
 
@@ -42,36 +31,6 @@ function useChart() {
 
   return context
 }
-
-
-export function BarChart(props: React.ComponentProps<typeof RechartsBarChart>) {
-  return (
-    <ResponsiveContainer width="100%" height={300}>
-      <RechartsBarChart {...props}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="name" />
-        <YAxis />
-        <Tooltip />
-        <Bar dataKey="value" fill="#8884d8" />
-      </RechartsBarChart>
-    </ResponsiveContainer>
-  );
-}
-
-export function AreaChart(props: React.ComponentProps<typeof RechartsAreaChart>) {
-  return (
-    <ResponsiveContainer width="100%" height={300}>
-      <RechartsAreaChart {...props}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="name" />
-        <YAxis />
-        <Tooltip />
-        <Area type="monotone" dataKey="value" stroke="#8884d8" fill="#8884d8" />
-      </RechartsAreaChart>
-    </ResponsiveContainer>
-  );
-}
-
 
 const ChartContainer = React.forwardRef<
   HTMLDivElement,

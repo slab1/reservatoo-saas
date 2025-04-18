@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "sonner";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -31,23 +30,13 @@ export default function Restaurants() {
   const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
   const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
 
-  const { data: restaurants, isLoading, error } = useQuery({
+  const { data: restaurants, isLoading } = useQuery({
     queryKey: ["restaurants"],
-    queryFn: restaurantApi.getAll,
-    meta: {
-      onError: (err: Error) => {
-        console.error("Error fetching restaurants:", err);
-        toast.error("Failed to load restaurants. Please try again later.");
-      }
-    }
+    queryFn: restaurantApi.getAll
   });
 
   useEffect(() => {
-    console.log("Restaurant data received:", restaurants);
-    if (!restaurants || !Array.isArray(restaurants)) {
-      setFilteredRestaurants([]);
-      return;
-    }
+    if (!restaurants) return;
     
     let filtered = [...restaurants];
     
@@ -55,15 +44,18 @@ export default function Restaurants() {
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       filtered = filtered.filter(restaurant => 
-        (restaurant?.name?.toLowerCase()?.includes(term) || false) || 
-        (restaurant?.description?.toLowerCase()?.includes(term) || false)
+        restaurant.name.toLowerCase().includes(term) || 
+        (restaurant.description && restaurant.description.toLowerCase().includes(term))
       );
     }
     
     // Filter by cuisine types
     if (selectedCuisines.length > 0) {
+      // Note: This is a simplified filter that assumes restaurants have cuisine types
+      // You would need to adapt this to your actual data model
       filtered = filtered.filter(restaurant => {
-        const cuisineString = restaurant?.cuisine?.toLowerCase() || "";
+        // This is a placeholder - modify based on your actual data structure
+        const cuisineString = restaurant.description?.toLowerCase() || "";
         return selectedCuisines.some(cuisine => 
           cuisineString.includes(cuisine.toLowerCase())
         );
@@ -85,27 +77,6 @@ export default function Restaurants() {
     setSearchTerm("");
     setSelectedCuisines([]);
   };
-
-  // Show error message if API call fails
-  if (error) {
-    return (
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">
-          <div className="container mx-auto px-4 py-12">
-            <div className="text-center p-6 bg-muted/30 rounded-lg">
-              <h2 className="text-2xl font-bold mb-4">Unable to load restaurants</h2>
-              <p className="text-muted-foreground mb-4">
-                We encountered an error while trying to load the restaurants.
-              </p>
-              <Button onClick={() => window.location.reload()}>Try Again</Button>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -202,14 +173,12 @@ export default function Restaurants() {
                   </div>
                 ))}
               </div>
-            ) : filteredRestaurants && filteredRestaurants.length > 0 ? (
+            ) : filteredRestaurants.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredRestaurants.map((restaurant) => (
-                  restaurant ? (
-                    <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
-                      <RestaurantCard restaurant={restaurant} />
-                    </Link>
-                  ) : null
+                  <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
+                    <RestaurantCard restaurant={restaurant} />
+                  </Link>
                 ))}
               </div>
             ) : (

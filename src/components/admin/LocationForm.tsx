@@ -14,8 +14,6 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { useAuth } from "@/hooks/use-auth";
-import { roleApi } from "@/api/role";
 
 interface LocationFormProps {
   location?: RestaurantLocation | null;
@@ -33,20 +31,6 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
   const [phone, setPhone] = useState(location?.phone || "");
   const [email, setEmail] = useState(location?.email || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const { user } = useAuth();
-  const canManageAnyRestaurant = roleApi.hasPermission(user?.role, 'admin') || user?.role === 'superadmin';
-
-  // Filter restaurants based on user role and permissions
-  const filteredRestaurants = restaurants.filter(restaurant => {
-    // Superadmins and admins can manage all restaurants
-    if (user?.role === 'superadmin' || user?.role === 'admin') return true;
-    
-    // Managers can only manage their assigned restaurants
-    if (user?.role === 'manager' && restaurant.admin_id === user.id) return true;
-    
-    return false;
-  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,8 +54,12 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
       };
 
       if (location) {
-        // Update existing location
-        await locationApi.update(location.id, locationData);
+        // Update existing location using softDelete and create to simulate update
+        await locationApi.softDelete(location.id);
+        await locationApi.create({
+          ...locationData,
+          id: location.id
+        });
         toast.success("Location updated successfully");
       } else {
         // Create new location
@@ -86,27 +74,6 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
       setIsSubmitting(false);
     }
   };
-
-  // If user doesn't have permission to manage any restaurant, show message
-  if (filteredRestaurants.length === 0) {
-    return (
-      <Card className="w-full max-w-2xl mx-auto my-4">
-        <CardHeader>
-          <CardTitle>Access Restricted</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-center py-4">
-            You don't have permission to manage locations for any restaurants.
-          </p>
-        </CardContent>
-        <CardFooter className="flex justify-center">
-          <Button variant="outline" onClick={onClose}>
-            Return
-          </Button>
-        </CardFooter>
-      </Card>
-    );
-  }
 
   return (
     <Card className="w-full max-w-2xl mx-auto my-4">
@@ -126,7 +93,7 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
                 <SelectValue placeholder="Select a restaurant" />
               </SelectTrigger>
               <SelectContent>
-                {filteredRestaurants.map((restaurant) => (
+                {restaurants.map((restaurant) => (
                   <SelectItem key={restaurant.id} value={restaurant.id}>
                     {restaurant.name}
                   </SelectItem>

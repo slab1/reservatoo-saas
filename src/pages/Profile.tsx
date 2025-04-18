@@ -13,7 +13,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { LoyaltyProgramSummary } from '@/components/profile/LoyaltyProgramSummary';
-import { Reservation } from '@/api/types';
 
 const profileSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters long' }),
@@ -44,6 +43,7 @@ export default function Profile() {
     if (!user) {
       navigate('/login');
     } else {
+      // Update form values when user data is loaded
       form.reset({
         name: user.name || '',
         email: user.email || '',
@@ -251,18 +251,18 @@ export default function Profile() {
                 <CardContent>
                   {user.reservations && user.reservations.length > 0 ? (
                     <div className="space-y-4">
-                      {user.reservations.map((reservation: Reservation) => (
+                      {user.reservations.map((reservation: { id: string; restaurantName: string; date: string; time: string; guests: number; }) => (
                         <Card key={reservation.id}>
                           <CardContent className="p-4">
                             <div className="flex items-start justify-between">
                               <div>
-                                <h3 className="font-medium">{reservation.location?.restaurant?.name || "Unknown Restaurant"}</h3>
+                                <h3 className="font-medium">{reservation.restaurantName}</h3>
                                 <div className="flex items-center text-sm text-muted-foreground mt-1">
                                   <Calendar className="mr-2 h-4 w-4" />
-                                  {new Date(reservation.reservation_date).toLocaleDateString()} at {reservation.reservation_time}
+                                  {new Date(reservation.date).toLocaleDateString()} at {reservation.time}
                                 </div>
                                 <p className="text-sm mt-1">
-                                  {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
+                                  {reservation.guests} {reservation.guests === 1 ? 'person' : 'people'}
                                 </p>
                               </div>
                               <Button variant="outline" size="sm">

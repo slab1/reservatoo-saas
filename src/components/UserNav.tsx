@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
-import { User, LogOut, Calendar, ChefHat, Utensils } from 'lucide-react';
+import { User, LogOut, Calendar, ChefHat } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +30,8 @@ export function UserNav() {
   
   // Check if user can access admin dashboard
   const canAccessAdmin = user.role === 'admin' || user.role === 'superadmin';
-  // Check if user can manage restaurants (superadmin, admin, or manager)
-  const canManageRestaurants = user.role === 'superadmin' || user.role === 'admin' || user.role === 'manager';
+  // Check if user is a restaurant manager
+  const isRestaurantManager = user.role === 'manager';
   
   return (
     <DropdownMenu>
@@ -61,12 +61,9 @@ export function UserNav() {
             <Link to="/admin">Admin Dashboard</Link>
           </DropdownMenuItem>
         )}
-        {canManageRestaurants && (
+        {isRestaurantManager && (
           <DropdownMenuItem asChild>
-            <Link to="/restaurant-owner">
-              <Utensils className="mr-2 h-4 w-4" />
-              Restaurant Dashboard
-            </Link>
+            <Link to="/restaurant-owner">Restaurant Dashboard</Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
