@@ -1,0 +1,58 @@
+import React from 'react';
+import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import { TableResponse } from '@/api/table';
+
+interface ConfirmReservationStepProps {
+  date: Date | undefined;
+  time: string;
+  guests: string;
+    availableTables: TableResponse[];
+  selectedTable: string | null;
+  specialRequests: string;
+  depositAmount: number;
+  restaurantName: string;
+}
+
+export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
+    const getTableName = (tableId: string | null, tables: TableResponse[]): string => {
+      const table = tables.find((t) => t.id === tableId);
+      if (table && table.restaurant_locations) {
+        return table.restaurant_locations.name;
+      }
+      return 'N/A';
+    };
+    const formattedDate = date ? format(date, 'EEEE, MMMM dd, yyyy') : 'N/A';
+    return (
+        <div className="space-y-4">
+            <h3 className="text-lg font-medium">Confirm Your Reservation Details</h3>
+            <div className="space-y-2">
+                <p>
+                    <span className="font-medium">Restaurant:</span> {restaurantName}
+                </p>
+                <p>
+                    <span className="font-medium">Date:</span> {formattedDate}
+                </p>
+                <p>
+                    <span className="font-medium">Time:</span> {time}
+                </p>
+                <p>
+                    <span className="font-medium">Party Size:</span> {guests} guests
+                </p>
+                {selectedTable && (
+                    <p>
+                        <span className="font-medium">Table:</span> {getTableName(selectedTable, availableTables)}
+                    </p>
+                )}
+                {specialRequests && (
+                    <p>
+                        <span className="font-medium">Special Requests:</span> {specialRequests}
+                    </p>
+                )}
+                <p>
+                  <span className="font-medium">Deposit Amount:</span> <Badge>{depositAmount} $</Badge>
+                </p>
+            </div>
+        </div>
+    );
+};
