@@ -96,7 +96,7 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: UserWithRole) => {
+  const filteredUsers = users?.filter((user: any) => {
     if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
