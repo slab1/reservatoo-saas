@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Table } from "./types";
+export type { Table };
 
 export const tableApi = {
   getAll: async () => {
@@ -158,3 +159,4 @@ export const tableApi = {
     }
   },
 };
+

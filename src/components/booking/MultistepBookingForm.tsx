@@ -1,11 +1,10 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Restaurant } from '@/api/types';
+import { Restaurant, Table } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
 import { reservationApi } from '@/api/reservation';
 import { tableApi } from '@/api/table';
@@ -20,7 +19,16 @@ import { SpecialRequestsField } from './SpecialRequestsField';
 import { TableSelector } from './TableSelector';
 
 // Import icons
-import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table, MessageSquare, CreditCard } from 'lucide-react';
+import {
+  CheckCircle,
+  ChevronRight,
+  CalendarDays,
+  Users,
+  Clock,
+  MessageSquare,
+  CreditCard,
+  TableIcon,
+} from 'lucide-react';
 import { env } from '@/config/env';
 
 interface MultistepBookingFormProps {
@@ -29,15 +37,23 @@ interface MultistepBookingFormProps {
 }
 
 const availableTimes = [
-  '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', 
-  '20:00', '20:30', '21:00', '21:30'
+  '17:00',
+  '17:30',
+  '18:00',
+  '18:30',
+  '19:00',
+  '19:30',
+  '20:00',
+  '20:30',
+  '21:00',
+  '21:30',
 ];
 
 export function MultistepBookingForm({ restaurant, className }: MultistepBookingFormProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isMobile = useIsMobile();
-  
+
   // Form state
   const [step, setStep] = useState(1);
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -45,39 +61,38 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
   const [guests, setGuests] = useState<string>('2');
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [availableTables, setAvailableTables] = useState<any[]>([]);
+  const [availableTables, setAvailableTables] = useState<Table[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState(env.defaultReservationDeposit);
   const [reservationId, setReservationId] = useState<string | null>(null);
 
-  // Check availability when date, time, or guests change
-  useEffect(() => {
-    if (date && time && guests && step >= 3) {
-      checkAvailability();
-    }
-  }, [date, time, guests, step]);
-
-  const checkAvailability = async () => {
+  // Check table availability
+  const checkAvailability = useCallback(async () => {
     if (!date) {
       toast.error('Please select a date');
       return;
     }
 
     const formattedDate = format(date, 'yyyy-MM-dd');
-    
+
     try {
       setIsSubmitting(true);
-      
+
       if (restaurant.locations && restaurant.locations.length > 0) {
         const locationId = restaurant.locations[0].id;
-        const tables = await tableApi.getAvailableTables(locationId, formattedDate, time, parseInt(guests));
-        
+        const tables = await tableApi.getAvailableTables(
+          locationId,
+          formattedDate,
+          time,
+          parseInt(guests)
+        );
+
         const guestsCount = parseInt(guests);
-        const suitableTables = tables.filter((table: any) => table.capacity >= guestsCount);
-        
+        const suitableTables = tables.filter((table: Table) => table.capacity >= guestsCount);
+
         setAvailableTables(suitableTables);
-        
+        setSelectedTable(null); // Reset selected table
         if (suitableTables.length === 0) {
           toast.error('No tables available for the selected time and party size');
         } else {
@@ -91,7 +106,14 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [date, time, guests, restaurant.locations]);
+
+  // Trigger availability check when date, time, or guests change
+  useEffect(() => {
+    if (date && time && guests && step >= 3) {
+      checkAvailability();
+    }
+  }, [date, time, guests, step, checkAvailability]);
 
   const handleInitiateBooking = async () => {
     if (!date) {
@@ -104,7 +126,7 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
       navigate('/login');
       return;
     }
-    
+
     try {
       setIsSubmitting(true);
       const formattedDate = format(date, 'yyyy-MM-dd');
@@ -116,24 +138,23 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
         reservation_time: time,
         party_size: parseInt(guests),
         special_requests: specialRequests,
-        status: 'pending'
+        status: 'pending',
       };
-      
+
       // Create reservation with 'pending' status
       const newReservation = await reservationApi.create(reservationData);
       setReservationId(newReservation.id);
-      
+
       // Calculate deposit amount based on party size
       const calculatedDeposit = Math.max(parseInt(guests) * 5, env.defaultReservationDeposit);
       setDepositAmount(calculatedDeposit);
-      
+
       // Show payment modal
       setShowPaymentModal(true);
-      
     } catch (error) {
       console.error('Error creating reservation:', error);
       toast.error('Failed to create reservation', {
-        description: (error instanceof Error ? error.message : 'Please try again later'),
+        description: error instanceof Error ? error.message : 'Please try again later',
       });
     } finally {
       setIsSubmitting(false);
@@ -142,9 +163,12 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
 
   const handlePaymentCompleted = () => {
     toast.success('Booking request submitted!', {
-      description: `Your table request at ${restaurant.name} for ${guests} guests on ${format(date!, 'EEEE, MMMM d')} at ${time} is pending confirmation.`,
+      description: `Your table request at ${restaurant.name} for ${guests} guests on ${format(
+        date!,
+        'EEEE, MMMM d'
+      )} at ${time} is pending confirmation.`,
     });
-    
+
     navigate('/booking-confirmed');
   };
 
@@ -153,11 +177,11 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
       checkAvailability();
       return;
     }
-    setStep(prev => Math.min(prev + 1, 4));
+    setStep((prev) => Math.min(prev + 1, 4));
   };
 
   const prevStep = () => {
-    setStep(prev => Math.max(prev - 1, 1));
+    setStep((prev) => Math.max(prev - 1, 1));
   };
 
   const renderStepContent = () => {
@@ -181,20 +205,23 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
               Party Details
             </h3>
             <GuestSelector guests={guests} setGuests={setGuests} />
-            <SpecialRequestsField specialRequests={specialRequests} setSpecialRequests={setSpecialRequests} />
+            <SpecialRequestsField
+              specialRequests={specialRequests}
+              setSpecialRequests={setSpecialRequests}
+            />
           </div>
         );
       case 3:
         return (
           <div className="space-y-4">
             <h3 className="text-lg font-medium flex items-center">
-              <Table className="mr-2 h-5 w-5 text-primary" />
+              <TableIcon className="mr-2 h-5 w-5 text-primary" />
               Table Selection
             </h3>
             {availableTables.length === 0 ? (
               <div className="text-center p-4 border border-dashed rounded-md">
                 <p className="mb-4">Let's check if tables are available for your party</p>
-                <Button 
+                <Button
                   onClick={checkAvailability}
                   disabled={isSubmitting}
                   className="w-full"
@@ -203,10 +230,10 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
                 </Button>
               </div>
             ) : (
-              <TableSelector 
-                availableTables={availableTables} 
-                selectedTable={selectedTable} 
-                setSelectedTable={setSelectedTable} 
+              <TableSelector
+                availableTables={availableTables}
+                selectedTable={selectedTable}
+                setSelectedTable={setSelectedTable}
               />
             )}
           </div>
@@ -221,7 +248,9 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
             <div className="space-y-3 border rounded-md p-4">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Date:</span>
-                <span className="font-medium">{date ? format(date, 'EEEE, MMMM d') : 'Not selected'}</span>
+                <span className="font-medium">
+                  {date ? format(date, 'EEEE, MMMM d') : 'Not selected'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Time:</span>
@@ -234,7 +263,11 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Table:</span>
                 <span className="font-medium">
-                  {selectedTable ? `Table ${availableTables.find(t => t.id === selectedTable)?.table_number}` : 'Not selected'}
+                  {selectedTable
+                    ? `Table ${
+                        availableTables.find((t) => t.id === selectedTable)?.table_number
+                      }`
+                    : 'Not selected'}
                 </span>
               </div>
               {specialRequests && (
@@ -267,12 +300,15 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
   const progressSteps = [
     { name: 'Date & Time', icon: CalendarDays },
     { name: 'Party Details', icon: Users },
-    { name: 'Table', icon: Table },
-    { name: 'Confirm', icon: CheckCircle }
+    { name: 'Table', icon: TableIcon },
+    { name: 'Special Requests', icon: MessageSquare },
+    { name: 'Confirm', icon: CheckCircle },
+    { name: 'Payment', icon: CreditCard },
+    { name: 'Done', icon: CheckCircle },
   ];
 
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-6", className)}>
+    <div className={cn('rounded-xl border border-border bg-card p-6', className)}>
       {/* Header */}
       <div className="mb-6">
         <h2 className="text-2xl font-semibold">Reserve a table</h2>
@@ -280,68 +316,68 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
           Complete your reservation in just a few steps
         </p>
       </div>
-      
+
       {/* Progress bar for desktop */}
       {!isMobile && (
         <div className="mb-6">
           <div className="flex justify-between">
             {progressSteps.map((stepItem, index) => (
-              <div 
-                key={index} 
-                className={`flex flex-col items-center w-1/4 ${index < step ? 'text-primary' : 'text-muted-foreground'}`}
+              <div
+                key={index}
+                className={`flex flex-col items-center w-1/4 ${
+                  index < step ? 'text-primary' : 'text-muted-foreground'
+                }`}
               >
-                <div 
+                <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    index + 1 === step 
-                      ? 'bg-primary text-white' 
-                      : index + 1 < step 
-                        ? 'bg-primary/20 text-primary' 
-                        : 'bg-muted text-muted-foreground'
+                    index + 1 === step
+                      ? 'bg-primary text-white'
+                      : index + 1 < step
+                      ? 'bg-primary/20 text-primary'
+                      : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   <stepItem.icon className="h-5 w-5" />
                 </div>
-                <span className={`text-xs mt-2 ${index + 1 === step ? 'font-medium' : ''}`}>{stepItem.name}</span>
+                <span
+                  className={`text-xs mt-2 ${index + 1 === step ? 'font-medium' : ''}`}
+                >
+                  {stepItem.name}
+                </span>
               </div>
             ))}
           </div>
           <div className="w-full bg-muted h-1 mt-3 rounded-full overflow-hidden">
-            <div 
-              className="bg-primary h-full transition-all duration-300" 
+            <div
+              className="bg-primary h-full transition-all duration-300"
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </div>
       )}
-      
+
       {/* Mobile step indicator */}
       {isMobile && (
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm font-medium">Step {step} of 4</p>
-          <div className="text-sm text-muted-foreground">{progressSteps[step-1].name}</div>
+          <div className="text-sm text-muted-foreground">{progressSteps[step - 1].name}</div>
         </div>
       )}
-      
+
       {/* Step content */}
-      <div className="py-4">
-        {renderStepContent()}
-      </div>
-      
+      <div className="py-4">{renderStepContent()}</div>
+
       {/* Navigation buttons */}
       <div className={`mt-6 ${step > 1 ? 'flex justify-between' : 'flex justify-end'}`}>
         {step > 1 && (
-          <Button 
-            type="button" 
-            variant="outline"
-            onClick={prevStep}
-          >
+          <Button type="button" variant="outline" onClick={prevStep}>
             Back
           </Button>
         )}
-        
+
         {step < 4 ? (
-          <Button 
-            type="button" 
+          <Button
+            type="button"
             onClick={nextStep}
             disabled={step === 3 && availableTables.length === 0 && isSubmitting}
           >
@@ -354,15 +390,12 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
             )}
           </Button>
         ) : (
-          <Button 
-            onClick={handleInitiateBooking}
-            disabled={isSubmitting}
-          >
+          <Button onClick={handleInitiateBooking} disabled={isSubmitting}>
             {isSubmitting ? 'Processing...' : 'Complete Reservation'}
           </Button>
         )}
       </div>
-      
+
       {showPaymentModal && reservationId && (
         <PaymentModal
           open={showPaymentModal}
