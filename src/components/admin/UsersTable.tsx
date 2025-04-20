@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
-import { UserRole } from "@/api/types";
+import { Profile, User, UserRole } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import { 
   Table, 
@@ -96,7 +96,7 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: any) => {
+  const filteredUsers = users?.filter((user: UserWithRole) => {
     if (!user.profiles) return false;
     
     const searchLower = searchTerm.toLowerCase();
