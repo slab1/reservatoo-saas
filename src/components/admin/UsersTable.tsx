@@ -213,9 +213,7 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-                      {user.profiles && user.profiles.first_name && user.profiles.last_name 
-                        ? `${user.profiles.first_name} ${user.profiles.last_name}`
-                        : "Unknown User"}
+                     <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
                     </TableCell>
                     <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
