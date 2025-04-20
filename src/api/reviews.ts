@@ -93,7 +93,7 @@ export const reviewsApi = {
         // Handle cases where user relation may not be found
         const reviews = data?.map(review => {
           // If user is null or an error object, set it to undefined
-          if (!review.user || typeof review.user === 'string' || (review.user as any).error) {
+          if (!review.user || typeof review.user === 'string' || (review.user).error) {
             return {
               ...review,
               user: undefined

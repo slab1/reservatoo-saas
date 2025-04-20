@@ -1,112 +1,192 @@
 
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
-import { Button } from '@/components/ui/button';
-import { CheckCircle2, Calendar, Utensils, Users, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { Restaurant } from "@/api/types";
+import restaurantApi from "@/api/restaurant";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { MultistepBookingForm } from "@/components/booking/MultistepBookingForm";
+import { SpecialEventBooking } from "@/components/booking/SpecialEventBooking";
+import { CalendarDays, Users, CalendarClock } from "lucide-react";
 
-export default function BookingConfirmed() {
-  const bookingDetails = {
-    restaurant: "Olivia's Bistro",
-    date: "Friday, June 24, 2023",
-    time: "7:00 PM",
-    guests: 2,
-    confirmation: "RESV-12345"
-  };
+export default function Booking() {
+  const { id } = useParams<{ id: string }>();
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<string>("regular");
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      
-      <main className="flex-grow py-20 md:py-24">
-        <div className="container mx-auto px-4 md:px-6 max-w-3xl">
-          <div className="bg-card rounded-2xl border p-8 md:p-12 text-center animate-scale-in">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle2 className="w-8 h-8 text-primary" />
+  useEffect(() => {
+    const fetchRestaurant = async () => {
+      try {
+        if (id) {
+          setLoading(true);
+          const data = await restaurantApi.getById(id);
+          setRestaurant(data);
+        }
+      } catch (error) {
+        console.error("Error fetching restaurant:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRestaurant();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-10 px-4">
+        <div className="max-w-6xl mx-auto">
+          <Skeleton className="h-12 w-64 mb-4" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="md:col-span-2">
+              <Skeleton className="h-96 w-full" />
             </div>
-            
-            <h1 className="text-2xl md:text-3xl font-bold mb-3">Booking Confirmed!</h1>
-            <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-              Your reservation has been successfully confirmed. We've sent all the details to your email.
-            </p>
-            
-            <div className="bg-muted rounded-xl p-6 mb-8">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <BookingDetail 
-                  icon={<Utensils className="w-5 h-5 text-primary" />}
-                  label="Restaurant"
-                  value={bookingDetails.restaurant}
-                />
-                <BookingDetail 
-                  icon={<Calendar className="w-5 h-5 text-primary" />}
-                  label="Date & Time"
-                  value={`${bookingDetails.date} at ${bookingDetails.time}`}
-                />
-                <BookingDetail 
-                  icon={<Users className="w-5 h-5 text-primary" />}
-                  label="Guests"
-                  value={`${bookingDetails.guests} people`}
-                />
-              </div>
-              
-              <div className="mt-6 pt-6 border-t border-border">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Confirmation Code:</span>
-                  <span className="text-sm font-mono bg-secondary px-2 py-1 rounded">
-                    {bookingDetails.confirmation}
-                  </span>
-                </div>
-              </div>
-            </div>
-            
-            <div className="space-y-4">
-              <Button asChild className="w-full">
-                <Link to="/restaurants">
-                  Browse More Restaurants <ChevronRight className="w-4 h-4 ml-1" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/">Return to Home</Link>
-              </Button>
-            </div>
-          </div>
-          
-          <div className="mt-8 text-center">
-            <h2 className="text-xl font-semibold mb-2">Need to make changes?</h2>
-            <p className="text-muted-foreground mb-4">
-              You can modify or cancel your reservation up to 2 hours before your booking time.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button asChild variant="link">
-                <Link to="/">Modify Reservation</Link>
-              </Button>
-              <Button asChild variant="link" className="text-destructive">
-                <Link to="/">Cancel Reservation</Link>
-              </Button>
+            <div>
+              <Skeleton className="h-96 w-full" />
             </div>
           </div>
         </div>
-      </main>
-      
-      <Footer />
-    </div>
-  );
-}
+      </div>
+    );
+  }
 
-function BookingDetail({ 
-  icon, 
-  label, 
-  value 
-}: { 
-  icon: React.ReactNode; 
-  label: string; 
-  value: string;
-}) {
+  if (!restaurant) {
+    return (
+      <div className="container mx-auto py-10 px-4">
+        <Card className="max-w-6xl mx-auto">
+          <CardContent className="py-10 text-center">
+            <h2 className="text-2xl font-bold mb-2">Restaurant Not Found</h2>
+            <p className="text-muted-foreground mb-4">
+              We couldn't find the restaurant you're looking for.
+            </p>
+            <Button asChild>
+              <a href="/restaurants">Browse Restaurants</a>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col items-center text-center">
-      <div className="mb-2">{icon}</div>
-      <span className="text-xs text-muted-foreground mb-1">{label}</span>
-      <span className="font-medium">{value}</span>
+    <div className="container mx-auto py-10 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2">{restaurant.name}</h1>
+          <p className="text-muted-foreground">
+            {restaurant.cuisine} • {restaurant.price} •{" "}
+            {restaurant.locations && restaurant.locations[0]
+              ? `${restaurant.locations[0].city}, ${restaurant.locations[0].state}`
+              : "Multiple Locations"}
+          </p>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="mb-6">
+            <TabsTrigger value="regular" className="flex items-center">
+              <CalendarDays className="h-4 w-4 mr-2" />
+              Regular Reservation
+            </TabsTrigger>
+            <TabsTrigger value="special" className="flex items-center">
+              <Users className="h-4 w-4 mr-2" />
+              Special Event
+            </TabsTrigger>
+            <TabsTrigger value="recurring" className="flex items-center">
+              <CalendarClock className="h-4 w-4 mr-2" />
+              Recurring Booking
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="regular">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="md:col-span-2 space-y-6">
+                <div className="aspect-[16/9] overflow-hidden rounded-lg bg-muted">
+                  <img
+                    src={restaurant.image_url || "/placeholder.svg"}
+                    alt={restaurant.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                
+                <div>
+                  <h2 className="text-2xl font-semibold mb-2">About {restaurant.name}</h2>
+                  <p className="text-muted-foreground mb-4">
+                    {restaurant.description || "Experience the finest dining experience at our restaurant."}
+                  </p>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="text-lg font-medium mb-1">Cuisine</h3>
+                      <p>{restaurant.cuisine || "Various"}</p>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-lg font-medium mb-1">Price Range</h3>
+                      <p>{restaurant.price || "$$$"}</p>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-lg font-medium mb-1">Features</h3>
+                      <p>{typeof restaurant.features === 'string' 
+                          ? restaurant.features 
+                          : restaurant.features 
+                            ? JSON.stringify(restaurant.features) 
+                            : "Outdoor seating, Private dining"}
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-lg font-medium mb-1">Address</h3>
+                      <p>
+                        {restaurant.locations && restaurant.locations[0]
+                          ? `${restaurant.locations[0].address}, ${restaurant.locations[0].city}`
+                          : "Contact for location details"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div>
+                <MultistepBookingForm restaurant={restaurant} />
+              </div>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="special">
+            <SpecialEventBooking restaurantId={restaurant.id} />
+          </TabsContent>
+          
+          <TabsContent value="recurring">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center py-12 space-y-3">
+                  <CalendarClock className="h-12 w-12 mx-auto text-muted-foreground" />
+                  <h3 className="text-lg font-medium">Recurring Reservations</h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    For recurring reservations, please contact our restaurant directly or 
+                    book a special event and mention your recurring needs.
+                  </p>
+                  <div className="pt-4 flex justify-center gap-3">
+                    <Button 
+                      variant="outline"
+                      onClick={() => window.location.href = `tel:${restaurant.locations?.[0]?.phone || '555-123-4567'}`}
+                    >
+                      Call Restaurant
+                    </Button>
+                    <Button onClick={() => setActiveTab("special")}>
+                      Book Special Event
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

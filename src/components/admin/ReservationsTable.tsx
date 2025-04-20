@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reservationApi } from "@/api/reservation";
@@ -13,6 +14,14 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { 
   Select,
   SelectContent,
@@ -21,7 +30,8 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Check, X } from "lucide-react";
+import { Check, X, Bell, MessageSquare } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 
 const extendedReservationApi = {
   ...reservationApi,
@@ -58,12 +68,40 @@ const extendedReservationApi = {
       console.error("Error updating reservation status:", error);
       throw error;
     }
+  },
+  sendConfirmationEmail: async (reservationId: string) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-reservation-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ reservationId })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to send confirmation email');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error sending confirmation email:', error);
+      throw error;
+    }
   }
 };
 
 export function ReservationsTable() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const [notificationMsg, setNotificationMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { 
     data: reservations, 
@@ -75,22 +113,59 @@ export function ReservationsTable() {
     queryFn: () => extendedReservationApi.getAll(),
   });
 
-  const handleStatusChange = async (id: string, newStatus: string) => {
+  useEffect(() => {
+    // Set up real-time listener for reservation status changes
+    const channel = reservationApi.subscribeToStatusChanges(payload => {
+      console.log('Reservation update:', payload);
+      toast.info(
+        `Reservation for ${payload.new.id.substring(0, 8)} has been updated`,
+        {
+          description: `Status changed to ${payload.new.status}`,
+          action: {
+            label: "View",
+            onClick: () => refetch(),
+          },
+        }
+      );
+      refetch();
+    });
+
+    return () => {
+      // Clean up the subscription when component unmounts
+      channel.unsubscribe();
+    };
+  }, [refetch]);
+
+  const handleStatusChange = async (id: string, newStatus: string, reason?: string) => {
     try {
+      setIsSubmitting(true);
       await extendedReservationApi.updateStatus(id, newStatus);
       
       if (newStatus === 'confirmed') {
-        toast.success('Reservation confirmed! The customer has been notified.');
+        try {
+          await extendedReservationApi.sendConfirmationEmail(id);
+          toast.success('Reservation confirmed! The customer has been notified via email.');
+        } catch (emailError) {
+          console.error("Error sending confirmation email:", emailError);
+          toast.error("Reservation confirmed, but failed to send email notification.");
+        }
       } else if (newStatus === 'cancelled') {
-        toast.success('Reservation cancelled. The customer has been notified.');
+        toast.success(`Reservation cancelled. ${reason ? 'Reason noted.' : ''}`);
       } else if (newStatus === 'completed') {
         toast.success('Reservation marked as completed.');
       }
       
+      setSelectedReservation(null);
+      setCancellationReason("");
+      setNotificationMsg("");
       refetch();
     } catch (error) {
       console.error("Error updating reservation status:", error);
       toast.error("Failed to update reservation status");
+    } finally {
+      setIsSubmitting(false);
+      setConfirmDialogOpen(false);
+      setCancelDialogOpen(false);
     }
   };
 
@@ -211,7 +286,10 @@ export function ReservationsTable() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => handleStatusChange(reservation.id, 'confirmed')}
+                              onClick={() => {
+                                setSelectedReservation(reservation);
+                                setConfirmDialogOpen(true);
+                              }}
                               title="Confirm Reservation"
                             >
                               <Check className="h-4 w-4 text-green-600" />
@@ -219,7 +297,10 @@ export function ReservationsTable() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => handleStatusChange(reservation.id, 'cancelled')}
+                              onClick={() => {
+                                setSelectedReservation(reservation);
+                                setCancelDialogOpen(true);
+                              }}
                               title="Cancel Reservation"
                             >
                               <X className="h-4 w-4 text-red-600" />
@@ -227,15 +308,40 @@ export function ReservationsTable() {
                           </>
                         )}
                         {reservation.status === 'confirmed' && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon"
-                            onClick={() => handleStatusChange(reservation.id, 'completed')}
-                            title="Mark as Completed"
-                          >
-                            <Check className="h-4 w-4 text-blue-600" />
-                          </Button>
+                          <>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => handleStatusChange(reservation.id, 'completed')}
+                              title="Mark as Completed"
+                            >
+                              <Check className="h-4 w-4 text-blue-600" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => {
+                                setSelectedReservation(reservation);
+                                setConfirmDialogOpen(true);
+                              }}
+                              title="Send Reminder"
+                            >
+                              <Bell className="h-4 w-4 text-amber-600" />
+                            </Button>
+                          </>
                         )}
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => {
+                            setSelectedReservation(reservation);
+                            setNotificationMsg(reservation.special_requests || "");
+                            setConfirmDialogOpen(true);
+                          }}
+                          title="Send Message"
+                        >
+                          <MessageSquare className="h-4 w-4 text-primary" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -245,6 +351,108 @@ export function ReservationsTable() {
           </Table>
         </div>
       )}
+
+      {/* Confirmation Dialog */}
+      <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Reservation</DialogTitle>
+            <DialogDescription>
+              Send confirmation to the guest via email.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <div className="font-medium">Guest Information</div>
+              <p>
+                {typeof selectedReservation?.user === 'object' && selectedReservation?.user ? 
+                  `${(selectedReservation.user as Profile).first_name} ${(selectedReservation.user as Profile).last_name}` : 
+                  "Unknown Guest"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {typeof selectedReservation?.user === 'object' && selectedReservation?.user ? 
+                  (selectedReservation.user as Profile).email : ""}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <div className="font-medium">Reservation Details</div>
+              <p>
+                {selectedReservation?.reservation_date} at {selectedReservation?.reservation_time}
+              </p>
+              <p>
+                {selectedReservation?.party_size} {selectedReservation?.party_size === 1 ? 'person' : 'people'}
+              </p>
+              {selectedReservation?.special_requests && (
+                <div className="space-y-1">
+                  <p className="font-medium text-sm">Special Requests:</p>
+                  <p className="text-sm italic text-muted-foreground">{selectedReservation.special_requests}</p>
+                </div>
+              )}
+            </div>
+            <div className="space-y-2">
+              <div className="font-medium">Additional Message (Optional)</div>
+              <Textarea 
+                value={notificationMsg} 
+                onChange={(e) => setNotificationMsg(e.target.value)} 
+                placeholder="Add any special instructions or welcome message..."
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex space-x-2 sm:justify-between">
+            <Button variant="outline" onClick={() => setConfirmDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => selectedReservation && handleStatusChange(selectedReservation.id, 'confirmed')}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Confirming...' : 'Confirm & Send Email'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cancellation Dialog */}
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cancel Reservation</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for cancellation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <div className="font-medium">Guest Information</div>
+              <p>
+                {typeof selectedReservation?.user === 'object' && selectedReservation?.user ? 
+                  `${(selectedReservation.user as Profile).first_name} ${(selectedReservation.user as Profile).last_name}` : 
+                  "Unknown Guest"}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <div className="font-medium">Cancellation Reason</div>
+              <Textarea 
+                value={cancellationReason} 
+                onChange={(e) => setCancellationReason(e.target.value)} 
+                placeholder="Please provide a reason for cancellation..."
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex space-x-2 sm:justify-between">
+            <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
+              Go Back
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => selectedReservation && handleStatusChange(selectedReservation.id, 'cancelled', cancellationReason)}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Cancelling...' : 'Confirm Cancellation'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

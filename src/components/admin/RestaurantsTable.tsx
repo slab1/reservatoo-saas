@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import restaurantApi from "@/api/restaurant";
@@ -28,6 +27,7 @@ import { Edit, Trash, Plus, Image } from "lucide-react";
 import { RestaurantForm } from "./RestaurantForm";
 import { useAuth } from "@/hooks/use-auth";
 import { roleApi } from "@/api/role";
+import { supabase } from "@/integrations/supabase/client";
 
 export function RestaurantsTable() {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -36,6 +36,11 @@ export function RestaurantsTable() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [restaurantToDelete, setRestaurantToDelete] = useState<Restaurant | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
+  const [imageUploadDialog, setImageUploadDialog] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [currentRestaurant, setCurrentRestaurant] = useState<Restaurant | null>(null);
   const { user } = useAuth();
 
   const { 
@@ -48,11 +53,19 @@ export function RestaurantsTable() {
     queryFn: restaurantApi.getAll
   });
 
-  const canDeleteRestaurant = roleApi.canDeleteRestaurant(user?.role);
+  const canDeleteRestaurant = user?.role === 'superadmin';
+  const canCreateRestaurant = user?.role === 'superadmin';
+  const canEditRestaurant = user?.role === 'superadmin' || 
+                           user?.role === 'admin' || 
+                           user?.role === 'manager';
 
   const handleEdit = (restaurant: Restaurant) => {
-    setEditingRestaurant(restaurant);
-    setIsFormOpen(true);
+    if (canEditRestaurant) {
+      setEditingRestaurant(restaurant);
+      setIsFormOpen(true);
+    } else {
+      toast.error("You don't have permission to edit restaurants");
+    }
   };
 
   const handleDeleteClick = (restaurant: Restaurant) => {
@@ -90,6 +103,60 @@ export function RestaurantsTable() {
     handleFormClose();
   };
 
+  const handleImageClick = (restaurant: Restaurant) => {
+    if (canEditRestaurant) {
+      setCurrentRestaurant(restaurant);
+      setImageUploadDialog(true);
+    } else {
+      toast.error("You don't have permission to manage restaurant images");
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
+  const handleImageUpload = async () => {
+    if (!selectedFile || !currentRestaurant) return;
+    
+    try {
+      setUploading(true);
+      
+      const fileExt = selectedFile.name.split('.').pop();
+      const fileName = `${currentRestaurant.id}.${fileExt}`;
+      const filePath = `restaurants/${fileName}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('restaurant-images')
+        .upload(filePath, selectedFile, { upsert: true });
+      
+      if (uploadError) throw uploadError;
+      
+      const { data: { publicUrl } } = supabase.storage
+        .from('restaurant-images')
+        .getPublicUrl(filePath);
+      
+      await restaurantApi.update(currentRestaurant.id, {
+        image_url: publicUrl
+      });
+      
+      toast.success("Restaurant image updated successfully");
+      refetch();
+      setImageUploadDialog(false);
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      toast.error("Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const filteredRestaurants = (restaurants as Restaurant[] || [])?.filter(restaurant => 
     restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (restaurant.description && restaurant.description.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -103,10 +170,12 @@ export function RestaurantsTable() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Restaurants</h2>
-        <Button onClick={() => setIsFormOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Restaurant
-        </Button>
+        {canCreateRestaurant && (
+          <Button onClick={() => setIsFormOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Restaurant
+          </Button>
+        )}
       </div>
 
       {isFormOpen && (
@@ -133,6 +202,7 @@ export function RestaurantsTable() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Image</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead>Locations</TableHead>
@@ -142,37 +212,57 @@ export function RestaurantsTable() {
             <TableBody>
               {filteredRestaurants.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">
+                  <TableCell colSpan={5} className="text-center">
                     No restaurants found
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredRestaurants.map((restaurant) => (
                   <TableRow key={restaurant.id}>
+                    <TableCell>
+                      {restaurant.image_url ? (
+                        <div className="w-16 h-16 relative rounded overflow-hidden">
+                          <img 
+                            src={restaurant.image_url} 
+                            alt={restaurant.name} 
+                            className="w-full h-full object-cover" 
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 bg-muted flex items-center justify-center rounded">
+                          <Image className="h-6 w-6 text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{restaurant.name}</TableCell>
                     <TableCell>{restaurant.description || "No description"}</TableCell>
                     <TableCell>{restaurant.locations?.length || 0} locations</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDeleteClick(restaurant)}
-                          disabled={!canDeleteRestaurant}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleEdit(restaurant)}
-                          title="Manage Gallery"
-                        >
-                          <Image className="h-4 w-4" />
-                        </Button>
+                        {canEditRestaurant && (
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDeleteRestaurant && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDeleteClick(restaurant)}
+                          >
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canEditRestaurant && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleImageClick(restaurant)}
+                            title="Manage Image"
+                          >
+                            <Image className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -217,6 +307,62 @@ export function RestaurantsTable() {
               disabled={!deleteReason.trim()}
             >
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={imageUploadDialog} onOpenChange={setImageUploadDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload Restaurant Image</DialogTitle>
+            <DialogDescription>
+              Upload a new image for {currentRestaurant?.name}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="restaurant-image">Restaurant Image</Label>
+              <Input
+                id="restaurant-image"
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept="image/*"
+              />
+              
+              {selectedFile && (
+                <div className="mt-4">
+                  <p className="text-sm mb-2">Preview:</p>
+                  <div className="relative w-full h-48 rounded overflow-hidden">
+                    <img 
+                      src={URL.createObjectURL(selectedFile)} 
+                      alt="Preview" 
+                      className="w-full h-full object-cover" 
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setImageUploadDialog(false);
+                setSelectedFile(null);
+                if (fileInputRef.current) {
+                  fileInputRef.current.value = '';
+                }
+              }}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleImageUpload}
+              disabled={!selectedFile || uploading}
+            >
+              {uploading ? 'Uploading...' : 'Upload Image'}
             </Button>
           </DialogFooter>
         </DialogContent>
