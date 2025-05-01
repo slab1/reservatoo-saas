@@ -1,6 +1,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Stripe } from "https://esm.sh/stripe@14.9.0?target=deno";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   httpClient: Stripe.createFetchHttpClient(),
@@ -8,6 +9,23 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
 
 // Get the Stripe webhook signing secret from the environment
 const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
+
+// Initialize Supabase with the service role key to bypass RLS
+const supabaseAdmin = createClient(
+  Deno.env.get("SUPABASE_URL") || "",
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
+  { auth: { persistSession: false } }
+);
+
+// Helper to extract restaurant ID from metadata
+const getRestaurantIdFromMetadata = (metadata: Record<string, any>) => {
+  if (metadata?.restaurant_id) return metadata.restaurant_id;
+  if (metadata?.reservation_id) {
+    // In a real implementation, you would look up the restaurant ID from the reservation ID
+    return "restaurant-lookup-needed";
+  }
+  return null;
+};
 
 serve(async (req) => {
   try {
@@ -30,18 +48,116 @@ serve(async (req) => {
 
       // Handle different event types
       switch (event.type) {
-        case "payment_intent.succeeded":
+        case "payment_intent.succeeded": {
           const paymentIntent = event.data.object;
           console.log(`PaymentIntent succeeded: ${paymentIntent.id}`);
-          // Update database, send email, etc.
-          break;
           
-        case "payment_intent.payment_failed":
+          // Record the successful payment in the database
+          const metadata = paymentIntent.metadata || {};
+          const restaurantId = getRestaurantIdFromMetadata(metadata);
+          const reservationId = metadata.reservation_id;
+          const amount = paymentIntent.amount;
+          const currency = paymentIntent.currency;
+          
+          // Record transaction in the transactions table
+          if (restaurantId) {
+            await supabaseAdmin.from("transactions").insert({
+              payment_intent_id: paymentIntent.id,
+              restaurant_id: restaurantId,
+              reservation_id: reservationId || null,
+              amount: amount / 100, // Convert from cents to dollars
+              currency,
+              status: "completed",
+              type: metadata.type || "reservation",
+              metadata: metadata
+            });
+          }
+          
+          // If this is for a reservation, update the reservation status
+          if (reservationId) {
+            await supabaseAdmin.from("reservations").update({
+              status: "confirmed",
+              payment_status: "paid",
+              updated_at: new Date().toISOString()
+            }).eq("id", reservationId);
+          }
+          break;
+        }
+          
+        case "payment_intent.payment_failed": {
           const failedPayment = event.data.object;
           console.log(`Payment failed: ${failedPayment.id}`);
-          // Handle failed payment
-          break;
           
+          // Record the failed payment
+          const metadata = failedPayment.metadata || {};
+          const restaurantId = getRestaurantIdFromMetadata(metadata);
+          const reservationId = metadata.reservation_id;
+          
+          // Record failed transaction
+          if (restaurantId) {
+            await supabaseAdmin.from("transactions").insert({
+              payment_intent_id: failedPayment.id,
+              restaurant_id: restaurantId,
+              reservation_id: reservationId || null,
+              amount: failedPayment.amount / 100,
+              currency: failedPayment.currency,
+              status: "failed",
+              type: metadata.type || "reservation",
+              metadata: metadata,
+              error_message: failedPayment.last_payment_error?.message || "Payment failed"
+            });
+          }
+          
+          // Update reservation if needed
+          if (reservationId) {
+            await supabaseAdmin.from("reservations").update({
+              payment_status: "failed",
+              updated_at: new Date().toISOString()
+            }).eq("id", reservationId);
+          }
+          break;
+        }
+          
+        case "charge.refunded": {
+          const charge = event.data.object;
+          console.log(`Charge refunded: ${charge.id}`);
+          
+          // Record the refund in the transactions table
+          const paymentIntentId = charge.payment_intent;
+          
+          // Get the payment intent to extract metadata
+          const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+          const metadata = paymentIntent.metadata || {};
+          const restaurantId = getRestaurantIdFromMetadata(metadata);
+          const reservationId = metadata.reservation_id;
+          
+          if (restaurantId) {
+            await supabaseAdmin.from("transactions").insert({
+              payment_intent_id: paymentIntentId,
+              restaurant_id: restaurantId,
+              reservation_id: reservationId || null,
+              amount: -(charge.amount_refunded / 100), // Negative amount for refunds
+              currency: charge.currency,
+              status: "completed",
+              type: "refund",
+              metadata: {
+                ...metadata,
+                refund_id: charge.refunds.data[0]?.id,
+                original_charge_id: charge.id
+              }
+            });
+          }
+          
+          // Update reservation if needed
+          if (reservationId) {
+            await supabaseAdmin.from("reservations").update({
+              payment_status: "refunded",
+              updated_at: new Date().toISOString()
+            }).eq("id", reservationId);
+          }
+          break;
+        }
+        
         // Add more event types as needed
         
         default:
