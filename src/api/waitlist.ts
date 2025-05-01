@@ -1,24 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { WaitlistEntry } from "./types";
+import { WaitlistEntry } from "./waitlist/types";
 import { toast } from "sonner";
 
 // Re-export the WaitlistEntry type so it can be imported from this module
- type LocalWaitlistEntry = {
-  id: string;
-  restaurant_id: string;
-  name: string;
-  phone: string;
-  party_size: number;
-  special_requests?: string;
-  estimated_wait_time?: number;
-  notification_sent?: boolean;
-  user_id?: string;
-  status: "waiting" | "seated" | "cancelled";
-  created_at: string;
-  updated_at: string;
-};
-
+export type { WaitlistEntry };
 
 export const waitlistApi = {
   addToWaitlist: async (entry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'>): Promise<WaitlistEntry> => {

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { waitlistApi, WaitlistEntry } from "@/api/waitlist";
-import { 
+import {
   Clock, User, Users, Phone, MessageSquare, Check, 
   X, BellRing, ArrowRight, Timer, Loader2
 } from "lucide-react";

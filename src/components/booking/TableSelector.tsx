@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Table } from '@/api/types';
+import { Table } from '@/api/table';
 import {
   Select,
   SelectContent,

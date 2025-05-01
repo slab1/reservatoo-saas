@@ -1,12 +1,12 @@
 import React from 'react';;
 import { Table as TableIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { TableResponse } from '@/api/table';
+import { Table } from '@/api/table';
 import { TableSelector } from './TableSelector';
 import { useBookingForm } from '@/hooks/use-booking-form';
 
 interface TableSelectionStepProps {
-  availableTables: TableResponse[];
+  availableTables: Table[];
   selectedTable: string | null;
   setSelectedTable: (tableId: string | null) => void;
   checkAvailability: () => Promise<void>;

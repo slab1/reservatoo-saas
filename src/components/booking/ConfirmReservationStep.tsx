@@ -7,7 +7,7 @@ interface ConfirmReservationStepProps {
   date: Date | undefined;
   time: string;
   guests: string;
-    availableTables: Table[];
+  availableTables: Table[];
   selectedTable: string | null;
   specialRequests: string;
   depositAmount: number;

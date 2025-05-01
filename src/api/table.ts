@@ -3,6 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Table } from "./types";
 
+// Export the Table type for use in other files
+export type { Table };
+export type TableResponse = Table;
+
 export const tableApi = {
   getAll: async () => {
     try {
