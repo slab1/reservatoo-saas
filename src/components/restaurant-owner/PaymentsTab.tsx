@@ -19,7 +19,7 @@ import {
   FileSpreadsheet,
   FileText,
   Filter,
-  CreditCard
+  CreditCard as CreditCardIcon
 } from "lucide-react";
 import {
   Table,
@@ -781,7 +781,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex items-center p-4 border rounded-md bg-muted/50">
                           <div className="h-10 w-10 rounded-md mr-4 flex items-center justify-center bg-primary/10">
-                            <CreditCard className="h-5 w-5 text-primary" />
+                            <CreditCardIcon className="h-5 w-5 text-primary" />
                           </div>
                           <div className="flex-1">
                             <h4 className="font-medium">Stripe</h4>
@@ -791,7 +791,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                         </div>
                         <div className="flex items-center p-4 border rounded-md">
                           <div className="h-10 w-10 rounded-md mr-4 flex items-center justify-center bg-muted">
-                            <CreditCard className="h-5 w-5 text-muted-foreground" />
+                            <CreditCardIcon className="h-5 w-5 text-muted-foreground" />
                           </div>
                           <div className="flex-1">
                             <h4 className="font-medium">PayPal</h4>
@@ -807,7 +807,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between p-3 border rounded-md">
                           <div className="flex items-center">
-                            <CreditCard className="h-5 w-5 mr-2" />
+                            <CreditCardIcon className="h-5 w-5 mr-2" />
                             <span>Credit Cards</span>
                           </div>
                           <Button variant="ghost" size="sm">Edit</Button>

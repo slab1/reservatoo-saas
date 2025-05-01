@@ -26,6 +26,7 @@ import ChefsWarehouse from '@/pages/ChefsWarehouse';
 import Admin from '@/pages/Admin';
 import RestaurantOwner from '@/pages/RestaurantOwner';
 import NotFound from '@/pages/NotFound';
+import PaymentSuccess from "./pages/PaymentSuccess";
 
 import { ensureStorageBuckets } from "./integrations/supabase/setupStorage";
 
@@ -82,6 +83,7 @@ function App() {
         <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+        <Route path="/payment-success" element={<PaymentSuccess />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>

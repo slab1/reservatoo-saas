@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -17,8 +18,8 @@ interface ConfirmReservationStepProps {
 export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
-      if (table && table.restaurant_locations) {
-        return table.restaurant_locations.name;
+      if (table && table.restaurant_location) {
+        return `Table ${table.table_number} (${table.restaurant_location.name})`;
       }
       return 'N/A';
     };
