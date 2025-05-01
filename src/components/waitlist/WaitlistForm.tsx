@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { waitlistApi, WaitlistEntry } from "@/api/waitlist";
 import { toast } from "sonner";
@@ -41,15 +42,15 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
     try {
       setIsSubmitting(true);
       
-      // Create entry, making sure to omit status, created_at, and updated_at
-      // and ensuring we don't include user_id if it's undefined
-      const waitlistEntry: Omit<WaitlistEntry, "id" | "status" | "created_at" | "updated_at"> = {
+      // Create entry with required fields including status
+      const waitlistEntry = {
         restaurant_id: restaurantId,
         name,
         phone,
         party_size: parseInt(partySize),
         special_requests: specialRequests || undefined,
         estimated_wait_time: estimatedWaitTime ? parseInt(estimatedWaitTime) : undefined,
+        status: "waiting" as const // Explicitly provide the status
       };
       
       // Only add user_id if user is authenticated
