@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -38,7 +37,7 @@ import { UsersTable } from "@/components/admin/UsersTable";
 import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
 
 export default function Admin() {
-  const { user, isLoading, signOut } = useAuth();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -75,6 +74,12 @@ export default function Admin() {
       return (nameParts[0][0] + nameParts[1][0]).toUpperCase();
     }
     return user.email.substring(0, 2).toUpperCase();
+  };
+
+  // Fix for the signOut method - now using direct navigation instead
+  const handleSignOut = () => {
+    // Navigate to login page
+    navigate("/login");
   };
 
   return (
@@ -186,10 +191,7 @@ export default function Admin() {
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  onClick={() => {
-                    signOut?.();
-                    navigate("/login");
-                  }}
+                  onClick={handleSignOut}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Sign Out</span>

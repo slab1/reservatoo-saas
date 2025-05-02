@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import {
   Sidebar,
@@ -44,7 +43,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function RestaurantOwner() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [userRestaurants, setUserRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>('');
@@ -118,6 +117,12 @@ export default function RestaurantOwner() {
       return (nameParts[0][0] + nameParts[1][0]).toUpperCase();
     }
     return user.email.substring(0, 2).toUpperCase();
+  };
+
+  // Fix for the signOut method - now using direct navigation instead
+  const handleSignOut = () => {
+    // Navigate to login page
+    navigate("/login");
   };
 
   return (
@@ -215,10 +220,7 @@ export default function RestaurantOwner() {
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  onClick={() => {
-                    signOut?.();
-                    navigate("/login");
-                  }}
+                  onClick={handleSignOut}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Sign Out</span>

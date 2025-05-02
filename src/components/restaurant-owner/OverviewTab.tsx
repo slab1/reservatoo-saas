@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarDays, ChevronRight, PlusCircle, Utensils, Settings, BarChart3, Clock, Users } from "lucide-react";
 import { StatsOverview } from "./StatsOverview";
-import { AnalyticsDashboard } from "./AnalyticsDashboard";
+import { AnalyticsDashboard } from "./analytics";
 import { WaitlistManagement } from "./WaitlistManagement";
 
 interface Restaurant {
