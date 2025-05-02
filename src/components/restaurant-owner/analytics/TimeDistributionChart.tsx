@@ -11,7 +11,7 @@ import {
   ResponsiveContainer 
 } from 'recharts';
 import { processDataByHour } from './utils';
-import { CHART_CONFIG } from './constants';
+import { CHART_CONFIG, COLORS } from './constants';
 
 interface TimeDistributionChartProps {
   reservationsData: any[];
@@ -40,7 +40,7 @@ export function TimeDistributionChart({ reservationsData }: TimeDistributionChar
               <YAxis />
               <Tooltip />
               <Legend />
-              <Bar dataKey="count" name="Reservations" fill="#4F46E5" />
+              <Bar dataKey="count" name="Reservations" fill={COLORS[0]} />
             </BarChart>
           </ResponsiveContainer>
         ) : (

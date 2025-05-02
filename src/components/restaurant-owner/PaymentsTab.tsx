@@ -86,6 +86,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
   const [transactionType, setTransactionType] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [exportFormat, setExportFormat] = useState<"csv" | "pdf" | "excel">("csv");
+  const [tabValue, setTabValue] = useState("overview");
 
   // Fetch revenue analytics
   const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
@@ -221,7 +222,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
             <p>No restaurant selected</p>
           </div>
         ) : (
-          <Tabs defaultValue="overview" className="space-y-4">
+          <Tabs value={tabValue} onValueChange={setTabValue}>
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="transactions">Transactions</TabsTrigger>

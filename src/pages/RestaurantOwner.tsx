@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import {
   Sidebar,
@@ -266,52 +267,63 @@ export default function RestaurantOwner() {
               )}
             </div>
 
-            <TabsContent value={activeTab} className="mt-0 pt-0">
-              {loading || isLoading ? (
-                <div className="space-y-3">
-                  <Card className="animate-pulse">
+            {/* Wrap the content in a Tabs component */}
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsContent value="overview" className="mt-0 pt-0">
+                {loading || isLoading ? (
+                  <div className="space-y-3">
+                    <Card className="animate-pulse">
+                      <CardHeader>
+                        <div className="h-7 w-1/3 bg-muted rounded"></div>
+                        <div className="h-4 w-1/2 bg-muted rounded"></div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="h-32 bg-muted rounded"></div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                ) : userRestaurants.length === 0 ? (
+                  <Card>
                     <CardHeader>
-                      <div className="h-7 w-1/3 bg-muted rounded"></div>
-                      <div className="h-4 w-1/2 bg-muted rounded"></div>
+                      <CardTitle>No Restaurants Found</CardTitle>
+                      <CardDescription>
+                        {user.role === 'superadmin' || user.role === 'admin' 
+                          ? "No restaurants have been created yet. You can create one from the admin dashboard."
+                          : "You don't have any restaurants yet. Create one to get started."}
+                      </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <div className="h-32 bg-muted rounded"></div>
+                      <p>Use the restaurant creation form to add your first restaurant.</p>
                     </CardContent>
                   </Card>
-                </div>
-              ) : userRestaurants.length === 0 ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>No Restaurants Found</CardTitle>
-                    <CardDescription>
-                      {user.role === 'superadmin' || user.role === 'admin' 
-                        ? "No restaurants have been created yet. You can create one from the admin dashboard."
-                        : "You don't have any restaurants yet. Create one to get started."}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p>Use the restaurant creation form to add your first restaurant.</p>
-                  </CardContent>
-                </Card>
-              ) : activeTab === "overview" ? (
-                <OverviewTab 
-                  restaurants={userRestaurants}
-                  totalLocations={totalLocations}
-                  totalReservations={totalReservations}
-                  pendingReservations={pendingReservations}
-                  reservations={reservations}
-                  onTabChange={(tab) => setActiveTab(tab)} 
-                />
-              ) : activeTab === "menu" ? (
+                ) : (
+                  <OverviewTab 
+                    restaurants={userRestaurants}
+                    totalLocations={totalLocations}
+                    totalReservations={totalReservations}
+                    pendingReservations={pendingReservations}
+                    reservations={reservations}
+                    onTabChange={(tab) => setActiveTab(tab)} 
+                  />
+                )}
+              </TabsContent>
+
+              <TabsContent value="menu" className="mt-0 pt-0">
                 <MenuTab restaurants={userRestaurants} />
-              ) : activeTab === "waitlist" ? (
+              </TabsContent>
+
+              <TabsContent value="waitlist" className="mt-0 pt-0">
                 <WaitlistManagement restaurantId={selectedRestaurantId} />
-              ) : activeTab === "payments" ? (
+              </TabsContent>
+
+              <TabsContent value="payments" className="mt-0 pt-0">
                 <PaymentsTab restaurantId={selectedRestaurantId} />
-              ) : activeTab === "settings" ? (
+              </TabsContent>
+
+              <TabsContent value="settings" className="mt-0 pt-0">
                 <RestaurantCustomizer restaurantId={selectedRestaurantId} />
-              ) : null}
-            </TabsContent>
+              </TabsContent>
+            </Tabs>
           </div>
         </SidebarInset>
       </div>
