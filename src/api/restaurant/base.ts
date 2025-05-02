@@ -54,9 +54,20 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Partial<Restaurant>) => {
     try {
+      // Convert adminId to admin_id to match database column name
+      const formattedData = { 
+        ...restaurantData,
+        admin_id: restaurantData.admin_id || restaurantData.adminId
+      };
+      
+      // Remove adminId if it exists to avoid duplicate column error
+      if ('adminId' in formattedData) {
+        delete formattedData.adminId;
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData])
+        .insert([formattedData])
         .select();
 
       if (error) {
@@ -73,9 +84,20 @@ export const restaurantBaseApi = {
 
   update: async (id: string, restaurantData: Partial<Restaurant>) => {
     try {
+      // Convert adminId to admin_id to match database column name
+      const formattedData = { 
+        ...restaurantData,
+        admin_id: restaurantData.admin_id || restaurantData.adminId
+      };
+      
+      // Remove adminId if it exists to avoid duplicate column error
+      if ('adminId' in formattedData) {
+        delete formattedData.adminId;
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
-        .update(restaurantData)
+        .update(formattedData)
         .eq("id", id)
         .select();
 

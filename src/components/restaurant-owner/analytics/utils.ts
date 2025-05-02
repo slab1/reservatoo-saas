@@ -1,4 +1,3 @@
-
 import { COLORS } from './constants';
 
 export const processReservationsByDate = (reservationsData: any[], timeRange: 'week' | 'month' | 'year') => {
@@ -83,23 +82,51 @@ export const processDataByStatus = (reservationsData: any[]) => {
   }));
 };
 
-export const processDataByHour = (reservationsData: any[]) => {
-  const hourCounts = new Map();
-  
-  // Initialize all hours with 0
-  for (let i = 0; i < 24; i++) {
-    hourCounts.set(i, 0);
-  }
-  
-  reservationsData.forEach(reservation => {
-    const time = reservation.reservation_time;
-    const hour = parseInt(time.split(':')[0], 10);
-    
-    hourCounts.set(hour, hourCounts.get(hour) + 1);
-  });
-  
-  return Array.from(hourCounts, ([hour, count]) => ({ 
-    hour: `${hour}:00`, 
-    count 
+/**
+ * Process reservation data to count reservations by hour
+ * @param reservationsData Array of reservation objects
+ * @returns Array of objects with hour and count properties
+ */
+export const processDataByHour = (reservationsData: any[]): { hour: number; count: number }[] => {
+  // Initialize hours array (0-23)
+  const hourCounts = Array.from({ length: 24 }, (_, i) => ({
+    hour: i,
+    count: 0
   }));
+
+  // Safety check for valid input
+  if (!Array.isArray(reservationsData) || reservationsData.length === 0) {
+    return hourCounts;
+  }
+
+  try {
+    // Count reservations by hour
+    reservationsData.forEach(reservation => {
+      if (reservation && reservation.reservation_time) {
+        // Handle different time formats
+        let hour: number;
+        
+        if (typeof reservation.reservation_time === 'string') {
+          // Extract hour from time string like "14:30:00" or "14:30"
+          const timeParts = reservation.reservation_time.split(':');
+          hour = parseInt(timeParts[0], 10);
+        } else if (reservation.reservation_time instanceof Date) {
+          hour = reservation.reservation_time.getHours();
+        } else {
+          // Skip invalid time format
+          return;
+        }
+        
+        // Ensure hour is within valid range
+        if (hour >= 0 && hour < 24) {
+          hourCounts[hour].count += 1;
+        }
+      }
+    });
+
+    return hourCounts;
+  } catch (error) {
+    console.error("Error processing reservation data by hour:", error);
+    return hourCounts;
+  }
 };
