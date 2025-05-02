@@ -1,4 +1,3 @@
-
 import { supabase } from "../../integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
@@ -54,17 +53,11 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Partial<Restaurant>) => {
     try {
-      // Convert adminId to admin_id to match database column name
+      // Convert admin_id if it exists (removing references to adminId)
       const formattedData = { 
-        ...restaurantData,
-        admin_id: restaurantData.admin_id || restaurantData.adminId
+        ...restaurantData 
       };
       
-      // Remove adminId if it exists to avoid duplicate column error
-      if ('adminId' in formattedData) {
-        delete formattedData.adminId;
-      }
-
       const { data, error } = await supabase
         .from("restaurants")
         .insert([formattedData])
@@ -84,17 +77,11 @@ export const restaurantBaseApi = {
 
   update: async (id: string, restaurantData: Partial<Restaurant>) => {
     try {
-      // Convert adminId to admin_id to match database column name
+      // No need to handle adminId conversion since it's not in the type
       const formattedData = { 
-        ...restaurantData,
-        admin_id: restaurantData.admin_id || restaurantData.adminId
+        ...restaurantData 
       };
       
-      // Remove adminId if it exists to avoid duplicate column error
-      if ('adminId' in formattedData) {
-        delete formattedData.adminId;
-      }
-
       const { data, error } = await supabase
         .from("restaurants")
         .update(formattedData)

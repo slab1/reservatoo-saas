@@ -20,10 +20,23 @@ export function MetricsCards({
 }: MetricsCardsProps) {
   // Calculate most popular hour
   const reservationsByHour = processDataByHour(reservationsData);
+  
+  // Initialize with default values
   let mostPopularHour = { hour: '', count: 0 };
+  
   if (reservationsByHour.length) {
-    mostPopularHour = reservationsByHour.reduce((max, current) => 
-      current.count > max.count ? current : max, { hour: '', count: 0 });
+    // Find the hour with the most reservations
+    const maxHourObject = reservationsByHour.reduce((max, current) => 
+      current.count > max.count ? current : max, { hour: 0, count: 0 });
+    
+    // Format the hour for display (convert from number to formatted string)
+    const hour = maxHourObject.hour;
+    const formattedHour = hour === 0 ? '12 AM' : 
+                          hour === 12 ? '12 PM' : 
+                          hour < 12 ? `${hour} AM` : 
+                          `${hour - 12} PM`;
+                          
+    mostPopularHour = { hour: formattedHour, count: maxHourObject.count };
   }
 
   return (

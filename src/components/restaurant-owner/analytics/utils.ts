@@ -1,3 +1,4 @@
+
 import { COLORS } from './constants';
 
 export const processReservationsByDate = (reservationsData: any[], timeRange: 'week' | 'month' | 'year') => {
@@ -129,4 +130,4 @@ export const processDataByHour = (reservationsData: any[]): { hour: number; coun
     console.error("Error processing reservation data by hour:", error);
     return hourCounts;
   }
-};
+}
