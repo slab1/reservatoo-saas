@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RestaurantCard } from '@/components/RestaurantCard';
@@ -6,6 +7,7 @@ import { ChevronRight, Star, Utensils, Calendar, ThumbsUp, MapPin, Clock, Star a
 import { Button } from '@/components/ui/button';
 import { Restaurant } from '@/api/types';
 import { Hero } from '@/components/Hero';
+import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
 
 function StepCard({ 
   number, 
@@ -113,6 +115,13 @@ const Index = () => {
       <Hero />
       
       <main className="flex-grow">
+        {/* Personalized Recommendations Section - NEW */}
+        <section className="py-16 md:py-20">
+          <div className="container mx-auto px-4 md:px-6">
+            <PersonalizedRecommendations />
+          </div>
+        </section>
+        
         {/* Featured Restaurants Section */}
         <section className="py-16 md:py-24 bg-accent/30">
           <div className="container mx-auto px-4 md:px-6">

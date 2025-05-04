@@ -206,7 +206,8 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
               <TableSelector 
                 availableTables={availableTables} 
                 selectedTable={selectedTable} 
-                setSelectedTable={setSelectedTable} 
+                setSelectedTable={setSelectedTable}
+                viewMode="visual" // Use the visual mode by default
               />
             )}
           </div>
