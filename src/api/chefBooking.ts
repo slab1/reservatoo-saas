@@ -1,237 +1,184 @@
 
-import { supabase } from "../integrations/supabase/client";
-import { handleApiError } from "./utils";
+// Importing required types
+import { ChefBooking, ChefBookingInput } from './types';
+import { supabase } from '@/integrations/supabase/client';
 
-export interface ChefBooking {
-  id: string;
-  chef_id: string;
-  user_id: string;
-  booking_date: string;
-  booking_time: string;
-  duration: number;
-  guest_count: number;
-  location: string;
-  special_requests?: string;
-  menu_description?: string;
-  total_amount: number;
-  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
-  payment_status: 'pending' | 'paid' | 'refunded';
-  created_at: string;
-  updated_at: string;
-  chef_name?: string;
-  specialty?: string;
-  image?: string;
-  hourly_rate?: number;
-}
+// Create a new booking
+const createBooking = async (bookingData: ChefBookingInput & { total_amount: number }) => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .insert({
+      chef_id: bookingData.chef_id,
+      user_id: (await supabase.auth.getUser()).data.user?.id,
+      booking_date: bookingData.booking_date,
+      booking_time: bookingData.booking_time,
+      duration: bookingData.duration,
+      guest_count: bookingData.guest_count,
+      location: bookingData.location,
+      special_requests: bookingData.special_requests,
+      menu_description: bookingData.menu_description,
+      total_amount: bookingData.total_amount,
+      status: 'pending',
+      payment_status: 'pending',
+    })
+    .select('*, chefs:chef_id(name, specialty, image, hourly_rate)')
+    .single();
 
-export interface ChefBookingInput {
-  chef_id: string;
-  booking_date: string;
-  booking_time: string;
-  duration: number;
-  guest_count: number;
-  location: string;
-  special_requests?: string;
-  menu_description?: string;
-}
+  if (error) {
+    throw new Error(`Error creating booking: ${error.message}`);
+  }
 
-export const chefBookingApi = {
-  getAll: async () => {
-    try {
-      const { data, error } = await supabase
-        .from("chef_bookings_with_details")
-        .select("*")
-        .order("booking_date", { ascending: false });
+  const transformedData = {
+    ...data,
+    chef_name: data.chefs?.name,
+    specialty: data.chefs?.specialty,
+    image: data.chefs?.image,
+    hourly_rate: data.chefs?.hourly_rate,
+  };
 
-      if (error) {
-        console.error("Error fetching chef bookings:", error);
-        return handleApiError(error);
-      }
+  delete transformedData.chefs;
 
-      return data as ChefBooking[];
-    } catch (error) {
-      console.error("Caught error in getAll chef bookings:", error);
-      return handleApiError(error);
-    }
-  },
+  return transformedData as ChefBooking;
+};
 
-  getById: async (id: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("chef_bookings_with_details")
-        .select("*")
-        .eq("id", id)
-        .single();
+// Get booking by id
+const getById = async (id: string): Promise<ChefBooking> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .select('*, chefs:chef_id(name, specialty, image, hourly_rate)')
+    .eq('id', id)
+    .single();
 
-      if (error) {
-        console.error("Error fetching chef booking by id:", error);
-        return handleApiError(error);
-      }
+  if (error) {
+    throw new Error(`Error fetching booking: ${error.message}`);
+  }
 
-      return data as ChefBooking;
-    } catch (error) {
-      console.error("Caught error in getById chef booking:", error);
-      return handleApiError(error);
-    }
-  },
+  const transformedData = {
+    ...data,
+    chef_name: data.chefs?.name,
+    specialty: data.chefs?.specialty,
+    image: data.chefs?.image,
+    hourly_rate: data.chefs?.hourly_rate,
+  };
 
-  getByUserId: async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("chef_bookings_with_details")
-        .select("*")
-        .eq("user_id", userId)
-        .order("booking_date", { ascending: false });
+  delete transformedData.chefs;
 
-      if (error) {
-        console.error("Error fetching chef bookings by user id:", error);
-        return handleApiError(error);
-      }
+  return transformedData as ChefBooking;
+};
 
-      return data as ChefBooking[];
-    } catch (error) {
-      console.error("Caught error in getByUserId chef bookings:", error);
-      return handleApiError(error);
-    }
-  },
+// Get bookings by user id
+const getByUserId = async (userId: string): Promise<ChefBooking[]> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .select('*, chefs:chef_id(name, specialty, image, hourly_rate)')
+    .eq('user_id', userId)
+    .order('booking_date', { ascending: false });
 
-  create: async (bookingData: ChefBookingInput) => {
-    try {
-      // Calculate total amount based on hourly rate and duration
-      const { data: chef, error: chefError } = await supabase
-        .from("chefs")
-        .select("hourly_rate")
-        .eq("id", bookingData.chef_id)
-        .single();
+  if (error) {
+    throw new Error(`Error fetching user bookings: ${error.message}`);
+  }
 
-      if (chefError) {
-        console.error("Error fetching chef data:", chefError);
-        return handleApiError(chefError);
-      }
+  const transformedData = data.map(booking => {
+    const transformed = {
+      ...booking,
+      chef_name: booking.chefs?.name,
+      specialty: booking.chefs?.specialty,
+      image: booking.chefs?.image,
+      hourly_rate: booking.chefs?.hourly_rate,
+    };
+    delete transformed.chefs;
+    return transformed;
+  });
 
-      const hourlyRate = chef?.hourly_rate || 0;
-      const totalAmount = hourlyRate * bookingData.duration;
+  return transformedData as ChefBooking[];
+};
 
-      const { data, error } = await supabase
-        .from("chef_bookings")
-        .insert([{ 
-          ...bookingData, 
-          total_amount: totalAmount,
-          user_id: (await supabase.auth.getUser()).data.user?.id,
-          status: "pending",
-          payment_status: "pending"
-        }])
-        .select();
+// Get bookings by chef id
+const getByChefId = async (chefId: string): Promise<ChefBooking[]> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .select('*, users:user_id(email, id)')
+    .eq('chef_id', chefId)
+    .order('booking_date', { ascending: false });
 
-      if (error) {
-        console.error("Error creating chef booking:", error);
-        return handleApiError(error);
-      }
+  if (error) {
+    throw new Error(`Error fetching chef bookings: ${error.message}`);
+  }
 
-      return data ? data[0] : null;
-    } catch (error) {
-      console.error("Caught error in create chef booking:", error);
-      return handleApiError(error);
-    }
-  },
+  return data as unknown as ChefBooking[];
+};
 
-  update: async (id: string, bookingData: Partial<ChefBookingInput>) => {
-    try {
-      // If duration is updated, recalculate total amount
-      if (bookingData.duration) {
-        const { data: booking, error: bookingError } = await supabase
-          .from("chef_bookings_with_details")
-          .select("hourly_rate")
-          .eq("id", id)
-          .single();
+// Update booking status
+const updateStatus = async (id: string, status: string): Promise<ChefBooking> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .update({ status })
+    .eq('id', id)
+    .select()
+    .single();
 
-        if (bookingError) {
-          console.error("Error fetching booking data:", bookingError);
-          return handleApiError(bookingError);
-        }
+  if (error) {
+    throw new Error(`Error updating booking status: ${error.message}`);
+  }
 
-        const hourlyRate = booking?.hourly_rate || 0;
-        bookingData.duration = bookingData.duration || 0;
-        const totalAmount = hourlyRate * bookingData.duration;
+  return data as ChefBooking;
+};
 
-        // Add total_amount to update data
-        bookingData = { ...bookingData, total_amount: totalAmount };
-      }
+// Update payment status
+const updatePaymentStatus = async (id: string, payment_status: string): Promise<ChefBooking> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .update({ payment_status })
+    .eq('id', id)
+    .select()
+    .single();
 
-      const { data, error } = await supabase
-        .from("chef_bookings")
-        .update(bookingData)
-        .eq("id", id)
-        .select();
+  if (error) {
+    throw new Error(`Error updating payment status: ${error.message}`);
+  }
 
-      if (error) {
-        console.error("Error updating chef booking:", error);
-        return handleApiError(error);
-      }
+  return data as ChefBooking;
+};
 
-      return data ? data[0] : null;
-    } catch (error) {
-      console.error("Caught error in update chef booking:", error);
-      return handleApiError(error);
-    }
-  },
+// Delete booking
+const deleteBooking = async (id: string): Promise<void> => {
+  const { error } = await supabase
+    .from('chef_bookings')
+    .delete()
+    .eq('id', id);
 
-  updateStatus: async (id: string, status: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("chef_bookings")
-        .update({ status })
-        .eq("id", id)
-        .select();
-
-      if (error) {
-        console.error("Error updating chef booking status:", error);
-        return handleApiError(error);
-      }
-
-      return data ? data[0] : null;
-    } catch (error) {
-      console.error("Caught error in updateStatus chef booking:", error);
-      return handleApiError(error);
-    }
-  },
-
-  updatePaymentStatus: async (id: string, payment_status: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("chef_bookings")
-        .update({ payment_status })
-        .eq("id", id)
-        .select();
-
-      if (error) {
-        console.error("Error updating chef booking payment status:", error);
-        return handleApiError(error);
-      }
-
-      return data ? data[0] : null;
-    } catch (error) {
-      console.error("Caught error in updatePaymentStatus chef booking:", error);
-      return handleApiError(error);
-    }
-  },
-
-  delete: async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from("chef_bookings")
-        .delete()
-        .eq("id", id);
-
-      if (error) {
-        console.error("Error deleting chef booking:", error);
-        return handleApiError(error);
-      }
-
-      return { success: true };
-    } catch (error) {
-      console.error("Caught error in delete chef booking:", error);
-      return handleApiError(error);
-    }
+  if (error) {
+    throw new Error(`Error deleting booking: ${error.message}`);
   }
 };
+
+// Update booking details
+const updateBooking = async (
+  id: string, 
+  bookingData: Partial<ChefBookingInput>
+): Promise<ChefBooking> => {
+  const { data, error } = await supabase
+    .from('chef_bookings')
+    .update(bookingData)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Error updating booking: ${error.message}`);
+  }
+
+  return data as ChefBooking;
+};
+
+export const chefBookingApi = {
+  createBooking,
+  getById,
+  getByUserId,
+  getByChefId,
+  updateStatus,
+  updatePaymentStatus,
+  deleteBooking,
+  updateBooking
+};
+

@@ -1,264 +1,170 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Profile, Reservation, UserRole } from '@/api/types';
-import { handleApiError } from "@/api/utils";
-import { profileApi } from '@/api/profile';
-import { authApi } from '@/api/auth';
-import { userRoleApi } from '@/api/userRole';
 
-// ✅ Renamed User to AppUser
-export type AppUser = {
+// Define user type
+export type UserType = {
   id: string;
-  name?: string;
   email: string;
-  phone?: string;
-  address?: string;
-  role?: UserRole;
-  reservations?: Reservation[];
-  createdAt: string;
-  first_name?: string;
-  last_name?: string;
-};
+  name: string;
+  role: string;
+} | null;
 
-type AuthContextType = {
-  user: AppUser | null;
-  login: (email: string, password: string) => Promise<AppUser | null>;
-  signup: (name: string, email: string, password: string) => Promise<AppUser | null>;
-  logout: () => void;
-  updateUserProfile: (data: Partial<AppUser>) => Promise<Profile | null>;
-  isLoading: boolean;
-  refreshUserData: () => Promise<void>;
-  setUserRole: (userId: string, role: UserRole) => Promise<void>;
-};
+// Define auth context type
+interface AuthContextType {
+  user: UserType;
+  setUser: (user: UserType) => void;
+  login: (email: string, password: string) => Promise<void>;
+  signup: (name: string, email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+}
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// Create auth context
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  setUser: () => {},
+  login: async () => {},
+  signup: async () => {},
+  logout: async () => {},
+  resetPassword: async () => {},
+  updatePassword: async () => {},
+});
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const fetchUserData = async (authUser: { id: string; email: string | null }) => {
-    try {
-      const profileData = await profileApi.getById(authUser.id);
-      const role = await authApi.getUserRole(authUser.id);
-
-      const userData: AppUser = {
-        id: authUser.id,
-        email: authUser.email || '',
-        name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
-        phone: profileData?.phone,
-        role: role || 'user',
-        createdAt: profileData?.created_at,
-        first_name: profileData?.first_name,
-        last_name: profileData?.last_name,
-      };
-
-      setUser(userData);
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-    }
-  };
-
-  const refreshUserData = async () => {
-    if (!user) return;
-
-    try {
-      setIsLoading(true);
-      const { data: { user: authUser }, error } = await supabase.auth.getUser();
-      if (error || !authUser) throw error || new Error('User not found');
-      await fetchUserData({ id: authUser.id, email: authUser.email });
-    } catch (error) {
-      console.error('Error refreshing user data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+// Auth provider component
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<UserType>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      setIsLoading(true);
-      try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-
-        if (session) {
-          const { data: { user: authUser }, error: userError } = await supabase.auth.getUser();
-          if (userError || !authUser) throw userError || new Error('User not found');
-          await fetchUserData({ id: authUser.id, email: authUser.email });
-        }
-      } catch (error) {
-        console.error('Error fetching user:', error);
-      } finally {
-        setIsLoading(false);
+    const getUser = async () => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.user) {
+        const userData = sessionData.session.user;
+        setUser({
+          id: userData.id,
+          email: userData.email || '',
+          name: userData.user_metadata?.full_name || userData.email || '',
+          role: userData.user_metadata?.role || 'user',
+        });
       }
+      setLoading(false);
     };
 
-    fetchUser();
+    getUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        fetchUser();
-      } else if (event === 'SIGNED_OUT') {
-        setUser(null);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (session?.user) {
+          setUser({
+            id: session.user.id,
+            email: session.user.email || '',
+            name: session.user.user_metadata?.full_name || session.user.email || '',
+            role: session.user.user_metadata?.role || 'user',
+          });
+        } else {
+          setUser(null);
+        }
       }
-    });
+    );
 
     return () => {
       subscription.unsubscribe();
     };
   }, []);
 
-  const login = async (email: string, password: string): Promise<AppUser | null> => {
+  // Login function
+  const login = async (email: string, password: string) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error || !data.user) throw error || new Error('Login failed');
-
-      const profileData = await profileApi.getById(data.user.id);
-      const role = await authApi.getUserRole(data.user.id);
-
-      const userData: AppUser = {
-        id: data.user.id,
-        email: data.user.email || '',
-        name: profileData ? `${profileData.first_name} ${profileData.last_name}` : undefined,
-        phone: profileData?.phone,
-        role: role || 'user',
-        createdAt: profileData?.created_at,
-        first_name: profileData?.first_name,
-        last_name: profileData?.last_name,
-      };
-
-      setUser(userData);
-      toast.success('Logged in successfully');
-      return userData;
-    } catch (error) {
-      return handleApiError(error);
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      throw new Error(error.message || 'Error logging in');
     }
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<AppUser | null> => {
+  // Signup function
+  const signup = async (name: string, email: string, password: string) => {
     try {
-      const nameParts = name.split(' ');
-      const firstName = nameParts[0];
-      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
-
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            first_name: firstName,
-            last_name: lastName,
+            full_name: name,
+            role: 'user',
           },
+          emailRedirectTo: `${window.location.origin}/verify-email`,
         },
       });
-
-      if (error || !data.user) throw error || new Error('Signup failed');
-
-      const profileData = await profileApi.getById(data.user.id);
-      const role = await authApi.getUserRole(data.user.id);
-
-      const userData: AppUser = {
-        id: data.user.id,
-        email: data.user.email || '',
-        name: `${firstName} ${lastName}`,
-        phone: profileData?.phone,
-        role: role || 'user',
-        createdAt: profileData?.created_at,
-        first_name: firstName,
-        last_name: lastName,
-      };
-
-      setUser(userData);
-      toast.success('Signed up successfully');
-      return userData;
-    } catch (error) {
-      return handleApiError(error);
+      if (error) throw error;
+    } catch (error: any) {
+      throw new Error(error.message || 'Error signing up');
     }
   };
 
+  // Logout function
   const logout = async () => {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       setUser(null);
-      toast.success('Logged out successfully');
-    } catch (error) {
-      return handleApiError(error);
+    } catch (error: any) {
+      toast.error('Error logging out');
+      console.error('Logout error:', error.message);
     }
   };
 
-  const updateUserProfile = async (data: Partial<AppUser>) => {
-    if (!user) throw new Error('Not authenticated');
-
+  // Reset password function
+  const resetPassword = async (email: string) => {
     try {
-      const profileData: Record<string, string> = {};
-
-      if (data.name) {
-        const nameParts = data.name.split(' ');
-        profileData.first_name = nameParts[0];
-        profileData.last_name = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
-      }
-
-      if (data.phone) profileData.phone = data.phone;
-
-      const { data: updatedProfile, error } = await supabase
-        .from("profiles")
-        .update(profileData)
-        .eq("id", user.id)
-        .select()
-        .single();
-
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
       if (error) throw error;
-
-      const updatedUser: AppUser = {
-        ...user,
-        ...data,
-        first_name: profileData.first_name || user.first_name,
-        last_name: profileData.last_name || user.last_name,
-      };
-
-      setUser(updatedUser);
-      toast.success('Profile updated successfully');
-      return updatedProfile;
-    } catch (error) {
-      return handleApiError(error);
+    } catch (error: any) {
+      throw new Error(error.message || 'Error sending password reset email');
     }
   };
 
-  const setUserRole = async (userId: string, role: UserRole) => {
+  // Update password function
+  const updatePassword = async (password: string) => {
     try {
-      await userRoleApi.updateRole(userId, role);
-      if (userId === user?.id) {
-        await refreshUserData();
-      }
-      toast.success(`User role updated to ${role}`);
-    } catch (error) {
-      return handleApiError(error);
+      const { error } = await supabase.auth.updateUser({
+        password,
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      throw new Error(error.message || 'Error updating password');
     }
-  };
-
-  const value = {
-    user,
-    login,
-    signup,
-    logout,
-    updateUserProfile,
-    isLoading,
-    refreshUserData,
-    setUserRole
   };
 
   return (
-    <AuthContext.Provider value={value}>
-      {children}
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        login,
+        signup,
+        logout,
+        resetPassword,
+        updatePassword,
+      }}
+    >
+      {!loading && children}
     </AuthContext.Provider>
   );
-}
+};
 
+// Custom hook to use auth context
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
