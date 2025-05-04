@@ -71,7 +71,7 @@ export function UsersTable() {
     }
   });
 
-  const handleRoleChange = async (userId: string, newRole: UserRole) => {
+  const handleRoleChange = async (userId: string, newRole: string) => {
     if (!currentUser || !currentUser.role) {
       toast.error("You don't have permission to update roles");
       return;
@@ -79,7 +79,7 @@ export function UsersTable() {
 
     try {
       // Check if current user can assign this role using the client-side function first
-      const canManage = await roleApi.canManageRole(currentUser.role, newRole);
+      const canManage = await roleApi.canManageRole(currentUser.role as UserRole, newRole as UserRole);
       
       if (!canManage) {
         toast.error(`You don't have permission to assign the ${newRole} role`);
@@ -87,7 +87,7 @@ export function UsersTable() {
       }
 
       // Proceed with the role update
-      await userRoleApi.updateRole(userId, newRole);
+      await userRoleApi.updateRole(userId, newRole as UserRole);
       toast.success(`User role updated to ${newRole}`);
       refetch();
     } catch (error) {
@@ -120,7 +120,7 @@ export function UsersTable() {
   
   // Get roles current user can manage
   const manageableRoles = currentUser?.role 
-    ? roleApi.getManageableRoles(currentUser.role)
+    ? roleApi.getManageableRoles(currentUser.role as UserRole)
     : [];
 
   // Helper function to get the role badge style

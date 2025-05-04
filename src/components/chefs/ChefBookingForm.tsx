@@ -14,7 +14,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card } from '@/components/ui/card';
-import { Chef } from '@/api/types';
+import { Chef, ChefBookingInput } from '@/api/types';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -82,6 +82,7 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
       await chefBookingApi.createBooking({
         ...data,
         chef_id: chef.id,
+        booking_date: format(data.booking_date, 'yyyy-MM-dd'), // Convert Date to string format
         total_amount: totalAmount
       });
       

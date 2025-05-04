@@ -366,7 +366,7 @@ export default function ChefsWarehouse() {
   const [chefToDelete, setChefToDelete] = useState<string | null>(null);
   const { user } = useAuth();
 
-  const canManageChefs = user && roleApi.hasPermission(user.role, 'manager');
+  const canManageChefs = user && user.role ? roleApi.hasPermission(user.role as UserRole, 'manager') : false;
   const isSuperAdmin = user && user.role === 'superadmin';
 
   const { 

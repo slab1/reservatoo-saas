@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { locationApi } from "@/api/location";
-import { Restaurant, RestaurantLocation } from "@/api/types";
+import { Restaurant, RestaurantLocation, UserRole } from "@/api/types";
 import { 
   Select,
   SelectContent,
@@ -35,7 +34,7 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { user } = useAuth();
-  const canManageAnyRestaurant = roleApi.hasPermission(user?.role, 'admin') || user?.role === 'superadmin';
+  const canManageAnyRestaurant = user?.role ? roleApi.hasPermission(user.role as UserRole, 'admin') : false;
 
   // Filter restaurants based on user role and permissions
   const filteredRestaurants = restaurants.filter(restaurant => {
