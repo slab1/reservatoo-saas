@@ -817,7 +817,37 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      chef_bookings_with_details: {
+        Row: {
+          booking_date: string | null
+          booking_time: string | null
+          chef_id: string | null
+          chef_name: string | null
+          created_at: string | null
+          duration: number | null
+          guest_count: number | null
+          hourly_rate: number | null
+          id: string | null
+          image: string | null
+          location: string | null
+          menu_description: string | null
+          special_requests: string | null
+          specialty: string | null
+          status: string | null
+          total_amount: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chef_bookings_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       can_manage_role: {
