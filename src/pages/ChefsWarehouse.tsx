@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { roleApi } from "@/api/role";
 import { ChefBookingDialog } from "@/components/waitlist/ChefBookingDialog";
 import { useNavigate } from "react-router-dom";
-import { Chef } from "@/api/types";
+import { Chef, UserRole } from "@/api/types";
 
 const specialties = [
   "Italian", "French", "Japanese", "Mediterranean", "Pastry", 

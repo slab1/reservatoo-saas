@@ -80,9 +80,14 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
     try {
       const totalAmount = calculateTotalAmount();
       await chefBookingApi.createBooking({
-        ...data,
         chef_id: chef.id,
         booking_date: format(data.booking_date, 'yyyy-MM-dd'), // Convert Date to string format
+        booking_time: data.booking_time, // Ensure this is included as it's required
+        duration: data.duration,
+        guest_count: data.guest_count,
+        location: data.location,
+        menu_description: data.menu_description,
+        special_requests: data.special_requests,
         total_amount: totalAmount
       });
       
