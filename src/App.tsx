@@ -4,8 +4,6 @@ import Index from './pages/Index'
 import Profile from './pages/Profile'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
 import Admin from './pages/Admin'
 import RestaurantOwner from './pages/RestaurantOwner'
 import Reservations from './pages/Reservations'
@@ -63,8 +61,6 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/restaurant-owner" element={<RestaurantOwner />} />
           <Route path="/reservations" element={<Reservations />} />

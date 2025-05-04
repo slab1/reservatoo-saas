@@ -9,33 +9,46 @@ export type UserType = {
   email: string;
   name: string;
   role: string;
+  phone?: string;
+  address?: string;
+  reservations?: any[];
+  createdAt?: string;
 } | null;
 
 // Define auth context type
 interface AuthContextType {
   user: UserType;
   setUser: (user: UserType) => void;
+  session: any;
+  setSession: (session: any) => void;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  updateUserProfile: (profile: Partial<UserType>) => Promise<void>;
+  isLoading: boolean;
 }
 
 // Create auth context
 const AuthContext = createContext<AuthContextType>({
   user: null,
   setUser: () => {},
+  session: null,
+  setSession: () => {},
   login: async () => {},
   signup: async () => {},
   logout: async () => {},
   resetPassword: async () => {},
   updatePassword: async () => {},
+  updateUserProfile: async () => {},
+  isLoading: true
 });
 
 // Auth provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserType>(null);
+  const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,7 +61,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: userData.email || '',
           name: userData.user_metadata?.full_name || userData.email || '',
           role: userData.user_metadata?.role || 'user',
+          phone: userData.user_metadata?.phone || '',
+          address: userData.user_metadata?.address || '',
         });
+        setSession(sessionData.session);
       }
       setLoading(false);
     };
@@ -63,9 +79,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             email: session.user.email || '',
             name: session.user.user_metadata?.full_name || session.user.email || '',
             role: session.user.user_metadata?.role || 'user',
+            phone: session.user.user_metadata?.phone || '',
+            address: session.user.user_metadata?.address || '',
           });
+          setSession(session);
         } else {
           setUser(null);
+          setSession(null);
         }
       }
     );
@@ -144,16 +164,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Update user profile function
+  const updateUserProfile = async (profile: Partial<UserType>) => {
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          full_name: profile.name,
+          phone: profile.phone,
+          address: profile.address,
+        },
+      });
+      if (error) throw error;
+      
+      if (user) {
+        setUser({
+          ...user,
+          ...profile,
+        });
+      }
+      
+      toast.success('Profile updated successfully!');
+    } catch (error: any) {
+      toast.error('Error updating profile');
+      console.error('Update profile error:', error.message);
+      throw error;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         setUser,
+        session,
+        setSession,
         login,
         signup,
         logout,
         resetPassword,
         updatePassword,
+        updateUserProfile,
+        isLoading: loading
       }}
     >
       {!loading && children}
