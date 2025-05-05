@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
@@ -245,13 +246,15 @@ export const reservationApi = {
       if (error) throw error;
 
       // Transform the data to match the Reservation type
-      const formattedData = data.map((item) => ({
-        ...item,
-        user: item.profiles || null,
-        restaurant: item.restaurant_locations?.restaurant || null,
-        location: item.restaurant_locations || null,
-        table: item.tables || null,
-      }));
+      const formattedData = data.map((item) => {
+        return {
+          ...item,
+          user: item.profiles || null,
+          restaurant: item.restaurant_locations?.restaurant || null,
+          location: item.restaurant_locations || null,
+          table: item.tables || null,
+        };
+      });
 
       return formattedData;
     } catch (error) {
