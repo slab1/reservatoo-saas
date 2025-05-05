@@ -1,5 +1,6 @@
+
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,12 @@ import {
   SidebarInset,
   SidebarTrigger 
 } from "@/components/ui/sidebar";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage
+} from "@/components/ui/breadcrumb";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { 
@@ -28,7 +35,9 @@ import {
   CreditCard, 
   LogOut,
   LifeBuoy,
-  Settings
+  Settings,
+  Home,
+  AlertCircle
 } from "lucide-react";
 import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
@@ -37,9 +46,31 @@ import { UsersTable } from "@/components/admin/UsersTable";
 import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
 
 export default function Admin() {
+  // Get tab from URL query param
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') || "overview";
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  // Update URL when tab changes
+  useEffect(() => {
+    if (activeTab !== "overview") {
+      setSearchParams({ tab: activeTab });
+    } else {
+      setSearchParams({});
+    }
+  }, [activeTab, setSearchParams]);
+
+  // Update active tab when URL changes
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    } else {
+      setActiveTab("overview");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     // Redirect if not admin, manager, or superadmin
@@ -59,7 +90,34 @@ export default function Admin() {
   }
 
   if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin')) {
-    return null;
+    return (
+      <div className="container mx-auto py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Admin Dashboard</CardTitle>
+            <CardDescription>
+              You need proper permissions to access this page.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center justify-center py-8 space-y-4">
+            <AlertCircle className="h-12 w-12 text-muted-foreground" />
+            <div className="text-center">
+              <h3 className="text-lg font-semibold">Access Denied</h3>
+              <p className="text-muted-foreground mt-1">You don't have permission to view this page.</p>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <Button variant="outline" onClick={() => navigate('/')}>
+                <Home className="mr-2 h-4 w-4" />
+                Go to Homepage
+              </Button>
+              <Button onClick={() => navigate('/login')}>
+                Sign In with Different Account
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   // Check if user can access different tabs
@@ -213,6 +271,19 @@ export default function Admin() {
 
         <SidebarInset className="flex-1 overflow-auto">
           <div className="container py-6 md:py-10">
+            {/* Breadcrumb navigation */}
+            <Breadcrumb className="mb-6">
+              <BreadcrumbItem>
+                <BreadcrumbLink to="/">Home</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbItem>
+                <BreadcrumbLink to="/admin">Admin Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbItem>
+                <BreadcrumbPage>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </Breadcrumb>
+            
             <div className="mb-10">
               <h1 className="text-3xl font-bold tracking-tight">Restaurant Management Dashboard</h1>
               <p className="text-muted-foreground">

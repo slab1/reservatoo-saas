@@ -1,25 +1,34 @@
 
 import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuButton,
   SidebarProvider,
-  SidebarTrigger
+  SidebarTrigger,
+  SidebarInset
 } from "@/components/ui/sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage
+} from "@/components/ui/breadcrumb";
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
 import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCustomizer";
 import { WaitlistManagement } from "@/components/restaurant-owner/WaitlistManagement";
-import { SidebarInset } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { RestaurantSelector } from "@/components/restaurant-owner/RestaurantSelector";
 import { useAuth } from "@/hooks/use-auth";
 import { Restaurant } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
@@ -29,23 +38,25 @@ import {
   CalendarDays,
   ChevronRight,
   CreditCard,
+  Home,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
-  Menu,
+  Menu as MenuIcon,
   Settings,
   Users,
   Utensils,
-  Clock
+  Clock,
+  AlertCircle
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { useNavigate } from "react-router-dom";
 
 export default function RestaurantOwner() {
+  // Get tab from URL query param
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("overview");
+  const initialTab = searchParams.get('tab') || "overview";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [userRestaurants, setUserRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -91,6 +102,25 @@ export default function RestaurantOwner() {
     fetchRestaurants();
   }, [user, selectedRestaurantId]);
 
+  // Update URL when tab changes
+  useEffect(() => {
+    if (activeTab !== "overview") {
+      setSearchParams({ tab: activeTab });
+    } else {
+      setSearchParams({});
+    }
+  }, [activeTab, setSearchParams]);
+
+  // Update active tab when URL changes
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    } else {
+      setActiveTab("overview");
+    }
+  }, [searchParams]);
+
   // Redirect if not authorized
   if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin')) {
     return (
@@ -102,6 +132,22 @@ export default function RestaurantOwner() {
               Please log in with appropriate permissions to access your restaurant dashboard.
             </CardDescription>
           </CardHeader>
+          <CardContent className="flex flex-col items-center justify-center py-8 space-y-4">
+            <AlertCircle className="h-12 w-12 text-muted-foreground" />
+            <div className="text-center">
+              <h3 className="text-lg font-semibold">Access Denied</h3>
+              <p className="text-muted-foreground mt-1">You don't have permission to view this page.</p>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <Button variant="outline" onClick={() => navigate('/')}>
+                <Home className="mr-2 h-4 w-4" />
+                Go to Homepage
+              </Button>
+              <Button onClick={() => navigate('/login')}>
+                Sign In with Different Account
+              </Button>
+            </div>
+          </CardContent>
         </Card>
       </div>
     );
@@ -124,6 +170,11 @@ export default function RestaurantOwner() {
   const handleSignOut = () => {
     // Navigate to login page
     navigate("/login");
+  };
+  
+  // Handle tab change
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
   };
 
   return (
@@ -152,7 +203,7 @@ export default function RestaurantOwner() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className={activeTab === "overview" ? "bg-accent text-accent-foreground" : ""}
-                  onClick={() => setActiveTab("overview")}
+                  onClick={() => handleTabChange("overview")}
                 >
                   <LayoutDashboard className="mr-2 h-4 w-4" />
                   <span>Overview</span>
@@ -162,9 +213,9 @@ export default function RestaurantOwner() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className={activeTab === "menu" ? "bg-accent text-accent-foreground" : ""}
-                  onClick={() => setActiveTab("menu")}
+                  onClick={() => handleTabChange("menu")}
                 >
-                  <Utensils className="mr-2 h-4 w-4" />
+                  <MenuIcon className="mr-2 h-4 w-4" />
                   <span>Menu</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -172,7 +223,7 @@ export default function RestaurantOwner() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className={activeTab === "waitlist" ? "bg-accent text-accent-foreground" : ""}
-                  onClick={() => setActiveTab("waitlist")}
+                  onClick={() => handleTabChange("waitlist")}
                 >
                   <Clock className="mr-2 h-4 w-4" />
                   <span>Waitlist</span>
@@ -181,8 +232,18 @@ export default function RestaurantOwner() {
               
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className={activeTab === "reservations" ? "bg-accent text-accent-foreground" : ""}
+                  onClick={() => handleTabChange("reservations")}
+                >
+                  <CalendarDays className="mr-2 h-4 w-4" />
+                  <span>Reservations</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              
+              <SidebarMenuItem>
+                <SidebarMenuButton
                   className={activeTab === "payments" ? "bg-accent text-accent-foreground" : ""}
-                  onClick={() => setActiveTab("payments")}
+                  onClick={() => handleTabChange("payments")}
                 >
                   <CreditCard className="mr-2 h-4 w-4" />
                   <span>Payments</span>
@@ -192,7 +253,7 @@ export default function RestaurantOwner() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className={activeTab === "settings" ? "bg-accent text-accent-foreground" : ""}
-                  onClick={() => setActiveTab("settings")}
+                  onClick={() => handleTabChange("settings")}
                 >
                   <Settings className="mr-2 h-4 w-4" />
                   <span>Settings</span>
@@ -243,87 +304,119 @@ export default function RestaurantOwner() {
 
         <SidebarInset className="flex-1 overflow-auto">
           <div className="container py-6 md:py-10">
+            {/* Breadcrumb navigation */}
+            <Breadcrumb className="mb-6">
+              <BreadcrumbItem>
+                <BreadcrumbLink to="/">Home</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbItem>
+                <BreadcrumbLink to="/restaurant-owner">Restaurant Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbItem>
+                <BreadcrumbPage>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </Breadcrumb>
+            
             <div className="mb-10">
               <div className="flex flex-col space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight">Welcome back{user.email ? ', ' + user.email.split('@')[0] : ''}!</h1>
+                <div className="flex justify-between items-start flex-col sm:flex-row gap-4">
+                  <h1 className="text-3xl font-bold tracking-tight">Restaurant Management</h1>
+                  
+                  {userRestaurants.length > 0 && (
+                    <RestaurantSelector
+                      restaurants={userRestaurants}
+                      selectedRestaurantId={selectedRestaurantId}
+                      onRestaurantChange={setSelectedRestaurantId}
+                    />
+                  )}
+                </div>
                 <p className="text-muted-foreground">
-                  Here's what's happening with your restaurants today.
+                  {activeTab === "overview" 
+                    ? "Here's what's happening with your restaurants today." 
+                    : activeTab === "menu" 
+                    ? "Manage your restaurant's menu items and categories."
+                    : activeTab === "waitlist"
+                    ? "Manage your restaurant's waitlist and customer queue."
+                    : activeTab === "reservations"
+                    ? "View and manage upcoming and past reservations."
+                    : activeTab === "payments"
+                    ? "Review payments and transaction history."
+                    : "Configure your restaurant's settings and preferences."}
                 </p>
               </div>
-              
-              {userRestaurants.length > 0 && (
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {userRestaurants.map((restaurant) => (
-                    <Button
-                      key={restaurant.id}
-                      variant={selectedRestaurantId === restaurant.id ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSelectedRestaurantId(restaurant.id)}
-                    >
-                      {restaurant.name}
-                    </Button>
-                  ))}
-                </div>
-              )}
             </div>
 
-            {/* Wrap the content in a Tabs component */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsContent value="overview" className="mt-0 pt-0">
-                {loading || isLoading ? (
-                  <div className="space-y-3">
-                    <Card className="animate-pulse">
-                      <CardHeader>
-                        <div className="h-7 w-1/3 bg-muted rounded"></div>
-                        <div className="h-4 w-1/2 bg-muted rounded"></div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="h-32 bg-muted rounded"></div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                ) : userRestaurants.length === 0 ? (
-                  <Card>
+            {/* Content area for the different tabs */}
+            {activeTab === "overview" && (
+              loading || isLoading ? (
+                <div className="space-y-3">
+                  <Card className="animate-pulse">
                     <CardHeader>
-                      <CardTitle>No Restaurants Found</CardTitle>
-                      <CardDescription>
-                        {user.role === 'superadmin' || user.role === 'admin' 
-                          ? "No restaurants have been created yet. You can create one from the admin dashboard."
-                          : "You don't have any restaurants yet. Create one to get started."}
-                      </CardDescription>
+                      <div className="h-7 w-1/3 bg-muted rounded"></div>
+                      <div className="h-4 w-1/2 bg-muted rounded"></div>
                     </CardHeader>
                     <CardContent>
-                      <p>Use the restaurant creation form to add your first restaurant.</p>
+                      <div className="h-32 bg-muted rounded"></div>
                     </CardContent>
                   </Card>
-                ) : (
-                  <OverviewTab 
-                    restaurants={userRestaurants}
-                    totalLocations={totalLocations}
-                    totalReservations={totalReservations}
-                    pendingReservations={pendingReservations}
-                    reservations={reservations}
-                    onTabChange={(tab) => setActiveTab(tab)} 
-                  />
-                )}
-              </TabsContent>
+                </div>
+              ) : userRestaurants.length === 0 ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>No Restaurants Found</CardTitle>
+                    <CardDescription>
+                      {user.role === 'superadmin' || user.role === 'admin' 
+                        ? "No restaurants have been created yet. You can create one from the admin dashboard."
+                        : "You don't have any restaurants yet. Create one to get started."}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="mb-4">Use the restaurant creation form to add your first restaurant.</p>
+                    <Button onClick={() => navigate("/admin?tab=restaurants")}>
+                      <Utensils className="mr-2 h-4 w-4" />
+                      Go to Restaurant Management
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <OverviewTab 
+                  restaurants={userRestaurants}
+                  totalLocations={totalLocations}
+                  totalReservations={totalReservations}
+                  pendingReservations={pendingReservations}
+                  reservations={reservations}
+                  onTabChange={handleTabChange}
+                />
+              )
+            )}
+            
+            {activeTab === "menu" && (
+              <MenuTab restaurants={userRestaurants} />
+            )}
 
-              <TabsContent value="menu" className="mt-0 pt-0">
-                <MenuTab restaurants={userRestaurants} />
-              </TabsContent>
+            {activeTab === "waitlist" && (
+              <WaitlistManagement restaurantId={selectedRestaurantId} />
+            )}
 
-              <TabsContent value="waitlist" className="mt-0 pt-0">
-                <WaitlistManagement restaurantId={selectedRestaurantId} />
-              </TabsContent>
+            {activeTab === "reservations" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Reservations Management</CardTitle>
+                  <CardDescription>View and manage all your restaurant reservations</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p>Reservation management functionality will be implemented in the next phase.</p>
+                </CardContent>
+              </Card>
+            )}
 
-              <TabsContent value="payments" className="mt-0 pt-0">
-                <PaymentsTab restaurantId={selectedRestaurantId} />
-              </TabsContent>
+            {activeTab === "payments" && (
+              <PaymentsTab restaurantId={selectedRestaurantId} />
+            )}
 
-              <TabsContent value="settings" className="mt-0 pt-0">
-                <RestaurantCustomizer restaurantId={selectedRestaurantId} />
-              </TabsContent>
-            </Tabs>
+            {activeTab === "settings" && (
+              <RestaurantCustomizer restaurantId={selectedRestaurantId} />
+            )}
           </div>
         </SidebarInset>
       </div>
