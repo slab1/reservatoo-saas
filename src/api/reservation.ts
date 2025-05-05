@@ -40,10 +40,10 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform data to include restaurant details
-      // The restaurant field comes as an object, not an array
+      // The restaurant field comes as an object inside restaurant_locations, not an array
       const transformedData = data.map(reservation => ({
         ...reservation,
-        restaurant: reservation.restaurant_locations?.restaurant || null
+        restaurant: reservation.restaurant_locations ? reservation.restaurant_locations.restaurant : null
       }));
       
       return transformedData as Reservation[];
@@ -86,10 +86,10 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform data to include restaurant details
-      // The restaurant field comes as an object, not an array
+      // The restaurant field comes as an object inside restaurant_locations, not an array
       const transformedData = data.map(reservation => ({
         ...reservation,
-        restaurant: reservation.restaurant_locations?.restaurant || null
+        restaurant: reservation.restaurant_locations ? reservation.restaurant_locations.restaurant : null
       }));
       
       return transformedData as Reservation[];
@@ -132,10 +132,10 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform to include restaurant details
-      // The restaurant field comes as an object, not an array
+      // The restaurant field comes as an object inside restaurant_locations, not an array
       const transformedData = {
         ...data,
-        restaurant: data.restaurant_locations?.restaurant || null
+        restaurant: data.restaurant_locations ? data.restaurant_locations.restaurant : null
       };
       
       return transformedData as Reservation;
@@ -253,7 +253,7 @@ export const reservationApi = {
         return {
           ...item,
           user: item.profiles || null,
-          restaurant: item.restaurant_locations?.restaurant || null,
+          restaurant: item.restaurant_locations ? item.restaurant_locations.restaurant : null,
           location: item.restaurant_locations || null,
           table: item.tables || null,
         };
