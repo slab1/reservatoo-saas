@@ -50,25 +50,26 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (asChild) {
       // When using asChild, we need to ensure we're still passing only a single child
       // This means we need to clone the child and add the loader to it
+      const child = React.Children.only(children as React.ReactElement);
+      
       return (
         <Slot
           className={cn(buttonVariants({ variant, size, className }))}
           ref={ref}
-          disabled={isDisabled}
           aria-busy={isLoading}
           {...props}
         >
-          {React.isValidElement(children) ? 
-            React.cloneElement(children as React.ReactElement, {
-              // Add any needed props to the child
-              children: (
-                <>
-                  {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {(children as React.ReactElement).props.children}
-                </>
-              ),
-            }) : 
-            children}
+          {React.cloneElement(child, {
+            ...child.props,
+            // We pass the disabled state to the child element instead of the slot
+            disabled: isDisabled,
+            children: (
+              <>
+                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {child.props.children}
+              </>
+            ),
+          })}
         </Slot>
       )
     }
