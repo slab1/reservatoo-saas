@@ -44,13 +44,37 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, isLoading = false, children, disabled, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
-    
     // Combine disabled with isLoading
     const isDisabled = disabled || isLoading;
     
+    if (asChild) {
+      // When using asChild, we need to ensure we're still passing only a single child
+      // This means we need to clone the child and add the loader to it
+      return (
+        <Slot
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          disabled={isDisabled}
+          aria-busy={isLoading}
+          {...props}
+        >
+          {React.isValidElement(children) ? 
+            React.cloneElement(children as React.ReactElement, {
+              // Add any needed props to the child
+              children: (
+                <>
+                  {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {(children as React.ReactElement).props.children}
+                </>
+              ),
+            }) : 
+            children}
+        </Slot>
+      )
+    }
+    
     return (
-      <Comp
+      <button
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         disabled={isDisabled}
@@ -61,7 +85,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           <Loader2 className="h-4 w-4 animate-spin" />
         )}
         {children}
-      </Comp>
+      </button>
     )
   }
 )

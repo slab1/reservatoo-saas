@@ -1,17 +1,11 @@
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle, XCircle, Loader2, ArrowLeft, Info, Shield } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { useState } from 'react';
+import { Check, CreditCard, ShieldCheck, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { paymentApi } from '@/api/payment';
+import { toast } from 'sonner';
 
 interface PaymentModalProps {
   open: boolean;
@@ -19,195 +13,142 @@ interface PaymentModalProps {
   amount: number;
   reservationId: string;
   restaurantName: string;
-  onSuccess?: () => void;
+  onSuccess: () => void;
 }
 
-export function PaymentModal({ open, onClose, amount, reservationId, restaurantName, onSuccess }: PaymentModalProps) {
-  const { user } = useAuth();
+export function PaymentModal({
+  open,
+  onClose,
+  amount,
+  reservationId,
+  restaurantName,
+  onSuccess
+}: PaymentModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
-  const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "paypal" | "apple_pay">("credit_card");
-
-  const handlePayment = async () => {
-    if (!user) {
-      toast.error("You must be logged in to make a payment");
-      return;
-    }
-
-    setIsProcessing(true);
-    setPaymentStatus("processing");
-
-    try {
-      const { data, error } = await supabase.functions.invoke("create-payment-intent", {
-        body: {
-          amount: amount * 100, // Convert to cents for Stripe
-          currency: "usd",
-          reservationId,
-          description: `Reservation at ${restaurantName}`,
-          paymentMethod
-        }
-      });
-
-      if (error) throw error;
-
-      // Redirect to Stripe Checkout
-      if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        throw new Error("No checkout URL received");
-      }
-
-      // Note: In a real implementation, we'd be redirected to Stripe here
-      // For demo purposes, we'll simulate a successful payment
-      setTimeout(() => {
-        setPaymentStatus("success");
-        setIsProcessing(false);
-        
-        // Call the success callback if provided
-        if (onSuccess) {
-          setTimeout(() => {
-            onSuccess();
-            onClose();
-          }, 1500);
-        }
-      }, 2000);
-      
-    } catch (error) {
-      console.error("Payment error:", error);
-      setPaymentStatus("error");
-      setIsProcessing(false);
-      toast.error("Payment failed. Please try again.");
-    }
-  };
-
-  const handleRetry = () => {
-    setPaymentStatus("idle");
-  };
+  const [selectedMethod, setSelectedMethod] = useState<string>('card');
 
   const paymentMethods = [
-    { id: "credit_card", name: "Credit Card", icon: CreditCard },
-    { id: "paypal", name: "PayPal", icon: () => <span className="text-blue-600 font-bold text-sm">PayPal</span> },
-    { id: "apple_pay", name: "Apple Pay", icon: () => <span className="font-medium text-sm">Apple Pay</span> },
+    {
+      id: 'card',
+      name: 'Credit Card',
+      description: 'Pay with Visa, Mastercard or American Express',
+      icon: CreditCard,
+    },
+    {
+      id: 'applepay',
+      name: 'Apple Pay',
+      description: 'Pay with Apple Pay if your device supports it',
+      icon: CreditCard,
+    }
   ];
 
+  const handlePayment = async () => {
+    try {
+      setIsProcessing(true);
+      toast.loading('Processing payment...');
+
+      // Simulate payment delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Make the payment API call
+      await paymentApi.processPayment({
+        amount,
+        reservationId,
+        paymentMethod: selectedMethod
+      });
+
+      // Show success message
+      toast.dismiss();
+      toast.success('Payment successful!', {
+        description: `Your deposit of $${amount}.00 has been processed successfully.`
+      });
+
+      // Call the success callback
+      onSuccess();
+    } catch (error) {
+      console.error('Payment error:', error);
+      toast.dismiss();
+      toast.error('Payment failed', {
+        description: 'There was an error processing your payment. Please try again.'
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[425px]">
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Complete Your Reservation</DialogTitle>
-          <DialogDescription>
-            Secure your table by making a payment deposit. This amount will be credited to your final bill.
-          </DialogDescription>
+          <DialogTitle className="text-xl">Complete Reservation</DialogTitle>
         </DialogHeader>
-
-        <div className="py-6">
-          {paymentStatus === "idle" && (
-            <div className="space-y-4">
-              <div className="bg-muted p-4 rounded-lg">
-                <div className="flex justify-between mb-2">
-                  <span className="text-muted-foreground">Reservation Deposit</span>
-                  <span>${amount.toFixed(2)}</span>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Booking Details</p>
+            <div className="rounded-md border p-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="font-medium">{restaurantName}</p>
+                  <p className="text-sm text-muted-foreground">Reservation Deposit</p>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  This deposit is fully refundable up to 24 hours before your reservation.
-                </div>
+                <p className="text-lg font-semibold">${amount}.00</p>
               </div>
+            </div>
+          </div>
 
-              <div className="space-y-3">
-                <div className="text-sm font-medium">Select payment method:</div>
-                <div className="grid grid-cols-1 gap-2">
-                  {paymentMethods.map((method) => (
-                    <div 
-                      key={method.id}
-                      className={`border rounded-md p-3 cursor-pointer flex items-center ${
-                        paymentMethod === method.id ? 'border-primary bg-primary/5' : 'hover:bg-accent'
-                      }`}
-                      onClick={() => setPaymentMethod(method.id as any)}
-                    >
-                      <div className="h-5 w-5 rounded-full border border-primary mr-2 flex items-center justify-center">
-                        {paymentMethod === method.id && (
-                          <div className="h-3 w-3 rounded-full bg-primary" />
-                        )}
-                      </div>
-                      <div className="flex items-center">
-                        {typeof method.icon === 'function' ? <method.icon /> : <method.icon className="h-4 w-4 mr-2" />}
-                        <span>{method.name}</span>
-                      </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Select Payment Method</p>
+            <div className="space-y-2">
+              {paymentMethods.map((method) => (
+                <div
+                  key={method.id}
+                  onClick={() => setSelectedMethod(method.id)}
+                  className={`flex items-center justify-between p-4 border rounded-md cursor-pointer ${
+                    selectedMethod === method.id ? 'border-primary bg-primary/5' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="bg-muted w-10 h-10 rounded-md flex items-center justify-center">
+                      <method.icon className="h-5 w-5" />
                     </div>
-                  ))}
+                    <div>
+                      <p className="font-medium">{method.name}</p>
+                      <p className="text-xs text-muted-foreground">{method.description}</p>
+                    </div>
+                  </div>
+                  {selectedMethod === method.id && (
+                    <div className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center">
+                      <Check className="h-3 w-3" />
+                    </div>
+                  )}
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mt-4">
-                <Shield className="h-4 w-4" />
-                <span>Your payment information is secure and encrypted</span>
-              </div>
+              ))}
             </div>
-          )}
-
-          {paymentStatus === "processing" && (
-            <div className="text-center py-8">
-              <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-              <p>Processing your payment...</p>
+          </div>
+          
+          <div className="rounded-md border p-3 bg-muted/40">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <p className="text-xs">
+                Your payment information is secure and encrypted. Refundable with 24hr cancellation notice.
+              </p>
             </div>
-          )}
-
-          {paymentStatus === "success" && (
-            <div className="text-center py-8">
-              <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-              <p className="text-xl font-medium mb-2">Payment Successful!</p>
-              <p className="text-muted-foreground">Your reservation has been confirmed.</p>
-            </div>
-          )}
-
-          {paymentStatus === "error" && (
-            <div className="text-center py-8">
-              <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-              <p className="text-xl font-medium mb-2">Payment Failed</p>
-              <p className="text-muted-foreground">Please try again or use a different payment method.</p>
-            </div>
-          )}
+          </div>
         </div>
 
-        <DialogFooter>
-          {paymentStatus === "idle" && (
-            <>
-              <Button variant="outline" onClick={onClose}>
-                <ArrowLeft className="h-4 w-4 mr-1" /> Cancel
-              </Button>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="inline-block">
-                      <Button onClick={handlePayment} disabled={isProcessing} className="gap-2">
-                        <CreditCard className="h-4 w-4" />
-                        Pay ${amount.toFixed(2)}
-                      </Button>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Your card will be charged ${amount.toFixed(2)}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </>
-          )}
-
-          {paymentStatus === "success" && (
-            <Button onClick={onClose} className="w-full">
-              Continue
-            </Button>
-          )}
-
-          {paymentStatus === "error" && (
-            <>
-              <Button variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button onClick={handleRetry}>Try Again</Button>
-            </>
-          )}
-        </DialogFooter>
+        <Separator />
+        
+        <div className="flex justify-between">
+          <Button variant="outline" onClick={onClose} disabled={isProcessing}>
+            <X className="h-4 w-4 mr-2" /> 
+            Cancel
+          </Button>
+          <Button onClick={handlePayment} isLoading={isProcessing}>
+            {!isProcessing && `Pay $${amount}.00`}
+            {isProcessing && 'Processing...'}
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
