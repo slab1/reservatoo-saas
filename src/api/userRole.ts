@@ -22,7 +22,24 @@ export const userRoleApi = {
 
   updateRole: async (userId: string, role: UserRole) => {
     try {
-      // First check if a role record exists for this user
+      // First check if current user is superadmin and trying to change own role
+      const { data: authData } = await supabase.auth.getUser();
+      const currentUserId = authData?.user?.id;
+
+      // Prevent superadmins from downgrading their own role
+      if (currentUserId === userId) {
+        const { data: currentRoleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", currentUserId)
+          .single();
+          
+        if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
+          throw new Error("Superadmins cannot downgrade their own role");
+        }
+      }
+
+      // Check if a role record exists for this user
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
@@ -36,7 +53,7 @@ export const userRoleApi = {
         // Update existing role
         const response = await supabase
           .from("user_roles")
-          .update({ role })
+          .update({ role, updated_at: new Date().toISOString() })
           .eq("user_id", userId)
           .select()
           .single();
@@ -94,30 +111,30 @@ export const userRoleApi = {
 
   getAllRoles: async () => {
     try {
-      // Modified query to properly join user_roles with profiles
-   const { data, error } = await supabase.from("user_roles").select(`
-    id,
-    user_id,
-    role,
-    created_at,
-    updated_at,
-    profiles!fk_user_role(
-      first_name,
-      last_name,
-      email
-    )
-  `);
-  console.log("Raw user_roles data:", data);
-
-
-
+      // Join user_roles with profiles to get user information
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select(`
+          id,
+          user_id,
+          role,
+          created_at,
+          updated_at,
+          profiles:user_id(
+            first_name,
+            last_name,
+            email
+          )
+        `);
 
       if (error) throw error;
 
       // Transform the data to a format that matches the component expectations
       const transformedData = data.map((item) => ({
         ...item,
-        profiles: item.profiles || { first_name: "", last_name: "", email: "" },
+        profiles: Array.isArray(item.profiles) && item.profiles.length > 0 
+          ? item.profiles[0] 
+          : { first_name: "", last_name: "", email: "" }
       }));
 
       return transformedData;

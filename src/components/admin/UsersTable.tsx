@@ -56,6 +56,7 @@ export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user: currentUser } = useAuth();
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
+  const [updateSuccess, setUpdateSuccess] = useState(false);
 
   const { 
     data: users, 
@@ -77,6 +78,12 @@ export function UsersTable() {
       return;
     }
 
+    // Prevent changing own role for superadmin
+    if (userId === currentUser.id && currentUser.role === 'superadmin' && newRole !== 'superadmin') {
+      toast.error("Superadmins cannot downgrade their own role");
+      return;
+    }
+
     try {
       // Check if current user can assign this role using the client-side function first
       const canManage = await roleApi.canManageRole(currentUser.role as UserRole, newRole as UserRole);
@@ -89,10 +96,15 @@ export function UsersTable() {
       // Proceed with the role update
       await userRoleApi.updateRole(userId, newRole as UserRole);
       toast.success(`User role updated to ${newRole}`);
+      setUpdateSuccess(true);
+      
+      // Reset the success flag after a delay
+      setTimeout(() => setUpdateSuccess(false), 2000);
+      
       refetch();
     } catch (error) {
       console.error("Error updating user role:", error);
-      toast.error("Failed to update user role");
+      toast.error(error instanceof Error ? error.message : "Failed to update user role");
     }
   };
 
@@ -112,7 +124,14 @@ export function UsersTable() {
   };
 
   if (error) {
-    return <div>Error loading users: {(error as Error).message}</div>;
+    return (
+      <Alert variant="destructive" className="mb-4">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          Error loading users: {(error as Error).message}
+        </AlertDescription>
+      </Alert>
+    );
   }
 
   // All available roles
@@ -138,17 +157,6 @@ export function UsersTable() {
         return 'bg-gray-100 text-gray-800';
     }
   };
-
-  // Debug profile data
-  const debugProfiles = () => {
-    console.log("Users data:", users);
-    if (users && users.length > 0) {
-      console.log("First user profiles:", users[0]?.profiles);
-    }
-  };
-
-  // Call debug function
-  debugProfiles();
 
   return (
     <div className="space-y-4">
@@ -213,7 +221,7 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-                     <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
+                      <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
                     </TableCell>
                     <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
@@ -281,7 +289,12 @@ export function UsersTable() {
                         <Select 
                           defaultValue={user.role} 
                           onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
-                          disabled={user.user_id === currentUser.id} // Can't change own role
+                          disabled={
+                            // Disable if it's the current user and they're a superadmin
+                            (user.user_id === currentUser.id && currentUser.role === 'superadmin') || 
+                            // Or if current user can't manage this user's role
+                            !manageableRoles.includes(user.role)
+                          }
                         >
                           <SelectTrigger className="w-[130px]">
                             <SelectValue placeholder="Select role" />
@@ -290,8 +303,8 @@ export function UsersTable() {
                             {ROLES.map((role) => {
                               // Check if current user can assign this role
                               const canAssign = 
-                                // Can't change own role
-                                user.user_id !== currentUser.id && 
+                                // Can't change own role if superadmin
+                                !(user.user_id === currentUser.id && currentUser.role === 'superadmin') &&
                                 // Role is in the list of manageable roles for this user
                                 manageableRoles.includes(role);
                                 
@@ -319,6 +332,14 @@ export function UsersTable() {
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {updateSuccess && (
+        <Alert className="mt-4 bg-green-50 border-green-200">
+          <AlertDescription className="text-green-700">
+            User role updated successfully!
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

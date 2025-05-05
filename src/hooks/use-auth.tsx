@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { userRoleApi } from '@/api/userRole';
 
 // Define user type
 export type UserType = {
@@ -51,19 +52,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  // Helper function to get user role
+  const getUserRole = async (userId: string) => {
+    try {
+      const userRoleData = await userRoleApi.getByUserId(userId);
+      return userRoleData?.role || 'user';
+    } catch (error) {
+      console.error("Error fetching user role:", error);
+      return 'user'; // Default to user role if error
+    }
+  };
+
+  // Helper function to set up user data
+  const setupUserData = async (authUser: any) => {
+    if (authUser) {
+      try {
+        // Get user role from user_roles table
+        const role = await getUserRole(authUser.id);
+        
+        setUser({
+          id: authUser.id,
+          email: authUser.email || '',
+          name: authUser.user_metadata?.full_name || authUser.email || '',
+          role: role,
+          phone: authUser.user_metadata?.phone || '',
+          address: authUser.user_metadata?.address || '',
+        });
+      } catch (error) {
+        console.error("Error setting up user data:", error);
+      }
+    } else {
+      setUser(null);
+    }
+  };
+
   useEffect(() => {
     const getUser = async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (sessionData.session?.user) {
-        const userData = sessionData.session.user;
-        setUser({
-          id: userData.id,
-          email: userData.email || '',
-          name: userData.user_metadata?.full_name || userData.email || '',
-          role: userData.user_metadata?.role || 'user',
-          phone: userData.user_metadata?.phone || '',
-          address: userData.user_metadata?.address || '',
-        });
+        await setupUserData(sessionData.session.user);
         setSession(sessionData.session);
       }
       setLoading(false);
@@ -72,16 +99,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     getUser();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      async (_event, session) => {
         if (session?.user) {
-          setUser({
-            id: session.user.id,
-            email: session.user.email || '',
-            name: session.user.user_metadata?.full_name || session.user.email || '',
-            role: session.user.user_metadata?.role || 'user',
-            phone: session.user.user_metadata?.phone || '',
-            address: session.user.user_metadata?.address || '',
-          });
+          await setupUserData(session.user);
           setSession(session);
         } else {
           setUser(null);
@@ -98,11 +118,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Login function
   const login = async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
+      
       if (error) throw error;
+      
+      // Update user with role after login
+      if (data.user) {
+        await setupUserData(data.user);
+      }
     } catch (error: any) {
       throw new Error(error.message || 'Error logging in');
     }
@@ -111,18 +137,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Signup function
   const signup = async (name: string, email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signUp({
+      const { error, data } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             full_name: name,
-            role: 'user',
           },
           emailRedirectTo: `${window.location.origin}/verify-email`,
         },
       });
+      
       if (error) throw error;
+      
+      // If signup was successful, create a user role
+      if (data.user) {
+        try {
+          await userRoleApi.createRole(data.user.id, 'user');
+        } catch (roleError) {
+          console.error("Error creating user role:", roleError);
+        }
+      }
     } catch (error: any) {
       throw new Error(error.message || 'Error signing up');
     }
