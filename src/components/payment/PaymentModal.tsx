@@ -5,7 +5,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { CreditCard, CheckCircle, XCircle, Loader2, ArrowLeft, Info, Shield } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface PaymentModalProps {
   open: boolean;
@@ -20,6 +26,7 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
+  const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "paypal" | "apple_pay">("credit_card");
 
   const handlePayment = async () => {
     if (!user) {
@@ -36,7 +43,8 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
           amount: amount * 100, // Convert to cents for Stripe
           currency: "usd",
           reservationId,
-          description: `Reservation at ${restaurantName}`
+          description: `Reservation at ${restaurantName}`,
+          paymentMethod
         }
       });
 
@@ -72,6 +80,16 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
     }
   };
 
+  const handleRetry = () => {
+    setPaymentStatus("idle");
+  };
+
+  const paymentMethods = [
+    { id: "credit_card", name: "Credit Card", icon: CreditCard },
+    { id: "paypal", name: "PayPal", icon: () => <span className="text-blue-600 font-bold text-sm">PayPal</span> },
+    { id: "apple_pay", name: "Apple Pay", icon: () => <span className="font-medium text-sm">Apple Pay</span> },
+  ];
+
   return (
     <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[425px]">
@@ -93,6 +111,36 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
                 <div className="text-xs text-muted-foreground">
                   This deposit is fully refundable up to 24 hours before your reservation.
                 </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="text-sm font-medium">Select payment method:</div>
+                <div className="grid grid-cols-1 gap-2">
+                  {paymentMethods.map((method) => (
+                    <div 
+                      key={method.id}
+                      className={`border rounded-md p-3 cursor-pointer flex items-center ${
+                        paymentMethod === method.id ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                      }`}
+                      onClick={() => setPaymentMethod(method.id as any)}
+                    >
+                      <div className="h-5 w-5 rounded-full border border-primary mr-2 flex items-center justify-center">
+                        {paymentMethod === method.id && (
+                          <div className="h-3 w-3 rounded-full bg-primary" />
+                        )}
+                      </div>
+                      <div className="flex items-center">
+                        {typeof method.icon === 'function' ? <method.icon /> : <method.icon className="h-4 w-4 mr-2" />}
+                        <span>{method.name}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm text-muted-foreground mt-4">
+                <Shield className="h-4 w-4" />
+                <span>Your payment information is secure and encrypted</span>
               </div>
             </div>
           )}
@@ -125,12 +173,23 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
           {paymentStatus === "idle" && (
             <>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                <ArrowLeft className="h-4 w-4 mr-1" /> Cancel
               </Button>
-              <Button onClick={handlePayment} disabled={isProcessing} className="gap-2">
-                <CreditCard className="h-4 w-4" />
-                Pay ${amount.toFixed(2)}
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="inline-block">
+                      <Button onClick={handlePayment} disabled={isProcessing} className="gap-2">
+                        <CreditCard className="h-4 w-4" />
+                        Pay ${amount.toFixed(2)}
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Your card will be charged ${amount.toFixed(2)}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </>
           )}
 
@@ -145,7 +204,7 @@ export function PaymentModal({ open, onClose, amount, reservationId, restaurantN
               <Button variant="outline" onClick={onClose}>
                 Cancel
               </Button>
-              <Button onClick={handlePayment}>Try Again</Button>
+              <Button onClick={handleRetry}>Try Again</Button>
             </>
           )}
         </DialogFooter>

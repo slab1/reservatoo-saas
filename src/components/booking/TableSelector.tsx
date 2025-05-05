@@ -2,8 +2,15 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Table, Users } from 'lucide-react';
+import { Table as TableIcon, Users, Info, Check } from 'lucide-react';
 import { VisualTableSelector } from './VisualTableSelector';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface TableSelectorProps {
   availableTables: any[];
@@ -18,8 +25,31 @@ export function TableSelector({
   setSelectedTable,
   viewMode = 'visual'
 }: TableSelectorProps) {
+  const { toast } = useToast();
   // Toggle between visual and list view
   const [currentViewMode, setCurrentViewMode] = React.useState<'visual' | 'list'>(viewMode);
+
+  const handleSelectTable = (tableId: string) => {
+    setSelectedTable(tableId);
+    const selectedTableInfo = availableTables.find(table => table.id === tableId);
+    
+    if (selectedTableInfo) {
+      toast({
+        title: `Table ${selectedTableInfo.table_number} selected`,
+        description: `Seats ${selectedTableInfo.capacity} people${selectedTableInfo.section ? ` in ${selectedTableInfo.section}` : ''}`,
+        duration: 2000,
+      });
+    }
+  };
+
+  const handleViewModeChange = (mode: 'visual' | 'list') => {
+    setCurrentViewMode(mode);
+    toast({
+      title: `View changed to ${mode} mode`,
+      description: mode === 'visual' ? 'Visual floor plan view activated' : 'List view activated',
+      duration: 1500,
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -29,15 +59,15 @@ export function TableSelector({
           <Button
             variant={currentViewMode === 'visual' ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setCurrentViewMode('visual')}
+            onClick={() => handleViewModeChange('visual')}
           >
-            <Table className="h-4 w-4 mr-1" />
+            <TableIcon className="h-4 w-4 mr-1" />
             Visual
           </Button>
           <Button
             variant={currentViewMode === 'list' ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setCurrentViewMode('list')}
+            onClick={() => handleViewModeChange('list')}
           >
             <Users className="h-4 w-4 mr-1" />
             List
@@ -49,7 +79,7 @@ export function TableSelector({
         <VisualTableSelector
           availableTables={availableTables}
           selectedTable={selectedTable}
-          onSelectTable={setSelectedTable}
+          onSelectTable={handleSelectTable}
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -59,7 +89,7 @@ export function TableSelector({
               className={`cursor-pointer transition-all hover:border-primary ${
                 selectedTable === table.id ? 'border-primary bg-primary/5' : ''
               }`}
-              onClick={() => setSelectedTable(table.id)}
+              onClick={() => handleSelectTable(table.id)}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -72,13 +102,25 @@ export function TableSelector({
                       <p className="text-xs text-muted-foreground">{table.section}</p>
                     )}
                   </div>
-                  {selectedTable === table.id && (
-                    <div className="h-6 w-6 bg-primary rounded-full text-white flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Info className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Table details: {table.attributes || 'Standard table'}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    {selectedTable === table.id && (
+                      <div className="h-6 w-6 bg-primary rounded-full text-white flex items-center justify-center">
+                        <Check className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
