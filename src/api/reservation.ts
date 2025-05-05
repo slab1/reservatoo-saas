@@ -40,6 +40,7 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform data to include restaurant details
+      // The restaurant field comes as an object, not an array
       const transformedData = data.map(reservation => ({
         ...reservation,
         restaurant: reservation.restaurant_locations?.restaurant || null
@@ -85,6 +86,7 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform data to include restaurant details
+      // The restaurant field comes as an object, not an array
       const transformedData = data.map(reservation => ({
         ...reservation,
         restaurant: reservation.restaurant_locations?.restaurant || null
@@ -130,6 +132,7 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform to include restaurant details
+      // The restaurant field comes as an object, not an array
       const transformedData = {
         ...data,
         restaurant: data.restaurant_locations?.restaurant || null
