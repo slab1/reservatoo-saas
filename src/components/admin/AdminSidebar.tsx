@@ -13,7 +13,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
-import { UserDetailsType } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";
 import {
   LayoutDashboard,
   Users,
@@ -27,7 +27,14 @@ import {
 } from "lucide-react";
 
 interface AdminSidebarProps {
-  user: UserDetailsType;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    phone?: string;
+    address?: string;
+  };
   activeTab: string;
   onTabChange: (tab: string) => void;
   canManageUsers: boolean;

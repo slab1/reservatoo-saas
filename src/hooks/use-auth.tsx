@@ -16,6 +16,9 @@ export type UserType = {
   createdAt?: string;
 } | null;
 
+// Export UserType as UserDetailsType for backward compatibility
+export type UserDetailsType = UserType;
+
 // Define auth context type
 interface AuthContextType {
   user: UserType;
