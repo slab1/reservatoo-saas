@@ -49,6 +49,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   canCreateDemoPayments
 }) => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   
   // Get user's initials for avatar
   const getInitials = () => {
@@ -60,9 +61,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     return user.email.substring(0, 2).toUpperCase();
   };
 
-  // Fix for the signOut method - now using direct navigation instead
-  const handleSignOut = () => {
-    // Navigate to login page
+  // Use the logout method from useAuth instead of direct navigation
+  const handleSignOut = async () => {
+    await logout();
     navigate("/login");
   };
 
