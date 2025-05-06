@@ -61,7 +61,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     return user.email.substring(0, 2).toUpperCase();
   };
 
-  // Use the logout method from useAuth instead of direct navigation
+  // Use the logout method from useAuth
   const handleSignOut = async () => {
     await logout();
     navigate("/login");
