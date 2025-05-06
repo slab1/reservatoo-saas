@@ -12,45 +12,14 @@ import { Header } from './components/Header'
 import { Footer } from './components/Footer'
 import { Toaster } from './components/ui/toaster'
 import { useAuth } from './hooks/use-auth'
-import { useEffect } from 'react'
-import { supabase } from './integrations/supabase/client'
 import ChefsWarehouse from './pages/ChefsWarehouse'
 import ChefBookings from './pages/ChefBookings'
 import ChefBookingDetails from './pages/ChefBookingDetails'
 import VerifyEmail from './pages/VerifyEmail'
 
 function App() {
-  const { user, setUser } = useAuth();
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        setUser({
-          id: session.user.id,
-          email: session.user.email || '',
-          name: session?.user.user_metadata?.full_name || session?.user.email,
-          role: session?.user.user_metadata?.role || 'user'
-        });
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setUser({
-          id: session.user.id,
-          email: session.user.email || '',
-          name: session?.user.user_metadata?.full_name || session?.user.email,
-          role: session?.user.user_metadata?.role || 'user'
-        });
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
+  // Auth state is now managed entirely within the AuthProvider
+  // No need to duplicate auth logic here as it's handled in useAuth hook
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
