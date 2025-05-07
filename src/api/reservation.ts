@@ -10,14 +10,47 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
-        )
+        .select(`
+          id, 
+          user_id, 
+          restaurant_location_id, 
+          table_id, 
+          reservation_date, 
+          reservation_time, 
+          party_size, 
+          status, 
+          special_requests, 
+          created_at, 
+          updated_at,
+          restaurant_locations(
+            id,
+            address,
+            city,
+            state,
+            restaurant:restaurant_id(
+              id,
+              name,
+              image_url
+            )
+          )
+        `)
         .eq("user_id", userId)
         .order("reservation_date", { ascending: false });
 
       if (error) throw error;
-      return data as Reservation[];
+      
+      // Transform data to include restaurant details
+      const transformedData = data.map(reservation => {
+        // Explicitly handle the nested restaurant object inside restaurant_locations
+        const restaurantLocation = reservation.restaurant_locations as any;
+        
+        return {
+          ...reservation,
+          restaurant: restaurantLocation?.restaurant || null
+        };
+      });
+      
+      return transformedData as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -27,14 +60,47 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
-        )
+        .select(`
+          id, 
+          user_id, 
+          restaurant_location_id, 
+          table_id, 
+          reservation_date, 
+          reservation_time, 
+          party_size, 
+          status, 
+          special_requests, 
+          created_at, 
+          updated_at,
+          restaurant_locations(
+            id,
+            address,
+            city,
+            state,
+            restaurant:restaurant_id(
+              id,
+              name,
+              image_url
+            )
+          )
+        `)
         .eq("restaurant_location_id", locationId)
         .order("reservation_date", { ascending: true });
 
       if (error) throw error;
-      return data as Reservation[];
+      
+      // Transform data to include restaurant details
+      const transformedData = data.map(reservation => {
+        // Explicitly handle the nested restaurant object inside restaurant_locations
+        const restaurantLocation = reservation.restaurant_locations as any;
+        
+        return {
+          ...reservation,
+          restaurant: restaurantLocation?.restaurant || null
+        };
+      });
+      
+      return transformedData as Reservation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -44,14 +110,45 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at"
-        )
+        .select(`
+          id, 
+          user_id, 
+          restaurant_location_id, 
+          table_id, 
+          reservation_date, 
+          reservation_time, 
+          party_size, 
+          status, 
+          special_requests, 
+          created_at, 
+          updated_at,
+          restaurant_locations(
+            id,
+            address,
+            city,
+            state,
+            restaurant:restaurant_id(
+              id,
+              name,
+              image_url
+            )
+          )
+        `)
         .eq("id", id)
         .single();
 
       if (error) throw error;
-      return data as Reservation;
+      
+      // Transform to include restaurant details
+      // Explicitly handle the nested restaurant object inside restaurant_locations
+      const restaurantLocation = data.restaurant_locations as any;
+      
+      const transformedData = {
+        ...data,
+        restaurant: restaurantLocation?.restaurant || null
+      };
+      
+      return transformedData as Reservation;
     } catch (error) {
       return handleApiError(error);
     }
@@ -126,31 +223,54 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          `
-          *,
-          user:user_id (
-            *,
-            profiles (*)
+        .select(`
+          id,
+          user_id,
+          restaurant_location_id,
+          table_id,
+          reservation_date,
+          reservation_time,
+          party_size,
+          status,
+          special_requests,
+          created_at,
+          updated_at,
+          profiles:user_id (
+            first_name,
+            last_name,
+            email
           ),
-          location:restaurant_location_id (
-            *,
-            restaurant:restaurant_id (*)
+          restaurant_locations:restaurant_location_id (
+            id,
+            address,
+            city,
+            state,
+            restaurant:restaurant_id (
+              id,
+              name,
+              image_url,
+              description
+            )
           ),
-          table:table_id (*)
-        `
-        )
+          tables:table_id (*)
+        `)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       // Transform the data to match the Reservation type
-      const formattedData = data.map((item) => ({
-        ...item,
-        user: item.user?.profiles?.[0] || null,
-        location: item.location || null,
-        table: item.table || null,
-      }));
+      const formattedData = data.map((item) => {
+        // Explicitly handle the nested restaurant object inside restaurant_locations
+        const restaurantLocation = item.restaurant_locations as any;
+        
+        return {
+          ...item,
+          user: item.profiles || null,
+          restaurant: restaurantLocation?.restaurant || null,
+          location: item.restaurant_locations || null,
+          table: item.tables || null,
+        };
+      });
 
       return formattedData;
     } catch (error) {

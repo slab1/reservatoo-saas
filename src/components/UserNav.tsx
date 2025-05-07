@@ -76,6 +76,12 @@ export function UserNav() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link to="/chef-bookings">
+            <ChefHat className="mr-2 h-4 w-4" />
+            My Chef Bookings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/chefs-warehouse">
             <ChefHat className="mr-2 h-4 w-4" />
             Chefs Warehouse

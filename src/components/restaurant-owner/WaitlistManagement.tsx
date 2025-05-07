@@ -1,270 +1,296 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { waitlistApi, WaitlistEntry } from "@/api/waitlist";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "sonner";
-import { waitlistApi, WaitlistEntry } from "@/api/waitlist";
-import { 
-  Clock, User, Users, Phone, MessageSquare, Check, 
-  X, BellRing, ArrowRight, Timer, Loader2
-} from "lucide-react";
-import { formatRelative } from "date-fns";
+import { format, differenceInMinutes } from "date-fns";
 
 interface WaitlistManagementProps {
   restaurantId: string;
 }
 
-export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
-  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState("waiting");
-  const { user } = useAuth();
+export const WaitlistManagement = ({ restaurantId }: WaitlistManagementProps) => {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("waiting");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const loadWaitlist = async () => {
-    if (!restaurantId) return;
-    
-    try {
-      setRefreshing(true);
-      const data = await waitlistApi.getRestaurantWaitlist(restaurantId);
-      setWaitlist(data);
-    } catch (error) {
-      console.error("Error loading waitlist:", error);
-      toast.error("Failed to load waitlist data");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+  const { data: waitlistEntries, isLoading, refetch } = useQuery({
+    queryKey: ["waitlist", restaurantId],
+    queryFn: () => waitlistApi.getByRestaurantId(restaurantId),
+    enabled: !!restaurantId,
+  });
+
+  const getStatusColor = (status: WaitlistEntry['status']) => {
+    switch (status) {
+      case "waiting":
+        return "bg-amber-100 text-amber-800 border-amber-200";
+      case "seated":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "cancelled":
+        return "bg-red-100 text-red-800 border-red-200";
+      case "no_show":
+        return "bg-gray-100 text-gray-800 border-gray-200";
+      default:
+        return "bg-gray-100 text-gray-500";
     }
   };
 
-  useEffect(() => {
-    loadWaitlist();
+  const getWaitTime = (entry: WaitlistEntry) => {
+    if (entry.estimated_wait_time) {
+      return `${entry.estimated_wait_time} min`;
+    }
     
-    // Set up polling to refresh the waitlist every 30 seconds
-    const interval = setInterval(() => {
-      loadWaitlist();
-    }, 30000);
+    if (entry.created_at) {
+      const waitTime = differenceInMinutes(new Date(), new Date(entry.created_at));
+      return `${waitTime} min`;
+    }
     
-    return () => clearInterval(interval);
-  }, [restaurantId]);
+    return "Unknown";
+  };
 
-  const handleStatusUpdate = async (entryId: string, status: WaitlistEntry['status']) => {
+  const handleStatusChange = async (id: string, newStatus: WaitlistEntry['status']) => {
     try {
-      await waitlistApi.updateStatus(entryId, status);
-      toast.success(`Guest ${status === 'seated' ? 'seated' : status === 'no_show' ? 'marked as no-show' : 'removed from waitlist'}`);
-      loadWaitlist();
+      setIsProcessing(true);
+      const updatedEntry = await waitlistApi.updateStatus(id, newStatus);
+      if (updatedEntry) {
+        refetch();
+        toast.success(`Guest ${newStatus === "seated" ? "seated" : newStatus === "cancelled" ? "removed" : "marked as no-show"} successfully`);
+      }
     } catch (error) {
       console.error("Error updating status:", error);
-      toast.error("Failed to update guest status");
+      toast.error("Failed to update waitlist entry");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  const handleNotify = async (entry: WaitlistEntry) => {
+  const handleUpdateWaitTime = async (id: string, waitTime: number) => {
     try {
-      await waitlistApi.notifyGuest(entry.id!);
-      loadWaitlist();
+      setIsProcessing(true);
+      const updatedEntry = await waitlistApi.updateWaitTime(id, waitTime);
+      if (updatedEntry) {
+        refetch();
+        toast.success("Wait time updated successfully");
+      }
     } catch (error) {
-      console.error("Error notifying guest:", error);
-      toast.error("Failed to send notification");
+      console.error("Error updating wait time:", error);
+      toast.error("Failed to update wait time");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  const waitingEntries = waitlist.filter(entry => entry.status === 'waiting');
-  const seatedEntries = waitlist.filter(entry => entry.status === 'seated');
-  
-  if (loading) {
+  const handleSendNotification = async (id: string) => {
+    try {
+      setIsProcessing(true);
+      // In a real app, this would send an SMS or push notification
+      // For now, we'll just mark it as sent
+      const updatedEntry = await waitlistApi.markNotificationSent(id);
+      if (updatedEntry) {
+        refetch();
+        toast.success("Notification sent successfully");
+      }
+    } catch (error) {
+      console.error("Error sending notification:", error);
+      toast.error("Failed to send notification");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const filteredEntries = waitlistEntries?.filter(entry => {
+    // First filter by status tab
+    if (entry.status !== activeTab) return false;
+    
+    // Then filter by search query if one exists
+    if (!searchQuery) return true;
+    
+    const query = searchQuery.toLowerCase();
     return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-48" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {Array(3).fill(0).map((_, i) => (
-            <div key={i} className="border rounded-lg p-4 space-y-2">
-              <Skeleton className="h-6 w-32" />
-              <div className="flex justify-between">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      entry.name.toLowerCase().includes(query) ||
+      entry.phone.toLowerCase().includes(query) ||
+      entry.party_size.toString().includes(query)
     );
-  }
+  });
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle>Waitlist Management</CardTitle>
-            <CardDescription>Manage guest waiting list and notifications</CardDescription>
-          </div>
-          <Button 
-            size="sm" 
-            variant="outline" 
-            onClick={loadWaitlist}
-            disabled={refreshing}
-          >
-            {refreshing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Clock className="h-4 w-4 mr-2" />}
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-        </div>
+        <CardTitle>Waitlist Management</CardTitle>
+        <CardDescription>
+          Manage your restaurant's waitlist and notify guests when their table is ready
+        </CardDescription>
       </CardHeader>
-      
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="px-6">
-          <TabsList className="w-full mb-4">
-            <TabsTrigger value="waiting" className="flex-1">
-              Waiting
-              {waitingEntries.length > 0 && (
-                <Badge variant="secondary" className="ml-2">
-                  {waitingEntries.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="seated" className="flex-1">
-              Recently Seated
-              {seatedEntries.length > 0 && (
-                <Badge variant="secondary" className="ml-2">
-                  {seatedEntries.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
-        </div>
-        
-        <CardContent>
-          <TabsContent value="waiting" className="m-0">
-            {waitingEntries.length === 0 ? (
-              <div className="text-center py-12 space-y-3 border border-dashed rounded-lg bg-muted/20">
-                <Users className="h-12 w-12 mx-auto text-muted-foreground" />
-                <p className="text-muted-foreground">No guests currently waiting</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {waitingEntries.map((entry) => (
-                  <div 
-                    key={entry.id} 
-                    className="border rounded-lg p-4 hover:shadow-sm transition-shadow flex flex-col space-y-3"
-                  >
-                    <div className="flex justify-between">
+      <CardContent>
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-2">
+            <Tabs 
+              value={activeTab} 
+              onValueChange={setActiveTab}
+              className="w-full sm:w-auto"
+            >
+              <TabsList className="grid grid-cols-4 w-full sm:w-auto">
+                <TabsTrigger value="waiting">Waiting</TabsTrigger>
+                <TabsTrigger value="seated">Seated</TabsTrigger>
+                <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+                <TabsTrigger value="no_show">No-Show</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            
+            <div className="w-full sm:w-64">
+              <Input
+                placeholder="Search by name or phone..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="border rounded-md p-4">
+                  <div className="flex justify-between">
+                    <Skeleton className="h-6 w-32" />
+                    <Skeleton className="h-6 w-16" />
+                  </div>
+                  <div className="mt-2">
+                    <Skeleton className="h-4 w-48" />
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <Skeleton className="h-9 w-24 mr-2" />
+                    <Skeleton className="h-9 w-24" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredEntries && filteredEntries.length > 0 ? (
+            <div className="space-y-3">
+              {filteredEntries.map((entry) => (
+                <div key={entry.id} className="border rounded-md p-4">
+                  <div className="flex flex-col sm:flex-row justify-between">
+                    <div>
                       <div className="flex items-center">
-                        <User className="h-5 w-5 text-primary mr-2" />
                         <h3 className="font-medium text-lg">{entry.name}</h3>
+                        <Badge className="ml-2">Party of {entry.party_size}</Badge>
+                        <Badge variant="outline" className={`ml-2 ${getStatusColor(entry.status)}`}>
+                          {entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
+                        </Badge>
                       </div>
-                      <Badge variant="outline" className="flex items-center">
-                        <Clock className="h-3.5 w-3.5 mr-1 text-amber-500" />
-                        <span className="text-amber-500 font-medium">
-                          {formatRelative(new Date(entry.created_at!), new Date())}
-                        </span>
-                      </Badge>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm text-muted-foreground">
-                      <div className="flex items-center">
-                        <Users className="h-4 w-4 mr-1" />
-                        <span>Party of {entry.party_size}</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Phone className="h-4 w-4 mr-1" />
+                      <div className="text-sm text-muted-foreground mt-1">
                         <span>{entry.phone}</span>
+                        <span className="mx-2">•</span>
+                        <span>Added: {format(new Date(entry.created_at || new Date()), "h:mm a")}</span>
+                        <span className="mx-2">•</span>
+                        <span>Wait: {getWaitTime(entry)}</span>
                       </div>
-                      <div className="flex items-center">
-                        <Timer className="h-4 w-4 mr-1" />
-                        <span>~{entry.estimated_wait_time} mins wait</span>
-                      </div>
+                      {entry.special_requests && (
+                        <div className="mt-2 text-sm italic">
+                          "{entry.special_requests}"
+                        </div>
+                      )}
                     </div>
                     
-                    {entry.special_requests && (
-                      <div className="flex items-start text-sm">
-                        <MessageSquare className="h-4 w-4 mr-1 mt-0.5 text-muted-foreground" />
-                        <span>{entry.special_requests}</span>
-                      </div>
-                    )}
-                    
-                    <div className="flex justify-between pt-2 border-t">
-                      <div className="flex items-center space-x-2">
+                    {entry.notification_sent !== undefined ? (
+                      entry.notification_sent ? (
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100">
+                          Notified
+                        </Badge>
+                      ) : null
+                    ) : null}
+                  </div>
+                  
+                  <div className="mt-4 flex flex-wrap gap-2 justify-end">
+                    {entry.status === "waiting" && (
+                      <>
                         <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
-                          onClick={() => handleStatusUpdate(entry.id!, 'seated')}
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => {
+                            const waitTime = window.prompt("Enter estimated wait time in minutes:", entry.estimated_wait_time?.toString() || "15");
+                            if (waitTime) {
+                              const time = parseInt(waitTime);
+                              if (!isNaN(time) && time > 0) {
+                                handleUpdateWaitTime(entry.id!, time);
+                              }
+                            }
+                          }}
                         >
-                          <Check className="h-4 w-4 mr-1" />
-                          Seat Guest
+                          Update Wait Time
                         </Button>
                         <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-                          onClick={() => handleStatusUpdate(entry.id!, 'no_show')}
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => handleSendNotification(entry.id!)}
+                          disabled={entry.notification_sent}
                         >
-                          <X className="h-4 w-4 mr-1" />
+                          {entry.notification_sent ? "Notified" : "Send Notification"}
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          onClick={() => handleStatusChange(entry.id!, "seated")}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          Seat Now
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => handleStatusChange(entry.id!, "cancelled")}
+                          className="text-red-500"
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => handleStatusChange(entry.id!, "no_show")}
+                          className="text-gray-500"
+                        >
                           No Show
                         </Button>
-                      </div>
+                      </>
+                    )}
+                    
+                    {entry.status === "seated" && (
                       <Button 
-                        variant={entry.notification_sent ? "ghost" : "secondary"} 
-                        size="sm"
-                        disabled={!!entry.notification_sent}
-                        onClick={() => handleNotify(entry)}
+                        size="sm" 
+                        variant="outline" 
+                        onClick={() => handleStatusChange(entry.id!, "waiting")}
                       >
-                        <BellRing className="h-4 w-4 mr-1" />
-                        {entry.notification_sent ? "Notified" : "Notify Guest"}
+                        Move Back to Waiting
                       </Button>
-                    </div>
+                    )}
+                    
+                    {(entry.status === "cancelled" || entry.status === "no_show") && (
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={() => handleStatusChange(entry.id!, "waiting")}
+                      >
+                        Restore to Waiting List
+                      </Button>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-          
-          <TabsContent value="seated" className="m-0">
-            {seatedEntries.length === 0 ? (
-              <div className="text-center py-12 space-y-3 border border-dashed rounded-lg bg-muted/20">
-                <Check className="h-12 w-12 mx-auto text-muted-foreground" />
-                <p className="text-muted-foreground">No recently seated guests</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {seatedEntries.map((entry) => (
-                  <div 
-                    key={entry.id} 
-                    className="border rounded-lg p-3 hover:bg-muted/5 transition-colors"
-                  >
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center">
-                        <User className="h-4 w-4 text-muted-foreground mr-2" />
-                        <span className="font-medium">{entry.name}</span>
-                        <Badge variant="outline" className="ml-2">Party of {entry.party_size}</Badge>
-                      </div>
-                      <span className="text-sm text-muted-foreground">
-                        Seated {formatRelative(new Date(entry.updated_at!), new Date())}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </CardContent>
-      </Tabs>
-      
-      <CardFooter className="flex justify-between border-t bg-muted/30 px-6 py-4">
-        <div className="text-sm text-muted-foreground">
-          {waitingEntries.length} {waitingEntries.length === 1 ? 'party' : 'parties'} waiting
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center p-8 border border-dashed rounded-md">
+              <p className="text-muted-foreground">
+                {searchQuery 
+                  ? "No matching entries found. Try a different search term." 
+                  : `No ${activeTab} guests in the waitlist.`}
+              </p>
+            </div>
+          )}
         </div>
-        <Button variant="outline" size="sm">
-          <ArrowRight className="h-4 w-4 mr-1" />
-          View All History
-        </Button>
-      </CardFooter>
+      </CardContent>
     </Card>
   );
-}
+};

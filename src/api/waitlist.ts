@@ -1,107 +1,141 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { WaitlistEntry } from "./types";
-import { toast } from "sonner";
+import { WaitlistEntry as WaitlistEntryType } from '@/api/types';
 
-// Re-export the WaitlistEntry type so it can be imported from this module
- type LocalWaitlistEntry = {
-  id: string;
-  restaurant_id: string;
-  name: string;
-  phone: string;
-  party_size: number;
-  special_requests?: string;
-  estimated_wait_time?: number;
-  notification_sent?: boolean;
-  user_id?: string;
-  status: "waiting" | "seated" | "cancelled";
-  created_at: string;
-  updated_at: string;
-};
-
+// Export the WaitlistEntry type for use in other files
+export type WaitlistEntry = WaitlistEntryType;
 
 export const waitlistApi = {
-  addToWaitlist: async (entry: Omit<WaitlistEntry, 'status' | 'created_at' | 'updated_at'>): Promise<WaitlistEntry> => {
+  // Get all waitlist entries
+  getAll: async (): Promise<WaitlistEntry[]> => {
+    try {
+      const { data, error } = await supabase.from("waitlist").select("*");
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Get waitlist entries for a specific restaurant
+  getByRestaurantId: async (restaurantId: string): Promise<WaitlistEntry[]> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist')
-        .insert({
-          ...entry,
-          status: 'waiting',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .select('*')
+        .from("waitlist")
+        .select("*")
+        .eq("restaurant_id", restaurantId)
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Get waitlist entry by ID
+  getById: async (id: string): Promise<WaitlistEntry | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("waitlist")
+        .select("*")
+        .eq("id", id)
         .single();
 
       if (error) throw error;
-      return data as WaitlistEntry;
+      return data;
     } catch (error) {
-      console.error('Error adding to waitlist:', error);
       return handleApiError(error);
     }
   },
 
-  getRestaurantWaitlist: async (restaurantId: string): Promise<WaitlistEntry[]> => {
+  // Create a new waitlist entry
+  create: async (entry: Omit<WaitlistEntry, "id" | "created_at" | "updated_at">): Promise<WaitlistEntry | null> => {
     try {
       const { data, error } = await supabase
-        .from('waitlist')
-        .select('*')
-        .eq('restaurant_id', restaurantId)
-        .in('status', ['waiting', 'seated'])
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      return data as  WaitlistEntry[];
-    } catch (error) {
-      console.error('Error getting waitlist:', error);
-      return handleApiError(error);
-    }
-  },
-
-  updateStatus: async (entryId: string, status: WaitlistEntry['status'], additional?: Partial<WaitlistEntry>): Promise<WaitlistEntry> => {
-    try {
-      const { data, error } = await supabase
-        .from('waitlist')
-        .update({
-          status,
-          updated_at: new Date().toISOString(),
-          ...additional
-        })
-        .eq('id', entryId)
-        .select('*')
+        .from("waitlist")
+        .insert({ ...entry, status: "waiting" })
+        .select()
         .single();
 
       if (error) throw error;
-      return data as  WaitlistEntry;
+      return data;
     } catch (error) {
-      console.error('Error updating waitlist status:', error);
       return handleApiError(error);
     }
   },
 
-  notifyGuest: async (entryId: string): Promise<boolean> => {
+  // Update a waitlist entry status (seat, cancel, etc.)
+  updateStatus: async (id: string, status: WaitlistEntry["status"]): Promise<WaitlistEntry | null> => {
     try {
-      // In a real application, this would send an SMS via Twilio or similar service
       const { data, error } = await supabase
-        .from('waitlist')
-        .update({
+        .from("waitlist")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Update estimated wait time
+  updateWaitTime: async (id: string, estimatedWaitTime: number): Promise<WaitlistEntry | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("waitlist")
+        .update({ 
+          estimated_wait_time: estimatedWaitTime,
+          updated_at: new Date().toISOString() 
+        })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Mark notification as sent
+  markNotificationSent: async (id: string): Promise<WaitlistEntry | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("waitlist")
+        .update({ 
           notification_sent: true,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString() 
         })
-        .eq('id', entryId)
-        .select('*')
+        .eq("id", id)
+        .select()
         .single();
 
       if (error) throw error;
-      
-      const typedData = data as WaitlistEntry;
-      toast.success(`Guest ${typedData.name} has been notified`);
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Delete a waitlist entry
+  delete: async (id: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("waitlist")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
       return true;
     } catch (error) {
-      console.error('Error notifying guest:', error);
-      toast.error('Failed to notify guest');
-      return false;
+      return handleApiError(error);
     }
-  }
+  },
 };

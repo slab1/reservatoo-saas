@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { 
+  CreditCard as CreditCardIcon, 
+  DollarSign, 
+  FileText,
+  Receipt
+} from "lucide-react";
 import api from "@/api";
 import { useAuth } from "@/hooks/use-auth";
 import { roleApi } from "@/api/role";
@@ -25,14 +37,18 @@ export function MemoPaymentForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
+  const [paymentProvider, setPaymentProvider] = useState("stripe");
+  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [activeTab, setActiveTab] = useState("create");
+  const [generatedReceipt, setGeneratedReceipt] = useState<any>(null);
   const { user } = useAuth();
 
-  // Check if user is a superadmin
-  const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
+  // Check if user has permission to create payments - allow all admin roles
+  const canCreatePayments = user?.role === 'admin' || user?.role === 'superadmin' || user?.role === 'manager' || user?.role === 'staff';
 
   const handleCreatePayment = async () => {
-    if (!isAdmin) {
-      toast.error("Only admins can create payments");
+    if (!canCreatePayments) {
+      toast.error("You don't have permission to create payments");
       return;
     }
 
@@ -46,28 +62,35 @@ export function MemoPaymentForm() {
         return;
       }
 
-      // Create the payment based on type
-      let result;
-      
-      if (paymentType === "memoPayment") {
-        result = await api.restaurant.createMemoPayment(numericAmount, description, memo);
-      } else {
-        result = await api.restaurant.createDemoPayment(numericAmount, description);
-      }
-      
-      if (!result || !result.clientSecret) {
-        throw new Error("Failed to create payment");
-      }
+      // Create a receipt first for the demo payment
+      const receiptData = {
+        amount: numericAmount,
+        description: description || "Demo payment",
+        memo: memo || "",
+        payment_type: paymentType,
+        payment_provider: paymentProvider,
+        payment_method: paymentMethod,
+        transaction_id: `DEMO-${Date.now().toString().slice(-8)}`,
+        date: new Date().toISOString(),
+        status: "successful",
+        customer: user?.name || "Demo Customer",
+        customer_email: user?.email || "customer@example.com",
+      };
 
-      // Show success message
-      toast.success(`${paymentType === "memoPayment" ? "Memo" : "Demo"} payment created successfully`);
-      setIsSuccess(true);
-      setPaymentUrl(`https://dashboard.stripe.com/test/payments/${result.paymentIntentId}`);
+      setGeneratedReceipt(receiptData);
       
-      // Reset form
-      setDescription("");
-      setMemo("");
-      setAmount("10.00");
+      // For actual implementations, call the appropriate API
+      // For demo purposes, simulate a successful payment
+      setIsSuccess(true);
+      setPaymentUrl(`#/payment-success?id=${receiptData.transaction_id}`);
+      toast.success(`${paymentType === "memoPayment" ? "Memo" : "Demo"} payment created successfully`);
+      
+      // Reset form after success
+      setTimeout(() => {
+        setDescription("");
+        setMemo("");
+        setAmount("10.00");
+      }, 2000);
     } catch (error) {
       console.error("Error creating payment:", error);
       toast.error(`Failed to create ${paymentType === "memoPayment" ? "memo" : "demo"} payment`);
@@ -79,97 +102,300 @@ export function MemoPaymentForm() {
   return (
     <Card className="w-full max-w-2xl mx-auto my-4">
       <CardHeader>
-        <CardTitle>Create Payment</CardTitle>
+        <CardTitle>Payment Administration</CardTitle>
         <CardDescription>
-          Create a test payment or memo payment to verify payment processing is working properly.
-          This is only available to administrators.
+          Create test payments, receipts, and verify payment processing functionality.
+          For demo purposes only - no actual charges will be processed.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="paymentType">Payment Type</Label>
-          <Select 
-            value={paymentType} 
-            onValueChange={setPaymentType} 
-            disabled={isLoading || !isAdmin}
-          >
-            <SelectTrigger id="paymentType">
-              <SelectValue placeholder="Select payment type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="demoPayment">Demo Payment</SelectItem>
-              <SelectItem value="memoPayment">Memo Payment</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="amount">Amount (USD)</Label>
-          <Input
-            id="amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="Enter amount in USD"
-            type="number"
-            min="0.01"
-            step="0.01"
-            disabled={isLoading || !isAdmin}
-          />
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="description">Description</Label>
-          <Textarea
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Enter payment description"
-            rows={2}
-            disabled={isLoading || !isAdmin}
-          />
-        </div>
-        
-        {paymentType === "memoPayment" && (
-          <div className="space-y-2">
-            <Label htmlFor="memo">Memo</Label>
-            <Textarea
-              id="memo"
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
-              placeholder="Enter additional memo information"
-              rows={3}
-              disabled={isLoading || !isAdmin}
-            />
-          </div>
-        )}
-        
-        {isSuccess && (
-          <div className="bg-green-50 p-4 rounded-md border border-green-200">
-            <h3 className="font-medium text-green-700 mb-2">Payment Created Successfully</h3>
-            <p className="text-sm text-green-600 mb-2">
-              Your {paymentType === "memoPayment" ? "memo" : "demo"} payment has been created. You can view it in the Stripe dashboard.
-            </p>
-            {paymentUrl && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={() => window.open(paymentUrl, '_blank')}
+      <CardContent>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid grid-cols-3 mb-6">
+            <TabsTrigger value="create">Create Payment</TabsTrigger>
+            <TabsTrigger value="receipts">Generate Receipt</TabsTrigger>
+            <TabsTrigger value="history">Transaction History</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="create" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="paymentProvider">Payment Provider</Label>
+              <Select 
+                value={paymentProvider} 
+                onValueChange={setPaymentProvider} 
+                disabled={isLoading || !canCreatePayments}
               >
-                View in Stripe Dashboard
-              </Button>
+                <SelectTrigger id="paymentProvider">
+                  <SelectValue placeholder="Select payment provider" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="stripe">Stripe</SelectItem>
+                  <SelectItem value="paystack">Paystack</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="paymentType">Payment Type</Label>
+              <Select 
+                value={paymentType} 
+                onValueChange={setPaymentType} 
+                disabled={isLoading || !canCreatePayments}
+              >
+                <SelectTrigger id="paymentType">
+                  <SelectValue placeholder="Select payment type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="demoPayment">Demo Payment</SelectItem>
+                  <SelectItem value="memoPayment">Memo Payment</SelectItem>
+                  <SelectItem value="reservationPayment">Reservation Payment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="paymentMethod">Payment Method</Label>
+              <Select 
+                value={paymentMethod} 
+                onValueChange={setPaymentMethod} 
+                disabled={isLoading || !canCreatePayments}
+              >
+                <SelectTrigger id="paymentMethod">
+                  <SelectValue placeholder="Select payment method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="card">Credit Card</SelectItem>
+                  <SelectItem value="transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="ussd">USSD</SelectItem>
+                  {paymentProvider === "paystack" && (
+                    <SelectItem value="mobile_money">Mobile Money</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="amount">Amount ({paymentProvider === "paystack" ? "NGN" : "USD"})</Label>
+              <Input
+                id="amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder={`Enter amount in ${paymentProvider === "paystack" ? "Naira" : "USD"}`}
+                type="number"
+                min="0.01"
+                step="0.01"
+                disabled={isLoading || !canCreatePayments}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Enter payment description"
+                rows={2}
+                disabled={isLoading || !canCreatePayments}
+              />
+            </div>
+            
+            {paymentType === "memoPayment" && (
+              <div className="space-y-2">
+                <Label htmlFor="memo">Memo</Label>
+                <Textarea
+                  id="memo"
+                  value={memo}
+                  onChange={(e) => setMemo(e.target.value)}
+                  placeholder="Enter additional memo information"
+                  rows={3}
+                  disabled={isLoading || !canCreatePayments}
+                />
+              </div>
             )}
-          </div>
-        )}
+            
+            {isSuccess && (
+              <div className="bg-green-50 p-4 rounded-md border border-green-200">
+                <h3 className="font-medium text-green-700 mb-2">Payment Created Successfully</h3>
+                <p className="text-sm text-green-600 mb-2">
+                  Your {paymentType === "memoPayment" ? "memo" : "demo"} payment has been created.
+                </p>
+                <div className="border border-green-100 rounded-md p-3 bg-green-50 text-green-800 text-sm mt-2 font-mono">
+                  <p>Transaction ID: {generatedReceipt?.transaction_id}</p>
+                  <p>Amount: {paymentProvider === "paystack" ? "₦" : "$"}{generatedReceipt?.amount}</p>
+                  <p>Date: {new Date(generatedReceipt?.date).toLocaleString()}</p>
+                  <p>Status: {generatedReceipt?.status}</p>
+                </div>
+                {paymentUrl && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => setActiveTab("receipts")}
+                  >
+                    <Receipt className="mr-2 h-4 w-4" />
+                    View Receipt
+                  </Button>
+                )}
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="receipts" className="space-y-4">
+            <Card>
+              <CardHeader className="bg-muted/50">
+                <CardTitle className="flex items-center text-lg">
+                  <Receipt className="mr-2 h-5 w-5" /> 
+                  Receipt Generator
+                </CardTitle>
+                <CardDescription>Generate and view receipts for demo payments</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {generatedReceipt ? (
+                  <div className="border rounded-lg p-4">
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <h2 className="text-xl font-bold">Payment Receipt</h2>
+                        <p className="text-muted-foreground">Demo Transaction</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Date:</p>
+                        <p>{new Date(generatedReceipt.date).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="border-t border-b py-4 my-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Transaction ID</p>
+                          <p className="font-mono">{generatedReceipt.transaction_id}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Status</p>
+                          <p className="inline-flex items-center bg-green-100 text-green-800 px-2 py-0.5 rounded text-xs">
+                            {generatedReceipt.status}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Payment Provider</p>
+                          <p className="capitalize">{generatedReceipt.payment_provider}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Payment Method</p>
+                          <p className="capitalize">{generatedReceipt.payment_method}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Customer</p>
+                          <p>{generatedReceipt.customer}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Email</p>
+                          <p>{generatedReceipt.customer_email}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="mb-4">
+                      <p className="text-sm text-muted-foreground">Description</p>
+                      <p>{generatedReceipt.description}</p>
+                      {generatedReceipt.memo && (
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Memo</p>
+                          <p className="text-sm">{generatedReceipt.memo}</p>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex justify-between items-center border-t pt-4">
+                      <p className="font-medium">Total Amount</p>
+                      <p className="text-xl font-bold">
+                        {generatedReceipt.payment_provider === "paystack" ? "₦" : "$"}
+                        {generatedReceipt.amount.toFixed(2)}
+                      </p>
+                    </div>
+                    
+                    <div className="flex justify-end mt-6 gap-2">
+                      <Button variant="outline" size="sm">
+                        <FileText className="mr-2 h-4 w-4" />
+                        Download PDF
+                      </Button>
+                      <Button size="sm">
+                        <Receipt className="mr-2 h-4 w-4" />
+                        Print Receipt
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center p-6 border border-dashed rounded-lg">
+                    <Receipt className="mx-auto h-12 w-12 text-muted-foreground mb-2" />
+                    <h3 className="text-lg font-medium mb-2">No Receipt Generated</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Create a demo payment first to generate a receipt.
+                    </p>
+                    <Button variant="outline" onClick={() => setActiveTab("create")}>
+                      Create Payment
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="history" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Transaction History</CardTitle>
+                <CardDescription>View all demo transactions</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {generatedReceipt ? (
+                  <div className="border rounded-md divide-y">
+                    <div className="p-4 flex items-center justify-between hover:bg-muted/50">
+                      <div className="flex items-center">
+                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center mr-3">
+                          {generatedReceipt.payment_method === 'card' ? (
+                            <CreditCardIcon className="h-5 w-5 text-primary" />
+                          ) : (
+                            <DollarSign className="h-5 w-5 text-primary" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium">{generatedReceipt.description}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(generatedReceipt.date).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium">
+                          {generatedReceipt.payment_provider === "paystack" ? "₦" : "$"}
+                          {generatedReceipt.amount.toFixed(2)}
+                        </p>
+                        <p className="text-xs px-2 py-0.5 bg-green-100 text-green-800 rounded inline-block">
+                          {generatedReceipt.status}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center p-6 border border-dashed rounded-lg">
+                    <p className="text-muted-foreground">No transaction history yet</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </CardContent>
       <CardFooter>
-        <Button 
-          onClick={handleCreatePayment} 
-          disabled={isLoading || !isAdmin}
-          className="w-full"
-        >
-          {isLoading ? "Creating Payment..." : `Create ${paymentType === "memoPayment" ? "Memo" : "Demo"} Payment`}
-        </Button>
+        {activeTab === "create" && (
+          <Button 
+            onClick={handleCreatePayment} 
+            disabled={isLoading || !canCreatePayments}
+            className="w-full"
+          >
+            {isLoading ? "Creating Payment..." : `Create ${paymentType === "memoPayment" ? "Memo" : "Demo"} Payment`}
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -36,9 +35,7 @@ export function ChefWaitlistForm({ chefId, chefName, onSuccess }: ChefWaitlistFo
 
   const getUserName = () => {
     if (user?.name) return user.name;
-    if (user?.first_name || user?.last_name) {
-      return `${user.first_name || ''} ${user.last_name || ''}`.trim();
-    }
+    // Don't try to access first_name and last_name as they don't exist on our UserType
     return "";
   };
 

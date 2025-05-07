@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -106,6 +107,7 @@ export interface Reservation {
   id: string;
   user_id: string;
   restaurant_location_id?: string;
+  restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;
@@ -209,4 +211,55 @@ export interface WaitlistEntry {
   updated_at?: string;
   notification_sent?: boolean;
   user_id?: string;
+}
+
+// Chef Booking types
+export interface ChefBooking {
+  id: string;
+  chef_id: string;
+  user_id: string;
+  booking_date: string;
+  booking_time: string;
+  duration: number;
+  guest_count: number;
+  location: string;
+  special_requests?: string;
+  menu_description?: string;
+  total_amount: number;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  payment_status: 'pending' | 'paid' | 'refunded';
+  created_at: string;
+  updated_at: string;
+  chef_name?: string;
+  specialty?: string;
+  image?: string;
+  hourly_rate?: number;
+}
+
+export interface ChefBookingInput {
+  chef_id: string;
+  booking_date: string;
+  booking_time: string;
+  duration: number;
+  guest_count: number;
+  location: string;
+  special_requests?: string;
+  menu_description?: string;
+}
+
+// Chef types
+export interface Chef {
+  id: string;
+  name: string;
+  image: string | null;
+  specialty: string;
+  years_experience: number;
+  location: string;
+  hourly_rate: number;
+  bio: string | null;
+  available_dates: string[] | null;
+  signature_dishes: string[] | null;
+  languages: string[] | null;
+  created_at: string;
+  updated_at: string;
 }

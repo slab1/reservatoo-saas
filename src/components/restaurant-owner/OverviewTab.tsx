@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarDays, ChevronRight, PlusCircle, Utensils, Settings, BarChart3, Clock, Users } from "lucide-react";
 import { StatsOverview } from "./StatsOverview";
-import { AnalyticsDashboard } from "./AnalyticsDashboard";
+import { AnalyticsDashboard } from "./analytics";
 import { WaitlistManagement } from "./WaitlistManagement";
 
 interface Restaurant {
@@ -46,29 +46,13 @@ export function OverviewTab({
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
         <div className="flex items-center space-x-2">
-          <TabsList>
-            <TabsTrigger 
-              value="week" 
-              className={`${timeRange === 'week' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
-              onClick={() => setTimeRange('week')}
-            >
-              Week
-            </TabsTrigger>
-            <TabsTrigger 
-              value="month"
-              className={`${timeRange === 'month' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
-              onClick={() => setTimeRange('month')}
-            >
-              Month
-            </TabsTrigger>
-            <TabsTrigger 
-              value="year"
-              className={`${timeRange === 'year' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
-              onClick={() => setTimeRange('year')}
-            >
-              Year
-            </TabsTrigger>
-          </TabsList>
+          <Tabs value={timeRange} onValueChange={(val) => setTimeRange(val as 'week' | 'month' | 'year')}>
+            <TabsList>
+              <TabsTrigger value="week">Week</TabsTrigger>
+              <TabsTrigger value="month">Month</TabsTrigger>
+              <TabsTrigger value="year">Year</TabsTrigger>
+            </TabsList>
+          </Tabs>
           <Button
             variant="outline"
             size="sm"

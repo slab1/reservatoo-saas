@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Restaurant, Table } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
@@ -10,6 +9,7 @@ import { reservationApi } from '@/api/reservation';
 import { tableApi } from '@/api/table';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 import { useIsMobile } from '@/hooks/use-mobile';
+<<<<<<< HEAD
 
 // Import form components
 import { DateSelector } from './DateSelector';
@@ -29,7 +29,10 @@ import {
   CreditCard,
   TableIcon,
 } from 'lucide-react';
+=======
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
 import { env } from '@/config/env';
+import { StepContent, NavigationButtons, ProgressSteps } from './MultistepBookingFormSteps';
 
 interface MultistepBookingFormProps {
   restaurant: Restaurant;
@@ -184,6 +187,7 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
     setStep((prev) => Math.max(prev - 1, 1));
   };
 
+<<<<<<< HEAD
   const renderStepContent = () => {
     switch (step) {
       case 1:
@@ -307,6 +311,8 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
     { name: 'Done', icon: CheckCircle },
   ];
 
+=======
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
   return (
     <div className={cn('rounded-xl border border-border bg-card p-6', className)}>
       {/* Header */}
@@ -316,6 +322,7 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
           Complete your reservation in just a few steps
         </p>
       </div>
+<<<<<<< HEAD
 
       {/* Progress bar for desktop */}
       {!isMobile && (
@@ -396,6 +403,44 @@ export function MultistepBookingForm({ restaurant, className }: MultistepBooking
         )}
       </div>
 
+=======
+      
+      {/* Progress bar */}
+      <ProgressSteps step={step} isMobile={isMobile} />
+      
+      {/* Step content */}
+      <div className="py-4">
+        <StepContent 
+          step={step}
+          date={date}
+          setDate={setDate}
+          time={time}
+          setTime={setTime}
+          availableTimes={availableTimes}
+          guests={guests}
+          setGuests={setGuests}
+          specialRequests={specialRequests}
+          setSpecialRequests={setSpecialRequests}
+          availableTables={availableTables}
+          selectedTable={selectedTable}
+          setSelectedTable={setSelectedTable}
+          checkAvailability={checkAvailability}
+          isSubmitting={isSubmitting}
+          depositAmount={depositAmount}
+        />
+      </div>
+      
+      {/* Navigation buttons */}
+      <NavigationButtons 
+        step={step}
+        nextStep={nextStep}
+        prevStep={prevStep}
+        isSubmitting={isSubmitting}
+        availableTables={availableTables}
+        handleInitiateBooking={handleInitiateBooking}
+      />
+      
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
       {showPaymentModal && reservationId && (
         <PaymentModal
           open={showPaymentModal}

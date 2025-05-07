@@ -7,7 +7,7 @@ interface ConfirmReservationStepProps {
   date: Date | undefined;
   time: string;
   guests: string;
-    availableTables: Table[];
+  availableTables: Table[];
   selectedTable: string | null;
   specialRequests: string;
   depositAmount: number;
@@ -23,8 +23,8 @@ interface ConfirmReservationStepProps {
 export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
-      if (table && table.restaurant_location_id) {
-        return table.restaurant_location_id;
+      if (table) {
+        return `Table ${table.table_number} (${table.section || 'Main Area'})`;
       }
       return 'N/A';
     };

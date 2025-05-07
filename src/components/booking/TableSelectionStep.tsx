@@ -1,19 +1,45 @@
-import React from 'react';;
-import { Table as TableIcon } from 'lucide-react';
+
+import React from 'react';
+import { Table as TableIcon, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { TableResponse } from '@/api/table';
+import { Table } from '@/api/table';
 import { TableSelector } from './TableSelector';
 import { useBookingForm } from '@/hooks/use-booking-form';
+import { toast } from 'sonner';
+import { Card } from '@/components/ui/card';
 
 interface TableSelectionStepProps {
-  availableTables: TableResponse[];
+  availableTables: Table[];
   selectedTable: string | null;
   setSelectedTable: (tableId: string | null) => void;
   checkAvailability: () => Promise<void>;
 }
 
-export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({ availableTables, selectedTable, setSelectedTable, checkAvailability }) => {
+export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({ 
+  availableTables, 
+  selectedTable, 
+  setSelectedTable, 
+  checkAvailability 
+}) => {
   const { isSubmitting } = useBookingForm();
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+
+  const handleCheckAvailability = async () => {
+    try {
+      setIsRefreshing(true);
+      await checkAvailability();
+      if (availableTables.length === 0) {
+        toast.error("No tables available for the selected criteria");
+      } else {
+        toast.success(`Found ${availableTables.length} available tables`);
+      }
+    } catch (error) {
+      console.error("Error checking availability:", error);
+      toast.error("Failed to check availability. Please try again.");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -22,22 +48,51 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({ availabl
         Table Selection
       </h3>
 
-      { !availableTables.length  && (
-        <div className="text-center p-4 border border-dashed rounded-md">
-          <p className="mb-4">Check table availability for the selected date, time, and party size.</p>
-          <Button
-            onClick={checkAvailability}
-            disabled={isSubmitting} 
-            className="w-full"
-          >
-            {isSubmitting ? 'Checking...' : 'Check Available Tables'}
-          </Button>
+      {!availableTables.length ? (
+        <Card className="p-6 text-center">
+          <div className="flex flex-col items-center gap-4">
+            <TableIcon className="h-12 w-12 text-muted-foreground" />
+            <div>
+              <h4 className="font-medium mb-1">Check Table Availability</h4>
+              <p className="mb-4 text-sm text-muted-foreground">
+                See which tables are available for your selected date, time, and party size.
+              </p>
+            </div>
+            <Button
+              onClick={handleCheckAvailability}
+              disabled={isSubmitting || isRefreshing}
+              className="w-full sm:w-auto"
+              isLoading={isRefreshing}
+            >
+              {!isRefreshing && <RefreshCw className="h-4 w-4 mr-2" />}
+              Check Available Tables
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-muted-foreground">
+              {availableTables.length} {availableTables.length === 1 ? 'table' : 'tables'} available
+            </p>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleCheckAvailability}
+              isLoading={isRefreshing}
+            >
+              {!isRefreshing && <RefreshCw className="h-4 w-4 mr-1" />}
+              Refresh
+            </Button>
+          </div>
+          
+          <TableSelector
+            availableTables={availableTables}
+            selectedTable={selectedTable}
+            setSelectedTable={setSelectedTable}
+          />
         </div>
-      ) }
-        <TableSelector
-          availableTables={availableTables}
-          selectedTable={selectedTable}
-          setSelectedTable={setSelectedTable}/>
+      )}
     </div>
   );
 };

@@ -1,14 +1,13 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Header } from '@/components/Header';
-import { Hero } from '@/components/Hero';
-import { Footer } from '@/components/Footer';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import restaurantApi from '@/api/restaurant/index';
 import { ChevronRight, Star, Utensils, Calendar, ThumbsUp, MapPin, Clock, Star as StarIcon, Settings, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Restaurant } from '@/api/types';
+import { Hero } from '@/components/Hero';
+import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
 
 function StepCard({ 
   number, 
@@ -113,9 +112,15 @@ const Index = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      <Hero />
+      
       <main className="flex-grow">
-        <Hero />
+        {/* Personalized Recommendations Section - NEW */}
+        <section className="py-16 md:py-20">
+          <div className="container mx-auto px-4 md:px-6">
+            <PersonalizedRecommendations />
+          </div>
+        </section>
         
         {/* Featured Restaurants Section */}
         <section className="py-16 md:py-24 bg-accent/30">
@@ -152,7 +157,7 @@ const Index = () => {
           </div>
         </section>
         
-        {/* Cuisine Categories Section - NEW */}
+        {/* Cuisine Categories Section */}
         <section className="py-16 md:py-24 bg-muted/30">
           <div className="container mx-auto px-4 md:px-6">
             <div className="text-center mb-12">
@@ -177,7 +182,7 @@ const Index = () => {
           </div>
         </section>
         
-        {/* About Us Section - NEW */}
+        {/* About Us Section */}
         <section className="py-16 md:py-24 relative overflow-hidden">
           <div className="container mx-auto px-4 md:px-6 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -233,7 +238,7 @@ const Index = () => {
           </div>
         </section>
         
-        {/* Features Section - NEW */}
+        {/* Features Section */}
         <section className="py-16 md:py-24 bg-card/50">
           <div className="container mx-auto px-4 md:px-6">
             <div className="text-center mb-16">
@@ -303,7 +308,6 @@ const Index = () => {
           </div>
         </section>
       </main>
-      <Footer />
     </div>
   );
 };

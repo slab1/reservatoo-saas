@@ -1,31 +1,66 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { ChevronRight, MoreHorizontal } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { ChevronRight, Home, MoreHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Slot } from "@radix-ui/react-slot";
+import { Link } from "react-router-dom";
 
-const Breadcrumb = React.forwardRef<
-  HTMLElement,
-  React.ComponentPropsWithoutRef<"nav"> & {
-    separator?: React.ReactNode
+interface BreadcrumbProps extends React.ComponentPropsWithoutRef<"nav"> {
+  separator?: React.ReactNode;
+  truncationLength?: number;
+}
+
+const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(
+  (
+    { children, separator = <ChevronRight className="h-4 w-4" />, className, truncationLength, ...props },
+    ref
+  ) => {
+    const childCount = React.Children.count(children);
+    const shouldTruncate = truncationLength && childCount > truncationLength;
+
+    // Render visible children
+    let visibleChildren: React.ReactNode[] = [];
+    
+    if (shouldTruncate) {
+      // For truncation, take the first and last items
+      const firstItem = React.Children.toArray(children)[0];
+      const lastItems = React.Children.toArray(children).slice(-truncationLength + 1);
+      
+      visibleChildren = [
+        firstItem,
+        <BreadcrumbEllipsis key="ellipsis" />,
+        ...lastItems
+      ];
+    } else {
+      visibleChildren = React.Children.toArray(children);
+    }
+
+    return (
+      <nav
+        ref={ref}
+        aria-label="breadcrumb"
+        className={cn("flex flex-wrap items-center", className)}
+        {...props}
+      >
+        <ol className="flex items-center flex-wrap gap-1.5 sm:gap-2.5">
+          {visibleChildren.map((child, index) => {
+            return (
+              <li key={index} className="inline-flex items-center">
+                {child}
+                {index < visibleChildren.length - 1 && (
+                  <span className="mx-1.5 sm:mx-2.5 text-muted-foreground">
+                    {separator}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    );
   }
->(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />)
-Breadcrumb.displayName = "Breadcrumb"
-
-const BreadcrumbList = React.forwardRef<
-  HTMLOListElement,
-  React.ComponentPropsWithoutRef<"ol">
->(({ className, ...props }, ref) => (
-  <ol
-    ref={ref}
-    className={cn(
-      "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5",
-      className
-    )}
-    {...props}
-  />
-))
-BreadcrumbList.displayName = "BreadcrumbList"
+);
+Breadcrumb.displayName = "Breadcrumb";
 
 const BreadcrumbItem = React.forwardRef<
   HTMLLIElement,
@@ -33,29 +68,29 @@ const BreadcrumbItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <li
     ref={ref}
-    className={cn("inline-flex items-center gap-1.5", className)}
+    className={cn("inline-flex items-center", className)}
     {...props}
   />
-))
-BreadcrumbItem.displayName = "BreadcrumbItem"
+));
+BreadcrumbItem.displayName = "BreadcrumbItem";
 
 const BreadcrumbLink = React.forwardRef<
   HTMLAnchorElement,
-  React.ComponentPropsWithoutRef<"a"> & {
-    asChild?: boolean
+  React.ComponentPropsWithoutRef<typeof Link> & {
+    asChild?: boolean;
   }
 >(({ asChild, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "a"
-
+  const Comp = asChild ? Slot : Link;
+  
   return (
     <Comp
       ref={ref}
-      className={cn("transition-colors hover:text-foreground", className)}
+      className={cn("transition-colors text-sm font-medium hover:text-foreground", className)}
       {...props}
     />
-  )
-})
-BreadcrumbLink.displayName = "BreadcrumbLink"
+  );
+});
+BreadcrumbLink.displayName = "BreadcrumbLink";
 
 const BreadcrumbPage = React.forwardRef<
   HTMLSpanElement,
@@ -64,13 +99,13 @@ const BreadcrumbPage = React.forwardRef<
   <span
     ref={ref}
     role="link"
-    aria-disabled="true"
     aria-current="page"
-    className={cn("font-normal text-foreground", className)}
+    aria-disabled="true"
+    className={cn("text-sm font-medium text-foreground", className)}
     {...props}
   />
-))
-BreadcrumbPage.displayName = "BreadcrumbPage"
+));
+BreadcrumbPage.displayName = "BreadcrumbPage";
 
 const BreadcrumbSeparator = ({
   children,
@@ -78,15 +113,13 @@ const BreadcrumbSeparator = ({
   ...props
 }: React.ComponentProps<"li">) => (
   <li
-    role="presentation"
-    aria-hidden="true"
-    className={cn("[&>svg]:size-3.5", className)}
+    className={cn("mx-2 text-muted-foreground", className)}
     {...props}
   >
-    {children ?? <ChevronRight />}
+    {children || <ChevronRight className="h-4 w-4" />}
   </li>
-)
-BreadcrumbSeparator.displayName = "BreadcrumbSeparator"
+);
+BreadcrumbSeparator.displayName = "BreadcrumbSeparator";
 
 const BreadcrumbEllipsis = ({
   className,
@@ -95,21 +128,19 @@ const BreadcrumbEllipsis = ({
   <span
     role="presentation"
     aria-hidden="true"
-    className={cn("flex h-9 w-9 items-center justify-center", className)}
+    className={cn("flex items-center justify-center text-muted-foreground", className)}
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More</span>
   </span>
-)
-BreadcrumbEllipsis.displayName = "BreadcrumbElipssis"
+);
+BreadcrumbEllipsis.displayName = "BreadcrumbEllipsis";
 
 export {
   Breadcrumb,
-  BreadcrumbList,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
   BreadcrumbEllipsis,
-}
+};

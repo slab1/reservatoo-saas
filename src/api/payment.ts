@@ -57,4 +57,77 @@ export const paymentApi = {
       return handleApiError(error);
     }
   },
+  
+  // Get revenue metrics for a restaurant
+  getRevenueMetrics: async (restaurantId: string, period: string = "7d") => {
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "get-revenue-metrics",
+        {
+          body: { restaurantId, period },
+        }
+      );
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  // Get transaction breakdown by type
+  getTransactionBreakdown: async (restaurantId: string, period: string = "7d") => {
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "get-transaction-breakdown",
+        {
+          body: { restaurantId, period },
+        }
+      );
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+  
+  // Generate payment report
+  generatePaymentReport: async (
+    restaurantId: string, 
+    startDate: string, 
+    endDate: string,
+    reportType: "daily" | "weekly" | "monthly" = "daily"
+  ) => {
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "generate-payment-report",
+        {
+          body: { restaurantId, startDate, endDate, reportType },
+        }
+      );
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+  
+  // Get real-time payment updates
+  getRealtimePaymentUpdates: async (restaurantId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "get-realtime-payment-updates",
+        {
+          body: { restaurantId },
+        }
+      );
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  }
 };

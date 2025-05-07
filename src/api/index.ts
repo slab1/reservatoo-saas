@@ -14,6 +14,7 @@ import { loyaltyApi } from './loyalty';
 import { reviewsApi } from './reviews';
 import { waitlistApi } from './waitlist';
 import { recurringReservationApi } from './recurringReservation';
+import { chefBookingApi } from './chefBooking';
 
 export * from './types';
 
@@ -32,5 +33,6 @@ export default {
   loyalty: loyaltyApi,
   reviews: reviewsApi,
   waitlist: waitlistApi,
-  recurringReservation: recurringReservationApi
+  recurringReservation: recurringReservationApi,
+  chefBooking: chefBookingApi
 };

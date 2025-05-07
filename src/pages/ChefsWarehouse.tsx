@@ -23,42 +23,26 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { roleApi } from "@/api/role";
+import { ChefBookingDialog } from "@/components/waitlist/ChefBookingDialog";
+import { useNavigate } from "react-router-dom";
+import { Chef, UserRole } from "@/api/types";
 
 const specialties = [
   "Italian", "French", "Japanese", "Mediterranean", "Pastry", 
   "Vegan", "Seafood", "Molecular", "BBQ", "Farm-to-Table"
 ];
 
-interface Chef {
-  id: string;
-  name: string;
-  image: string | null;
-  specialty: string;
-  years_experience: number;
-  location: string;
-  hourly_rate: number;
-  bio: string | null;
-  available_dates: string[] | null;
-  signature_dishes: string[] | null;
-  languages: string[] | null;
-  created_at: string;
-  updated_at: string;
-}
-
 function ChefCard({ chef, onEdit, onDelete, canEdit }: { chef: Chef, onEdit?: (chef: Chef) => void, onDelete?: (id: string) => void, canEdit?: boolean }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  
-  const handleChefSuccess = () => {
-    setTimeout(() => setIsDialogOpen(false), 3000);
-  };
   
   const handleBookChef = () => {
     if (!user) {
       toast.error("Please log in to book a chef", {
         action: {
           label: "Log in",
-          onClick: () => window.location.href = "/login"
+          onClick: () => navigate('/login')
         }
       });
       return;
@@ -131,19 +115,20 @@ function ChefCard({ chef, onEdit, onDelete, canEdit }: { chef: Chef, onEdit?: (c
       </CardContent>
       
       <CardFooter>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="w-full" onClick={handleBookChef}>Book Chef</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <ChefWaitlistForm 
-              chefId={chef.id} 
-              chefName={chef.name} 
-              onSuccess={handleChefSuccess}
-            />
-          </DialogContent>
-        </Dialog>
+        <Button className="w-full" onClick={handleBookChef}>Book Chef</Button>
       </CardFooter>
+
+      {isDialogOpen && (
+        <ChefBookingDialog 
+          isOpen={isDialogOpen} 
+          onClose={() => setIsDialogOpen(false)} 
+          chef={chef}
+          onSuccess={() => {
+            toast.success("Booking submitted successfully!");
+            navigate('/chef-bookings');
+          }}
+        />
+      )}
     </Card>
   );
 }
@@ -381,7 +366,7 @@ export default function ChefsWarehouse() {
   const [chefToDelete, setChefToDelete] = useState<string | null>(null);
   const { user } = useAuth();
 
-  const canManageChefs = user && roleApi.hasPermission(user.role, 'manager');
+  const canManageChefs = user && user.role ? roleApi.hasPermission(user.role as UserRole, 'manager') : false;
   const isSuperAdmin = user && user.role === 'superadmin';
 
   const { 

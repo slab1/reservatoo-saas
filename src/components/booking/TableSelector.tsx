@@ -1,38 +1,132 @@
 
 import React from 'react';
-import { Table } from '@/api/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table as TableIcon, Users, Info, Check } from 'lucide-react';
+import { VisualTableSelector } from './VisualTableSelector';
+import { useToast } from '@/hooks/use-toast';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { BookingFormField } from './BookingFormField';
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface TableSelectorProps {
-  availableTables: Table[];
+  availableTables: any[];
   selectedTable: string | null;
   setSelectedTable: (tableId: string) => void;
+  viewMode?: 'visual' | 'list';
 }
 
-export const TableSelector = ({ availableTables, selectedTable, setSelectedTable }: TableSelectorProps) => {
-  if (availableTables.length === 0) return null;
+export function TableSelector({
+  availableTables,
+  selectedTable,
+  setSelectedTable,
+  viewMode = 'visual'
+}: TableSelectorProps) {
+  const { toast } = useToast();
+  // Toggle between visual and list view
+  const [currentViewMode, setCurrentViewMode] = React.useState<'visual' | 'list'>(viewMode);
+
+  const handleSelectTable = (tableId: string) => {
+    setSelectedTable(tableId);
+    const selectedTableInfo = availableTables.find(table => table.id === tableId);
+    
+    if (selectedTableInfo) {
+      toast({
+        title: `Table ${selectedTableInfo.table_number} selected`,
+        description: `Seats ${selectedTableInfo.capacity} people${selectedTableInfo.section ? ` in ${selectedTableInfo.section}` : ''}`,
+        duration: 2000,
+      });
+    }
+  };
+
+  const handleViewModeChange = (mode: 'visual' | 'list') => {
+    setCurrentViewMode(mode);
+    toast({
+      title: `View changed to ${mode} mode`,
+      description: mode === 'visual' ? 'Visual floor plan view activated' : 'List view activated',
+      duration: 1500,
+    });
+  };
 
   return (
-    <BookingFormField label="Select a table">
-      <Select value={selectedTable || ''} onValueChange={setSelectedTable}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder="Choose a table" />
-        </SelectTrigger>
-        <SelectContent>
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium">Available Tables</h3>
+        <div className="flex items-center gap-2">
+          <Button
+            variant={currentViewMode === 'visual' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => handleViewModeChange('visual')}
+          >
+            <TableIcon className="h-4 w-4 mr-1" />
+            Visual
+          </Button>
+          <Button
+            variant={currentViewMode === 'list' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => handleViewModeChange('list')}
+          >
+            <Users className="h-4 w-4 mr-1" />
+            List
+          </Button>
+        </div>
+      </div>
+
+      {currentViewMode === 'visual' ? (
+        <VisualTableSelector
+          availableTables={availableTables}
+          selectedTable={selectedTable}
+          onSelectTable={handleSelectTable}
+        />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {availableTables.map((table) => (
-            <SelectItem key={table.id} value={table.id}>
-              Table {table.table_number} (Seats {table.capacity})
-            </SelectItem>
+            <Card 
+              key={table.id}
+              className={`cursor-pointer transition-all hover:border-primary ${
+                selectedTable === table.id ? 'border-primary bg-primary/5' : ''
+              }`}
+              onClick={() => handleSelectTable(table.id)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Table {table.table_number}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Seats {table.capacity} {table.capacity === 1 ? 'person' : 'people'}
+                    </p>
+                    {table.section && (
+                      <p className="text-xs text-muted-foreground">{table.section}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Info className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Table details: {table.attributes || 'Standard table'}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    {selectedTable === table.id && (
+                      <div className="h-6 w-6 bg-primary rounded-full text-white flex items-center justify-center">
+                        <Check className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           ))}
-        </SelectContent>
-      </Select>
-    </BookingFormField>
+        </div>
+      )}
+    </div>
   );
-};
+}

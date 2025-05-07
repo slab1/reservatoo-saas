@@ -55,6 +55,7 @@ export function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user: currentUser } = useAuth();
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
+  const [updateSuccess, setUpdateSuccess] = useState(false);
 
   const {
     data: users,
@@ -70,26 +71,39 @@ export function UsersTable() {
     },
   });
 
-  const handleRoleChange = async (userId: string, newRole: UserRole) => {
+  const handleRoleChange = async (userId: string, newRole: string) => {
     if (!currentUser || !currentUser.role) {
       toast.error("You don't have permission to update roles");
       return;
     }
 
-    try {
-      const canManage = await roleApi.canManageRole(currentUser.role, newRole);
+    // Prevent changing own role for superadmin
+    if (userId === currentUser.id && currentUser.role === 'superadmin' && newRole !== 'superadmin') {
+      toast.error("Superadmins cannot downgrade their own role");
+      return;
+    }
 
+    try {
+      // Check if current user can assign this role using the client-side function first
+      const canManage = await roleApi.canManageRole(currentUser.role as UserRole, newRole as UserRole);
+      
       if (!canManage) {
         toast.error(`You don't have permission to assign the ${newRole} role`);
         return;
       }
 
-      await userRoleApi.updateRole(userId, newRole);
+      // Proceed with the role update
+      await userRoleApi.updateRole(userId, newRole as UserRole);
       toast.success(`User role updated to ${newRole}`);
+      setUpdateSuccess(true);
+      
+      // Reset the success flag after a delay
+      setTimeout(() => setUpdateSuccess(false), 2000);
+      
       refetch();
     } catch (error) {
       console.error("Error updating user role:", error);
-      toast.error("Failed to update user role");
+      toast.error(error instanceof Error ? error.message : "Failed to update user role");
     }
   };
 
@@ -109,13 +123,23 @@ export function UsersTable() {
   };
 
   if (error) {
-    return <div>Error loading users: {(error as Error).message}</div>;
+    return (
+      <Alert variant="destructive" className="mb-4">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          Error loading users: {(error as Error).message}
+        </AlertDescription>
+      </Alert>
+    );
   }
 
-  const ROLES: UserRole[] = ["user", "staff", "manager", "admin", "superadmin"];
-
-  const manageableRoles = currentUser?.role
-    ? roleApi.getManageableRoles(currentUser.role)
+  // All available roles
+  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
+  
+  // Get roles current user can manage
+  const manageableRoles = currentUser?.role 
+    ? roleApi.getManageableRoles(currentUser.role as UserRole)
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
     : [];
 
   const getRoleBadgeStyles = (role: UserRole | null) => {
@@ -178,11 +202,15 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
+<<<<<<< HEAD
                       <p>
                         {`${user.profiles?.first_name || ""} ${
                           user.profiles?.last_name || ""
                         }`.trim() || "Unknown User"}
                       </p>
+=======
+                      <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                     </TableCell>
                     <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
@@ -281,20 +309,40 @@ export function UsersTable() {
                       </Dialog>
 
                       {currentUser?.role ? (
+<<<<<<< HEAD
                         <Select
                           defaultValue={user.role || ""}
                           onValueChange={(value) =>
                             handleRoleChange(user.user_id, value as UserRole)
                           }
                           disabled={user.user_id === currentUser.id} // Can't change own role
+=======
+                        <Select 
+                          defaultValue={user.role} 
+                          onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                          disabled={
+                            // Disable if it's the current user and they're a superadmin
+                            (user.user_id === currentUser.id && currentUser.role === 'superadmin') || 
+                            // Or if current user can't manage this user's role
+                            !manageableRoles.includes(user.role)
+                          }
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                         >
                           <SelectTrigger className="w-[130px]">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
                             {ROLES.map((role) => {
+<<<<<<< HEAD
                               const canAssign =
                                 user.user_id !== currentUser.id &&
+=======
+                              // Check if current user can assign this role
+                              const canAssign = 
+                                // Can't change own role if superadmin
+                                !(user.user_id === currentUser.id && currentUser.role === 'superadmin') &&
+                                // Role is in the list of manageable roles for this user
+>>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                                 manageableRoles.includes(role);
 
                               return (
@@ -321,6 +369,14 @@ export function UsersTable() {
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {updateSuccess && (
+        <Alert className="mt-4 bg-green-50 border-green-200">
+          <AlertDescription className="text-green-700">
+            User role updated successfully!
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

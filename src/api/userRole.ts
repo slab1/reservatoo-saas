@@ -22,7 +22,24 @@ export const userRoleApi = {
 
   updateRole: async (userId: string, role: UserRole) => {
     try {
-      // First check if a role record exists for this user
+      // First check if current user is superadmin and trying to change own role
+      const { data: authData } = await supabase.auth.getUser();
+      const currentUserId = authData?.user?.id;
+
+      // Prevent superadmins from downgrading their own role
+      if (currentUserId === userId) {
+        const { data: currentRoleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", currentUserId)
+          .single();
+          
+        if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
+          throw new Error("Superadmins cannot downgrade their own role");
+        }
+      }
+
+      // Check if a role record exists for this user
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
@@ -94,25 +111,37 @@ export const userRoleApi = {
     }
   },
 
-getAllRoles: async () => {
-  try {
-    // Fetch all users with their roles using a left join
-    const { data, error } = await supabase.from("profiles").select(`
-      id,
-      first_name,
-      last_name,
-      email,
-      user_roles (
-        role,
-        created_at,
-        updated_at
-      )
-    `);
+  getAllRoles: async () => {
+    try {
+      // Join user_roles with profiles to get user information
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select(`
+          id,
+          user_id,
+          role,
+          created_at,
+          updated_at,
+          profiles:user_id(
+            first_name,
+            last_name,
+            email
+          )
+        `);
 
-    if (error) throw error;
+      if (error) throw error;
 
-    if (!Array.isArray(data)) {
-      throw new Error("Unexpected data format received from Supabase");
+      // Transform the data to a format that matches the component expectations
+      const transformedData = data.map((item) => ({
+        ...item,
+        profiles: Array.isArray(item.profiles) && item.profiles.length > 0 
+          ? item.profiles[0] 
+          : { first_name: "", last_name: "", email: "" }
+      }));
+
+      return transformedData;
+    } catch (error) {
+      return handleApiError(error);
     }
 
     console.log("Raw profiles data with roles:", data);

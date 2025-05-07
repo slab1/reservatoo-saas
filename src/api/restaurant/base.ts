@@ -1,4 +1,3 @@
-
 import { supabase } from "../../integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
@@ -54,9 +53,14 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Partial<Restaurant>) => {
     try {
+      // Convert admin_id if it exists (removing references to adminId)
+      const formattedData = { 
+        ...restaurantData 
+      };
+      
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData])
+        .insert([formattedData])
         .select();
 
       if (error) {
@@ -73,9 +77,14 @@ export const restaurantBaseApi = {
 
   update: async (id: string, restaurantData: Partial<Restaurant>) => {
     try {
+      // No need to handle adminId conversion since it's not in the type
+      const formattedData = { 
+        ...restaurantData 
+      };
+      
       const { data, error } = await supabase
         .from("restaurants")
-        .update(restaurantData)
+        .update(formattedData)
         .eq("id", id)
         .select();
 

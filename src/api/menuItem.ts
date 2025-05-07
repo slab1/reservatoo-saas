@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { MenuItem } from "./types";
@@ -23,6 +24,21 @@ export const menuItemApi = {
         .from("menu_items")
         .select("*")
         .eq("category_id", categoryId);
+
+      if (error) throw error;
+
+      return data as MenuItem[];
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  getByRestaurantId: async (restaurantId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("menu_items")
+        .select("*, category:menu_categories(*)")
+        .eq("restaurant_id", restaurantId);
 
       if (error) throw error;
 
