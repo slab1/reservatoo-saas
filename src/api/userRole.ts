@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -9,13 +8,14 @@ export const userRoleApi = {
       const { data, error } = await supabase
         .from("user_roles")
         .select("*")
-        .eq("user_id", userId)
+        .eq("user_roles.user_id", userId)
         .single();
 
       if (error) throw error;
 
       return data;
     } catch (error) {
+      console.error("Error fetching role by user ID:", error);
       return handleApiError(error);
     }
   },
@@ -26,18 +26,18 @@ export const userRoleApi = {
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
-        .eq("user_id", userId)
+        .eq("user_roles.user_id", userId)
         .single();
 
-      let data;
-      let error;
+      let data: { id?: string; role?: UserRole } | null = null;
+      let error: Error | null = null;
 
       if (existingRole) {
         // Update existing role
         const response = await supabase
           .from("user_roles")
           .update({ role })
-          .eq("user_id", userId)
+          .eq("user_roles.user_id", userId)
           .select()
           .single();
 
@@ -59,6 +59,7 @@ export const userRoleApi = {
 
       return data;
     } catch (error) {
+      console.error("Error updating user role:", error);
       return handleApiError(error);
     }
   },
@@ -69,7 +70,7 @@ export const userRoleApi = {
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
-        .eq("user_id", userId)
+        .eq("user_roles.user_id", userId)
         .single();
 
       // If role exists, update it instead
@@ -88,45 +89,55 @@ export const userRoleApi = {
 
       return data;
     } catch (error) {
+      console.error("Error creating user role:", error);
       return handleApiError(error);
     }
   },
 
-  getAllRoles: async () => {
-    try {
-      // Modified query to properly join user_roles with profiles
-   const { data, error } = await supabase.from("user_roles").select(`
-    id,
-    user_id,
-    role,
-    created_at,
-    updated_at,
-    profiles!fk_user_role(
+getAllRoles: async () => {
+  try {
+    // Fetch all users with their roles using a left join
+    const { data, error } = await supabase.from("profiles").select(`
+      id,
       first_name,
       last_name,
-      email
-    )
-  `);
-  console.log("Raw user_roles data:", data);
+      email,
+      user_roles (
+        role,
+        created_at,
+        updated_at
+      )
+    `);
 
+    if (error) throw error;
 
-
-
-      if (error) throw error;
-
-      // Transform the data to a format that matches the component expectations
-      const transformedData = data.map((item) => ({
-        ...item,
-        profiles: item.profiles || { first_name: "", last_name: "", email: "" },
-      }));
-
-      return transformedData;
-    } catch (error) {
-      return handleApiError(error);
+    if (!Array.isArray(data)) {
+      throw new Error("Unexpected data format received from Supabase");
     }
-  },
 
-  // Check if a user has a specific role or higher in the hierarchy
+    console.log("Raw profiles data with roles:", data);
+
+    // Transform the data to match the component expectations
+    const transformedData = data.map((item) => ({
+      user_id: item.id,
+      profiles: {
+        first_name: item.first_name || "",
+        last_name: item.last_name || "",
+        email: item.email || "",
+      },
+      role: item.user_roles?.[0]?.role || "No Role", // Default to "No Role" if no role exists
+      created_at: item.user_roles?.[0]?.created_at
+        ? new Date(item.user_roles?.[0]?.created_at).toLocaleDateString()
+        : "N/A", // Default to "N/A" if missing
+    }));
+
+    return transformedData;
+  } catch (error) {
+    console.error("Error fetching all roles:", error);
+    return handleApiError(error);
+  }
+},
+
   hasRoleOrHigher: async (userId: string, requiredRole: UserRole) => {
     try {
       const { data, error } = await supabase.rpc("user_has_role", {
@@ -135,11 +146,13 @@ export const userRoleApi = {
       });
 
       if (error) {
-        // If RPC fails (possibly not defined), fall back to direct query
+        console.warn("RPC failed, falling back to direct query:", error);
+
+        // If RPC fails, fall back to direct query
         const { data: roleData, error: roleError } = await supabase
           .from("user_roles")
           .select("role")
-          .eq("user_id", userId)
+          .eq("user_roles.user_id", userId)
           .single();
 
         if (roleError) throw roleError;
@@ -159,6 +172,7 @@ export const userRoleApi = {
 
       return data;
     } catch (error) {
+      console.error("Error checking role or higher:", error);
       return handleApiError(error);
     }
   },

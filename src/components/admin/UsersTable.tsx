@@ -1,32 +1,31 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
-import { Profile, User, UserRole } from "@/api/types";
+import { Profile, UserRole } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from "@/components/ui/select";
 import { AlertCircle, Eye } from "lucide-react";
-import { 
+import {
   Alert,
-  AlertDescription 
+  AlertDescription,
 } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -42,14 +41,14 @@ import { Badge } from "@/components/ui/badge";
 type UserWithRole = {
   id: string;
   user_id: string;
-  role: UserRole;
+  role: UserRole | null; // Role can be null for users without roles
   created_at: string;
   updated_at: string;
   profiles: {
-    first_name: string;
-    last_name: string;
-    email: string;
-  };
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+  } | null; // Profiles can be null for users without profiles
 };
 
 export function UsersTable() {
@@ -57,18 +56,18 @@ export function UsersTable() {
   const { user: currentUser } = useAuth();
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
 
-  const { 
-    data: users, 
-    isLoading, 
-    error, 
-    refetch 
+  const {
+    data: users,
+    isLoading,
+    error,
+    refetch,
   } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const userData = await userRoleApi.getAllRoles();
+      const userData = await userRoleApi.getAllRoles(); // Replace with an existing method
       console.log("Fetched user data:", userData);
       return userData;
-    }
+    },
   });
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -78,15 +77,13 @@ export function UsersTable() {
     }
 
     try {
-      // Check if current user can assign this role using the client-side function first
       const canManage = await roleApi.canManageRole(currentUser.role, newRole);
-      
+
       if (!canManage) {
         toast.error(`You don't have permission to assign the ${newRole} role`);
         return;
       }
 
-      // Proceed with the role update
       await userRoleApi.updateRole(userId, newRole);
       toast.success(`User role updated to ${newRole}`);
       refetch();
@@ -96,17 +93,17 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers = users?.filter((user: UserWithRole) => {
-    if (!user.profiles) return false;
-    
-    const searchLower = searchTerm.toLowerCase();
-    const fullName = `${user.profiles.first_name || ''} ${user.profiles.last_name || ''}`.toLowerCase();
-    const email = user.profiles.email?.toLowerCase() || "";
-    
-    return fullName.includes(searchLower) || email.includes(searchLower);
-  }) || [];
+  const filteredUsers =
+    users?.filter((user: UserWithRole) => {
+      const searchLower = searchTerm.toLowerCase();
+      const fullName = `${user.profiles?.first_name || ""} ${
+        user.profiles?.last_name || ""
+      }`.toLowerCase();
+      const email = user.profiles?.email?.toLowerCase() || "";
 
-  // View user details function
+      return fullName.includes(searchLower) || email.includes(searchLower);
+    }) || [];
+
   const handleViewDetails = (user: UserWithRole) => {
     setSelectedUser(user);
   };
@@ -115,40 +112,26 @@ export function UsersTable() {
     return <div>Error loading users: {(error as Error).message}</div>;
   }
 
-  // All available roles
-  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
-  
-  // Get roles current user can manage
-  const manageableRoles = currentUser?.role 
+  const ROLES: UserRole[] = ["user", "staff", "manager", "admin", "superadmin"];
+
+  const manageableRoles = currentUser?.role
     ? roleApi.getManageableRoles(currentUser.role)
     : [];
 
-  // Helper function to get the role badge style
-  const getRoleBadgeStyles = (role: UserRole) => {
-    switch(role) {
-      case 'superadmin':
-        return 'bg-purple-200 text-purple-900';
-      case 'admin':
-        return 'bg-purple-100 text-purple-800';
-      case 'manager':
-        return 'bg-blue-100 text-blue-800';
-      case 'staff':
-        return 'bg-green-100 text-green-800';
+  const getRoleBadgeStyles = (role: UserRole | null) => {
+    switch (role) {
+      case "superadmin":
+        return "bg-purple-200 text-purple-900";
+      case "admin":
+        return "bg-purple-100 text-purple-800";
+      case "manager":
+        return "bg-blue-100 text-blue-800";
+      case "staff":
+        return "bg-green-100 text-green-800";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-100 text-gray-800";
     }
   };
-
-  // Debug profile data
-  const debugProfiles = () => {
-    console.log("Users data:", users);
-    if (users && users.length > 0) {
-      console.log("First user profiles:", users[0]?.profiles);
-    }
-  };
-
-  // Call debug function
-  debugProfiles();
 
   return (
     <div className="space-y-4">
@@ -164,24 +147,6 @@ export function UsersTable() {
           className="max-w-sm mb-4"
         />
       </div>
-
-      {currentUser?.role === 'superadmin' && (
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            As a superadmin, you can manage all user roles including other admins.
-          </AlertDescription>
-        </Alert>
-      )}
-      
-      {currentUser?.role === 'admin' && (
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            As an admin, you can manage restaurant managers, staff, and regular users.
-          </AlertDescription>
-        </Alert>
-      )}
 
       {isLoading ? (
         <div className="space-y-2">
@@ -213,12 +178,22 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-                     <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
+                      <p>
+                        {`${user.profiles?.first_name || ""} ${
+                          user.profiles?.last_name || ""
+                        }`.trim() || "Unknown User"}
+                      </p>
                     </TableCell>
                     <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
-                      <Badge className={getRoleBadgeStyles(user.role)} variant="outline">
-                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                      <Badge
+                        className={getRoleBadgeStyles(user.role)}
+                        variant="outline"
+                      >
+                        {user.role
+                          ? user.role.charAt(0).toUpperCase() +
+                            user.role.slice(1)
+                          : "No Role"}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -227,8 +202,8 @@ export function UsersTable() {
                     <TableCell className="flex items-center gap-2">
                       <Dialog>
                         <DialogTrigger asChild>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             size="sm"
                             onClick={() => handleViewDetails(user)}
                           >
@@ -245,32 +220,60 @@ export function UsersTable() {
                           <div className="space-y-4 py-4">
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <h4 className="text-sm font-medium">Full Name</h4>
-                                <p>{user.profiles && user.profiles.first_name && user.profiles.last_name 
-                                  ? `${user.profiles.first_name} ${user.profiles.last_name}`
-                                  : "Unknown User"}</p>
+                                <h4 className="text-sm font-medium">
+                                  Full Name
+                                </h4>
+                                <p>
+                                  {user.profiles?.first_name &&
+                                  user.profiles?.last_name
+                                    ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                                    : "Unknown User"}
+                                </p>
                               </div>
                               <div>
                                 <h4 className="text-sm font-medium">Email</h4>
-                                <p>{user.profiles?.email || "No email available"}</p>
+                                <p>
+                                  {user.profiles?.email ||
+                                    "No email available"}
+                                </p>
                               </div>
                               <div>
                                 <h4 className="text-sm font-medium">Role</h4>
-                                <Badge className={getRoleBadgeStyles(user.role)} variant="outline">
-                                  {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                <Badge
+                                  className={getRoleBadgeStyles(user.role)}
+                                  variant="outline"
+                                >
+                                  {user.role
+                                    ? user.role.charAt(0).toUpperCase() +
+                                      user.role.slice(1)
+                                    : "No Role"}
                                 </Badge>
                               </div>
                               <div>
-                                <h4 className="text-sm font-medium">Member Since</h4>
-                                <p>{new Date(user.created_at).toLocaleDateString()}</p>
+                                <h4 className="text-sm font-medium">
+                                  Member Since
+                                </h4>
+                                <p>
+                                  {new Date(
+                                    user.created_at
+                                  ).toLocaleDateString()}
+                                </p>
                               </div>
                               <div>
-                                <h4 className="text-sm font-medium">Last Updated</h4>
-                                <p>{new Date(user.updated_at).toLocaleDateString()}</p>
+                                <h4 className="text-sm font-medium">
+                                  Last Updated
+                                </h4>
+                                <p>
+                                  {new Date(
+                                    user.updated_at
+                                  ).toLocaleDateString()}
+                                </p>
                               </div>
                               <div>
                                 <h4 className="text-sm font-medium">User ID</h4>
-                                <p className="text-xs text-muted-foreground break-all">{user.user_id}</p>
+                                <p className="text-xs text-muted-foreground break-all">
+                                  {user.user_id}
+                                </p>
                               </div>
                             </div>
                           </div>
@@ -278,9 +281,11 @@ export function UsersTable() {
                       </Dialog>
 
                       {currentUser?.role ? (
-                        <Select 
-                          defaultValue={user.role} 
-                          onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
+                        <Select
+                          defaultValue={user.role || ""}
+                          onValueChange={(value) =>
+                            handleRoleChange(user.user_id, value as UserRole)
+                          }
                           disabled={user.user_id === currentUser.id} // Can't change own role
                         >
                           <SelectTrigger className="w-[130px]">
@@ -288,16 +293,13 @@ export function UsersTable() {
                           </SelectTrigger>
                           <SelectContent>
                             {ROLES.map((role) => {
-                              // Check if current user can assign this role
-                              const canAssign = 
-                                // Can't change own role
-                                user.user_id !== currentUser.id && 
-                                // Role is in the list of manageable roles for this user
+                              const canAssign =
+                                user.user_id !== currentUser.id &&
                                 manageableRoles.includes(role);
-                                
+
                               return (
-                                <SelectItem 
-                                  key={role} 
+                                <SelectItem
+                                  key={role}
                                   value={role}
                                   disabled={!canAssign}
                                 >
