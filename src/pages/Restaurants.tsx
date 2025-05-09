@@ -43,13 +43,16 @@ export default function Restaurants() {
   });
 
   useEffect(() => {
-    console.log("Restaurant data received:", restaurants);
-    if (!restaurants || !Array.isArray(restaurants)) {
+    console.log("Restaurants data received:", restaurants);
+    if (!restaurants) {
       setFilteredRestaurants([]);
       return;
     }
     
-    let filtered = [...restaurants];
+    // Ensure restaurants is treated as an array
+    const restaurantsArray = Array.isArray(restaurants) ? restaurants : [];
+    
+    let filtered = [...restaurantsArray];
     
     // Filter by search term
     if (searchTerm) {
@@ -63,7 +66,8 @@ export default function Restaurants() {
     // Filter by cuisine types
     if (selectedCuisines.length > 0) {
       filtered = filtered.filter(restaurant => {
-        const cuisineString = restaurant?.cuisine?.toLowerCase() || "";
+        if (!restaurant?.cuisine) return false;
+        const cuisineString = restaurant.cuisine.toLowerCase();
         return selectedCuisines.some(cuisine => 
           cuisineString.includes(cuisine.toLowerCase())
         );
