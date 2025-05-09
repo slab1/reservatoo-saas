@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -139,7 +140,6 @@ export function UsersTable() {
   // Get roles current user can manage
   const manageableRoles = currentUser?.role 
     ? roleApi.getManageableRoles(currentUser.role as UserRole)
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
     : [];
 
   const getRoleBadgeStyles = (role: UserRole | null) => {
@@ -202,15 +202,7 @@ export function UsersTable() {
                 filteredUsers.map((user: UserWithRole) => (
                   <TableRow key={user.user_id}>
                     <TableCell className="font-medium">
-<<<<<<< HEAD
-                      <p>
-                        {`${user.profiles?.first_name || ""} ${
-                          user.profiles?.last_name || ""
-                        }`.trim() || "Unknown User"}
-                      </p>
-=======
                       <p>{`${user.profiles?.first_name || ''} ${user.profiles?.last_name || ''}`.trim() || "Unknown User"}</p>
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                     </TableCell>
                     <TableCell>{user.profiles?.email || "No email"}</TableCell>
                     <TableCell>
@@ -309,40 +301,26 @@ export function UsersTable() {
                       </Dialog>
 
                       {currentUser?.role ? (
-<<<<<<< HEAD
-                        <Select
-                          defaultValue={user.role || ""}
-                          onValueChange={(value) =>
-                            handleRoleChange(user.user_id, value as UserRole)
-                          }
-                          disabled={user.user_id === currentUser.id} // Can't change own role
-=======
                         <Select 
-                          defaultValue={user.role} 
+                          defaultValue={user.role || ""} 
                           onValueChange={(value) => handleRoleChange(user.user_id, value as UserRole)}
                           disabled={
                             // Disable if it's the current user and they're a superadmin
                             (user.user_id === currentUser.id && currentUser.role === 'superadmin') || 
                             // Or if current user can't manage this user's role
-                            !manageableRoles.includes(user.role)
+                            !manageableRoles.includes(user.role as UserRole)
                           }
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                         >
                           <SelectTrigger className="w-[130px]">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
                             {ROLES.map((role) => {
-<<<<<<< HEAD
-                              const canAssign =
-                                user.user_id !== currentUser.id &&
-=======
                               // Check if current user can assign this role
                               const canAssign = 
                                 // Can't change own role if superadmin
                                 !(user.user_id === currentUser.id && currentUser.role === 'superadmin') &&
                                 // Role is in the list of manageable roles for this user
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
                                 manageableRoles.includes(role);
 
                               return (

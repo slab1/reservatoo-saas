@@ -1,17 +1,10 @@
 
-<<<<<<< HEAD
-import { supabase } from "@/integrations/supabase/client";
-import { handleApiError } from "./utils";
-import { Table } from "./types";
-export type { Table };
-=======
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
 
 // Export the Table type for use in other files
 export type Table = TableType;
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
 
 export const tableApi = {
   getAll: async (): Promise<Table[]> => {
@@ -148,4 +141,3 @@ export const tableApi = {
     }
   }
 };
-
