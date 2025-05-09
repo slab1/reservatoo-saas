@@ -20,14 +20,13 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Suspense } from 'react'
 import { Skeleton } from './components/ui/skeleton'
 import { Loader } from 'lucide-react'
-import Restaurants from './pages/Restaurants'
 
 function App() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <ErrorBoundary>
         <Header />
-        <main className="flex-grow pt-20"> {/* Added pt-20 for header space */}
+        <main className="flex-grow">
           <ErrorBoundary>
             <Suspense fallback={
               <div className="flex justify-center items-center h-64">
@@ -50,8 +49,6 @@ function App() {
                 <Route path="/chef-bookings" element={<ChefBookings />} />
                 <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route path="/restaurants" element={<Restaurants />} />
-                <Route path="/restaurants/:id" element={<Restaurants />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
