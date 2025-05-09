@@ -131,21 +131,6 @@ export const userRoleApi = {
 
       if (error) throw error;
 
-      // Transform the data to a format that matches the component expectations
-      const transformedData = data.map((item) => ({
-        ...item,
-        profiles: Array.isArray(item.profiles) && item.profiles.length > 0 
-          ? item.profiles[0] 
-          : { first_name: "", last_name: "", email: "" }
-      }));
-
-      return transformedData;
-    } catch (error) {
-      return handleApiError(error);
-    }
-
-    console.log("Raw profiles data with roles:", data);
-
     // Transform the data to match the component expectations
     const transformedData = data.map((item) => ({
       user_id: item.id,
@@ -159,6 +144,8 @@ export const userRoleApi = {
         ? new Date(item.user_roles?.[0]?.created_at).toLocaleDateString()
         : "N/A", // Default to "N/A" if missing
     }));
+
+      console.log("Raw profiles data with roles:", data);
 
     return transformedData;
   } catch (error) {
