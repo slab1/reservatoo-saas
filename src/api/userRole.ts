@@ -22,24 +22,21 @@ export const userRoleApi = {
 
   updateRole: async (userId: string, role: UserRole) => {
     try {
-      // First check if current user is superadmin and trying to change own role
       const { data: authData } = await supabase.auth.getUser();
       const currentUserId = authData?.user?.id;
 
-      // Prevent superadmins from downgrading their own role
       if (currentUserId === userId) {
         const { data: currentRoleData } = await supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", currentUserId)
           .single();
-          
+
         if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
           throw new Error("Superadmins cannot downgrade their own role");
         }
       }
 
-      // Check if a role record exists for this user
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
@@ -50,7 +47,6 @@ export const userRoleApi = {
       let error: Error | null = null;
 
       if (existingRole) {
-        // Update existing role
         const response = await supabase
           .from("user_roles")
           .update({ role })
@@ -61,7 +57,6 @@ export const userRoleApi = {
         data = response.data;
         error = response.error;
       } else {
-        // Create new role record
         const response = await supabase
           .from("user_roles")
           .insert({ user_id: userId, role })
@@ -83,19 +78,16 @@ export const userRoleApi = {
 
   createRole: async (userId: string, role: UserRole) => {
     try {
-      // Check if role already exists before creating
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
         .eq("user_roles.user_id", userId)
         .single();
 
-      // If role exists, update it instead
       if (existingRole) {
         return await userRoleApi.updateRole(userId, role);
       }
 
-      // Create new role
       const { data, error } = await supabase
         .from("user_roles")
         .insert({ user_id: userId, role })
@@ -113,7 +105,6 @@ export const userRoleApi = {
 
   getAllRoles: async () => {
     try {
-      // Join user_roles with profiles to get user information
       const { data, error } = await supabase
         .from("user_roles")
         .select(`
@@ -131,28 +122,29 @@ export const userRoleApi = {
 
       if (error) throw error;
 
-    // Transform the data to match the component expectations
-    const transformedData = data.map((item) => ({
-      user_id: item.id,
-      profiles: {
-        first_name: item.first_name || "",
-        last_name: item.last_name || "",
-        email: item.email || "",
-      },
-      role: item.user_roles?.[0]?.role || "No Role", // Default to "No Role" if no role exists
-      created_at: item.user_roles?.[0]?.created_at
-        ? new Date(item.user_roles?.[0]?.created_at).toLocaleDateString()
-        : "N/A", // Default to "N/A" if missing
-    }));
+      const transformedData = data.map((item) => ({
+        id: item.id,
+        user_id: item.user_id,
+        role: item.role ?? "No Role",
+        created_at: item.created_at
+          ? new Date(item.created_at).toLocaleDateString()
+          : "N/A",
+        updated_at: item.updated_at
+          ? new Date(item.updated_at).toLocaleDateString()
+          : "N/A",
+        profiles: item.profiles ?? {
+          first_name: "",
+          last_name: "",
+          email: "",
+        },
+      }));
 
-      console.log("Raw profiles data with roles:", data);
-
-    return transformedData;
-  } catch (error) {
-    console.error("Error fetching all roles:", error);
-    return handleApiError(error);
-  }
-},
+      return transformedData;
+    } catch (error) {
+      console.error("Error fetching all roles:", error);
+      return handleApiError(error);
+    }
+  },
 
   hasRoleOrHigher: async (userId: string, requiredRole: UserRole) => {
     try {
@@ -164,7 +156,6 @@ export const userRoleApi = {
       if (error) {
         console.warn("RPC failed, falling back to direct query:", error);
 
-        // If RPC fails, fall back to direct query
         const { data: roleData, error: roleError } = await supabase
           .from("user_roles")
           .select("role")
@@ -173,7 +164,6 @@ export const userRoleApi = {
 
         if (roleError) throw roleError;
 
-        // Compare roles using hierarchy
         const ROLE_HIERARCHY: Record<UserRole, number> = {
           superadmin: 4,
           admin: 3,

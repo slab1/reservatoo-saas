@@ -1,13 +1,15 @@
-
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import restaurantApi from '@/api/restaurant/index';
-import { ChevronRight, Star, Utensils, Calendar, ThumbsUp, MapPin, Clock, Star as StarIcon, Settings, Award } from 'lucide-react';
+import { ChevronRight, Star, Utensils, Calendar, ThumbsUp, MapPin, Clock, Star as StarIcon, Settings, Award, Loader, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Restaurant } from '@/api/types';
 import { Hero } from '@/components/Hero';
 import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 
 function StepCard({ 
   number, 
@@ -86,22 +88,83 @@ const Index = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log("Fetching restaurants for Index page");
     restaurantApi.getAll()
       .then((data) => {
-        setRestaurants(data);
+        console.log("Restaurants fetched:", data);
+        if (!data || !Array.isArray(data)) {
+          console.error("Invalid restaurant data format:", data);
+          setRestaurants([]);
+        } else {
+          setRestaurants(data);
+        }
         setLoading(false);
       })
       .catch((err) => {
-        setError(err.message);
+        console.error("Error fetching restaurants:", err);
+        setError(err.message || "Failed to load restaurants");
         setLoading(false);
       });
   }, []);
 
-  if (loading) return <p>Loading...</p>;
-  if (error) return <p>Error: {error}</p>;
+  // Fallback UI for loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Hero />
+        <main className="flex-grow">
+          <section className="py-16 md:py-20">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex justify-between items-center mb-8">
+                <div>
+                  <Skeleton className="h-8 w-64 mb-2" />
+                  <Skeleton className="h-4 w-96" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[...Array(4)].map((_, i) => (
+                  <Card key={i} className="overflow-hidden">
+                    <Skeleton className="h-48 w-full" />
+                    <div className="p-4 space-y-3">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-2/3" />
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
-  const featuredRestaurants = restaurants.slice(0, 3);
-  const topRatedRestaurants = [...restaurants].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 4);
+  // Error state UI
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Hero />
+        <main className="flex-grow">
+          <section className="py-16 md:py-20">
+            <div className="container mx-auto px-4 md:px-6 text-center">
+              <Card className="max-w-md mx-auto p-6">
+                <div className="flex flex-col items-center">
+                  <AlertCircle className="h-12 w-12 text-yellow-500 mb-4" />
+                  <CardTitle className="mb-2">Error Loading Page</CardTitle>
+                  <CardDescription className="mb-4">{error}</CardDescription>
+                  <Button onClick={() => window.location.reload()}>Try Again</Button>
+                </div>
+              </Card>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const featuredRestaurants = restaurants?.slice(0, 3) || [];
+  const topRatedRestaurants = [...(restaurants || [])].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 4);
 
   const cuisines = [
     { name: "Italian", image: "https://images.unsplash.com/photo-1498579150354-977475b7ea0b?q=80&w=2070", count: 42 },
@@ -115,32 +178,44 @@ const Index = () => {
       <Hero />
       
       <main className="flex-grow">
-        {/* Personalized Recommendations Section - NEW */}
-        <section className="py-16 md:py-20">
-          <div className="container mx-auto px-4 md:px-6">
-            <PersonalizedRecommendations />
-          </div>
-        </section>
+        {/* Personalized Recommendations Section */}
+        <ErrorBoundary>
+          <section className="py-16 md:py-20">
+            <div className="container mx-auto px-4 md:px-6">
+              <Suspense fallback={
+                <div className="flex justify-center items-center h-64">
+                  <Loader className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              }>
+                <PersonalizedRecommendations />
+              </Suspense>
+            </div>
+          </section>
+        </ErrorBoundary>
         
         {/* Featured Restaurants Section */}
-        <section className="py-16 md:py-24 bg-accent/30">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-              <div>
-                <h2 className="text-3xl md:text-4xl font-bold mb-3">Featured Restaurants</h2>
-                <p className="text-muted-foreground max-w-2xl">Discover our handpicked selection of exceptional dining experiences</p>
+        <ErrorBoundary>
+          <section className="py-16 md:py-24 bg-accent/30">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-bold mb-3">Featured Restaurants</h2>
+                  <p className="text-muted-foreground max-w-2xl">Discover our handpicked selection of exceptional dining experiences</p>
+                </div>
+                <Button onClick={() => navigate('/restaurants')} className="inline-flex items-center mt-4 md:mt-0 text-primary font-medium">
+                  View all restaurants <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
               </div>
-              <Button onClick={() => navigate('/restaurants')} className="inline-flex items-center mt-4 md:mt-0 text-primary font-medium">
-                View all restaurants <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {featuredRestaurants.map((restaurant, index) => (
+                  restaurant ? (
+                    <RestaurantCard key={restaurant.id} restaurant={restaurant} featured={index === 0} />
+                  ) : null
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredRestaurants.map((restaurant, index) => (
-                <RestaurantCard key={restaurant.id} restaurant={restaurant} featured={index === 0} />
-              ))}
-            </div>
-          </div>
-        </section>
+          </section>
+        </ErrorBoundary>
         
         {/* How It Works Section */}
         <section className="py-16 md:py-24">

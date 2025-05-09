@@ -11,6 +11,11 @@ type RestaurantCardProps = {
 };
 
 export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, featured = false }) => {
+  if (!restaurant) {
+    console.error("Restaurant data is undefined or null");
+    return null;
+  }
+
   // Get the first location if available
   const firstLocation = restaurant.locations && Array.isArray(restaurant.locations) && restaurant.locations.length > 0
     ? restaurant.locations[0]
@@ -18,7 +23,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, feat
     
   // Format address from the first location
   const address = firstLocation 
-    ? `${firstLocation.city}, ${firstLocation.state}`
+    ? `${firstLocation.city || ""}, ${firstLocation.state || ""}`
     : "Address unavailable";
 
   return (
@@ -28,6 +33,13 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, feat
           src={restaurant.image_url || "/placeholder.svg"}
           alt={restaurant.name || "Restaurant"}
           className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+          loading="lazy"
+          onError={(e) => {
+            // Fallback for broken images
+            const target = e.target as HTMLImageElement;
+            target.onerror = null;
+            target.src = "/placeholder.svg";
+          }}
         />
         {featured && (
           <Badge variant="default" className="absolute top-2 right-2">

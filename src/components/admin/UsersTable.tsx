@@ -1,10 +1,23 @@
+// React and Hooks
 import { useState } from "react";
+
+// React Query
 import { useQuery } from "@tanstack/react-query";
+
+// Notification
 import { toast } from "sonner";
+
+// API
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
+
+// Types
 import { Profile, UserRole } from "@/api/types";
+
+// Auth Hook
 import { useAuth } from "@/hooks/use-auth";
+
+// UI Components
 import {
   Table,
   TableBody,
@@ -22,12 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Eye } from "lucide-react";
-import {
-  Alert,
-  AlertDescription,
-} from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -36,19 +43,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Icons
+import { AlertCircle, Eye } from "lucide-react";
 
 type UserWithRole = {
   id: string;
   user_id: string;
-  role: UserRole | null; // Role can be null for users without roles
+  role: UserRole | null;
   created_at: string;
   updated_at: string;
   profiles: {
     first_name: string | null;
     last_name: string | null;
     email: string | null;
-  } | null; // Profiles can be null for users without profiles
+  } | null;
 };
 
 export function UsersTable() {
@@ -65,7 +77,7 @@ export function UsersTable() {
   } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const userData = await userRoleApi.getAllRoles(); // Replace with an existing method
+      const userData = await userRoleApi.getAllRoles();
       console.log("Fetched user data:", userData);
       return userData;
     },
@@ -77,33 +89,38 @@ export function UsersTable() {
       return;
     }
 
-    // Prevent changing own role for superadmin
-    if (userId === currentUser.id && currentUser.role === 'superadmin' && newRole !== 'superadmin') {
+    if (
+      userId === currentUser.id &&
+      currentUser.role === "superadmin" &&
+      newRole !== "superadmin"
+    ) {
       toast.error("Superadmins cannot downgrade their own role");
       return;
     }
 
     try {
-      // Check if current user can assign this role using the client-side function first
-      const canManage = await roleApi.canManageRole(currentUser.role as UserRole, newRole as UserRole);
-      
+      const canManage = await roleApi.canManageRole(
+        currentUser.role as UserRole,
+        newRole as UserRole
+      );
+
       if (!canManage) {
         toast.error(`You don't have permission to assign the ${newRole} role`);
         return;
       }
 
-      // Proceed with the role update
       await userRoleApi.updateRole(userId, newRole as UserRole);
       toast.success(`User role updated to ${newRole}`);
       setUpdateSuccess(true);
-      
-      // Reset the success flag after a delay
+
       setTimeout(() => setUpdateSuccess(false), 2000);
-      
+
       refetch();
     } catch (error) {
       console.error("Error updating user role:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to update user role");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update user role"
+      );
     }
   };
 
@@ -133,11 +150,15 @@ export function UsersTable() {
     );
   }
 
-  // All available roles
-  const ROLES: UserRole[] = ['user', 'staff', 'manager', 'admin', 'superadmin'];
-  
-  // Get roles current user can manage
-  const manageableRoles = currentUser?.role 
+  const ROLES: UserRole[] = [
+    "user",
+    "staff",
+    "manager",
+    "admin",
+    "superadmin",
+  ];
+
+  const manageableRoles = currentUser?.role
     ? roleApi.getManageableRoles(currentUser.role as UserRole)
     : [];
 
@@ -155,202 +176,211 @@ export function UsersTable() {
         return "bg-gray-100 text-gray-800";
     }
   };
-return (
-  <div className="space-y-4">
-    <div className="flex justify-between items-center">
-      <h2 className="text-2xl font-bold">Users & Permissions</h2>
-    </div>
 
-    <div>
-      <Input
-        placeholder="Search users..."
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-        className="max-w-sm mb-4"
-      />
-    </div>
-
-    {isLoading ? (
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Users & Permissions</h2>
       </div>
-    ) : (
-      <div className="border rounded-md overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Join Date</TableHead>
-              <TableHead className="w-[240px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredUsers.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center">
-                  No users found
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredUsers.map((user: UserWithRole) => (
-                <TableRow key={user.user_id}>
-                  <TableCell className="font-medium">
-                    <p>
-                      {`${user.profiles?.first_name || ''} ${
-                        user.profiles?.last_name || ''
-                      }`.trim() || 'Unknown User'}
-                    </p>
-                  </TableCell>
-                  <TableCell>{user.profiles?.email || 'No email'}</TableCell>
-                  <TableCell>
-                    <Badge
-                      className={getRoleBadgeStyles(user.role)}
-                      variant="outline"
-                    >
-                      {user.role
-                        ? user.role.charAt(0).toUpperCase() +
-                          user.role.slice(1)
-                        : 'No Role'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(user.created_at).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="flex items-center gap-2">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleViewDetails(user)}
-                        >
-                          <Eye className="h-4 w-4 mr-1" /> View Details
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>User Details</DialogTitle>
-                          <DialogDescription>
-                            Complete information about the user
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4">
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <h4 className="text-sm font-medium">Full Name</h4>
-                              <p>
-                                {user.profiles?.first_name &&
-                                user.profiles?.last_name
-                                  ? `${user.profiles.first_name} ${user.profiles.last_name}`
-                                  : 'Unknown User'}
-                              </p>
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-medium">Email</h4>
-                              <p>{user.profiles?.email || 'No email available'}</p>
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-medium">Role</h4>
-                              <Badge
-                                className={getRoleBadgeStyles(user.role)}
-                                variant="outline"
-                              >
-                                {user.role
-                                  ? user.role.charAt(0).toUpperCase() +
-                                    user.role.slice(1)
-                                  : 'No Role'}
-                              </Badge>
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-medium">
-                                Member Since
-                              </h4>
-                              <p>
-                                {new Date(
-                                  user.created_at
-                                ).toLocaleDateString()}
-                              </p>
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-medium">
-                                Last Updated
-                              </h4>
-                              <p>
-                                {new Date(
-                                  user.updated_at
-                                ).toLocaleDateString()}
-                              </p>
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-medium">User ID</h4>
-                              <p className="text-xs text-muted-foreground break-all">
-                                {user.user_id}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
 
-                    {currentUser?.role ? (
-                      <Select
-                        defaultValue={user.role}
-                        onValueChange={(value) =>
-                          handleRoleChange(user.user_id, value as UserRole)
-                        }
-                        disabled={
-                          (user.user_id === currentUser.id &&
-                            currentUser.role === 'superadmin') ||
-                          !manageableRoles.includes(user.role)
-                        }
-                      >
-                        <SelectTrigger className="w-[130px]">
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLES.map((role) => {
-                            const canAssign =
-                              !(user.user_id === currentUser.id &&
-                                currentUser.role === 'superadmin') &&
-                              manageableRoles.includes(role);
-                            return (
-                              <SelectItem
-                                key={role}
-                                value={role}
-                                disabled={!canAssign}
-                              >
-                                {role.charAt(0).toUpperCase() + role.slice(1)}
-                              </SelectItem>
-                            );
-                          })}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Button variant="outline" disabled className="w-[130px]">
-                        No permission
-                      </Button>
-                    )}
+      <div>
+        <Input
+          placeholder="Search users..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="max-w-sm mb-4"
+        />
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : (
+        <div className="border rounded-md overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Join Date</TableHead>
+                <TableHead className="w-[240px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center">
+                    No users found
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-    )}
+              ) : (
+                filteredUsers.map((user: UserWithRole) => (
+                  <TableRow key={user.user_id}>
+                    <TableCell className="font-medium">
+                      <p>
+                        {`${user.profiles?.first_name || ""} ${
+                          user.profiles?.last_name || ""
+                        }`.trim() || "Unknown User"}
+                      </p>
+                    </TableCell>
+                    <TableCell>{user.profiles?.email || "No email"}</TableCell>
+                    <TableCell>
+                      <Badge
+                        className={getRoleBadgeStyles(user.role)}
+                        variant="outline"
+                      >
+                        {user.role
+                          ? user.role.charAt(0).toUpperCase() +
+                            user.role.slice(1)
+                          : "No Role"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(user.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="flex items-center gap-2">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleViewDetails(user)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" /> View Details
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>User Details</DialogTitle>
+                            <DialogDescription>
+                              Complete information about the user
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <h4 className="text-sm font-medium">
+                                  Full Name
+                                </h4>
+                                <p>
+                                  {user.profiles?.first_name &&
+                                  user.profiles?.last_name
+                                    ? `${user.profiles.first_name} ${user.profiles.last_name}`
+                                    : "Unknown User"}
+                                </p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Email</h4>
+                                <p>
+                                  {user.profiles?.email || "No email available"}
+                                </p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">Role</h4>
+                                <Badge
+                                  className={getRoleBadgeStyles(user.role)}
+                                  variant="outline"
+                                >
+                                  {user.role
+                                    ? user.role.charAt(0).toUpperCase() +
+                                      user.role.slice(1)
+                                    : "No Role"}
+                                </Badge>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">
+                                  Member Since
+                                </h4>
+                                <p>
+                                  {new Date(
+                                    user.created_at
+                                  ).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">
+                                  Last Updated
+                                </h4>
+                                <p>
+                                  {new Date(
+                                    user.updated_at
+                                  ).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-medium">User ID</h4>
+                                <p className="text-xs text-muted-foreground break-all">
+                                  {user.user_id}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
 
-    {updateSuccess && (
-      <Alert className="mt-4 bg-green-50 border-green-200">
-        <AlertDescription className="text-green-700">
-          User role updated successfully!
-        </AlertDescription>
-      </Alert>
-    )}
-  </div>
-);
+                      {currentUser?.role ? (
+                        <Select
+                          defaultValue={user.role || ""}
+                          onValueChange={(value) =>
+                            handleRoleChange(user.user_id, value as UserRole)
+                          }
+                          disabled={
+                            (user.user_id === currentUser.id &&
+                              currentUser.role === "superadmin") ||
+                            !manageableRoles.includes(user.role as UserRole)
+                          }
+                        >
+                          <SelectTrigger className="w-[130px]">
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ROLES.map((role) => {
+                              const canAssign =
+                                !(user.user_id === currentUser.id &&
+                                  currentUser.role === "superadmin") &&
+                                manageableRoles.includes(role);
+                              return (
+                                <SelectItem
+                                  key={role}
+                                  value={role}
+                                  disabled={!canAssign}
+                                >
+                                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled
+                          className="w-[130px]"
+                        >
+                          No permission
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {updateSuccess && (
+        <Alert className="mt-4 bg-green-50 border-green-200">
+          <AlertDescription className="text-green-700">
+            User role updated successfully!
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
 }

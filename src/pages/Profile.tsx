@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -14,6 +15,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { LoyaltyProgramSummary } from '@/components/profile/LoyaltyProgramSummary';
 import { Reservation } from '@/api/types';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const profileSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters long' }),
@@ -24,33 +27,69 @@ const profileSchema = z.object({
 
 type ProfileValues = z.infer<typeof profileSchema>;
 
+// Loading skeleton for profile page
+const ProfileSkeleton = () => (
+  <div className="space-y-6">
+    <div className="flex justify-between items-center">
+      <Skeleton className="h-8 w-32" />
+      <Skeleton className="h-10 w-24" />
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="space-y-6">
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+      <div className="lg:col-span-2">
+        <div className="space-y-4">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 export default function Profile() {
   const navigate = useNavigate();
   const { user, logout, updateUserProfile } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  console.log("Profile page - Auth state:", { user, isAuthLoading: isLoading });
   
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: user?.name || '',
-      email: user?.email || '',
-      phone: user?.phone || '',
-      address: user?.address || '',
+      name: '',
+      email: '',
+      phone: '',
+      address: '',
     },
   });
   
   useEffect(() => {
-    if (!user) {
-      navigate('/login');
-    } else {
+    // Add a small delay to allow auth to initialize
+    const timer = setTimeout(() => {
+      console.log("Profile useEffect - Checking auth:", { user });
+      
+      if (!user) {
+        console.log("No user found, redirecting to login");
+        navigate('/login');
+        return;
+      }
+      
+      // Reset form with user values
       form.reset({
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
       });
-    }
+      
+      setIsLoading(false);
+    }, 500);
+    
+    return () => clearTimeout(timer);
   }, [user, navigate, form]);
 
   const onSubmit = async (data: ProfileValues) => {
@@ -74,8 +113,36 @@ export default function Profile() {
     navigate('/');
   };
 
+  // Show skeleton while loading
+  if (isLoading) {
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <ProfileSkeleton />
+      </div>
+    );
+  }
+
+  // If no user after loading, show a more informative message
   if (!user) {
-    return null;
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Authentication Required</CardTitle>
+            <CardDescription>
+              You need to be logged in to view your profile
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-center">
+              <Button onClick={() => navigate('/login')}>
+                Go to Login
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -88,209 +155,217 @@ export default function Profile() {
         </Button>
       </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1 space-y-6">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg">Account Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col space-y-4">
-                <div className="flex items-center space-x-4">
-                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-6 w-6 text-primary" />
+      <ErrorBoundary>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-1 space-y-6">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Account Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col space-y-4">
+                  <div className="flex items-center space-x-4">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <User className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{user?.name || user?.email}</p>
+                      <p className="text-sm text-muted-foreground">{user?.role || 'User'}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium">{user?.name || user?.email}</p>
-                    <p className="text-sm text-muted-foreground">{user?.role || 'User'}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center pt-4">
-                  <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{user?.email}</span>
-                </div>
-                
-                {user?.phone && (
-                  <div className="flex items-center">
-                    <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Member since {new Date(user?.createdAt || '').toLocaleDateString()}</span>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <LoyaltyProgramSummary />
-        </div>
-        
-        <div className="lg:col-span-2">
-          <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="profile">Profile Information</TabsTrigger>
-              <TabsTrigger value="reservations">My Reservations</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="profile">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Personal Information</CardTitle>
-                  <CardDescription>
-                    Update your personal details here
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {error && (
-                    <Alert variant="destructive" className="mb-4">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
                   
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Full Name</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
-                                <Input
-                                  placeholder="Enter your name"
-                                  className="pl-10"
-                                  disabled={isLoading}
-                                  {...field}
-                                />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
-                                <Input
-                                  type="email"
-                                  placeholder="you@example.com"
-                                  className="pl-10"
-                                  disabled={true}
-                                  {...field}
-                                />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="phone"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Phone Number</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Enter your phone number"
-                                  disabled={isLoading}
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="address"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Address</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Enter your address"
-                                  disabled={isLoading}
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      
-                      <Button type="submit" className="w-full" disabled={isLoading}>
-                        {isLoading ? "Updating profile..." : "Update profile"}
-                      </Button>
-                    </form>
-                  </Form>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="reservations">
-              <Card>
-                <CardHeader>
-                  <CardTitle>My Reservations</CardTitle>
-                  <CardDescription>
-                    View and manage your restaurant reservations
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {user.reservations && user.reservations.length > 0 ? (
-                    <div className="space-y-4">
-                      {user.reservations.map((reservation: Reservation) => (
-                        <Card key={reservation.id}>
-                          <CardContent className="p-4">
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <h3 className="font-medium">{reservation.location?.restaurant?.name || "Unknown Restaurant"}</h3>
-                                <div className="flex items-center text-sm text-muted-foreground mt-1">
-                                  <Calendar className="mr-2 h-4 w-4" />
-                                  {new Date(reservation.reservation_date).toLocaleDateString()} at {reservation.reservation_time}
-                                </div>
-                                <p className="text-sm mt-1">
-                                  {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
-                                </p>
-                              </div>
-                              <Button variant="outline" size="sm">
-                                Cancel
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-10">
-                      <Calendar className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-medium mb-2">No reservations yet</h3>
-                      <p className="text-muted-foreground mb-4">
-                        You haven't made any restaurant reservations yet.
-                      </p>
-                      <Button onClick={() => navigate('/')}>
-                        Find a restaurant
-                      </Button>
+                  <div className="flex items-center pt-4">
+                    <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">{user?.email}</span>
+                  </div>
+                  
+                  {user?.phone && (
+                    <div className="flex items-center">
+                      <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">Member since {new Date(user?.createdAt || '').toLocaleDateString()}</span>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <ErrorBoundary>
+              <LoyaltyProgramSummary />
+            </ErrorBoundary>
+          </div>
+          
+          <div className="lg:col-span-2">
+            <Tabs defaultValue="profile" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="profile">Profile Information</TabsTrigger>
+                <TabsTrigger value="reservations">My Reservations</TabsTrigger>
+              </TabsList>
+              
+              <ErrorBoundary>
+                <TabsContent value="profile">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Personal Information</CardTitle>
+                      <CardDescription>
+                        Update your personal details here
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {error && (
+                        <Alert variant="destructive" className="mb-4">
+                          <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                      )}
+                      
+                      <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Full Name</FormLabel>
+                                <FormControl>
+                                  <div className="relative">
+                                    <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                                    <Input
+                                      placeholder="Enter your name"
+                                      className="pl-10"
+                                      disabled={isLoading}
+                                      {...field}
+                                    />
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="email"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Email</FormLabel>
+                                <FormControl>
+                                  <div className="relative">
+                                    <Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                                    <Input
+                                      type="email"
+                                      placeholder="you@example.com"
+                                      className="pl-10"
+                                      disabled={true}
+                                      {...field}
+                                    />
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="phone"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Phone Number</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="Enter your phone number"
+                                      disabled={isLoading}
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="address"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Address</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="Enter your address"
+                                      disabled={isLoading}
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <Button type="submit" className="w-full" disabled={isLoading}>
+                            {isLoading ? "Updating profile..." : "Update profile"}
+                          </Button>
+                        </form>
+                      </Form>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              </ErrorBoundary>
+              
+              <ErrorBoundary>
+                <TabsContent value="reservations">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>My Reservations</CardTitle>
+                      <CardDescription>
+                        View and manage your restaurant reservations
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {user.reservations && user.reservations.length > 0 ? (
+                        <div className="space-y-4">
+                          {user.reservations.map((reservation: Reservation) => (
+                            <Card key={reservation.id}>
+                              <CardContent className="p-4">
+                                <div className="flex items-start justify-between">
+                                  <div>
+                                    <h3 className="font-medium">{reservation.location?.restaurant?.name || "Unknown Restaurant"}</h3>
+                                    <div className="flex items-center text-sm text-muted-foreground mt-1">
+                                      <Calendar className="mr-2 h-4 w-4" />
+                                      {new Date(reservation.reservation_date).toLocaleDateString()} at {reservation.reservation_time}
+                                    </div>
+                                    <p className="text-sm mt-1">
+                                      {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
+                                    </p>
+                                  </div>
+                                  <Button variant="outline" size="sm">
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-10">
+                          <Calendar className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
+                          <h3 className="text-lg font-medium mb-2">No reservations yet</h3>
+                          <p className="text-muted-foreground mb-4">
+                            You haven't made any restaurant reservations yet.
+                          </p>
+                          <Button onClick={() => navigate('/')}>
+                            Find a restaurant
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              </ErrorBoundary>
+            </Tabs>
+          </div>
         </div>
-      </div>
+      </ErrorBoundary>
     </div>
   );
 }

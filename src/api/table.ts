@@ -1,17 +1,10 @@
 
-<<<<<<< HEAD
-import { supabase } from "@/integrations/supabase/client";
-import { handleApiError } from "./utils";
-import { Table } from "./types";
-export type { Table };
-=======
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
 
 // Export the Table type for use in other files
 export type Table = TableType;
->>>>>>> 531d139ff3527dd0868dc2ada1c331bbc5cf797a
 
 export const tableApi = {
   getAll: async (): Promise<Table[]> => {
@@ -30,12 +23,18 @@ export const tableApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
+      console.error("Error fetching all tables:", error);
       return handleApiError(error);
     }
   },
   
   getById: async (id: string): Promise<Table | null> => {
     try {
+      if (!id) {
+        console.warn("getById called with empty id");
+        return null;
+      }
+      
       const { data, error } = await supabase
         .from('tables')
         .select(`
@@ -47,17 +46,23 @@ export const tableApi = {
           )
         `)
         .eq('id', id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;
     } catch (error) {
+      console.error(`Error fetching table by id ${id}:`, error);
       return handleApiError(error);
     }
   },
   
   getByLocationId: async (locationId: string): Promise<Table[]> => {
     try {
+      if (!locationId) {
+        console.warn("getByLocationId called with empty locationId");
+        return [];
+      }
+      
       const { data, error } = await supabase
         .from('tables')
         .select(`
@@ -73,12 +78,18 @@ export const tableApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
+      console.error(`Error fetching tables by location id ${locationId}:`, error);
       return handleApiError(error);
     }
   },
   
   getAvailableTables: async (locationId: string, date: string, time: string, partySize: number): Promise<Table[]> => {
     try {
+      if (!locationId || !date || !time || !partySize) {
+        console.warn("Missing parameters in getAvailableTables:", { locationId, date, time, partySize });
+        return [];
+      }
+      
       // This endpoint would typically call a server function to check availability
       // For demonstration, we'll simulate by returning all tables at the location 
       // that have capacity >= party size
@@ -99,6 +110,7 @@ export const tableApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
+      console.error("Error fetching available tables:", error);
       return handleApiError(error);
     }
   },
@@ -114,12 +126,18 @@ export const tableApi = {
       if (error) throw error;
       return data;
     } catch (error) {
+      console.error("Error creating table:", error);
       return handleApiError(error);
     }
   },
   
   update: async (id: string, table: Partial<Table>): Promise<Table | null> => {
     try {
+      if (!id) {
+        console.warn("update called with empty id");
+        return null;
+      }
+      
       const { data, error } = await supabase
         .from('tables')
         .update(table)
@@ -130,12 +148,18 @@ export const tableApi = {
       if (error) throw error;
       return data;
     } catch (error) {
+      console.error(`Error updating table ${id}:`, error);
       return handleApiError(error);
     }
   },
   
   delete: async (id: string): Promise<boolean> => {
     try {
+      if (!id) {
+        console.warn("delete called with empty id");
+        return false;
+      }
+      
       const { error } = await supabase
         .from('tables')
         .delete()
@@ -144,8 +168,8 @@ export const tableApi = {
       if (error) throw error;
       return true;
     } catch (error) {
+      console.error(`Error deleting table ${id}:`, error);
       return handleApiError(error);
     }
   }
 };
-
