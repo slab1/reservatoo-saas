@@ -2,11 +2,13 @@
 import { Gift } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { LoyaltyReward } from "@/api/types";
 
+// Update the interface to match LoyaltyReward from api/types.ts
 interface Reward {
   id: string;
   name: string;
-  description: string;
+  description?: string; // Make description optional to match LoyaltyReward
   points_required: number;
 }
 

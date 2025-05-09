@@ -14,6 +14,7 @@ import { LoyaltyPointsDisplay } from "./loyalty/LoyaltyPointsDisplay";
 import { AvailableRewards } from "./loyalty/AvailableRewards";
 import { RedemptionHistory } from "./loyalty/RedemptionHistory";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoyaltyReward } from "@/api/types";
 
 export function LoyaltyProgram() {
   const { user } = useAuth();
@@ -155,8 +156,14 @@ export function LoyaltyProgram() {
       </ErrorBoundary>
       
       <ErrorBoundary>
+        {/* Convert rewards to Reward[] type with null check */}
         <AvailableRewards 
-          rewards={rewards || []} 
+          rewards={rewards?.map(reward => ({
+            id: reward.id,
+            name: reward.name,
+            description: reward.description || '', // Provide default empty string for optional description
+            points_required: reward.points_required
+          })) || []} 
           points={points} 
           onRedeemReward={handleRedeemReward} 
         />
