@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -141,31 +142,10 @@ export const userRoleApi = {
 
       return transformedData;
     } catch (error) {
+      console.error("Error fetching all roles:", error);
       return handleApiError(error);
     }
-
-    console.log("Raw profiles data with roles:", data);
-
-    // Transform the data to match the component expectations
-    const transformedData = data.map((item) => ({
-      user_id: item.id,
-      profiles: {
-        first_name: item.first_name || "",
-        last_name: item.last_name || "",
-        email: item.email || "",
-      },
-      role: item.user_roles?.[0]?.role || "No Role", // Default to "No Role" if no role exists
-      created_at: item.user_roles?.[0]?.created_at
-        ? new Date(item.user_roles?.[0]?.created_at).toLocaleDateString()
-        : "N/A", // Default to "N/A" if missing
-    }));
-
-    return transformedData;
-  } catch (error) {
-    console.error("Error fetching all roles:", error);
-    return handleApiError(error);
-  }
-},
+  },
 
   hasRoleOrHigher: async (userId: string, requiredRole: UserRole) => {
     try {

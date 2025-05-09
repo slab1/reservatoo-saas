@@ -6,7 +6,7 @@ import { recommendationService } from '@/services/recommendationService';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChevronRight, Star, Award, Heart, Share, ExternalLink } from 'lucide-react';
+import { ChevronRight, Star, Award, Heart, Share, ExternalLink, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface RecommendationItem {
@@ -29,15 +29,20 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
   const { toast } = useToast();
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
     async function fetchRecommendations() {
       setLoading(true);
+      setError(null);
       try {
+        console.log("Fetching recommendations, user:", user?.id || "anonymous");
+        let data: RecommendationItem[] = [];
+        
         if (user) {
-          const userRecommendations = await recommendationService.getUserRecommendations(user.id, limit);
-          setRecommendations(userRecommendations);
+          data = await recommendationService.getUserRecommendations(user.id, limit);
+          console.log("User recommendations fetched:", data);
           
           // In a real app, we would fetch user favorites from the database
           const savedFavorites = localStorage.getItem(`favorites-${user.id}`);
@@ -45,11 +50,20 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
             setFavorites(JSON.parse(savedFavorites));
           }
         } else {
-          const popularItems = await recommendationService.getPopularItems(limit);
-          setRecommendations(popularItems);
+          data = await recommendationService.getPopularItems(limit);
+          console.log("Popular items fetched:", data);
         }
+        
+        // Validate the data
+        if (!Array.isArray(data)) {
+          console.error("Invalid recommendations data format:", data);
+          data = [];
+        }
+        
+        setRecommendations(data);
       } catch (error) {
         console.error('Error fetching recommendations:', error);
+        setError('Failed to load recommendations. Please try again later.');
       } finally {
         setLoading(false);
       }
@@ -59,6 +73,11 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
   }, [user, limit]);
 
   const handleItemClick = (item: RecommendationItem) => {
+    if (!item || !item.id) {
+      console.error("Invalid item clicked:", item);
+      return;
+    }
+    
     if (item.type === 'restaurant') {
       navigate(`/restaurants/${item.id}`);
     } else if (item.type === 'chef') {
@@ -98,6 +117,11 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
   const handleShare = (e: React.MouseEvent, item: RecommendationItem) => {
     e.stopPropagation(); // Prevent card click
     
+    if (!item || !item.name) {
+      console.error("Cannot share invalid item:", item);
+      return;
+    }
+    
     // In a real app, this would open a share dialog
     const shareText = `Check out ${item.name} on Restaurant Booking App!`;
     
@@ -128,6 +152,24 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
     });
   };
 
+  if (error) {
+    return (
+      <div className={`space-y-4 ${className}`}>
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold">Recommendations</h2>
+        </div>
+        <Card className="p-6 text-center">
+          <div className="flex flex-col items-center">
+            <AlertCircle className="h-12 w-12 text-yellow-500 mb-4" />
+            <CardTitle className="mb-2">Unable to load recommendations</CardTitle>
+            <CardDescription className="mb-4">{error}</CardDescription>
+            <Button onClick={() => window.location.reload()}>Try Again</Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className={`space-y-4 ${className}`}>
@@ -149,8 +191,29 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
     );
   }
 
-  if (recommendations.length === 0) {
-    return null; // Don't show section if no recommendations
+  // If there are no recommendations but we're not in loading or error state,
+  // return a placeholder that won't break the page layout
+  if (!recommendations || recommendations.length === 0) {
+    return (
+      <div className={`space-y-4 ${className}`}>
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold flex items-center">
+            <Award className="mr-2 h-5 w-5 text-primary" />
+            {user ? 'Personalized Recommendations' : 'Popular Recommendations'}
+          </h2>
+          <Button variant="link" onClick={handleExploreMore}>
+            Explore restaurants <ChevronRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+        <Card className="p-6 text-center">
+          <div className="flex flex-col items-center">
+            <CardTitle className="mb-2">No recommendations available</CardTitle>
+            <CardDescription className="mb-4">Explore our restaurants to get personalized recommendations</CardDescription>
+            <Button onClick={handleExploreMore}>Browse Restaurants</Button>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -178,15 +241,22 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
                   src={item.image} 
                   alt={item.name} 
                   className="h-full w-full object-cover"
+                  loading="lazy"
+                  onError={(e) => {
+                    // Fallback for broken images
+                    const target = e.target as HTMLImageElement;
+                    target.onerror = null;
+                    target.src = '/placeholder.svg';
+                  }}
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center bg-primary/10">
-                  <span className="text-primary text-4xl font-bold">{item.name.charAt(0)}</span>
+                  <span className="text-primary text-4xl font-bold">{item.name?.charAt(0) || '?'}</span>
                 </div>
               )}
               <div className="absolute top-2 right-2 bg-background rounded-md px-2 py-1 text-sm font-medium flex items-center shadow-sm">
                 <Star className="h-3.5 w-3.5 mr-1 text-yellow-500 fill-yellow-500" />
-                {Math.round(item.score) / 10}/10
+                {Math.round(item.score * 10) / 10}/10
               </div>
               <div className="absolute top-2 left-2 flex space-x-1">
                 <Button 
@@ -212,7 +282,7 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
             </div>
             <CardHeader className="p-4 pb-2">
               <div className="flex justify-between items-start">
-                <CardTitle className="text-lg">{item.name}</CardTitle>
+                <CardTitle className="text-lg">{item.name || "Unnamed"}</CardTitle>
                 <span 
                   className={`text-xs px-2 py-1 rounded-full ${
                     item.type === 'restaurant' 
@@ -224,7 +294,7 @@ export function PersonalizedRecommendations({ className, limit = 4 }: Personaliz
                 </span>
               </div>
               <CardDescription className="line-clamp-2">
-                {item.description}
+                {item.description || "No description available"}
               </CardDescription>
             </CardHeader>
             <CardFooter className="p-4 pt-0">

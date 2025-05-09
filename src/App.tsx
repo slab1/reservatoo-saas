@@ -16,31 +16,45 @@ import ChefsWarehouse from './pages/ChefsWarehouse'
 import ChefBookings from './pages/ChefBookings'
 import ChefBookingDetails from './pages/ChefBookingDetails'
 import VerifyEmail from './pages/VerifyEmail'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { Suspense } from 'react'
+import { Skeleton } from './components/ui/skeleton'
+import { Loader } from 'lucide-react'
 
 function App() {
-  // Auth state is now managed entirely within the AuthProvider
-  // No need to duplicate auth logic here as it's handled in useAuth hook
-
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-grow">
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-          <Route path="/reservations" element={<Reservations />} />
-          <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-          <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
-          <Route path="/chef-bookings" element={<ChefBookings />} />
-          <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-        </Routes>
-      </main>
-      <Footer />
+      <ErrorBoundary>
+        <Header />
+        <main className="flex-grow">
+          <ErrorBoundary>
+            <Suspense fallback={
+              <div className="flex justify-center items-center h-64">
+                <div className="flex flex-col items-center">
+                  <Loader className="h-8 w-8 animate-spin text-primary mb-2" />
+                  <p className="text-muted-foreground">Loading content...</p>
+                </div>
+              </div>
+            }>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+                <Route path="/reservations" element={<Reservations />} />
+                <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+                <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+                <Route path="/chef-bookings" element={<ChefBookings />} />
+                <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
+                <Route path="/verify-email" element={<VerifyEmail />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+        <Footer />
+      </ErrorBoundary>
       <Toaster />
     </div>
   );
