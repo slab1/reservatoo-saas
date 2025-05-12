@@ -15,9 +15,19 @@ export default function Restaurants() {
   const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
   const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
 
+  // Fetch restaurants with improved error handling
   const { data: restaurants, isLoading, error } = useQuery({
     queryKey: ["restaurants"],
-    queryFn: restaurantApi.getAll,
+    queryFn: async () => {
+      try {
+        const result = await restaurantApi.getAll();
+        console.log("Restaurant API response:", result);
+        return result;
+      } catch (err) {
+        console.error("Error in restaurant query function:", err);
+        throw err; // Re-throw for React Query to handle
+      }
+    },
     meta: {
       onError: (err: Error) => {
         console.error("Error fetching restaurants:", err);
@@ -26,42 +36,58 @@ export default function Restaurants() {
     }
   });
 
+  // Filter restaurants when data changes
   useEffect(() => {
     console.log("Restaurants data received:", restaurants);
+    console.log("Current filters - Search:", searchTerm, "Cuisines:", selectedCuisines);
+    
     if (!restaurants) {
+      console.log("No restaurants data available");
       setFilteredRestaurants([]);
       return;
     }
     
     // Ensure restaurants is treated as an array
     const restaurantsArray = Array.isArray(restaurants) ? restaurants : [];
+    console.log("Restaurant array length:", restaurantsArray.length);
     
-    let filtered = [...restaurantsArray];
+    let filtered = [...restaurantsArray].filter(restaurant => restaurant !== null);
+    console.log("Filtered non-null restaurants:", filtered.length);
     
     // Filter by search term
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(restaurant => 
-        (restaurant?.name?.toLowerCase()?.includes(term) || false) || 
-        (restaurant?.description?.toLowerCase()?.includes(term) || false)
-      );
+      filtered = filtered.filter(restaurant => {
+        // Safely check for name and description 
+        const nameMatch = restaurant?.name?.toLowerCase?.().includes(term) || false;
+        const descMatch = restaurant?.description?.toLowerCase?.().includes(term) || false;
+        return nameMatch || descMatch;
+      });
+      console.log("After search term filter:", filtered.length);
     }
     
     // Filter by cuisine types
     if (selectedCuisines.length > 0) {
       filtered = filtered.filter(restaurant => {
+        // Make sure restaurant and cuisine exist
         if (!restaurant?.cuisine) return false;
+        
+        // Convert cuisine string to lowercase for case-insensitive comparison
         const cuisineString = restaurant.cuisine.toLowerCase();
+        
+        // Check if any selected cuisine is included in the restaurant's cuisine string
         return selectedCuisines.some(cuisine => 
           cuisineString.includes(cuisine.toLowerCase())
         );
       });
+      console.log("After cuisine filter:", filtered.length);
     }
     
     setFilteredRestaurants(filtered);
   }, [restaurants, searchTerm, selectedCuisines]);
 
   const clearFilters = () => {
+    console.log("Clearing filters");
     setSearchTerm("");
     setSelectedCuisines([]);
   };
@@ -88,7 +114,9 @@ export default function Restaurants() {
 
             {error ? (
               <div className="container mx-auto px-4 py-12">
-                <ErrorDisplay />
+                <ErrorDisplay 
+                  message={error instanceof Error ? error.message : "Unable to load restaurants"} 
+                />
               </div>
             ) : (
               <RestaurantList 
