@@ -23,8 +23,13 @@ interface ConfirmReservationStepProps {
 export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
+<<<<<<< HEAD
       if (table) {
         return `Table ${table.table_number} (${table.section || 'Main Area'})`;
+=======
+      if (table && table.restaurant_location_id) {
+        return table.restaurant_location_id
+>>>>>>> ba3b116 (files modified)
       }
       return 'N/A';
     };

@@ -19,23 +19,7 @@ export const convertToJson = (input: unknown): Json => {
 
 // Enhanced error handling helper with detailed logging
 export const handleApiError = (error: unknown) => {
-  console.error("API Error:", error);
-  
-  let errorMessage = "An error occurred while connecting to the server.";
-  
-  if (error instanceof Error) {
-    console.error("Error details:", error.message);
-    
-    // More specific error messages based on error type
-    if (error.message.includes("network") || error.message.includes("fetch")) {
-      errorMessage = "Network error. Please check your connection.";
-    } else if (error.message.includes("timeout")) {
-      errorMessage = "Request timed out. Please try again later.";
-    } else if (error.message.includes("permission") || error.message.includes("401") || error.message.includes("403")) {
-      errorMessage = "You don't have permission to perform this action.";
-    }
-  }
-  
-  toast.error(errorMessage);
+  console.error("API Error:", error); // Log the error object directly
+  toast.error("An error occurred while connecting to the server.");
   return Promise.reject(error);
 };

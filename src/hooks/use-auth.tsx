@@ -3,6 +3,8 @@ import { createContext, useContext, useState, ReactNode, useEffect } from 'react
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { userRoleApi } from '@/api/userRole';
+import { reservationApi } from '@/api/reservation';
+import { profileApi } from '@/api/profile'; // Import profileApi
 
 // Define user type
 export type UserType = {
@@ -58,11 +60,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Helper function to get user role
   const getUserRole = async (userId: string) => {
     try {
+      const profileData = await profileApi.getById(userId);
+      const reservations = await reservationApi.getByUserId(userId);
       const userRoleData = await userRoleApi.getByUserId(userId);
-      return userRoleData?.role || 'user';
+      const role = userRoleData ? userRoleData.role : 'user';
+
+      // Construct userData based on UserType, handling potential nulls
+      const userData: UserType = {
+        id: userId,
+        email: profileData ? profileData.email : '',
+        // Combine first_name and last_name to create the name property
+        name: profileData?.first_name || profileData?.last_name
+          ? `${profileData?.first_name || ''} ${profileData?.last_name || ''}`.trim()
+          : '',
+ role: role, // Add the role property
+        // Include optional fields if they exist in profileData
+        phone: profileData?.phone,
+        address: profileData?.address,
+        // Ensure reservations is an array, defaulting to empty if not found
+        reservations: Array.isArray(reservations) ? reservations : [], // Ensure reservations is an array
+      };
+
+      setUser(userData);
     } catch (error) {
-      console.error("Error fetching user role:", error);
-      return 'user'; // Default to user role if error
+      console.error('Error fetching user data:', error); // Log the error object directly
     }
   };
 
@@ -70,17 +91,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const setupUserData = async (authUser: any) => {
     if (authUser) {
       try {
-        // Get user role from user_roles table
-        const role = await getUserRole(authUser.id);
-        
-        setUser({
+        // Fetch and set the complete user details including role and profile data
+        await getUserRole(authUser.id);
+        // Also update the user state with basic auth details from Supabase
+        setUser(prevUser => ({
+          ...(prevUser || {}), // Preserve existing user data if any
           id: authUser.id,
           email: authUser.email || '',
           name: authUser.user_metadata?.full_name || authUser.email || '',
-          role: role,
           phone: authUser.user_metadata?.phone || '',
           address: authUser.user_metadata?.address || '',
-        });
+        }) as UserType); // Cast to UserType
       } catch (error) {
         console.error("Error setting up user data:", error);
       }
@@ -208,7 +229,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { error } = await supabase.auth.updateUser({
         data: {
           full_name: profile.name,
-          phone: profile.phone,
+          phone: profile.phone || null, // Allow null for phone if not provided
           address: profile.address,
         },
       });

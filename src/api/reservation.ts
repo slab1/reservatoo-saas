@@ -10,30 +10,15 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(`
-          id, 
-          user_id, 
-          restaurant_location_id, 
-          table_id, 
-          reservation_date, 
-          reservation_time, 
-          party_size, 
-          status, 
-          special_requests, 
-          created_at, 
-          updated_at,
-          restaurant_locations(
-            id,
-            address,
-            city,
-            state,
-            restaurant:restaurant_id(
-              id,
-              name,
-              image_url
-            )
+        .select(
+          `
+          *,
+          location:restaurant_location_id (
+            *,
+            restaurant:restaurant_id (*)
           )
-        `)
+        `
+        )
         .eq("user_id", userId)
         .order("reservation_date", { ascending: false });
 
@@ -178,7 +163,7 @@ export const reservationApi = {
         .update(updates)
         .eq("id", id)
         .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+          `*, location:restaurant_location_id (*, restaurant:restaurant_id (*))`
         );
 
       if (error) throw error;

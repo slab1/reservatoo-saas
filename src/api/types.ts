@@ -12,6 +12,7 @@ export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 export type User = 'customer' | 'partner';
 
 export interface Profile {
+  address: string;
   id: string;
   first_name: string;
   last_name: string;
