@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -73,7 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         name: profileData?.first_name || profileData?.last_name
           ? `${profileData?.first_name || ''} ${profileData?.last_name || ''}`.trim()
           : '',
- role: role, // Add the role property
+        role: role, // Add the role property
         // Include optional fields if they exist in profileData
         phone: profileData?.phone,
         address: profileData?.address,
@@ -112,12 +111,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const getUser = async () => {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (sessionData.session?.user) {
-        await setupUserData(sessionData.session.user);
-        setSession(sessionData.session);
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session?.user) {
+          await setupUserData(sessionData.session.user);
+          setSession(sessionData.session);
+        } else {
+          setUser(null);
+          setSession(null);
+        }
+      } catch (error) {
+        console.error("Error during initial auth check:", error);
+        setUser(null);
+        setSession(null);
+      } finally {
+        setLoading(false); // Move setLoading to finally
       }
-      setLoading(false);
     };
 
     getUser();
@@ -146,9 +155,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email,
         password,
       });
-      
+
       if (error) throw error;
-      
+
       // Update user with role after login
       if (data.user) {
         await setupUserData(data.user);
@@ -171,9 +180,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           emailRedirectTo: `${window.location.origin}/verify-email`,
         },
       });
-      
+
       if (error) throw error;
-      
+
       // If signup was successful, create a user role
       if (data.user) {
         try {
@@ -234,14 +243,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         },
       });
       if (error) throw error;
-      
+
       if (user) {
         setUser({
           ...user,
           ...profile,
         });
       }
-      
+
       toast.success('Profile updated successfully!');
     } catch (error: any) {
       toast.error('Error updating profile');
