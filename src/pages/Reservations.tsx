@@ -35,13 +35,18 @@ export default function Reservations() {
         return;
       }
       try {
-        const userReservations = await reservationApi.getByUserId(user.id);
-        setReservations(userReservations);
-      } catch (error) {
+        const userReservations = await reservationApi.getByUserId(user.id) as Reservation[] | { error: any }; // Explicitly type to check for error
+        if (Array.isArray(userReservations)) { // Check if the result is an array of Reservations
+          setReservations(userReservations);
+        } else if ('error' in userReservations && userReservations.error) {
+          console.error("API Error fetching reservations:", userReservations.error);
+          // Optionally set an error state here to display a message to the user
+        }
+      } catch (error: any) {
         console.error("Error fetching reservations:", error);
-      } finally {
-        setLoading(false);
       }
+
+        setLoading(false);
     }
 
     fetchReservations();

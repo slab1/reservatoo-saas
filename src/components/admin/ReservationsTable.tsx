@@ -1,9 +1,11 @@
+// Suggested code may be subject to a license. Learn more: ~LicenseLog:395969409.
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reservationApi } from "@/api/reservation";
 import { Reservation, Profile } from "@/api/types";
+import { handleApiError, isApiError } from "@/api/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { 
   Table, 
@@ -35,7 +37,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 const extendedReservationApi = {
   ...reservationApi,
-  getAll: async () => {
+  getAll: async (): Promise<Reservation[] | HandleApiErrorReturnType> => {
     try {
       const { data, error } = await supabase
         .from("reservations")
@@ -45,10 +47,10 @@ const extendedReservationApi = {
         throw error;
       }
       
-      return data as unknown as Reservation[];
+ return data as unknown as Reservation[]; // Cast is needed due to complex join
     } catch (error) {
       console.error("Error fetching all reservations:", error);
-      return [];
+ return handleApiError(error);
     }
   },
   updateStatus: async (id: string, status: string) => {
@@ -86,13 +88,11 @@ const extendedReservationApi = {
       }
 
       return await response.json();
-    } catch (error) {
-      console.error('Error sending confirmation email:', error);
+    } catch (error: any) {
       throw error;
     }
   }
 };
-
 export function ReservationsTable() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -102,6 +102,7 @@ export function ReservationsTable() {
   const [cancellationReason, setCancellationReason] = useState("");
   const [notificationMsg, setNotificationMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
 
   const { 
     data: reservations, 
@@ -146,7 +147,7 @@ export function ReservationsTable() {
           await extendedReservationApi.sendConfirmationEmail(id);
           toast.success('Reservation confirmed! The customer has been notified via email.');
         } catch (emailError) {
-          console.error("Error sending confirmation email:", emailError);
+          handleApiError(emailError, "Failed to send email notification.");
           toast.error("Reservation confirmed, but failed to send email notification.");
         }
       } else if (newStatus === 'cancelled') {
@@ -159,8 +160,7 @@ export function ReservationsTable() {
       setCancellationReason("");
       setNotificationMsg("");
       refetch();
-    } catch (error) {
-      console.error("Error updating reservation status:", error);
+    } catch (error: any) {
       toast.error("Failed to update reservation status");
     } finally {
       setIsSubmitting(false);

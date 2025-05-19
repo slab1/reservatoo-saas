@@ -1,5 +1,5 @@
-
 import { toast } from "sonner";
+import { HandleApiErrorReturnType } from './types';
 import { Json } from './types';
 
 export const convertToJson = (input: unknown): Json => {
@@ -13,13 +13,24 @@ export const convertToJson = (input: unknown): Json => {
     return input as Json;
   } catch (error) {
     console.error("Error converting to JSON:", error);
-    return null;
+    return {} as Json // Return empty object on error
   }
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown) => {
+export const handleApiError = (error: unknown): HandleApiErrorReturnType => {
   console.error("API Error:", error); // Log the error object directly
   toast.error("An error occurred while connecting to the server.");
-  return Promise.reject(error);
+  return {
+    data: null,
+    error: error instanceof Error ? error.message : String(error),
+    status: 500, // Generic error status
+  };
+};
+
+/**
+ * Type guard to check if an API response is an error object
+ */
+export const isApiError = (data: any): data is { error: string | null | undefined } => {
+  return typeof data === 'object' && data !== null && 'error' in data;
 };

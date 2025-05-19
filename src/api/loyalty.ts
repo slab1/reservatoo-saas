@@ -129,9 +129,7 @@ export const loyaltyApi = {
       toast.success(`Added ${points} loyalty points!`);
       return true;
     } catch (error) {
-      console.error("Error adding points:", error);
-      toast.error("Failed to add loyalty points.");
-      return false;
+ return handleApiError(error);
     }
   },
 

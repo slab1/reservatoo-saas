@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { userRoleApi } from '@/api/userRole';
 import { reservationApi } from '@/api/reservation';
 import { profileApi } from '@/api/profile'; // Import profileApi
+import { isApiError } from '@/api/utils'; // Import isApiError
 
 // Define user type
 export type UserType = {
@@ -61,24 +62,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const profileData = await profileApi.getById(userId);
       const reservations = await reservationApi.getByUserId(userId);
-      const userRoleData = await userRoleApi.getByUserId(userId);
-      const role = userRoleData ? userRoleData.role : 'user';
+
+      if (isApiError(profileData)) {
+        console.error('Error fetching profile data:', profileData.error);
+        return; // Stop execution if profile data fetching failed
+      }
+
+      // Since profileData is not an API error, it's of type Profile
+      const userRoleData = await userRoleApi.getByUserId(userId); // Assuming this also returns a specific type or HandleApiErrorReturnType
+      const role = userRoleData && !isApiError(userRoleData) ? userRoleData.role : 'user'; // Check if userRoleData is not an error
 
       // Construct userData based on UserType, handling potential nulls
       const userData: UserType = {
         id: userId,
-        email: profileData ? profileData.email : '',
+        email: profileData.email || '', // Access properties directly now that type is narrowed
         // Combine first_name and last_name to create the name property
-        name: profileData?.first_name || profileData?.last_name
-          ? `${profileData?.first_name || ''} ${profileData?.last_name || ''}`.trim()
+        name: profileData.first_name || profileData.last_name
+          ? `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
           : '',
         role: role, // Add the role property
         // Include optional fields if they exist in profileData
-        phone: profileData?.phone,
-        address: profileData?.address,
+        phone: profileData.phone || undefined, // Access and handle potential null/undefined
+        address: profileData.address || undefined, // Access and handle potential null/undefined
         // Ensure reservations is an array, defaulting to empty if not found
         reservations: Array.isArray(reservations) ? reservations : [], // Ensure reservations is an array
       };
+
 
       setUser(userData);
     } catch (error) {

@@ -1,5 +1,6 @@
 
 // Importing required types
+import { PostgrestError } from '@supabase/supabase-js';
 import { ChefBooking, ChefBookingInput } from './types';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -25,7 +26,7 @@ const createBooking = async (bookingData: ChefBookingInput & { total_amount: num
     .single();
 
   if (error) {
-    throw new Error(`Error creating booking: ${error.message}`);
+    return handleApiError(error);
   }
 
   const transformedData = {
@@ -50,7 +51,7 @@ const getById = async (id: string): Promise<ChefBooking> => {
     .single();
 
   if (error) {
-    throw new Error(`Error fetching booking: ${error.message}`);
+    return handleApiError(error);
   }
 
   const transformedData = {
@@ -75,7 +76,7 @@ const getByUserId = async (userId: string): Promise<ChefBooking[]> => {
     .order('booking_date', { ascending: false });
 
   if (error) {
-    throw new Error(`Error fetching user bookings: ${error.message}`);
+    return handleApiError(error);
   }
 
   const transformedData = data.map(booking => {
@@ -102,7 +103,7 @@ const getByChefId = async (chefId: string): Promise<ChefBooking[]> => {
     .order('booking_date', { ascending: false });
 
   if (error) {
-    throw new Error(`Error fetching chef bookings: ${error.message}`);
+    return handleApiError(error);
   }
 
   return data as unknown as ChefBooking[];
@@ -118,7 +119,7 @@ const updateStatus = async (id: string, status: string): Promise<ChefBooking> =>
     .single();
 
   if (error) {
-    throw new Error(`Error updating booking status: ${error.message}`);
+    return handleApiError(error);
   }
 
   return data as ChefBooking;
@@ -134,7 +135,7 @@ const updatePaymentStatus = async (id: string, payment_status: string): Promise<
     .single();
 
   if (error) {
-    throw new Error(`Error updating payment status: ${error.message}`);
+    return handleApiError(error);
   }
 
   return data as ChefBooking;
@@ -148,7 +149,7 @@ const deleteBooking = async (id: string): Promise<void> => {
     .eq('id', id);
 
   if (error) {
-    throw new Error(`Error deleting booking: ${error.message}`);
+    return handleApiError(error);
   }
 };
 
@@ -165,7 +166,7 @@ const updateBooking = async (
     .single();
 
   if (error) {
-    throw new Error(`Error updating booking: ${error.message}`);
+    return handleApiError(error);
   }
 
   return data as ChefBooking;
@@ -181,3 +182,7 @@ export const chefBookingApi = {
   deleteBooking,
   updateBooking
 };
+function handleApiError(error: PostgrestError): any {
+  console.error('API Error:', error);
+  throw error;
+}

@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Reservation, ReservationInput } from "./types";
@@ -179,12 +178,10 @@ export const getAllReservations = async () => {
 
     // Transform the data to match the Reservation type
     const formattedData = data.map((item) => {
-      const restaurantLocation = item.restaurant_locations as any;
-      
       return {
         ...item,
         user: item.profiles || null,
-        restaurant: restaurantLocation?.restaurant || null,
+        restaurant: (item.restaurant_locations as any)?.restaurant || null,
         location: item.restaurant_locations || null,
         table: item.tables || null,
       };
@@ -193,6 +190,6 @@ export const getAllReservations = async () => {
     return formattedData;
   } catch (error) {
     console.error("Error getting all reservations:", error);
-    return [];
+ return handleApiError(error);
   }
 };
