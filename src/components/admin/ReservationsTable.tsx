@@ -1,5 +1,3 @@
-// Suggested code may be subject to a license. Learn more: ~LicenseLog:395969409.
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -37,7 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 const extendedReservationApi = {
   ...reservationApi,
-  getAll: async (): Promise<Reservation[] | HandleApiErrorReturnType> => {
+  getAll: async (): Promise<Reservation[] | ReturnType<typeof handleApiError>> => {
     try {
       const { data, error } = await supabase
         .from("reservations")
@@ -65,7 +63,7 @@ const extendedReservationApi = {
         throw error;
       }
       
-      return data;
+ return data as any;
     } catch (error) {
       console.error("Error updating reservation status:", error);
       throw error;
@@ -117,7 +115,7 @@ export function ReservationsTable() {
   useEffect(() => {
     // Set up real-time listener for reservation status changes
     const channel = reservationApi.subscribeToStatusChanges(payload => {
-      console.log('Reservation update:', payload);
+ console.log('Reservation update:', payload);
       toast.info(
         `Reservation for ${payload.new.id.substring(0, 8)} has been updated`,
         {
@@ -169,7 +167,8 @@ export function ReservationsTable() {
     }
   };
 
-  const filteredReservations = reservations?.filter(reservation => {
+  const filteredReservations = Array.isArray(reservations)
+ ? reservations.filter(reservation => {
     if (statusFilter !== "all" && reservation.status !== statusFilter) {
       return false;
     }
@@ -186,7 +185,7 @@ export function ReservationsTable() {
     return userEmail.includes(searchLower) || 
            userName.includes(searchLower) || 
            dateStr.includes(searchLower);
-  }) || [];
+    }) : [];
 
   if (error) {
     return <div>Error loading reservations: {(error as Error).message}</div>;
@@ -272,7 +271,7 @@ export function ReservationsTable() {
                     <TableCell>
                       <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         reservation.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                        reservation.status === 'pending' ? 'bg-amber-100 text-amber-800' :
+                        reservation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                         reservation.status === 'cancelled' ? 'bg-red-100 text-red-800' :
                         'bg-blue-100 text-blue-800'
                       }`}>
@@ -423,9 +422,10 @@ export function ReservationsTable() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <div className="font-medium">Guest Information</div>
-              <p>
-                {typeof selectedReservation?.user === 'object' && selectedReservation?.user ? 
+              <div className="font-medium">Guest Information</div> {/* Keep Guest Information */}
+ <p>
+                {
+ typeof selectedReservation?.user === 'object' && selectedReservation?.user ?
                   `${(selectedReservation.user as Profile).first_name} ${(selectedReservation.user as Profile).last_name}` : 
                   "Unknown Guest"}
               </p>

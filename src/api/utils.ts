@@ -18,7 +18,7 @@ export const convertToJson = (input: unknown): Json => {
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown): HandleApiErrorReturnType => {
+export const handleApiError = (error: unknown, _p0?: string): HandleApiErrorReturnType => {
   console.error("API Error:", error); // Log the error object directly
   toast.error("An error occurred while connecting to the server.");
   return {
