@@ -58,7 +58,9 @@ export default function Reservations() {
       toast.success("Reservation cancelled successfully");
       // Refresh the reservations list
       const updatedReservations = await reservationApi.getByUserId(user!.id);
+      if (Array.isArray(updatedReservations)) {
       setReservations(updatedReservations);
+      }
       setSelectedReservation(null);
     } catch (error) {
       console.error("Error cancelling reservation:", error);
