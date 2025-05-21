@@ -188,6 +188,7 @@ export type HandleApiErrorReturnType<T = null> = {
   data: T;
   error: string | null;
   status: number;
+  filter?: any;
 };
 
 

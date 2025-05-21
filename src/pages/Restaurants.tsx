@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Restaurant } from "@/api/types";
@@ -49,6 +48,7 @@ export default function Restaurants() {
     
     // Ensure restaurants is treated as an array
     const restaurantsArray = Array.isArray(restaurants) ? restaurants : [];
+    console.log("Restaurants after ensuring array:", restaurantsArray);
     console.log("Restaurant array length:", restaurantsArray.length);
     
     let filtered = [...restaurantsArray].filter(restaurant => restaurant !== null);
@@ -64,6 +64,7 @@ export default function Restaurants() {
         return nameMatch || descMatch;
       });
       console.log("After search term filter:", filtered.length);
+      console.log("Filtered restaurants after search:", filtered);
     }
     
     // Filter by cuisine types
@@ -81,6 +82,7 @@ export default function Restaurants() {
         );
       });
       console.log("After cuisine filter:", filtered.length);
+      console.log("Filtered restaurants after cuisine:", filtered);
     }
     
     setFilteredRestaurants(filtered);
@@ -112,6 +114,7 @@ export default function Restaurants() {
               setSelectedCuisines={setSelectedCuisines}
             />
 
+            {/* Conditionally render error or list */}
             {error ? (
               <div className="container mx-auto px-4 py-12">
                 <ErrorDisplay 
@@ -119,7 +122,7 @@ export default function Restaurants() {
                 />
               </div>
             ) : (
-              <RestaurantList 
+ <RestaurantList
                 isLoading={isLoading}
                 restaurants={filteredRestaurants}
                 clearFilters={clearFilters}

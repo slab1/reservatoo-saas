@@ -1,9 +1,9 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
+import { userApi } from "@/api/user"; // Import the new userApi
 import { Profile, UserRole } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -66,7 +66,7 @@ export function UsersTable() {
   } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const userData = await userRoleApi.getAllRoles(); // Replace with an existing method
+      const userData = await userApi.getAllUsersWithDetails(); // Use the new API function
       console.log("Fetched user data:", userData);
       return userData;
     },
@@ -104,20 +104,19 @@ export function UsersTable() {
       refetch();
     } catch (error) {
       console.error("Error updating user role:", error);
+      if (error instanceof Error) {
+        // If the error is a specific API error message
+        if (error.message.includes("Cannot assign role")) {
+          toast.error(error.message);
+        } else if (error.message.includes("You cannot update the role of a superadmin")) {
+           toast.error(error.message);
+        } else {
+           toast.error("Failed to update user role");
+        }
+      } else
       toast.error(error instanceof Error ? error.message : "Failed to update user role");
     }
   };
-
-  const filteredUsers =
-    users?.filter((user: UserWithRole) => {
-      const searchLower = searchTerm.toLowerCase();
-      const fullName = `${user.profiles?.first_name || ""} ${
-        user.profiles?.last_name || ""
-      }`.toLowerCase();
-      const email = user.profiles?.email?.toLowerCase() || "";
-
-      return fullName.includes(searchLower) || email.includes(searchLower);
-    }) || [];
 
   const handleViewDetails = (user: UserWithRole) => {
     setSelectedUser(user);
@@ -157,6 +156,18 @@ export function UsersTable() {
     }
   };
 
+  // Apply filtering based on search term
+  const filteredUsers = users?.filter((user: { profiles: { first_name: string | null; last_name: string | null; email: string | null; } | null; role: string | null; }) => {
+    const searchLower = searchTerm.toLowerCase();
+    const fullName = `${user.profiles?.first_name || ""} ${user.profiles?.last_name || ""}`.toLowerCase();
+    const email = user.profiles?.email?.toLowerCase() || "";
+    const role = user.role?.toLowerCase() || "";
+
+    return fullName.includes(searchLower) ||
+           email.includes(searchLower) ||
+           role.includes(searchLower);
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
@@ -192,8 +203,8 @@ export function UsersTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredUsers.length === 0 ? (
-                <TableRow>
+              {!filteredUsers || filteredUsers.length === 0 ? (
+                <TableRow key="no-users">
                   <TableCell colSpan={5} className="text-center">
                     No users found
                   </TableCell>

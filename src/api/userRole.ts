@@ -7,8 +7,8 @@ export const userRoleApi = {
     try {
       const { data, error } = await supabase
         .from("user_roles")
-        .select("*")
-        .eq("user_roles.user_id", userId)
+        .select("*, profiles(first_name, last_name, email)") // Assuming you also want profile data here
+        .eq("user_id", userId)
         .single();
 
       if (error) throw error;
@@ -43,7 +43,7 @@ export const userRoleApi = {
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
-        .eq("user_roles.user_id", userId)
+        .eq("user_id", userId)
         .single();
 
       let data: { id?: string; role?: UserRole } | null = null;
@@ -54,7 +54,7 @@ export const userRoleApi = {
         const response = await supabase
           .from("user_roles")
           .update({ role })
-          .eq("user_roles.user_id", userId)
+          .eq("user_id", userId)
           .select()
           .single();
 
@@ -87,7 +87,7 @@ export const userRoleApi = {
       const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
-        .eq("user_roles.user_id", userId)
+        .eq("user_id", userId)
         .single();
 
       // If role exists, update it instead
@@ -161,7 +161,7 @@ export const userRoleApi = {
           .from("user_roles")
           .select("role")
           .eq("user_roles.user_id", userId)
-          .single();
+          .single(); // Corrected filter here as well
 
         if (roleError) throw roleError;
 

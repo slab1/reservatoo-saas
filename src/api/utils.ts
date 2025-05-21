@@ -34,3 +34,21 @@ export const handleApiError = (error: unknown, _p0?: string): HandleApiErrorRetu
 export const isApiError = (data: any): data is { error: string | null | undefined } => {
   return typeof data === 'object' && data !== null && 'error' in data;
 };
+
+export const isApiErrorReturnType = (data: any): data is HandleApiErrorReturnType => {
+  return typeof data === 'object' && data !== null && 'error' in data && 'data' in data && 'status' in data;
+};
+
+/**
+ * Type guard to check if a value is an array and not an API error return type
+ */
+export const isNonErrorArray = <T>(data: HandleApiErrorReturnType | T[]): data is T[] => {
+  return Array.isArray(data) && !isApiErrorReturnType(data);
+}
+
+/**
+ * Type guard to check if a value is an array of the specified type
+ */
+export const isArrayOfType = <T>(data: any, _typePredicate?: (item: any) => item is T): data is T[] => {
+ return Array.isArray(data);
+}

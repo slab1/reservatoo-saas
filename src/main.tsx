@@ -10,11 +10,11 @@ import { AuthProvider } from '@/hooks/use-auth'
 const queryClient = new QueryClient()
 
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter future={{ v7_relativeSplatPath: true }}>
+  <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <AuthProvider> 
         <App />
-      </AuthProvider>
+      </AuthProvider> 
     </QueryClientProvider>
   </BrowserRouter>
 );
