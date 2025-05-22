@@ -1,7 +1,8 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { Reservation, ReservationInput } from "./types"; 
+import { Reservation, ReservationInput } from "./types"; // Assuming ReturnType is defined in types or utils
+import HandleApiErrorReturnType from "./types"
 export const createReservation = async (reservation: ReservationInput) => {
   try {
     const { data, error } = await supabase
@@ -19,7 +20,7 @@ export const createReservation = async (reservation: ReservationInput) => {
   }
 };
 
-export const updateReservation = async (id: string, updates: Partial<ReservationInput>) => {
+export const updateReservation = async (id: string, updates: Partial<ReservationInput>): Promise<Reservation | null | HandleApiErrorReturnType> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -78,7 +79,7 @@ export const updateReservationStatus = async (id: string, status: string) => {
 
     if (error) throw error;
   } catch (error) {
-    console.error("Error updating reservation status:", error); // Changed from passing just the error object
-    return handleApiError(error as Error);
+    console.error("Error updating reservation status:", error);
+    return handleApiError(error);
   }
 };

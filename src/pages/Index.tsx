@@ -10,7 +10,6 @@ import { PersonalizedRecommendations } from '@/components/recommendations/Person
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
-import { isApiError } from '@/api/utils';
 
 function StepCard({ 
   number, 
@@ -83,34 +82,23 @@ function CuisineCard({
 }
 
 const Index = () => {
-  console.log("Rendering Index component");
   const navigate = useNavigate();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    console.log("Calling restaurantApi.getAll()");
     console.log("Fetching restaurants for Index page");
     restaurantApi.getAll()
       .then((data) => {
-        console.log("Received data from restaurantApi.getAll():", data);
-        // Check if the response is an API error
-        console.log("Is API error:", isApiError(data));
-        if (isApiError(data)) {
-          setError(data.error || 'An API error occurred');
-          setLoading(false);
-          return; // Stop further execution of the .then block
-        }
+        console.log("Restaurants fetched:", data);
         if (!data || !Array.isArray(data)) {
           console.error("Invalid restaurant data format:", data);
-          console.log("Processing received data.");
           setRestaurants([]);
         } else {
-          console.log("Processing received data.");
           setRestaurants(data);
-          console.log("Setting restaurants state with data:", data);
         }
+        setLoading(false);
       })
       .catch((err) => {
         console.error("Error fetching restaurants:", err);
@@ -118,7 +106,6 @@ const Index = () => {
         setLoading(false);
       });
   }, []);
-
 
   // Fallback UI for loading state
   if (loading) {

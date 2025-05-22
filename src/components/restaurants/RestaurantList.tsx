@@ -1,3 +1,4 @@
+
 import { Restaurant } from "@/api/types";
 import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
@@ -10,13 +11,12 @@ interface RestaurantListProps {
   restaurants: Restaurant[];
   clearFilters: () => void;
 }
+
 export function RestaurantList({
   isLoading,
   restaurants,
   clearFilters
 }: RestaurantListProps) {
-  console.log('RestaurantList.tsx - received restaurants prop:', restaurants);
-
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -54,7 +54,7 @@ export function RestaurantList({
       {restaurants.map((restaurant) => (
         restaurant ? (
           <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
- <RestaurantCard restaurant={restaurant} />
+            <RestaurantCard restaurant={restaurant} />
           </Link>
         ) : null
       ))}

@@ -71,7 +71,7 @@ export default function RestaurantOwner() {
       
       try {
         setLoading(true);
-        const allRestaurants: Restaurant[] = await restaurantApi.getAll() as Restaurant[];
+        const allRestaurants = await restaurantApi.getAll();
         let ownedRestaurants: Restaurant[] = [];
         
         // If superadmin or admin, show all restaurants

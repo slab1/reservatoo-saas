@@ -16,7 +16,6 @@ export const restaurantBaseApi = {
         `)
         .order("name");
 
-      console.log('Supabase query data:', data, 'Supabase query error:', error);
       if (error) {
         console.error("Supabase error in getAll:", error);
         return handleApiError(error);
