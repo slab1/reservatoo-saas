@@ -15,7 +15,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 
@@ -31,7 +32,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 
@@ -47,7 +49,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -63,7 +66,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -80,7 +84,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -100,7 +105,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -120,7 +126,8 @@ export const waitlistApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -135,7 +142,8 @@ export const waitlistApi = {
       if (error) throw error;
       return true;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return false;
     }
   },
 };

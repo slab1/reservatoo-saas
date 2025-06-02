@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Profile } from "./types";
@@ -22,12 +23,13 @@ const mapProfileData = (data: ProfileFromDb): Profile => ({
   phone: data.phone || "",
   created_at: data.created_at,
   updated_at: data.updated_at,
+  address: "", // Add default empty address
 });
 
 export const profileApi = {
   getById: async (
     userId: string
-  ): Promise<Profile | ReturnType<typeof handleApiError>> => {
+  ): Promise<Profile | null> => {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -41,14 +43,15 @@ export const profileApi = {
 
       return mapProfileData(data as ProfileFromDb); // Explicitly cast data to ProfileFromDb
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
   update: async (
     userId: string,
     profileData: Partial<Profile>
-  ): Promise<Profile | ReturnType<typeof handleApiError>> => {
+  ): Promise<Profile | null> => {
     try {
       const updatedData = {
         first_name: profileData.first_name,
@@ -70,11 +73,12 @@ export const profileApi = {
 
       return mapProfileData(data as ProfileFromDb);
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
-  getAll: async (): Promise<Profile[] | ReturnType<typeof handleApiError>> => {
+  getAll: async (): Promise<Profile[]> => {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -87,7 +91,8 @@ export const profileApi = {
 
       return (data as ProfileFromDb[]).map(mapProfileData); // Ensure data is correctly typed
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 };

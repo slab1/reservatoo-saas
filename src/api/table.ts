@@ -24,7 +24,8 @@ export const tableApi = {
       return data || [];
     } catch (error) {
       console.error("Error fetching all tables:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
   
@@ -52,7 +53,8 @@ export const tableApi = {
       return data;
     } catch (error) {
       console.error(`Error fetching table by id ${id}:`, error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
   
@@ -79,7 +81,8 @@ export const tableApi = {
       return data || [];
     } catch (error) {
       console.error(`Error fetching tables by location id ${locationId}:`, error);
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
   
@@ -111,7 +114,8 @@ export const tableApi = {
       return data || [];
     } catch (error) {
       console.error("Error fetching available tables:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
   
@@ -127,7 +131,8 @@ export const tableApi = {
       return data;
     } catch (error) {
       console.error("Error creating table:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
   
@@ -149,7 +154,8 @@ export const tableApi = {
       return data;
     } catch (error) {
       console.error(`Error updating table ${id}:`, error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
   
@@ -169,8 +175,8 @@ export const tableApi = {
       return true;
     } catch (error) {
       console.error(`Error deleting table ${id}:`, error);
-      return handleApiError(error);
+      handleApiError(error);
+      return false;
     }
   }
 };
-
