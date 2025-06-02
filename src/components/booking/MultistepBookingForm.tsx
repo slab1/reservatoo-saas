@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -65,7 +64,13 @@ export const timeOptions = [
 
 export const guestOptions = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
-export function MultistepBookingForm({ locationId, restaurantName }: { locationId: string, restaurantName: string }) {
+interface MultistepBookingFormProps {
+  locationId: string;
+  restaurantName: string;
+  className?: string;
+}
+
+export function MultistepBookingForm({ locationId, restaurantName, className }: MultistepBookingFormProps) {
   const [step, setStep] = useState(1);
   const [availableTables, setAvailableTables] = useState<Table[]>([]);
   const [depositAmount, setDepositAmount] = useState(15); // Default deposit amount
@@ -147,9 +152,9 @@ export function MultistepBookingForm({ locationId, restaurantName }: { locationI
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className={cn("w-full space-y-6", className)}>
       {!user && (
-        <Alert variant="warning">
+        <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Authentication Required</AlertTitle>
           <AlertDescription>

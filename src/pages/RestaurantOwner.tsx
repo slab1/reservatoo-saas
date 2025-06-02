@@ -1,248 +1,247 @@
 
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { Container } from "@/components/ui/container";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCustomizer";
-import { MenuTab } from "@/components/restaurant-owner/MenuTab";
-import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
-import { AnalyticsTab } from "@/components/restaurant-owner/AnalyticsTab";
-import { StaffTab } from "@/components/restaurant-owner/StaffTab";
-import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
+import { Button } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
 import { useAuth } from "@/hooks/use-auth";
-import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
-import { PageHeader } from "@/components/layout/page-header";
-import { UtensilsCrossed, Search, Plus } from "lucide-react";
+import restaurantApi from "@/api/restaurant";
+import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCustomizer";
+import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
+import { MenuTab } from "@/components/restaurant-owner/MenuTab";
+import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
+import { Utensils, CalendarDays, Menu, CreditCard, Settings, Plus } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export function RestaurantOwnerPage() {
+export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState("restaurants");
-  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("overview");
 
-  // Fetch user's restaurants
-  const {
-    data: restaurants = [],
-    isLoading,
-    refetch: refetchRestaurants,
-    error,
-  } = useQuery({
-    queryKey: ["owner-restaurants", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      return await restaurantApi.getAll();
-    },
-    enabled: !!user,
-  });
-
-  // Automatically select first restaurant if none selected
   useEffect(() => {
-    if (restaurants.length > 0 && !selectedRestaurantId) {
-      const userOwnedRestaurants = restaurants.filter(r => r.admin_id === user?.id);
-      if (userOwnedRestaurants.length > 0) {
-        setSelectedRestaurantId(userOwnedRestaurants[0].id);
+    const fetchRestaurants = async () => {
+      if (!user) return;
+      
+      try {
+        setLoading(true);
+        const allRestaurants = await restaurantApi.getAll();
+        const userRestaurants = allRestaurants.filter(r => r.admin_id === user.id);
+        
+        setRestaurants(userRestaurants);
+        if (userRestaurants.length > 0) {
+          setSelectedRestaurant(userRestaurants[0]);
+        }
+      } catch (error) {
+        console.error("Error fetching restaurants:", error);
+      } finally {
+        setLoading(false);
       }
-    }
-  }, [restaurants, selectedRestaurantId, user?.id]);
+    };
 
-  // Check if user is authenticated
-  useEffect(() => {
-    if (!user) {
-      toast.error("Please sign in to access the restaurant owner dashboard");
-      navigate("/login");
-    }
-  }, [user, navigate]);
-
-  // Filter restaurants by search term
-  const filteredRestaurants = restaurants.filter((restaurant: Restaurant) => {
-    // Only show restaurants where user is admin
-    if (restaurant.admin_id !== user?.id) return false;
-    
-    // Filter by search term
-    return restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      restaurant.cuisine?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      restaurant.description?.toLowerCase().includes(searchTerm.toLowerCase());
-  });
-
-  const handleCreateRestaurant = () => {
-    navigate("/restaurants/new");
-  };
+    fetchRestaurants();
+  }, [user]);
 
   if (!user) {
-    return <div>Please sign in to access this page.</div>;
+    return (
+      <Container>
+        <div className="flex items-center justify-center min-h-screen">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Authentication Required</CardTitle>
+              <CardDescription>
+                Please sign in to access the restaurant owner dashboard.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      </Container>
+    );
   }
 
-  if (error) {
-    return <div>Error loading restaurants: {(error as Error).message}</div>;
+  if (loading) {
+    return (
+      <Container>
+        <div className="space-y-6">
+          <Skeleton className="h-8 w-64" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-6 w-32" />
+                  <Skeleton className="h-4 w-48" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-32 w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </Container>
+    );
+  }
+
+  if (restaurants.length === 0) {
+    return (
+      <Container>
+        <div className="flex items-center justify-center min-h-screen">
+          <Card className="w-full max-w-lg">
+            <CardHeader className="text-center">
+              <Utensils className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+              <CardTitle>No Restaurants Found</CardTitle>
+              <CardDescription>
+                You don't have any restaurants yet. Create your first restaurant to get started with the owner dashboard.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+              <Button size="lg">
+                <Plus className="mr-2 h-4 w-4" />
+                Create Restaurant
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </Container>
+    );
   }
 
   return (
-    <div className="pb-10">
-      <PageHeader
-        title="Restaurant Management"
-        description="Manage your restaurants, menus, and reservations"
-      />
-      
-      <Container>
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <div className="flex justify-between items-center">
-            <TabsList className="hidden sm:flex">
-              <TabsTrigger value="restaurants">My Restaurants</TabsTrigger>
-              <TabsTrigger value="menu">Menu</TabsTrigger>
-              <TabsTrigger value="reservations">Reservations</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
-              <TabsTrigger value="staff">Staff</TabsTrigger>
-              <TabsTrigger value="payments">Payments</TabsTrigger>
-            </TabsList>
-            
-            {/* Mobile tabs */}
-            <div className="sm:hidden w-full">
-              <select 
-                className="w-full border border-input bg-background px-3 py-2 rounded-md"
-                value={activeTab}
-                onChange={(e) => setActiveTab(e.target.value)}
-              >
-                <option value="restaurants">My Restaurants</option>
-                <option value="menu">Menu</option>
-                <option value="reservations">Reservations</option>
-                <option value="analytics">Analytics</option>
-                <option value="staff">Staff</option>
-                <option value="payments">Payments</option>
-              </select>
-            </div>
+    <Container>
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Restaurant Dashboard</h1>
+            <p className="text-muted-foreground">
+              Manage your restaurant operations and settings
+            </p>
           </div>
           
-          <TabsContent value="restaurants" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div className="relative max-w-sm">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search restaurants..."
-                  className="pl-8"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <Button onClick={handleCreateRestaurant}>
-                <Plus className="mr-2 h-4 w-4" /> 
-                Add Restaurant
-              </Button>
+          {restaurants.length > 1 && (
+            <div className="flex gap-2">
+              {restaurants.map((restaurant) => (
+                <Button
+                  key={restaurant.id}
+                  variant={selectedRestaurant?.id === restaurant.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedRestaurant(restaurant)}
+                >
+                  {restaurant.name}
+                </Button>
+              ))}
             </div>
-            
-            {isLoading ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((i) => (
-                  <Card key={i} className="overflow-hidden">
-                    <Skeleton className="w-full h-48" />
-                    <CardHeader>
-                      <Skeleton className="h-6 w-3/4" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </CardHeader>
-                    <CardContent>
-                      <Skeleton className="h-20 w-full" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : filteredRestaurants.length === 0 ? (
-              <Card className="text-center py-12">
+          )}
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="overview">
+              <Settings className="h-4 w-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="reservations">
+              <CalendarDays className="h-4 w-4 mr-2" />
+              Reservations
+            </TabsTrigger>
+            <TabsTrigger value="menu">
+              <Menu className="h-4 w-4 mr-2" />
+              Menu
+            </TabsTrigger>
+            <TabsTrigger value="payments">
+              <CreditCard className="h-4 w-4 mr-2" />
+              Payments
+            </TabsTrigger>
+            <TabsTrigger value="settings">
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Reservations</CardTitle>
+                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
                 <CardContent>
-                  <UtensilsCrossed className="mx-auto h-12 w-12 text-muted-foreground opacity-50 mb-4" />
-                  <h3 className="text-xl font-medium mb-2">No restaurants yet</h3>
-                  <p className="text-muted-foreground mb-6">
-                    Start by creating your first restaurant
-                  </p>
-                  <Button onClick={handleCreateRestaurant}>
-                    <Plus className="mr-2 h-4 w-4" /> 
-                    Create Restaurant
-                  </Button>
+                  <div className="text-2xl font-bold">0</div>
+                  <p className="text-xs text-muted-foreground">No reservations yet</p>
                 </CardContent>
               </Card>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredRestaurants.map((restaurant) => (
-                  <Card key={restaurant.id} className="overflow-hidden">
-                    <div className="aspect-video relative">
-                      {restaurant.image_url ? (
-                        <img 
-                          src={restaurant.image_url} 
-                          alt={restaurant.name}
-                          className="object-cover w-full h-full"
-                        />
-                      ) : (
-                        <div className="h-full w-full bg-muted flex items-center justify-center">
-                          <UtensilsCrossed className="h-12 w-12 text-muted-foreground/50" />
-                        </div>
-                      )}
-                    </div>
-                    <CardHeader>
-                      <CardTitle>{restaurant.name}</CardTitle>
-                      <CardDescription>{restaurant.cuisine}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="line-clamp-3 text-sm">
-                        {restaurant.description || "No description provided."}
-                      </p>
-                    </CardContent>
-                    <CardFooter className="flex justify-between">
-                      <Button 
-                        variant="outline" 
-                        onClick={() => navigate(`/restaurants/${restaurant.id}/edit`)}
-                      >
-                        Edit Details
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setSelectedRestaurantId(restaurant.id);
-                          setActiveTab("menu");
-                        }}
-                      >
-                        Manage Restaurant
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            )}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Menu Items</CardTitle>
+                  <Menu className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">0</div>
+                  <p className="text-xs text-muted-foreground">No menu items yet</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Revenue</CardTitle>
+                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">$0</div>
+                  <p className="text-xs text-muted-foreground">No revenue yet</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Rating</CardTitle>
+                  <Utensils className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">-</div>
+                  <p className="text-xs text-muted-foreground">No reviews yet</p>
+                </CardContent>
+              </Card>
+            </div>
             
-            {filteredRestaurants.length > 0 && (
-              <div className="mt-6">
-                <RestaurantCustomizer restaurantId={selectedRestaurantId || undefined} />
-              </div>
-            )}
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Common tasks to get your restaurant up and running</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                  <Menu className="h-6 w-6" />
+                  <span>Add Menu Items</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                  <CalendarDays className="h-6 w-6" />
+                  <span>Set Availability</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                  <Settings className="h-6 w-6" />
+                  <span>Restaurant Settings</span>
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
-          
-          <TabsContent value="menu">
-            <MenuTab restaurants={filteredRestaurants as Restaurant[]} />
-          </TabsContent>
-          
+
           <TabsContent value="reservations">
-            <ReservationsTab restaurants={filteredRestaurants as Restaurant[]} />
+            <ReservationsTab />
           </TabsContent>
-          
-          <TabsContent value="analytics">
-            <AnalyticsTab restaurants={filteredRestaurants as Restaurant[]} />
+
+          <TabsContent value="menu">
+            <MenuTab restaurants={restaurants} />
           </TabsContent>
-          
-          <TabsContent value="staff">
-            <StaffTab restaurants={filteredRestaurants as Restaurant[]} />
-          </TabsContent>
-          
+
           <TabsContent value="payments">
-            <PaymentsTab restaurants={filteredRestaurants as Restaurant[]} />
+            <PaymentsTab restaurantId={selectedRestaurant?.id} />
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <RestaurantCustomizer restaurantId={selectedRestaurant?.id} />
           </TabsContent>
         </Tabs>
-      </Container>
-    </div>
+      </div>
+    </Container>
   );
 }
-
-export default RestaurantOwnerPage;

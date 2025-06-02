@@ -18,10 +18,18 @@ export const BookingForm = ({ restaurant, className }: BookingFormProps) => {
       </div>
     );
   }
+
+  // Use the first location if available, or create a mock location ID
+  const locationId = restaurant.locations?.[0]?.id || restaurant.id;
+  const restaurantName = restaurant.name;
   
   return (
     <ErrorBoundary>
-      <MultistepBookingForm restaurant={restaurant} className={className} />
+      <MultistepBookingForm 
+        locationId={locationId} 
+        restaurantName={restaurantName} 
+        className={className} 
+      />
     </ErrorBoundary>
   );
 };

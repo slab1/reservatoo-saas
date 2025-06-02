@@ -32,7 +32,7 @@ export function LocationsTable() {
   });
 
   const { 
-    data: locations, 
+    data: locations = [], 
     isLoading: isLoadingLocations, 
     error, 
     refetch 
@@ -88,12 +88,12 @@ export function LocationsTable() {
     handleFormClose();
   };
 
-  const filteredLocations = locations?.filter(location => 
+  const filteredLocations = locations.filter(location => 
     location.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
     location.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
     location.state.toLowerCase().includes(searchTerm.toLowerCase()) ||
     location.restaurant?.name.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  );
 
   const isLoading = isLoadingRestaurants || isLoadingLocations;
 
