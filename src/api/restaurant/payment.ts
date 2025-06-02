@@ -23,7 +23,7 @@ interface Transaction {
 }
 
 export const restaurantPaymentApi = {
-  getRevenueAnalytics: async (restaurantId: string, period: string): Promise<RevenueAnalytics | null> => {
+  getRevenueAnalytics: async (restaurantId: string, period: string): Promise<RevenueAnalytics> => {
     try {
       // Mock data for now - in real implementation, this would query actual payment data
       const mockData: RevenueAnalytics = {
@@ -56,7 +56,16 @@ export const restaurantPaymentApi = {
       return mockData;
     } catch (error) {
       handleApiError(error);
-      return null;
+      return {
+        totalRevenue: 0,
+        reservationRevenue: 0,
+        averageTransaction: 0,
+        transactionCount: 0,
+        refunds: 0,
+        dailyRevenue: [],
+        monthlyRevenue: [],
+        transactionsByType: []
+      };
     }
   },
 
@@ -118,6 +127,66 @@ export const restaurantPaymentApi = {
         success: false,
         message: "Failed to export report"
       };
+    }
+  },
+
+  // Add missing payment methods
+  createDemoPayment: async (amount: number, description: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
+    try {
+      // Mock demo payment creation
+      return {
+        clientSecret: `pi_mock_${Math.random().toString(36).substr(2, 9)}`,
+        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+      };
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  createMemoPayment: async (amount: number, description: string, memo: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
+    try {
+      // Mock memo payment creation
+      return {
+        clientSecret: `pi_memo_${Math.random().toString(36).substr(2, 9)}`,
+        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+      };
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  processReservationPayment: async (
+    reservationId: string, 
+    amount: number, 
+    currency: string
+  ): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
+    try {
+      // Mock reservation payment processing
+      return {
+        clientSecret: `pi_reservation_${Math.random().toString(36).substr(2, 9)}`,
+        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+      };
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  confirmReservationPayment: async (
+    reservationId: string,
+    paymentIntentId: string
+  ): Promise<{ success: boolean; message: string } | null> => {
+    try {
+      // Mock payment confirmation
+      return {
+        success: true,
+        message: "Payment confirmed successfully"
+      };
+    } catch (error) {
+      handleApiError(error);
+      return null;
     }
   }
 };

@@ -1,17 +1,92 @@
 
-import { restaurantBaseApi } from "./base";
-import { restaurantLocationApi } from "./location";
-import { restaurantGalleryApi } from "./gallery";
-import { restaurantPaymentApi } from "./payment";
+import { supabase } from "@/integrations/supabase/client";
+import { handleApiError } from "../utils";
+import { Restaurant } from "../types";
 
-/**
- * Combined restaurant API with all operations
- */
-const restaurantApi = {
-  ...restaurantBaseApi,
-  ...restaurantLocationApi,
-  ...restaurantGalleryApi,
-  ...restaurantPaymentApi
+export const restaurantApi = {
+  getAll: async (): Promise<Restaurant[]> => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .select(`
+          *,
+          locations:restaurant_locations!inner(*)
+        `);
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  getById: async (id: string): Promise<Restaurant | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .select(`
+          *,
+          locations:restaurant_locations(*)
+        `)
+        .eq("id", id)
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at">): Promise<Restaurant | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .insert(restaurant)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  update: async (id: string, updates: Partial<Restaurant>): Promise<Restaurant | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  delete: async (id: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("restaurants")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  }
 };
 
 export default restaurantApi;

@@ -71,6 +71,10 @@ export default function Booking() {
     );
   }
 
+  // Use the first location if available, or create a mock location ID
+  const locationId = restaurant.locations?.[0]?.id || restaurant.id;
+  const restaurantName = restaurant.name;
+
   return (
     <div className="container mx-auto py-10 px-4">
       <div className="max-w-6xl mx-auto">
@@ -151,7 +155,10 @@ export default function Booking() {
               </div>
               
               <div>
-                <MultistepBookingForm restaurant={restaurant} />
+                <MultistepBookingForm 
+                  locationId={locationId} 
+                  restaurantName={restaurantName} 
+                />
               </div>
             </div>
           </TabsContent>
