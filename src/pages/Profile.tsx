@@ -100,10 +100,11 @@ export default function Profile() {
       await updateUserProfile(data);
       toast.success('Profile updated successfully!');
     } catch (err) {
-      console.error('Profile update error:', err);
-      setError('An error occurred while updating your profile.');
+      const error = err as Error;
+      console.error('Profile update error:', error);
+      setError(error.message || 'An error occurred while updating your profile.');
     } finally {
-      setIsLoading(false);
+      setIsLoading(false);      
     }
   };
 
@@ -254,7 +255,7 @@ export default function Profile() {
                                       type="email"
                                       placeholder="you@example.com"
                                       className="pl-10"
-                                      disabled={true}
+                                      readOnly={true}
                                       {...field}
                                     />
                                   </div>

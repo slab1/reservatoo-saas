@@ -13,6 +13,7 @@ import { CalendarIcon, Plus, Settings, Users, Calendar as CalendarIcon2, Clock, 
 import { toast } from "sonner";
 import { recurringReservationApi, RecurringReservation } from "@/api/recurringReservation";
 import { useAuth } from "@/hooks/use-auth";
+import { isApiError } from "@/api/utils";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 interface RecurringReservationsProps {
@@ -51,7 +52,10 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setLoading(true);
       const data = await recurringReservationApi.getByRestaurantId(restaurantId);
-      if (Array.isArray(data)) {
+      if (isApiError(data)) {
+        console.error("Error fetching recurring reservations:", data.error);
+        toast.error(data.error || "Failed to load recurring reservations");
+      } else if (Array.isArray(data)) {
         setRecurringReservations(data);
       }
     } catch (error) {
@@ -87,7 +91,10 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
       
       const result = await recurringReservationApi.create(reservationData);
       
-      if (result) {
+      if (isApiError(result)) {
+        console.error("Error creating recurring reservation:", result.error);
+        toast.error(result.error || "Failed to create recurring reservation");
+      } else {
         toast.success("Recurring reservation created successfully");
         fetchRecurringReservations();
         setShowNewReservationDialog(false);
@@ -143,7 +150,10 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
       
       const result = await recurringReservationApi.update(currentReservation.id, updateData);
       
-      if (result) {
+      if (isApiError(result)) {
+        console.error("Error updating recurring reservation:", result.error);
+        toast.error(result.error || "Failed to update recurring reservation");
+      } else {
         toast.success("Recurring reservation updated successfully");
         fetchRecurringReservations();
         setShowEditDialog(false);
@@ -167,8 +177,11 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       const result = await recurringReservationApi.delete(currentReservation.id);
-      
-      if (result && result.success) {
+
+      if (isApiError(result)) {
+        console.error("Error deleting reservation:", result.error);
+        toast.error(result.error || "Failed to delete recurring reservation");
+      } else if (result && result.success) {
         toast.success("Recurring reservation removed");
         setRecurringReservations(recurringReservations.filter(r => r.id !== currentReservation.id));
         setShowDeleteConfirmation(false);
@@ -185,7 +198,10 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       const result = await recurringReservationApi.generateUpcomingReservations(recurringId);
       
-      if (result && result.success) {
+      if (isApiError(result)) {
+        console.error("Error generating reservations:", result.error);
+        toast.error(result.error || "Failed to generate upcoming reservations");
+      } else if (result && result.success) {
         toast.success(result.message);
       }
     } catch (error) {

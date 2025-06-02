@@ -101,7 +101,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
   });
 
   // Fetch transaction data with filters
-  const { data: transactions, isLoading: transactionsLoading } = useQuery({
+  const { data: transactions = [], isLoading: transactionsLoading } = useQuery({
     queryKey: ["restaurant-transactions", restaurantId, dateRange, transactionType, statusFilter],
     queryFn: async () => {
       if (!restaurantId) return [];
@@ -176,7 +176,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
         }
       );
       
-      if (result.success) {
+      if (result?.success) {
         toast.success(`Report exported successfully as ${exportFormat.toUpperCase()}`);
         // In a real app, this would download the file or open it in a new tab
         // window.open(result.downloadUrl, '_blank');
@@ -390,7 +390,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                 <Card>
                   <CardHeader>
                     <CardTitle>Recent Activity</CardTitle>
-                    <CardDescription>Last {transactions?.length || 0} transactions</CardDescription>
+                    <CardDescription>Last {transactions.length || 0} transactions</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
@@ -404,7 +404,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                             </div>
                           </div>
                         ))
-                      ) : transactions && transactions.length > 0 ? (
+                      ) : transactions.length > 0 ? (
                         transactions.slice(0, 3).map((transaction) => (
                           <div key={transaction.id} className="flex justify-between items-center">
                             <div className="flex items-center">
@@ -446,7 +446,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                           No recent transactions
                         </div>
                       )}
-                      {transactions && transactions.length > 3 && (
+                      {transactions.length > 3 && (
                         <Button variant="ghost" className="w-full" size="sm" asChild>
                           <a href="#transactions">View all transactions</a>
                         </Button>
@@ -628,7 +628,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                           <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                         </TableRow>
                       ))
-                    ) : transactions?.length ? (
+                    ) : transactions.length ? (
                       transactions.map((transaction) => (
                         <TableRow key={transaction.id}>
                           <TableCell className="font-medium">{transaction.id}</TableCell>
@@ -658,7 +658,7 @@ export function PaymentsTab({ restaurantId }: PaymentsTabProps) {
                 </Table>
               </div>
               
-              {transactions && transactions.length > 10 && (
+              {transactions.length > 10 && (
                 <div className="flex justify-center mt-4">
                   <Button variant="outline" size="sm">Load More</Button>
                 </div>

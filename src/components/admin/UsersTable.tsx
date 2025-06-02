@@ -70,7 +70,7 @@ export function UsersTable() {
   const [updateSuccess, setUpdateSuccess] = useState(false);
 
   const {
-    data: users,
+    data: users = [],
     isLoading,
     error,
     refetch,
@@ -79,7 +79,7 @@ export function UsersTable() {
     queryFn: async () => {
       const userData = await userRoleApi.getAllRoles();
       console.log("Fetched user data:", userData);
-      return userData;
+      return userData as UserWithRole[];
     },
   });
 
@@ -124,16 +124,15 @@ export function UsersTable() {
     }
   };
 
-  const filteredUsers =
-    users?.filter((user: UserWithRole) => {
-      const searchLower = searchTerm.toLowerCase();
-      const fullName = `${user.profiles?.first_name || ""} ${
-        user.profiles?.last_name || ""
-      }`.toLowerCase();
-      const email = user.profiles?.email?.toLowerCase() || "";
+  const filteredUsers = users.filter((user: UserWithRole) => {
+    const searchLower = searchTerm.toLowerCase();
+    const fullName = `${user.profiles?.first_name || ""} ${
+      user.profiles?.last_name || ""
+    }`.toLowerCase();
+    const email = user.profiles?.email?.toLowerCase() || "";
 
-      return fullName.includes(searchLower) || email.includes(searchLower);
-    }) || [];
+    return fullName.includes(searchLower) || email.includes(searchLower);
+  });
 
   const handleViewDetails = (user: UserWithRole) => {
     setSelectedUser(user);

@@ -1,226 +1,382 @@
+import { useState } from "react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { tableApi } from "@/api/table";
+import { createReservation } from "@/api/reservation/mutations";
+import { useAuth } from "@/hooks/use-auth";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Table } from "@/api/table";
+import { ConfirmReservationStep } from "./ConfirmReservationStep";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import { Restaurant, Table } from '@/api/types';
-import { useAuth } from '@/hooks/use-auth';
-import { reservationApi } from '@/api/reservation';
-import { tableApi } from '@/api/table';
-import { PaymentModal } from '@/components/payment/PaymentModal';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { env } from '@/config/env';
-import { StepContent, NavigationButtons, ProgressSteps } from './MultistepBookingFormSteps';
+const formSchema = z.object({
+  date: z.date({ required_error: "Please select a date" }),
+  time: z.string().min(1, { message: "Please select a time" }),
+  guests: z.string().min(1, { message: "Please select number of guests" }),
+  tableId: z.string().optional(),
+  specialRequests: z.string().optional(),
+});
+
+export const timeOptions = [
+  "17:00",
+  "17:30",
+  "18:00",
+  "18:30",
+  "19:00",
+  "19:30",
+  "20:00",
+  "20:30",
+  "21:00",
+  "21:30",
+];
+
+export const guestOptions = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
 interface MultistepBookingFormProps {
-  restaurant: Restaurant;
+  locationId: string;
+  restaurantName: string;
   className?: string;
 }
 
-const availableTimes = [
-  '17:00',
-  '17:30',
-  '18:00',
-  '18:30',
-  '19:00',
-  '19:30',
-  '20:00',
-  '20:30',
-  '21:00',
-  '21:30',
-];
-
-export function MultistepBookingForm({ restaurant, className }: MultistepBookingFormProps) {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const isMobile = useIsMobile();
-
-  // Form state
+export function MultistepBookingForm({ locationId, restaurantName, className }: MultistepBookingFormProps) {
   const [step, setStep] = useState(1);
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [time, setTime] = useState<string>('19:00');
-  const [guests, setGuests] = useState<string>('2');
-  const [specialRequests, setSpecialRequests] = useState<string>('');
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [availableTables, setAvailableTables] = useState<Table[]>([]);
-  const [selectedTable, setSelectedTable] = useState<string | null>(null);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [depositAmount, setDepositAmount] = useState(env.defaultReservationDeposit);
-  const [reservationId, setReservationId] = useState<string | null>(null);
+  const [depositAmount, setDepositAmount] = useState(15); // Default deposit amount
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
-  // Check table availability
-  const checkAvailability = useCallback(async () => {
-    if (!date) {
-      toast.error('Please select a date');
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      time: "",
+      guests: "2",
+      tableId: undefined,
+      specialRequests: "",
+    },
+  });
+
+  const { formState } = form;
+  
+  const onCheckAvailability = async (values: z.infer<typeof formSchema>) => {
+    if (!user) {
+      toast.error("Please sign in to make a reservation");
       return;
     }
 
-    const formattedDate = format(date, 'yyyy-MM-dd');
-
     try {
-      setIsSubmitting(true);
-
-      if (restaurant.locations && restaurant.locations.length > 0) {
-        const locationId = restaurant.locations[0].id;
-        const tables = await tableApi.getAvailableTables(
-          locationId,
-          formattedDate,
-          time,
-          parseInt(guests)
-        );
-
-        const guestsCount = parseInt(guests);
-        const suitableTables = tables.filter((table: Table) => table.capacity >= guestsCount);
-
-        setAvailableTables(suitableTables);
-        setSelectedTable(null); // Reset selected table
-        if (suitableTables.length === 0) {
-          toast.error('No tables available for the selected time and party size');
-        } else {
-          setSelectedTable(suitableTables[0].id);
-          toast.success(`${suitableTables.length} tables available!`);
-        }
+      const formattedDate = format(values.date, "yyyy-MM-dd");
+      const tables = await tableApi.getAvailableTables(
+        locationId,
+        formattedDate,
+        values.time,
+        parseInt(values.guests)
+      );
+      
+      setAvailableTables(tables);
+      setStep(2);
+      
+      if (tables.length === 0) {
+        toast.error("No tables available for the selected time and party size");
       }
     } catch (error) {
-      console.error('Error checking availability:', error);
-      toast.error('Failed to check table availability');
-    } finally {
-      setIsSubmitting(false);
+      console.error("Error checking availability:", error);
+      toast.error("Failed to check availability. Please try again.");
     }
-  }, [date, time, guests, restaurant.locations]);
+  };
 
-  // Trigger availability check when date, time, or guests change
-  useEffect(() => {
-    if (date && time && guests && step >= 3) {
-      checkAvailability();
-    }
-  }, [date, time, guests, step, checkAvailability]);
-
-  const handleInitiateBooking = async () => {
-    if (!date) {
-      toast.error('Please select a date');
+  const onSubmitReservation = async (values: z.infer<typeof formSchema>) => {
+    if (!user) {
+      toast.error("Please sign in to make a reservation");
       return;
     }
 
-    if (!user) {
-      toast.error('Please login to make a reservation');
-      navigate('/login');
+    if (!values.tableId && availableTables.length > 0) {
+      toast.error("Please select a table");
       return;
     }
 
     try {
-      setIsSubmitting(true);
-      const formattedDate = format(date, 'yyyy-MM-dd');
-      const reservationData = {
+      const reservation = await createReservation({
         user_id: user.id,
-        restaurant_location_id: restaurant.locations?.[0]?.id,
-        table_id: selectedTable || undefined,
-        reservation_date: formattedDate,
-        reservation_time: time,
-        party_size: parseInt(guests),
-        special_requests: specialRequests,
-        status: 'pending',
-      };
-
-      // Create reservation with 'pending' status
-      const newReservation = await reservationApi.create(reservationData);
-      setReservationId(newReservation.id);
-
-      // Calculate deposit amount based on party size
-      const calculatedDeposit = Math.max(parseInt(guests) * 5, env.defaultReservationDeposit);
-      setDepositAmount(calculatedDeposit);
-
-      // Show payment modal
-      setShowPaymentModal(true);
-    } catch (error) {
-      console.error('Error creating reservation:', error);
-      toast.error('Failed to create reservation', {
-        description: error instanceof Error ? error.message : 'Please try again later',
+        restaurant_location_id: locationId,
+        table_id: values.tableId,
+        reservation_date: format(values.date, "yyyy-MM-dd"),
+        reservation_time: values.time,
+        party_size: parseInt(values.guests),
+        special_requests: values.specialRequests,
+        status: "pending",
       });
-    } finally {
-      setIsSubmitting(false);
+
+      if (reservation && 'id' in reservation) {
+        toast.success("Reservation submitted successfully!");
+        navigate(`/reservations/${reservation.id}`);
+      } else {
+        toast.error("Failed to create reservation");
+      }
+    } catch (error) {
+      console.error("Error creating reservation:", error);
+      toast.error("An error occurred while creating your reservation");
     }
-  };
-
-  const handlePaymentCompleted = () => {
-    toast.success('Booking request submitted!', {
-      description: `Your table request at ${restaurant.name} for ${guests} guests on ${format(
-        date!,
-        'EEEE, MMMM d'
-      )} at ${time} is pending confirmation.`,
-    });
-
-    navigate('/booking-confirmed');
-  };
-
-  const nextStep = () => {
-    if (step === 3 && availableTables.length === 0) {
-      checkAvailability();
-      return;
-    }
-    setStep((prev) => Math.min(prev + 1, 4));
-  };
-
-  const prevStep = () => {
-    setStep((prev) => Math.max(prev - 1, 1));
   };
 
   return (
-    <div className={cn('rounded-xl border border-border bg-card p-6', className)}>
-      {/* Header */}
-      <div className="mb-6">
-        <h2 className="text-2xl font-semibold">Reserve a table</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Complete your reservation in just a few steps
-        </p>
-      </div>
-      
-      {/* Progress bar */}
-      <ProgressSteps step={step} isMobile={isMobile} />
-      
-      {/* Step content */}
-      <div className="py-4">
-        <StepContent 
-          step={step}
-          date={date}
-          setDate={setDate}
-          time={time}
-          setTime={setTime}
-          availableTimes={availableTimes}
-          guests={guests}
-          setGuests={setGuests}
-          specialRequests={specialRequests}
-          setSpecialRequests={setSpecialRequests}
-          availableTables={availableTables}
-          selectedTable={selectedTable}
-          setSelectedTable={setSelectedTable}
-          checkAvailability={checkAvailability}
-          isSubmitting={isSubmitting}
-          depositAmount={depositAmount}
-        />
-      </div>
-      
-      {/* Navigation buttons */}
-      <NavigationButtons 
-        step={step}
-        nextStep={nextStep}
-        prevStep={prevStep}
-        isSubmitting={isSubmitting}
-        availableTables={availableTables}
-        handleInitiateBooking={handleInitiateBooking}
-      />
-      
-      {showPaymentModal && reservationId && (
-        <PaymentModal
-          open={showPaymentModal}
-          onClose={() => setShowPaymentModal(false)}
-          amount={depositAmount}
-          reservationId={reservationId}
-          restaurantName={restaurant.name}
-          onSuccess={handlePaymentCompleted}
-        />
+    <div className={cn("w-full space-y-6", className)}>
+      {!user && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Authentication Required</AlertTitle>
+          <AlertDescription>
+            Please sign in to make a reservation.
+          </AlertDescription>
+        </Alert>
       )}
+
+      <Tabs value={`step-${step}`} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="step-1" disabled={step !== 1} onClick={() => setStep(1)}>
+            Date & Time
+          </TabsTrigger>
+          <TabsTrigger value="step-2" disabled={step !== 2} onClick={() => step === 2 ? setStep(2) : null}>
+            Confirm Details
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <Form {...form}>
+        {step === 1 && (
+          <form onSubmit={form.handleSubmit(onCheckAvailability)} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PPP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          disabled={(date) =>
+                            date < new Date() || date > new Date(new Date().setMonth(new Date().getMonth() + 3))
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="time"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Time</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {timeOptions.map((time) => (
+                          <SelectItem key={time} value={time}>
+                            {time}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="guests"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Number of Guests</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select number of guests" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {guestOptions.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option} {parseInt(option) === 1 ? "person" : "people"}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <Button type="submit" className="w-full" disabled={!user || formState.isSubmitting}>
+              {formState.isSubmitting ? "Checking availability..." : "Check Availability"}
+            </Button>
+          </form>
+        )}
+
+        {step === 2 && (
+          <form onSubmit={form.handleSubmit(onSubmitReservation)} className="space-y-6">
+            {availableTables.length > 0 ? (
+              <>
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="tableId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Select Table</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a table" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {availableTables.map((table) => (
+                              <SelectItem key={table.id} value={table.id}>
+                                Table {table.table_number} ({table.section || 'Main Area'}) - Seats up to {table.capacity}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="specialRequests"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Special Requests (Optional)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Any special accommodations, requests, or dietary needs?"
+                            className="resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <Separator />
+
+                <ConfirmReservationStep
+                  date={form.getValues().date}
+                  time={form.getValues().time}
+                  guests={form.getValues().guests}
+                  availableTables={availableTables}
+                  selectedTable={form.getValues().tableId || null}
+                  specialRequests={form.getValues().specialRequests || ""}
+                  depositAmount={depositAmount}
+                  restaurantName={restaurantName}
+                />
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(1)}
+                    className="flex-1"
+                  >
+                    Back
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="flex-1"
+                    disabled={formState.isSubmitting}
+                  >
+                    {formState.isSubmitting ? "Completing booking..." : "Complete Booking"}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-6 space-y-4">
+                <p>No tables available for the selected time and party size.</p>
+                <Button type="button" variant="outline" onClick={() => setStep(1)}>
+                  Try Different Time
+                </Button>
+              </div>
+            )}
+          </form>
+        )}
+      </Form>
     </div>
   );
 }

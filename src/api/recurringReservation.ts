@@ -1,4 +1,3 @@
-
 import { supabase } from "../integrations/supabase/client";
 import { handleApiError } from "./utils";
 
@@ -36,7 +35,7 @@ export interface RecurringReservationInput {
 }
 
 export const recurringReservationApi = {
-  getByRestaurantId: async (restaurantId: string) => {
+  getByRestaurantId: async (restaurantId: string): Promise<RecurringReservation[] | ReturnType<typeof handleApiError>> => {
     try {
       const { data, error } = await supabase
         .from("recurring_reservations")
@@ -74,7 +73,7 @@ export const recurringReservationApi = {
     }
   },
 
-  create: async (reservation: RecurringReservationInput) => {
+  create: async (reservation: RecurringReservationInput): Promise<RecurringReservation | ReturnType<typeof handleApiError>> => {
     try {
       const { data, error } = await supabase
         .from("recurring_reservations")
@@ -125,7 +124,7 @@ export const recurringReservationApi = {
     }
   },
 
-  update: async (id: string, updates: Partial<RecurringReservationInput>) => {
+  update: async (id: string, updates: Partial<RecurringReservationInput>): Promise<RecurringReservation | ReturnType<typeof handleApiError>> => {
     try {
       // Format data for database
       const dbUpdates: any = {};
@@ -177,7 +176,9 @@ export const recurringReservationApi = {
     }
   },
 
-  delete: async (id: string) => {
+  delete: async (id: string): Promise<{
+    success: boolean
+} | ReturnType<typeof handleApiError>> => {
     try {
       const { error } = await supabase
         .from("recurring_reservations")
@@ -196,7 +197,9 @@ export const recurringReservationApi = {
     }
   },
 
-  generateUpcomingReservations: async (recurringId: string, weeksAhead = 4) => {
+  generateUpcomingReservations: async (recurringId: string, weeksAhead = 4): Promise<{
+    success: boolean; message: string
+} | ReturnType<typeof handleApiError>> => {
     try {
       const { data: recurring, error } = await supabase
         .from("recurring_reservations")

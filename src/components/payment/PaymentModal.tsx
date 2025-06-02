@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
+import { restaurantPaymentApi } from '@/api/restaurant/payment';
 
 interface PaymentModalProps {
   open: boolean;
@@ -12,7 +13,8 @@ interface PaymentModalProps {
   amount: number;
   reservationId: string;
   restaurantName: string;
-  onSuccess: () => void;
+  onSuccess: (paymentData?: any) => void;
+  onError?: (error: any) => void;
 }
 
 export function PaymentModal({
@@ -21,7 +23,8 @@ export function PaymentModal({
   amount,
   reservationId,
   restaurantName,
-  onSuccess
+  onSuccess,
+  onError
 }: PaymentModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>('card');
@@ -46,28 +49,47 @@ export function PaymentModal({
       setIsProcessing(true);
       toast.loading('Processing payment...');
 
-      // Simulate payment delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Process the reservation payment
+      const paymentResult = await restaurantPaymentApi.processReservationPayment(
+        reservationId,
+        amount * 100, // Convert to cents
+        'usd'
+      );
 
-      // Simulate successful payment
-      // Note: In a real implementation, we would call an appropriate payment API method
-      // For now, we're just simulating a successful payment
-      console.log('Processing payment for reservation:', reservationId, 'amount:', amount, 'method:', selectedMethod);
-      
-      // Show success message
-      toast.dismiss();
-      toast.success('Payment successful!', {
-        description: `Your deposit of $${amount}.00 has been processed successfully.`
-      });
+      if (paymentResult && !('error' in paymentResult) && paymentResult.clientSecret) {
+        // In a real implementation, you would redirect to Stripe checkout here
+        // For demo purposes, we'll simulate a successful payment
+        await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Call the success callback
-      onSuccess();
+        // Confirm the payment
+        const confirmResult = await restaurantPaymentApi.confirmReservationPayment(
+          reservationId,
+          paymentResult.paymentIntentId
+        );
+
+        toast.dismiss();
+        
+        if (confirmResult && !('error' in confirmResult)) {
+          toast.success('Payment successful!', {
+            description: `Your deposit of $${amount}.00 has been processed successfully.`
+          });
+          onSuccess(confirmResult);
+        } else {
+          throw new Error('Payment confirmation failed');
+        }
+      } else {
+        throw new Error('Failed to create payment intent');
+      }
     } catch (error) {
       console.error('Payment error:', error);
       toast.dismiss();
       toast.error('Payment failed', {
         description: 'There was an error processing your payment. Please try again.'
       });
+      
+      if (onError) {
+        onError(error);
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -141,9 +163,8 @@ export function PaymentModal({
             <X className="h-4 w-4 mr-2" /> 
             Cancel
           </Button>
-          <Button onClick={handlePayment} isLoading={isProcessing}>
-            {!isProcessing && `Pay $${amount}.00`}
-            {isProcessing && 'Processing...'}
+          <Button onClick={handlePayment} disabled={isProcessing}>
+            {isProcessing ? 'Processing...' : `Pay $${amount}.00`}
           </Button>
         </div>
       </DialogContent>

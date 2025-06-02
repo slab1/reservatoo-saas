@@ -21,13 +21,14 @@ import { Suspense } from 'react'
 import { Skeleton } from './components/ui/skeleton'
 import { Loader } from 'lucide-react'
 import Restaurants from './pages/Restaurants'
+import { Toaster as SonnerToaster } from 'sonner'
 
 function App() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <ErrorBoundary>
         <Header />
-        <main className="flex-grow pt-20"> {/* Added pt-20 for header space */}
+        <main className="flex-grow pt-20"> {/* Padding for header space */}
           <ErrorBoundary>
             <Suspense fallback={
               <div className="flex justify-center items-center h-64">
@@ -59,6 +60,7 @@ function App() {
         <Footer />
       </ErrorBoundary>
       <Toaster />
+      <SonnerToaster position="top-right" richColors closeButton />
     </div>
   );
 }

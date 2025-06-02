@@ -4,141 +4,80 @@ import { handleApiError } from "./utils";
 import { MenuItem } from "./types";
 
 export const menuItemApi = {
-  getAll: async () => {
-    try {
-      const { data, error } = await supabase
-        .from("menu_items")
-        .select("*, category:menu_categories(*)");
-
-      if (error) throw error;
-
-      return data as MenuItem[];
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  getByCategoryId: async (categoryId: string) => {
+  getByRestaurantId: async (restaurantId: string): Promise<MenuItem[]> => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
         .select("*")
-        .eq("category_id", categoryId);
-
-      if (error) throw error;
-
-      return data as MenuItem[];
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  getByRestaurantId: async (restaurantId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("menu_items")
-        .select("*, category:menu_categories(*)")
         .eq("restaurant_id", restaurantId);
 
       if (error) throw error;
-
-      return data as MenuItem[];
+      return data || [];
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 
-  getById: async (id: string) => {
+  create: async (menuItem: Omit<MenuItem, "id" | "created_at" | "updated_at">): Promise<MenuItem | null> => {
     try {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("*, category:menu_categories(*)")
-        .eq("id", id)
-        .single();
-
-      if (error) throw error;
-
-      return data as MenuItem;
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
-
-  create: async (item: {
-    name: string;
-    description?: string;
-    price: number;
-    image_url?: string;
-    category_id?: string;
-    restaurant_id: string; // Ensure this is required
-    is_available?: boolean;
-  }) => {
-    try {
-      if (!item.restaurant_id) {
-        throw new Error("restaurant_id is required");
-      }
-
-      const newItem = {
-        ...item,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
-      const { data, error } = await supabase
-        .from("menu_items")
-        .insert(newItem)
+        .insert(menuItem)
         .select()
         .single();
 
       if (error) throw error;
-
-      return data as MenuItem;
+      return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
-  update: async (
-    id: string,
-    updates: {
-      name?: string;
-      description?: string;
-      price?: number;
-      image_url?: string;
-      category_id?: string;
-      is_available?: boolean;
-    }
-  ) => {
+  update: async (id: string, updates: Partial<MenuItem>): Promise<MenuItem | null> => {
     try {
-      const validUpdates = {
-        ...updates,
-        updated_at: new Date().toISOString(),
-      };
-
       const { data, error } = await supabase
         .from("menu_items")
-        .update(validUpdates)
+        .update(updates)
         .eq("id", id)
         .select()
         .single();
 
       if (error) throw error;
-
-      return data as MenuItem;
+      return data;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
-  delete: async (id: string) => {
+  delete: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase.from("menu_items").delete().eq("id", id);
+      const { error } = await supabase
+        .from("menu_items")
+        .delete()
+        .eq("id", id);
 
       if (error) throw error;
-
       return true;
     } catch (error) {
-      return handleApiError(error);
+      handleApiError(error);
+      return false;
     }
   },
+
+  getAll: async (): Promise<MenuItem[]> => {
+    try {
+      const { data, error } = await supabase
+        .from("menu_items")
+        .select("*");
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  }
 };

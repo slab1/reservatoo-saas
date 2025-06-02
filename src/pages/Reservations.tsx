@@ -1,223 +1,208 @@
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { Reservation } from "@/api/types";
-import { Link, useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { ReservationStatus } from "@/components/ReservationStatus";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { CalendarDays, Clock, Users, MapPin, Utensils, Loader2, Eye, XCircle } from "lucide-react";
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
-import { ReservationStatus } from '@/components/ReservationStatus';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { toast } from 'sonner';
+import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/layout/page-header";
+import { format } from "date-fns";
+import { CalendarDays, Clock, Users, MapPin } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function Reservations() {
-  const navigate = useNavigate();
-  const { user, isLoading: authLoading } = useAuth();
+export default function ReservationsPage() {
+  const { user } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+
+  const { 
+    data: reservationsData = [], 
+    isLoading, 
+    error, 
+    refetch 
+  } = useQuery({
+    queryKey: ["user-reservations", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      return await reservationApi.getByUserId(user.id);
+    },
+    enabled: !!user,
+  });
 
   useEffect(() => {
-    async function fetchReservations() {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const userReservations = await reservationApi.getByUserId(user.id);
-        setReservations(userReservations);
-      } catch (error) {
-        console.error("Error fetching reservations:", error);
-      } finally {
-        setLoading(false);
-      }
+    if (reservationsData) {
+      setReservations(reservationsData);
     }
-
-    fetchReservations();
-  }, [user]);
-
-  const handleCancelReservation = async (id: string) => {
-    try {
-      await reservationApi.cancel(id);
-      toast.success("Reservation cancelled successfully");
-      // Refresh the reservations list
-      const updatedReservations = await reservationApi.getByUserId(user!.id);
-      setReservations(updatedReservations);
-      setSelectedReservation(null);
-    } catch (error) {
-      console.error("Error cancelling reservation:", error);
-      toast.error("Failed to cancel reservation");
-    }
-  };
-
-  if (authLoading) {
-    return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4" />
-          <p>Loading your reservations...</p>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  }, [reservationsData]);
 
   if (!user) {
     return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <h1 className="text-3xl font-bold">Please log in</h1>
-          <p className="mt-4">You need to be logged in to view your reservations.</p>
-          <Button asChild className="mt-6">
-            <Link to="/login">Log In</Link>
-          </Button>
+      <Container>
+        <div className="flex items-center justify-center min-h-screen">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Authentication Required</CardTitle>
+              <CardDescription>
+                Please sign in to view your reservations.
+              </CardDescription>
+            </CardHeader>
+          </Card>
         </div>
-        <Footer />
-      </div>
+      </Container>
     );
   }
 
-  if (loading) {
+  if (error) {
     return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4" />
-          <p>Loading your reservations...</p>
+      <Container>
+        <PageHeader title="My Reservations" />
+        <div className="text-center">
+          <p>Error loading reservations: {(error as Error).message}</p>
+          <Button onClick={() => refetch()} className="mt-4">
+            Try Again
+          </Button>
         </div>
-        <Footer />
-      </div>
+      </Container>
     );
   }
 
   return (
-    <div>
-      <Header />
-      <main className="container mx-auto py-12 px-4">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div className="text-center">
-            <h1 className="text-3xl font-bold">Your Reservations</h1>
-            <p className="text-muted-foreground">
-              Manage your upcoming and past restaurant bookings.
-            </p>
-          </div>
-
-          {reservations.length === 0 ? (
-            <Card className="text-center">
-              <CardHeader>
-                <CardTitle>No reservations found</CardTitle>
-                <CardDescription>Book a table at your favorite restaurant!</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild>
-                  <Link to="/restaurants">Find a Restaurant</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            reservations.map((reservation) => (
-              <Card key={reservation.id} className="overflow-hidden">
-                <CardHeader className="bg-muted/50">
-                  <CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Utensils className="h-4 w-4" />
-                      Reservation at {reservation.location?.restaurant?.name || "Unknown Restaurant"}
+    <Container>
+      <PageHeader 
+        title="My Reservations" 
+        description="View and manage your restaurant reservations"
+      />
+      
+      <div className="space-y-6">
+        {isLoading ? (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-2">
+                      <Skeleton className="h-6 w-48" />
+                      <Skeleton className="h-4 w-32" />
                     </div>
-                  </CardTitle>
-                  <CardDescription>
-                    {format(new Date(reservation.reservation_date), 'PPP')} at {reservation.reservation_time}
-                  </CardDescription>
+                    <Skeleton className="h-6 w-20" />
+                  </div>
                 </CardHeader>
-                <CardContent className="grid gap-4 pt-6">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.reservation_time}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.party_size} guests</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.location?.address}, {reservation.location?.city}</span>
-                  </div>
-                  <div className="mb-2">
-                    <ReservationStatus status={reservation.status} />
+                <CardContent>
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
                   </div>
                 </CardContent>
-                <CardFooter className="flex justify-end gap-2 bg-muted/20 py-3">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" onClick={() => setSelectedReservation(reservation)}>
-                        <Eye className="h-4 w-4 mr-2" /> View Details
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Reservation Details</DialogTitle>
-                        <DialogDescription>
-                          {reservation.location?.restaurant?.name} on {format(new Date(reservation.reservation_date), 'PPP')}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <h4 className="text-sm font-medium">Date</h4>
-                            <p>{format(new Date(reservation.reservation_date), 'PPP')}</p>
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Time</h4>
-                            <p>{reservation.reservation_time}</p>
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Party Size</h4>
-                            <p>{reservation.party_size} people</p>
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Status</h4>
-                            <ReservationStatus status={reservation.status} />
-                          </div>
-                          {reservation.special_requests && (
-                            <div className="col-span-2">
-                              <h4 className="text-sm font-medium">Special Requests</h4>
-                              <p className="text-sm">{reservation.special_requests}</p>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {reservation.status !== 'cancelled' && (
-                          <div className="pt-4 border-t">
-                            <Button 
-                              variant="destructive" 
-                              onClick={() => handleCancelReservation(reservation.id)}
-                            >
-                              <XCircle className="h-4 w-4 mr-2" /> Cancel Reservation
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </CardFooter>
               </Card>
-            ))
-          )}
-        </div>
-      </main>
-      <Footer />
-    </div>
+            ))}
+          </div>
+        ) : reservations.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-12">
+              <CalendarDays className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No reservations found</h3>
+              <p className="text-muted-foreground mb-6">
+                You haven't made any reservations yet. Start exploring restaurants and make your first booking!
+              </p>
+              <Button asChild>
+                <a href="/restaurants">Browse Restaurants</a>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-6">
+            {reservations.map((reservation) => (
+              <Card key={reservation.id}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="text-xl">
+                        {reservation.location?.restaurant?.name || "Restaurant"}
+                      </CardTitle>
+                      <CardDescription>
+                        Reservation ID: {reservation.id.slice(0, 8)}...
+                      </CardDescription>
+                    </div>
+                    <ReservationStatus status={reservation.status} />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">
+                        {format(new Date(reservation.reservation_date), "EEEE, MMMM d, yyyy")}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">
+                        {reservation.reservation_time}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">
+                        {reservation.party_size} {reservation.party_size === 1 ? "guest" : "guests"}
+                      </span>
+                    </div>
+                    
+                    {reservation.location && (
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">
+                          {reservation.location.city}, {reservation.location.state}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {reservation.table && (
+                    <div className="mt-4 pt-4 border-t">
+                      <p className="text-sm text-muted-foreground">
+                        Table: {reservation.table.table_number} 
+                        {reservation.table.section && ` (${reservation.table.section})`}
+                      </p>
+                    </div>
+                  )}
+                  
+                  {reservation.special_requests && (
+                    <div className="mt-4 pt-4 border-t">
+                      <p className="text-sm font-medium mb-1">Special Requests:</p>
+                      <p className="text-sm text-muted-foreground">
+                        {reservation.special_requests}
+                      </p>
+                    </div>
+                  )}
+                  
+                  <div className="mt-4 pt-4 border-t flex justify-between items-center">
+                    <p className="text-xs text-muted-foreground">
+                      Created: {format(new Date(reservation.created_at), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                    
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">
+                        View Details
+                      </Button>
+                      {reservation.status === "pending" && (
+                        <Button variant="destructive" size="sm">
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </Container>
   );
 }

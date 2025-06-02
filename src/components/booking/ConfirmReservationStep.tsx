@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -14,13 +15,21 @@ interface ConfirmReservationStepProps {
   restaurantName: string;
 }
 
-
 /**
  * ConfirmReservationStep component displays the reservation details for confirmation.
  * @param {ConfirmReservationStepProps} props - The properties for the component.
  * @returns {JSX.Element} The rendered component.
  */
-export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
+export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ 
+  date, 
+  time, 
+  guests, 
+  availableTables, 
+  selectedTable, 
+  specialRequests, 
+  depositAmount, 
+  restaurantName 
+}) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
       if (table) {

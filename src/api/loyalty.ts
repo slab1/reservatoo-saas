@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
@@ -31,7 +32,8 @@ export const loyaltyApi = {
       return data as unknown as LoyaltyPoints;
     } catch (error) {
       console.error("Error getting user points:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -55,7 +57,8 @@ export const loyaltyApi = {
       return data as unknown as LoyaltyPoints;
     } catch (error) {
       console.error("Error creating user points:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -85,7 +88,8 @@ export const loyaltyApi = {
       };
     } catch (error) {
       console.error("Error getting user points with history:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return null;
     }
   },
 
@@ -129,8 +133,7 @@ export const loyaltyApi = {
       toast.success(`Added ${points} loyalty points!`);
       return true;
     } catch (error) {
-      console.error("Error adding points:", error);
-      toast.error("Failed to add loyalty points.");
+      handleApiError(error);
       return false;
     }
   },
@@ -197,7 +200,8 @@ export const loyaltyApi = {
       return data as LoyaltyReward[];
     } catch (error) {
       console.error("Error getting available rewards:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 
@@ -289,7 +293,8 @@ export const loyaltyApi = {
       return data as LoyaltyRedemption[];
     } catch (error) {
       console.error("Error getting redemption history:", error);
-      return handleApiError(error);
+      handleApiError(error);
+      return [];
     }
   },
 

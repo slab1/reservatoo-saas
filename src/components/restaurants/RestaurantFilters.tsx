@@ -31,11 +31,12 @@ export function RestaurantFilters({
   setSelectedCuisines
 }: RestaurantFiltersProps) {
   const toggleCuisine = (cuisine: string) => {
-    setSelectedCuisines(prev => 
-      prev.includes(cuisine) 
-        ? prev.filter(c => c !== cuisine)
-        : [...prev, cuisine]
-    );
+    // Fix: Ensure we're passing a new array, not a function
+    if (selectedCuisines.includes(cuisine)) {
+      setSelectedCuisines(selectedCuisines.filter(c => c !== cuisine));
+    } else {
+      setSelectedCuisines([...selectedCuisines, cuisine]);
+    }
   };
 
   const clearFilters = () => {

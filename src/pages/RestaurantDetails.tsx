@@ -36,8 +36,10 @@ export default function RestaurantDetails() {
         const allMenuItems: MenuItem[] = [];
         if (restaurantData.menuCategories) {
           restaurantData.menuCategories.forEach(category => {
-            if (category.menu_items) {
-              allMenuItems.push(...category.menu_items);
+            // Handle both property names for backward compatibility
+            const items = category.menu_items || category.items;
+            if (items) {
+              allMenuItems.push(...items);
             }
           });
         }

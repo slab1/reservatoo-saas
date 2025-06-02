@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Reservation, ReservationInput } from "./types";
+import { HandleApiErrorReturnType } from "../types";
 
 export const createReservation = async (reservation: ReservationInput) => {
   try {
@@ -20,7 +21,7 @@ export const createReservation = async (reservation: ReservationInput) => {
   }
 };
 
-export const updateReservation = async (id: string, updates: Partial<ReservationInput>) => {
+export const updateReservation = async (id: string, updates: Partial<ReservationInput>): Promise<Reservation | null | HandleApiErrorReturnType> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -28,10 +29,11 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
       .eq("id", id)
       .select(
         "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
-      );
+      )
+      .single();
 
     if (error) throw error;
-    return data as Reservation[];
+    return data as Reservation | null;
   } catch (error) {
     return handleApiError(error);
   }
@@ -62,7 +64,7 @@ export const deleteReservation = async (id: string) => {
       .select()
       .single();
     if (error) throw error;
-    return !!data; // Return `true` if deletion was successful
+    return !!data;
   } catch (error) {
     return handleApiError(error);
   }
@@ -81,6 +83,6 @@ export const updateReservationStatus = async (id: string, status: string) => {
     return data;
   } catch (error) {
     console.error("Error updating reservation status:", error);
-    throw error;
+    return handleApiError(error);
   }
 };

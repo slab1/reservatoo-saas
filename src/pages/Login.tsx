@@ -43,7 +43,7 @@ export default function Login() {
       toast.success('Logged in successfully!');
       navigate('/profile');
     } catch (err) {
-      console.error('Login error:', err);
+      console.error('Login error:', err); // Log the full error object for debugging
       setError('Invalid email or password. Please try again.');
     } finally {
       setIsLoading(false);

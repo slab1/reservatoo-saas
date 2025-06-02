@@ -21,6 +21,7 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState(5);
   const [reservationId, setReservationId] = useState<string | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'completed' | 'failed'>('pending');
   
   // Check availability when date, time, or guests change
   useEffect(() => {
@@ -82,6 +83,21 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
     setDepositAmount(calculatedDeposit);
   }, [guests]);
 
+  const handlePaymentSuccess = (paymentData: any) => {
+    setPaymentStatus('completed');
+    setShowPaymentModal(false);
+    toast.success('Payment completed successfully!');
+    
+    // Move to confirmation step
+    setStep(5);
+  };
+
+  const handlePaymentError = (error: any) => {
+    setPaymentStatus('failed');
+    console.error('Payment error:', error);
+    toast.error('Payment failed. Please try again.');
+  };
+
   return {
     step,
     date,
@@ -94,6 +110,7 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
     showPaymentModal,
     depositAmount,
     reservationId,
+    paymentStatus,
     setStep,
     setDate,
     setTime,
@@ -105,8 +122,11 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
     setShowPaymentModal,
     setDepositAmount,
     setReservationId,
+    setPaymentStatus,
     checkAvailability,
     nextStep,
-    prevStep
+    prevStep,
+    handlePaymentSuccess,
+    handlePaymentError
   };
 };

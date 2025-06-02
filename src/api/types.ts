@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -12,6 +11,11 @@ export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 export type User = 'customer' | 'partner';
 
 export interface Profile {
+  /**
+   * @deprecated The source of this address field is unclear and may need to be reviewed
+   * (e.g., is it stored directly in the profiles table, or derived from elsewhere?)
+   */
+  address: string;
   id: string;
   first_name: string;
   last_name: string;
@@ -100,7 +104,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
-  menu_items?: MenuItem[];
+  menu_items?: MenuItem[]; // Add this alias for backward compatibility
 }
 
 export interface Reservation {
@@ -180,6 +184,9 @@ export interface LoyaltyReward {
   updated_at: string;
 }
 
+export type HandleApiErrorReturnType<T = null> = void;
+
+
 export interface LoyaltyRedemption {
   id: string;
   user_id: string;
@@ -234,6 +241,7 @@ export interface ChefBooking {
   specialty?: string;
   image?: string;
   hourly_rate?: number;
+  user?: Profile;
 }
 
 export interface ChefBookingInput {

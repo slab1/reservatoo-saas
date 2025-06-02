@@ -23,6 +23,8 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [name, setName] = useState(restaurant?.name || "");
   const [description, setDescription] = useState(restaurant?.description || "");
   const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
+  const [cuisine, setCuisine] = useState(restaurant?.cuisine || "");
+  const [price, setPrice] = useState(restaurant?.price || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -84,6 +86,8 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           name,
           description,
           image_url: finalImageUrl,
+          cuisine,
+          price,
           admin_id: adminId,
         });
         toast.success("Restaurant updated successfully");
@@ -92,6 +96,9 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           name,
           description,
           image_url: finalImageUrl,
+          cuisine,
+          price,
+          opening_hours: {},
           admin_id: adminId,
         });
         toast.success("Restaurant created successfully");
@@ -144,6 +151,26 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter restaurant description"
               rows={4}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cuisine">Cuisine Type</Label>
+            <Input
+              id="cuisine"
+              value={cuisine}
+              onChange={(e) => setCuisine(e.target.value)}
+              placeholder="e.g., Italian, Asian, Mexican"
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="price">Price Range</Label>
+            <Input
+              id="price"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="e.g., $, $$, $$$, $$$$"
+              required
             />
           </div>
           <div className="space-y-2">

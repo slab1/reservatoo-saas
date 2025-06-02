@@ -39,7 +39,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
 
   // Fetch menu items for selected restaurant
   const { 
-    data: menuItems, 
+    data: menuItems = [], 
     isLoading: menuItemsLoading, 
     refetch: refetchMenuItems 
   } = useQuery({
@@ -50,7 +50,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
 
   // Fetch menu categories
   const {
-    data: categories,
+    data: categories = [],
     isLoading: categoriesLoading,
     refetch: refetchCategories
   } = useQuery({
@@ -59,7 +59,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
   });
 
   // Filtered menu items based on search and category
-  const filteredMenuItems = menuItems?.filter(item => {
+  const filteredMenuItems = menuItems.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           item.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = categoryFilter === "all" || item.category_id === categoryFilter;
@@ -124,7 +124,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
   // Get category name by ID
   const getCategoryName = (categoryId: string | undefined) => {
     if (!categoryId) return "Uncategorized";
-    const category = categories?.find(cat => cat.id === categoryId);
+    const category = categories.find(cat => cat.id === categoryId);
     return category ? category.name : "Uncategorized";
   };
 
@@ -185,7 +185,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
                       onChange={(e) => setCategoryFilter(e.target.value)}
                     >
                       <option value="all">All Categories</option>
-                      {categories?.map((category) => (
+                      {categories.map((category) => (
                         <option key={category.id} value={category.id}>{category.name}</option>
                       ))}
                     </select>
@@ -338,7 +338,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
         onClose={() => setIsMenuItemFormOpen(false)}
         menuItem={editingMenuItem}
         restaurantId={selectedRestaurantId}
-        categories={categories || []}
+        categories={categories}
         onSave={() => {
           setIsMenuItemFormOpen(false);
           refetchMenuItems();
