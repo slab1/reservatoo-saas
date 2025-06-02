@@ -1,228 +1,346 @@
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { reservationApi } from "@/api/reservation";
 import { Reservation } from "@/api/types";
-import { Link, useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { CalendarDays, Clock, Users, MapPin, Utensils, Loader2, Eye, XCircle } from "lucide-react";
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
-import { ReservationStatus } from '@/components/ReservationStatus';
+import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/layout/page-header";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { toast } from 'sonner';
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarRange, ArrowRightIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { cancelReservation } from "@/api/reservation/mutations";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatDistance } from "date-fns";
 
-export default function Reservations() {
-  const navigate = useNavigate();
-  const { user, isLoading: authLoading } = useAuth();
+export function ReservationsPage() {
+  const { user } = useAuth();
+  const [date, setDate] = useState<Date | undefined>(new Date());
   const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["userReservations", user?.id],
+    queryFn: () => (user ? reservationApi.getByUserId(user.id) : Promise.resolve([])),
+    enabled: !!user,
+  });
 
   useEffect(() => {
-    async function fetchReservations() {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const userReservations = await reservationApi.getByUserId(user.id) as Reservation[] | { error: any }; // Explicitly type to check for error
-        if (Array.isArray(userReservations)) { // Check if the result is an array of Reservations
-          setReservations(userReservations);
-        } else if ('error' in userReservations && userReservations.error) {
-          console.error("API Error fetching reservations:", userReservations.error);
-          // Optionally set an error state here to display a message to the user
-        }
-      } catch (error: any) {
-        console.error("Error fetching reservations:", error);
-      }
-
-        setLoading(false);
+    if (data) {
+      setReservations(data || []);
     }
+  }, [data]);
 
-    fetchReservations();
-  }, [user]);
-
-  const handleCancelReservation = async (id: string) => {
-    try {
-      await reservationApi.cancel(id);
-      toast.success("Reservation cancelled successfully");
-      // Refresh the reservations list
-      const updatedReservations = await reservationApi.getByUserId(user!.id);
-      setReservations(updatedReservations);
-      setSelectedReservation(null);
-    } catch (error) {
-      console.error("Error cancelling reservation:", error);
-      toast.error("Failed to cancel reservation");
+  const handleCancelReservation = async (reservationId: string) => {
+    if (window.confirm("Are you sure you want to cancel this reservation?")) {
+      try {
+        await cancelReservation(reservationId);
+        toast.success("Reservation cancelled successfully");
+        refetch();
+      } catch (error) {
+        console.error("Error cancelling reservation:", error);
+        toast.error("Failed to cancel reservation");
+      }
     }
   };
 
-  if (authLoading) {
+  const getUpcomingReservations = () => {
+    const now = new Date();
+    return reservations.filter((res) => {
+      const resDateTime = new Date(`${res.reservation_date}T${res.reservation_time}`);
+      return resDateTime > now && res.status !== "cancelled";
+    }).sort((a, b) => {
+      const aDate = new Date(`${a.reservation_date}T${a.reservation_time}`);
+      const bDate = new Date(`${b.reservation_date}T${b.reservation_time}`);
+      return aDate.getTime() - bDate.getTime();
+    });
+  };
+
+  const getPastReservations = () => {
+    const now = new Date();
+    return reservations.filter((res) => {
+      const resDateTime = new Date(`${res.reservation_date}T${res.reservation_time}`);
+      return resDateTime <= now || res.status === "cancelled";
+    }).sort((a, b) => {
+      const aDate = new Date(`${a.reservation_date}T${a.reservation_time}`);
+      const bDate = new Date(`${b.reservation_date}T${b.reservation_time}`);
+      return bDate.getTime() - aDate.getTime(); // Reversed to show most recent first
+    });
+  };
+
+  const getReservationsForSelectedDate = () => {
+    if (!date) return [];
+    const selectedDateStr = format(date, "yyyy-MM-dd");
+    return reservations.filter((res) => res.reservation_date === selectedDateStr);
+  };
+
+  const getDayHasReservation = (day: Date) => {
+    const dayStr = format(day, "yyyy-MM-dd");
+    return reservations.some((res) => res.reservation_date === dayStr);
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "confirmed":
+        return <Badge>Confirmed</Badge>;
+      case "pending":
+        return <Badge variant="outline">Pending</Badge>;
+      case "cancelled":
+        return <Badge variant="destructive">Cancelled</Badge>;
+      case "completed":
+        return <Badge variant="secondary">Completed</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  if (isLoading) {
     return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4" />
-          <p>Loading your reservations...</p>
+      <Container>
+        <PageHeader
+          title="My Reservations"
+          description="View and manage your restaurant reservations"
+        />
+        <div className="flex justify-center">
+          <p>Loading reservations...</p>
         </div>
-        <Footer />
-      </div>
+      </Container>
     );
   }
 
-  if (!user) {
+  if (isError) {
     return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <h1 className="text-3xl font-bold">Please log in</h1>
-          <p className="mt-4">You need to be logged in to view your reservations.</p>
-          <Button asChild className="mt-6">
-            <Link to="/login">Log In</Link>
-          </Button>
+      <Container>
+        <PageHeader
+          title="My Reservations"
+          description="View and manage your restaurant reservations"
+        />
+        <div className="flex justify-center">
+          <p className="text-destructive">Error loading reservations</p>
         </div>
-        <Footer />
-      </div>
+      </Container>
     );
   }
 
-  if (loading) {
-    return (
-      <div>
-        <Header />
-        <div className="container mx-auto py-20 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4" />
-          <p>Loading your reservations...</p>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  const upcomingReservations = getUpcomingReservations();
+  const pastReservations = getPastReservations();
+  const dateReservations = getReservationsForSelectedDate();
 
   return (
-    <div>
-      <Header />
-      <main className="container mx-auto py-12 px-4">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div className="text-center">
-            <h1 className="text-3xl font-bold">Your Reservations</h1>
-            <p className="text-muted-foreground">
-              Manage your upcoming and past restaurant bookings.
-            </p>
-          </div>
+    <Container>
+      <PageHeader
+        title="My Reservations"
+        description="View and manage your restaurant reservations"
+      />
 
-          {reservations.length === 0 ? (
-            <Card className="text-center">
-              <CardHeader>
-                <CardTitle>No reservations found</CardTitle>
-                <CardDescription>Book a table at your favorite restaurant!</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild>
-                  <Link to="/restaurants">Find a Restaurant</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            reservations.map((reservation) => (
-              <Card key={reservation.id} className="overflow-hidden">
-                <CardHeader className="bg-muted/50">
-                  <CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Utensils className="h-4 w-4" />
-                      Reservation at {reservation.location?.restaurant?.name || "Unknown Restaurant"}
-                    </div>
-                  </CardTitle>
-                  <CardDescription>
-                    {format(new Date(reservation.reservation_date), 'PPP')} at {reservation.reservation_time}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4 pt-6">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.reservation_time}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.party_size} guests</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span>{reservation.location?.address}, {reservation.location?.city}</span>
-                  </div>
-                  <div className="mb-2">
-                    <ReservationStatus status={reservation.status} />
-                  </div>
-                </CardContent>
-                <CardFooter className="flex justify-end gap-2 bg-muted/20 py-3">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" onClick={() => setSelectedReservation(reservation)}>
-                        <Eye className="h-4 w-4 mr-2" /> View Details
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Reservation Details</DialogTitle>
-                        <DialogDescription>
-                          {reservation.location?.restaurant?.name} on {format(new Date(reservation.reservation_date), 'PPP')}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <h4 className="text-sm font-medium">Date</h4>
-                            <p>{format(new Date(reservation.reservation_date), 'PPP')}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 space-y-6">
+          <Tabs defaultValue="upcoming">
+            <TabsList className="mb-4">
+              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+              <TabsTrigger value="past">Past</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="upcoming">
+              {upcomingReservations.length === 0 ? (
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-muted-foreground">
+                      You don't have any upcoming reservations.
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {upcomingReservations.map((reservation) => {
+                    const resDate = new Date(`${reservation.reservation_date}T${reservation.reservation_time}`);
+                    const timeUntil = formatDistance(resDate, new Date(), { addSuffix: true });
+
+                    return (
+                      <Card key={reservation.id}>
+                        <CardHeader className="pb-2">
+                          <div className="flex justify-between">
+                            <CardTitle>
+                              {reservation.location?.restaurant?.name || "Restaurant"}
+                            </CardTitle>
+                            {getStatusBadge(reservation.status)}
                           </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Time</h4>
-                            <p>{reservation.reservation_time}</p>
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Party Size</h4>
-                            <p>{reservation.party_size} people</p>
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-medium">Status</h4>
-                            <ReservationStatus status={reservation.status} />
-                          </div>
-                          {reservation.special_requests && (
-                            <div className="col-span-2">
-                              <h4 className="text-sm font-medium">Special Requests</h4>
-                              <p className="text-sm">{reservation.special_requests}</p>
+                          <CardDescription>
+                            {format(new Date(`${reservation.reservation_date}T${reservation.reservation_time}`), "EEEE, MMMM d, yyyy 'at' h:mm a")}
+                            <span className="ml-2 font-medium">({timeUntil})</span>
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="pb-2">
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Party Size</p>
+                              <p>{reservation.party_size} {reservation.party_size === 1 ? "person" : "people"}</p>
                             </div>
-                          )}
-                        </div>
-                        
-                        {reservation.status !== 'cancelled' && (
-                          <div className="pt-4 border-t">
+                            <div>
+                              <p className="text-muted-foreground">Location</p>
+                              <p>{reservation.location?.address || "Unknown location"}</p>
+                            </div>
+                            {reservation.table && (
+                              <div>
+                                <p className="text-muted-foreground">Table</p>
+                                <p>Table {reservation.table.table_number}</p>
+                              </div>
+                            )}
+                            {reservation.special_requests && (
+                              <div className="col-span-2">
+                                <p className="text-muted-foreground">Special Requests</p>
+                                <p>{reservation.special_requests}</p>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                        <CardFooter>
+                          {reservation.status !== 'cancelled' && (
                             <Button 
-                              variant="destructive" 
+                              variant="outline" 
+                              className="w-full" 
                               onClick={() => handleCancelReservation(reservation.id)}
                             >
-                              <XCircle className="h-4 w-4 mr-2" /> Cancel Reservation
+                              <XIcon className="h-4 w-4 mr-2" /> Cancel Reservation
                             </Button>
-                          </div>
-                        )}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </CardFooter>
-              </Card>
-            ))
-          )}
+                          )}
+                        </CardFooter>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="past">
+              {pastReservations.length === 0 ? (
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-muted-foreground">
+                      You don't have any past reservations.
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Past Reservations</CardTitle>
+                    </CardHeader>
+                    <ScrollArea className="h-[400px]">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Restaurant</TableHead>
+                            <TableHead>Date & Time</TableHead>
+                            <TableHead>Party Size</TableHead>
+                            <TableHead>Status</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {pastReservations.map((reservation) => (
+                            <TableRow key={reservation.id}>
+                              <TableCell className="font-medium">
+                                {reservation.location?.restaurant?.name || "Restaurant"}
+                              </TableCell>
+                              <TableCell>
+                                {format(new Date(`${reservation.reservation_date}T${reservation.reservation_time}`), "MMM d, yyyy 'at' h:mm a")}
+                              </TableCell>
+                              <TableCell>{reservation.party_size} {reservation.party_size === 1 ? "person" : "people"}</TableCell>
+                              <TableCell>{getStatusBadge(reservation.status)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </ScrollArea>
+                  </Card>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </div>
-      </main>
-      <Footer />
-    </div>
+
+        <div className="lg:col-span-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <CalendarRange className="mr-2 h-5 w-5" /> Reservation Calendar
+              </CardTitle>
+              <CardDescription>
+                View your reservations by date
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Calendar
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                className="rounded-md border"
+                modifiers={{
+                  hasReservation: (day) => getDayHasReservation(day),
+                }}
+                modifiersStyles={{
+                  hasReservation: { fontWeight: "bold", backgroundColor: "hsl(var(--primary) / 0.1)" },
+                }}
+              />
+              
+              <div className="mt-4">
+                <h3 className="font-medium">
+                  {date ? format(date, "MMMM d, yyyy") : "Select a date"}
+                </h3>
+                {dateReservations.length === 0 ? (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    No reservations for this date
+                  </p>
+                ) : (
+                  <ul className="space-y-2 mt-2">
+                    {dateReservations.map((res) => (
+                      <li key={res.id} className="text-sm border rounded-md p-2">
+                        <div className="flex justify-between">
+                          <span className="font-medium">{res.location?.restaurant?.name}</span>
+                          {getStatusBadge(res.status)}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {res.reservation_time} • {res.party_size} {res.party_size === 1 ? "person" : "people"}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button variant="outline" className="w-full" asChild>
+                <a href="/restaurants">
+                  Make New Reservation <ArrowRightIcon className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    </Container>
   );
 }
+
+export default ReservationsPage;

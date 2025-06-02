@@ -20,7 +20,16 @@ interface ConfirmReservationStepProps {
  * @param {ConfirmReservationStepProps} props - The properties for the component.
  * @returns {JSX.Element} The rendered component.
  */
-export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ date, time, guests, availableTables, selectedTable, specialRequests, depositAmount, restaurantName }) => {
+export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ 
+  date, 
+  time, 
+  guests, 
+  availableTables, 
+  selectedTable, 
+  specialRequests, 
+  depositAmount, 
+  restaurantName 
+}) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
       if (table) {

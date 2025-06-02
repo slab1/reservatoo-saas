@@ -76,7 +76,7 @@ export function TransactionHistory({ restaurantId }: TransactionHistoryProps) {
         }
       );
       
-      if (result.success) {
+      if (result && result.success) {
         toast.success(result.message);
       } else {
         toast.error('Failed to generate report');

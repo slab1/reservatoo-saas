@@ -1,3 +1,4 @@
+
 import { toast } from "sonner";
 import { HandleApiErrorReturnType } from './types';
 import { Json } from './types';
@@ -18,14 +19,9 @@ export const convertToJson = (input: unknown): Json => {
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown): HandleApiErrorReturnType => {
+export const handleApiError = (error: unknown, customMessage?: string): void => {
   console.error("API Error:", error); // Log the error object directly
-  toast.error("An error occurred while connecting to the server.");
-  return {
-    data: null,
-    error: error instanceof Error ? error.message : String(error),
-    status: 500, // Generic error status
-  };
+  toast.error(customMessage || "An error occurred while connecting to the server.");
 };
 
 /**

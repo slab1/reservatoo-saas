@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -113,7 +114,7 @@ export function LocationsTable() {
       {isFormOpen && (
         <LocationForm 
           location={editingLocation} 
-          restaurants={restaurants || []}
+          restaurants={restaurants as Restaurant[]}
           onClose={handleFormClose} 
           onSubmit={handleFormSubmit} 
         />

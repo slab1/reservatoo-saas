@@ -41,8 +41,9 @@ export const profileApi = {
 
       if (error) throw error;
 
-      return mapProfileData(data as ProfileFromDb); // Explicitly cast data to ProfileFromDb
+      return mapProfileData(data as ProfileFromDb);
     } catch (error) {
+      console.error("Error in getById:", error);
       handleApiError(error);
       return null;
     }
@@ -89,7 +90,7 @@ export const profileApi = {
 
       if (error) throw error;
 
-      return (data as ProfileFromDb[]).map(mapProfileData); // Ensure data is correctly typed
+      return (data as ProfileFromDb[]).map(mapProfileData);
     } catch (error) {
       handleApiError(error);
       return [];

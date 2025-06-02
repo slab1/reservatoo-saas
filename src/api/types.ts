@@ -184,11 +184,7 @@ export interface LoyaltyReward {
   updated_at: string;
 }
 
-export type HandleApiErrorReturnType<T = null> = {
-  data: T;
-  error: string | null;
-  status: number;
-};
+export type HandleApiErrorReturnType<T = null> = void;
 
 
 export interface LoyaltyRedemption {

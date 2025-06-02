@@ -27,7 +27,7 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
     const fetchGallery = async () => {
       try {
         const images = await restaurantApi.getGallery(restaurantId);
-        setGalleryImages(images);
+        setGalleryImages(images || []);
       } catch (error) {
         console.error("Error fetching gallery:", error);
         toast.error("Failed to load gallery images");
@@ -54,11 +54,13 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
         caption: newImageCaption
       });
 
-      setGalleryImages([...galleryImages, newImage]);
-      setNewImageUrl("");
-      setNewImageCaption("");
-      setIsAddDialogOpen(false);
-      toast.success("Image added to gallery");
+      if (newImage) {
+        setGalleryImages([...galleryImages, newImage]);
+        setNewImageUrl("");
+        setNewImageCaption("");
+        setIsAddDialogOpen(false);
+        toast.success("Image added to gallery");
+      }
     } catch (error) {
       console.error("Error adding image:", error);
       toast.error("Failed to add image");
