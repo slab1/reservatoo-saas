@@ -81,7 +81,7 @@ export function RestaurantsTable() {
     if (!restaurantToDelete) return;
     
     try {
-      await restaurantApi.delete(restaurantToDelete.id, deleteReason);
+      await restaurantApi.delete(restaurantToDelete.id);
       toast.success("Restaurant deleted successfully");
       refetch();
       setShowDeleteDialog(false);

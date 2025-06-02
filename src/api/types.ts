@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -105,6 +104,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
+  menu_items?: MenuItem[]; // Add this alias for backward compatibility
 }
 
 export interface Reservation {

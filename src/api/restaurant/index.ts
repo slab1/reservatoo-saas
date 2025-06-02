@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
+import { restaurantGalleryApi } from "./gallery";
 
 export const restaurantApi = {
   getAll: async (): Promise<Restaurant[]> => {
@@ -27,7 +28,9 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*)
+          locations:restaurant_locations(*),
+          menuCategories:menu_categories(*),
+          gallery:restaurant_gallery(*)
         `)
         .eq("id", id)
         .single();
@@ -86,7 +89,13 @@ export const restaurantApi = {
       handleApiError(error);
       return false;
     }
-  }
+  },
+
+  // Gallery methods
+  getGallery: restaurantGalleryApi.getGallery,
+  addGalleryImage: restaurantGalleryApi.addGalleryImage,
+  deleteGalleryImage: restaurantGalleryApi.deleteGalleryImage,
+  updateGalleryImage: restaurantGalleryApi.updateGalleryImage
 };
 
 export default restaurantApi;
