@@ -1,360 +1,514 @@
 
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
-import { PlusCircle, Edit, Trash2, Utensils, Plus, Search } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "sonner";
-import restaurantApi from "@/api/restaurant";
-import { menuItemApi } from "@/api/menuItem";
-import { menuCategoryApi } from "@/api/menuCategory";
-import { Input } from "@/components/ui/input";
-import { MenuItemForm } from "./menu/MenuItemForm";
-import { MenuCategoryForm } from "./menu/MenuCategoryForm";
-import { Restaurant, MenuItem, MenuCategory } from "@/api/types";
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Edit, Trash2, DollarSign, ImageIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Restaurant } from '@/api/types';
+
+interface MenuItem {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  category_id?: string;
+  restaurant_id?: string;
+  image_url?: string;
+  is_available: boolean;
+  created_at: string;
+}
+
+interface MenuCategory {
+  id: string;
+  name: string;
+  description?: string;
+}
 
 interface MenuTabProps {
   restaurants: Restaurant[];
 }
 
 export function MenuTab({ restaurants }: MenuTabProps) {
-  const { user } = useAuth();
-  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("");
-  const [isMenuItemFormOpen, setIsMenuItemFormOpen] = useState(false);
-  const [isCategoryFormOpen, setIsCategoryFormOpen] = useState(false);
-  const [editingMenuItem, setEditingMenuItem] = useState<MenuItem | null>(null);
-  const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-
-  // Set default restaurant selection
-  useEffect(() => {
-    if (restaurants.length > 0 && !selectedRestaurantId) {
-      setSelectedRestaurantId(restaurants[0].id);
-    }
-  }, [restaurants, selectedRestaurantId]);
-
-  // Fetch menu items for selected restaurant
-  const { 
-    data: menuItems = [], 
-    isLoading: menuItemsLoading, 
-    refetch: refetchMenuItems 
-  } = useQuery({
-    queryKey: ["menu-items", selectedRestaurantId],
-    queryFn: () => selectedRestaurantId ? menuItemApi.getByRestaurantId(selectedRestaurantId) : Promise.resolve([]),
-    enabled: !!selectedRestaurantId
+  const [selectedRestaurant, setSelectedRestaurant] = useState<string>(
+    restaurants.length > 0 ? restaurants[0].id : ''
+  );
+  const [isAddItemDialogOpen, setIsAddItemDialogOpen] = useState(false);
+  const [isAddCategoryDialogOpen, setIsAddCategoryDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  
+  const [newItem, setNewItem] = useState({
+    name: '',
+    description: '',
+    price: 0,
+    category_id: '',
+    image_url: '',
+    is_available: true
   });
+
+  const [newCategory, setNewCategory] = useState({
+    name: '',
+    description: ''
+  });
+
+  const queryClient = useQueryClient();
 
   // Fetch menu categories
-  const {
-    data: categories = [],
-    isLoading: categoriesLoading,
-    refetch: refetchCategories
-  } = useQuery({
-    queryKey: ["menu-categories"],
-    queryFn: () => menuCategoryApi.getAll(),
+  const { data: categories = [] } = useQuery({
+    queryKey: ['menu-categories'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('menu_categories')
+        .select('*')
+        .order('name');
+      
+      if (error) throw error;
+      return data as MenuCategory[];
+    }
   });
 
-  // Filtered menu items based on search and category
-  const filteredMenuItems = menuItems.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          item.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = categoryFilter === "all" || item.category_id === categoryFilter;
-    return matchesSearch && matchesCategory;
+  // Fetch menu items for selected restaurant
+  const { data: menuItems = [], isLoading } = useQuery({
+    queryKey: ['menu-items', selectedRestaurant],
+    queryFn: async () => {
+      if (!selectedRestaurant) return [];
+      
+      const { data, error } = await supabase
+        .from('menu_items')
+        .select(`
+          *,
+          menu_categories(name)
+        `)
+        .eq('restaurant_id', selectedRestaurant)
+        .order('category_id', { ascending: true });
+      
+      if (error) throw error;
+      return data as (MenuItem & { menu_categories?: { name: string } })[];
+    },
+    enabled: !!selectedRestaurant
   });
 
-  // Handle adding a new menu item
-  const handleAddMenuItem = () => {
-    setEditingMenuItem(null);
-    setIsMenuItemFormOpen(true);
-  };
+  // Create category mutation
+  const createCategoryMutation = useMutation({
+    mutationFn: async (category: typeof newCategory) => {
+      const { data, error } = await supabase
+        .from('menu_categories')
+        .insert(category)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['menu-categories'] });
+      setIsAddCategoryDialogOpen(false);
+      setNewCategory({ name: '', description: '' });
+      toast.success('Category created successfully');
+    },
+    onError: (error) => {
+      toast.error('Failed to create category: ' + error.message);
+    }
+  });
 
-  // Handle editing a menu item
-  const handleEditMenuItem = (menuItem: MenuItem) => {
-    setEditingMenuItem(menuItem);
-    setIsMenuItemFormOpen(true);
-  };
+  // Create/update item mutation
+  const saveItemMutation = useMutation({
+    mutationFn: async (item: typeof newItem & { id?: string }) => {
+      const itemData = {
+        ...item,
+        restaurant_id: selectedRestaurant,
+        category_id: item.category_id || null
+      };
 
-  // Handle deleting a menu item
-  const handleDeleteMenuItem = async (menuItemId: string) => {
-    if (confirm("Are you sure you want to delete this menu item?")) {
-      try {
-        await menuItemApi.delete(menuItemId);
-        toast.success("Menu item deleted successfully");
-        refetchMenuItems();
-      } catch (error) {
-        toast.error("Error deleting menu item");
-        console.error(error);
+      if (item.id) {
+        // Update existing item
+        const { data, error } = await supabase
+          .from('menu_items')
+          .update(itemData)
+          .eq('id', item.id)
+          .select()
+          .single();
+        
+        if (error) throw error;
+        return data;
+      } else {
+        // Create new item
+        const { data, error } = await supabase
+          .from('menu_items')
+          .insert(itemData)
+          .select()
+          .single();
+        
+        if (error) throw error;
+        return data;
       }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['menu-items', selectedRestaurant] });
+      setIsAddItemDialogOpen(false);
+      setEditingItem(null);
+      setNewItem({
+        name: '',
+        description: '',
+        price: 0,
+        category_id: '',
+        image_url: '',
+        is_available: true
+      });
+      toast.success(editingItem ? 'Item updated successfully' : 'Item created successfully');
+    },
+    onError: (error) => {
+      toast.error('Failed to save item: ' + error.message);
+    }
+  });
+
+  // Delete item mutation
+  const deleteItemMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      const { error } = await supabase
+        .from('menu_items')
+        .delete()
+        .eq('id', itemId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['menu-items', selectedRestaurant] });
+      toast.success('Item deleted successfully');
+    },
+    onError: (error) => {
+      toast.error('Failed to delete item: ' + error.message);
+    }
+  });
+
+  const handleEditItem = (item: MenuItem) => {
+    setEditingItem(item);
+    setNewItem({
+      name: item.name,
+      description: item.description || '',
+      price: item.price,
+      category_id: item.category_id || '',
+      image_url: item.image_url || '',
+      is_available: item.is_available
+    });
+    setIsAddItemDialogOpen(true);
+  };
+
+  const handleSubmitItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedRestaurant) {
+      toast.error('Please select a restaurant');
+      return;
+    }
+
+    const itemToSave = editingItem 
+      ? { ...newItem, id: editingItem.id }
+      : newItem;
+
+    saveItemMutation.mutate(itemToSave);
+  };
+
+  const handleSubmitCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    createCategoryMutation.mutate(newCategory);
+  };
+
+  const handleDeleteItem = (itemId: string) => {
+    if (window.confirm('Are you sure you want to delete this menu item?')) {
+      deleteItemMutation.mutate(itemId);
     }
   };
 
-  // Handle adding a new category
-  const handleAddCategory = () => {
-    setEditingCategory(null);
-    setIsCategoryFormOpen(true);
-  };
-
-  // Handle editing a category
-  const handleEditCategory = (category: MenuCategory) => {
-    setEditingCategory(category);
-    setIsCategoryFormOpen(true);
-  };
-
-  // Handle toggle menu item availability
-  const handleToggleAvailability = async (menuItem: MenuItem) => {
-    try {
-      await menuItemApi.update(menuItem.id, { is_available: !menuItem.is_available });
-      toast.success(`${menuItem.name} ${menuItem.is_available ? 'marked as unavailable' : 'marked as available'}`);
-      refetchMenuItems();
-    } catch (error) {
-      toast.error("Error updating menu item availability");
-      console.error(error);
+  // Group items by category
+  const groupedItems = menuItems.reduce((acc, item) => {
+    const categoryName = item.menu_categories?.name || 'Uncategorized';
+    if (!acc[categoryName]) {
+      acc[categoryName] = [];
     }
-  };
+    acc[categoryName].push(item);
+    return acc;
+  }, {} as Record<string, typeof menuItems>);
 
-  // Format price for display
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
-  };
-
-  // Get category name by ID
-  const getCategoryName = (categoryId: string | undefined) => {
-    if (!categoryId) return "Uncategorized";
-    const category = categories.find(cat => cat.id === categoryId);
-    return category ? category.name : "Uncategorized";
-  };
+  if (restaurants.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Menu Management</CardTitle>
+          <CardDescription>No restaurants available</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">
+            Please create a restaurant first to manage menu items.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Menu Management</CardTitle>
-        <CardDescription>Add, update, and organize your menu items</CardDescription>
-      </CardHeader>
-      
-      <CardContent>
-        {restaurants.length === 0 ? (
-          <div className="text-center p-6">
-            <Utensils className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
-            <p className="mt-2 text-lg font-medium">No restaurants found</p>
-            <p className="text-muted-foreground">Please add a restaurant first to manage menus.</p>
-          </div>
-        ) : (
-          <>
-            {/* Restaurant selector */}
-            <div className="mb-6 flex flex-wrap gap-2">
-              {restaurants.map((restaurant) => (
-                <Button
-                  key={restaurant.id}
-                  variant={selectedRestaurantId === restaurant.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSelectedRestaurantId(restaurant.id)}
-                >
-                  {restaurant.name}
+    <div className="space-y-6">
+      {/* Restaurant Selection */}
+      {restaurants.length > 1 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Select Restaurant</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Select value={selectedRestaurant} onValueChange={setSelectedRestaurant}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a restaurant" />
+              </SelectTrigger>
+              <SelectContent>
+                {restaurants.map((restaurant) => (
+                  <SelectItem key={restaurant.id} value={restaurant.id}>
+                    {restaurant.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Actions */}
+      <div className="flex gap-4">
+        <Dialog open={isAddCategoryDialogOpen} onOpenChange={setIsAddCategoryDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Category
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Menu Category</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmitCategory} className="space-y-4">
+              <div>
+                <Label htmlFor="category_name">Category Name</Label>
+                <Input
+                  id="category_name"
+                  value={newCategory.name}
+                  onChange={(e) => setNewCategory(prev => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="category_description">Description</Label>
+                <Textarea
+                  id="category_description"
+                  value={newCategory.description}
+                  onChange={(e) => setNewCategory(prev => ({ ...prev, description: e.target.value }))}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" disabled={createCategoryMutation.isPending}>
+                  {createCategoryMutation.isPending ? 'Creating...' : 'Create Category'}
                 </Button>
-              ))}
-            </div>
+                <Button type="button" variant="outline" onClick={() => setIsAddCategoryDialogOpen(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
-            {/* Menu management tabs */}
-            <Tabs defaultValue="items" className="space-y-4">
-              <TabsList>
-                <TabsTrigger value="items">Menu Items</TabsTrigger>
-                <TabsTrigger value="categories">Categories</TabsTrigger>
-              </TabsList>
-
-              {/* Menu Items Tab */}
-              <TabsContent value="items" className="space-y-4">
-                <div className="flex justify-between items-center flex-wrap gap-2">
-                  <div className="flex gap-2 flex-1">
-                    <div className="relative flex-1 max-w-sm">
-                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Search menu items..."
-                        className="pl-8"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                    </div>
-                    
-                    <select 
-                      className="border rounded-md px-3 py-2"
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                    >
-                      <option value="all">All Categories</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>{category.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <Button onClick={handleAddMenuItem}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Menu Item
-                  </Button>
+        <Dialog open={isAddItemDialogOpen} onOpenChange={(open) => {
+          setIsAddItemDialogOpen(open);
+          if (!open) {
+            setEditingItem(null);
+            setNewItem({
+              name: '',
+              description: '',
+              price: 0,
+              category_id: '',
+              image_url: '',
+              is_available: true
+            });
+          }
+        }}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Menu Item
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{editingItem ? 'Edit Menu Item' : 'Add Menu Item'}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmitItem} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="item_name">Item Name</Label>
+                  <Input
+                    id="item_name"
+                    value={newItem.name}
+                    onChange={(e) => setNewItem(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
                 </div>
-
-                {menuItemsLoading ? (
-                  <div className="py-4 text-center">Loading menu items...</div>
-                ) : filteredMenuItems && filteredMenuItems.length > 0 ? (
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredMenuItems.map((menuItem) => (
-                      <Card key={menuItem.id} className={menuItem.is_available ? "" : "opacity-70"}>
-                        <div className="aspect-video relative overflow-hidden rounded-t-lg">
-                          {menuItem.image_url ? (
-                            <img 
-                              src={menuItem.image_url} 
-                              alt={menuItem.name} 
-                              className="object-cover w-full h-full" 
-                            />
-                          ) : (
-                            <div className="bg-muted w-full h-full flex items-center justify-center">
-                              <Utensils className="h-12 w-12 text-muted-foreground" />
-                            </div>
-                          )}
-                          {!menuItem.is_available && (
-                            <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                              <p className="text-muted-foreground font-medium">Currently Unavailable</p>
-                            </div>
-                          )}
-                        </div>
-                        
-                        <CardContent className="pt-4">
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <h3 className="font-semibold">{menuItem.name}</h3>
-                              <p className="text-sm text-muted-foreground">{getCategoryName(menuItem.category_id)}</p>
-                            </div>
-                            <p className="font-medium">{formatPrice(menuItem.price)}</p>
-                          </div>
-                          
-                          {menuItem.description && (
-                            <p className="mt-2 text-sm line-clamp-3">{menuItem.description}</p>
-                          )}
-                        </CardContent>
-                        
-                        <CardFooter className="flex justify-between pt-0">
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => handleToggleAvailability(menuItem)}
-                          >
-                            {menuItem.is_available ? 'Mark Unavailable' : 'Mark Available'}
-                          </Button>
-                          
-                          <div className="flex gap-1">
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => handleEditMenuItem(menuItem)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => handleDeleteMenuItem(menuItem.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </CardFooter>
-                      </Card>
-                    ))}
+                <div>
+                  <Label htmlFor="item_price">Price</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="item_price"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={newItem.price}
+                      onChange={(e) => setNewItem(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
+                      className="pl-9"
+                      required
+                    />
                   </div>
-                ) : (
-                  <div className="text-center p-8 border rounded-lg bg-muted/30">
-                    <Utensils className="mx-auto h-10 w-10 text-muted-foreground" />
-                    <p className="mt-2">No menu items found</p>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {searchTerm || categoryFilter !== "all" ? "Try adjusting your search or filter" : "Add your first menu item to get started"}
-                    </p>
-                    {!searchTerm && categoryFilter === "all" && (
-                      <Button onClick={handleAddMenuItem} variant="outline">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Your First Item
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </TabsContent>
-
-              {/* Categories Tab */}
-              <TabsContent value="categories" className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="text-lg font-medium">Menu Categories</h3>
-                  <Button onClick={handleAddCategory}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Category
-                  </Button>
                 </div>
-
-                {categoriesLoading ? (
-                  <div className="py-4 text-center">Loading categories...</div>
-                ) : categories && categories.length > 0 ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              </div>
+              
+              <div>
+                <Label htmlFor="item_category">Category</Label>
+                <Select value={newItem.category_id} onValueChange={(value) => setNewItem(prev => ({ ...prev, category_id: value }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
                     {categories.map((category) => (
-                      <Card key={category.id}>
-                        <CardHeader>
-                          <CardTitle>{category.name}</CardTitle>
-                          {category.description && (
-                            <CardDescription>{category.description}</CardDescription>
-                          )}
-                        </CardHeader>
-                        <CardFooter className="flex justify-end gap-2">
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => handleEditCategory(category)}
-                          >
-                            <Edit className="h-4 w-4 mr-1" /> Edit
-                          </Button>
-                        </CardFooter>
-                      </Card>
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
                     ))}
-                  </div>
-                ) : (
-                  <div className="text-center p-8 border rounded-lg bg-muted/30">
-                    <p className="mb-4">No categories found</p>
-                    <Button onClick={handleAddCategory} variant="outline">
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add Your First Category
-                    </Button>
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
-          </>
-        )}
-      </CardContent>
+                  </SelectContent>
+                </Select>
+              </div>
 
-      {/* Menu Item Form Dialog */}
-      <MenuItemForm
-        open={isMenuItemFormOpen}
-        onClose={() => setIsMenuItemFormOpen(false)}
-        menuItem={editingMenuItem}
-        restaurantId={selectedRestaurantId}
-        categories={categories}
-        onSave={() => {
-          setIsMenuItemFormOpen(false);
-          refetchMenuItems();
-        }}
-      />
+              <div>
+                <Label htmlFor="item_description">Description</Label>
+                <Textarea
+                  id="item_description"
+                  value={newItem.description}
+                  onChange={(e) => setNewItem(prev => ({ ...prev, description: e.target.value }))}
+                  rows={3}
+                />
+              </div>
 
-      {/* Category Form Dialog */}
-      <MenuCategoryForm
-        open={isCategoryFormOpen}
-        onClose={() => setIsCategoryFormOpen(false)}
-        category={editingCategory}
-        onSave={() => {
-          setIsCategoryFormOpen(false);
-          refetchCategories();
-        }}
-      />
-    </Card>
+              <div>
+                <Label htmlFor="item_image">Image URL</Label>
+                <div className="relative">
+                  <ImageIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="item_image"
+                    type="url"
+                    value={newItem.image_url}
+                    onChange={(e) => setNewItem(prev => ({ ...prev, image_url: e.target.value }))}
+                    className="pl-9"
+                    placeholder="https://example.com/image.jpg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="item_available"
+                  checked={newItem.is_available}
+                  onCheckedChange={(checked) => setNewItem(prev => ({ ...prev, is_available: checked }))}
+                />
+                <Label htmlFor="item_available">Available for ordering</Label>
+              </div>
+
+              <div className="flex gap-2">
+                <Button type="submit" disabled={saveItemMutation.isPending}>
+                  {saveItemMutation.isPending ? 'Saving...' : (editingItem ? 'Update Item' : 'Add Item')}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setIsAddItemDialogOpen(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Menu Items */}
+      {isLoading ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="text-center">Loading menu items...</div>
+          </CardContent>
+        </Card>
+      ) : Object.keys(groupedItems).length === 0 ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="text-center text-muted-foreground">
+              <p>No menu items found</p>
+              <p className="text-sm mt-1">Start by adding your first menu item</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {Object.entries(groupedItems).map(([categoryName, items]) => (
+            <Card key={categoryName}>
+              <CardHeader>
+                <CardTitle>{categoryName}</CardTitle>
+                <CardDescription>{items.length} item{items.length !== 1 ? 's' : ''}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4">
+                  {items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h4 className="font-medium">{item.name}</h4>
+                          <Badge variant={item.is_available ? "secondary" : "outline"}>
+                            {item.is_available ? 'Available' : 'Unavailable'}
+                          </Badge>
+                          <span className="font-semibold text-primary">${item.price.toFixed(2)}</span>
+                        </div>
+                        {item.description && (
+                          <p className="text-sm text-muted-foreground mb-2">{item.description}</p>
+                        )}
+                        {item.image_url && (
+                          <img 
+                            src={item.image_url} 
+                            alt={item.name}
+                            className="w-16 h-16 object-cover rounded mt-2"
+                          />
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditItem(item)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteItem(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

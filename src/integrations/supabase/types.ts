@@ -20,6 +20,7 @@ export type Database = {
           id: number
           location: string
           menu_description: string | null
+          payment_status: string | null
           special_requests: string | null
           status: string
           total_amount: number
@@ -36,6 +37,7 @@ export type Database = {
           id?: never
           location: string
           menu_description?: string | null
+          payment_status?: string | null
           special_requests?: string | null
           status?: string
           total_amount: number
@@ -52,6 +54,7 @@ export type Database = {
           id?: never
           location?: string
           menu_description?: string | null
+          payment_status?: string | null
           special_requests?: string | null
           status?: string
           total_amount?: number
@@ -561,7 +564,7 @@ export type Database = {
       }
       restaurants: {
         Row: {
-          adminId: string | null
+          admin_id: string | null
           created_at: string
           cuisine: string | null
           description: string | null
@@ -575,7 +578,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          adminId?: string | null
+          admin_id?: string | null
           created_at?: string
           cuisine?: string | null
           description?: string | null
@@ -589,7 +592,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          adminId?: string | null
+          admin_id?: string | null
           created_at?: string
           cuisine?: string | null
           description?: string | null
@@ -859,6 +862,13 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "schedule_preferences_preferred_shift_type_id_fkey"
+            columns: ["preferred_shift_type_id"]
+            isOneToOne: false
+            referencedRelation: "shift_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_preferences_shift_type_id_fkey"
             columns: ["preferred_shift_type_id"]
             isOneToOne: false
             referencedRelation: "shift_types"
@@ -1158,6 +1168,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_roles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       waitlist: {
@@ -1223,6 +1240,10 @@ export type Database = {
           | Record<PropertyKey, never>
           | { manager_role: string; target_role: string }
         Returns: boolean
+      }
+      get_user_role: {
+        Args: { user_id: string }
+        Returns: string
       }
       user_has_role: {
         Args:

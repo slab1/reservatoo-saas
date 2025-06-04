@@ -1,296 +1,292 @@
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { waitlistApi, WaitlistEntry } from "@/api/waitlist";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { format, differenceInMinutes } from "date-fns";
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Clock, Users, Phone, MessageSquare, CheckCircle, XCircle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface WaitlistEntry {
+  id: string;
+  name: string;
+  phone: string;
+  party_size: number;
+  estimated_wait_time?: number;
+  special_requests?: string;
+  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
+  created_at: string;
+}
 
 interface WaitlistManagementProps {
   restaurantId: string;
 }
 
-export const WaitlistManagement = ({ restaurantId }: WaitlistManagementProps) => {
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>("waiting");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-
-  const { data: waitlistEntries, isLoading, refetch } = useQuery({
-    queryKey: ["waitlist", restaurantId],
-    queryFn: () => waitlistApi.getByRestaurantId(restaurantId),
-    enabled: !!restaurantId,
+export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newEntry, setNewEntry] = useState({
+    name: '',
+    phone: '',
+    party_size: 2,
+    estimated_wait_time: 30,
+    special_requests: ''
   });
 
-  const getStatusColor = (status: WaitlistEntry['status']) => {
+  const queryClient = useQueryClient();
+
+  const { data: waitlistEntries = [], isLoading } = useQuery({
+    queryKey: ['waitlist', restaurantId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('waitlist')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .eq('status', 'waiting')
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      return data as WaitlistEntry[];
+    },
+    enabled: !!restaurantId
+  });
+
+  const addToWaitlistMutation = useMutation({
+    mutationFn: async (entry: typeof newEntry) => {
+      const { data, error } = await supabase
+        .from('waitlist')
+        .insert({
+          restaurant_id: restaurantId,
+          name: entry.name,
+          phone: entry.phone,
+          party_size: entry.party_size,
+          estimated_wait_time: entry.estimated_wait_time,
+          special_requests: entry.special_requests,
+          status: 'waiting'
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
+      setIsAddDialogOpen(false);
+      setNewEntry({
+        name: '',
+        phone: '',
+        party_size: 2,
+        estimated_wait_time: 30,
+        special_requests: ''
+      });
+      toast.success('Added to waitlist successfully');
+    },
+    onError: (error) => {
+      toast.error('Failed to add to waitlist: ' + error.message);
+    }
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase
+        .from('waitlist')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
+      toast.success('Waitlist updated successfully');
+    },
+    onError: (error) => {
+      toast.error('Failed to update waitlist: ' + error.message);
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    addToWaitlistMutation.mutate(newEntry);
+  };
+
+  const getStatusBadgeVariant = (status: string) => {
     switch (status) {
-      case "waiting":
-        return "bg-amber-100 text-amber-800 border-amber-200";
-      case "seated":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "cancelled":
-        return "bg-red-100 text-red-800 border-red-200";
-      case "no_show":
-        return "bg-gray-100 text-gray-800 border-gray-200";
-      default:
-        return "bg-gray-100 text-gray-500";
+      case 'waiting': return 'default';
+      case 'seated': return 'secondary';
+      case 'cancelled': return 'destructive';
+      case 'no_show': return 'outline';
+      default: return 'default';
     }
   };
 
-  const getWaitTime = (entry: WaitlistEntry) => {
-    if (entry.estimated_wait_time) {
-      return `${entry.estimated_wait_time} min`;
-    }
-    
-    if (entry.created_at) {
-      const waitTime = differenceInMinutes(new Date(), new Date(entry.created_at));
-      return `${waitTime} min`;
-    }
-    
-    return "Unknown";
-  };
-
-  const handleStatusChange = async (id: string, newStatus: WaitlistEntry['status']) => {
-    try {
-      setIsProcessing(true);
-      const updatedEntry = await waitlistApi.updateStatus(id, newStatus);
-      if (updatedEntry) {
-        refetch();
-        toast.success(`Guest ${newStatus === "seated" ? "seated" : newStatus === "cancelled" ? "removed" : "marked as no-show"} successfully`);
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast.error("Failed to update waitlist entry");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleUpdateWaitTime = async (id: string, waitTime: number) => {
-    try {
-      setIsProcessing(true);
-      const updatedEntry = await waitlistApi.updateWaitTime(id, waitTime);
-      if (updatedEntry) {
-        refetch();
-        toast.success("Wait time updated successfully");
-      }
-    } catch (error) {
-      console.error("Error updating wait time:", error);
-      toast.error("Failed to update wait time");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleSendNotification = async (id: string) => {
-    try {
-      setIsProcessing(true);
-      // In a real app, this would send an SMS or push notification
-      // For now, we'll just mark it as sent
-      const updatedEntry = await waitlistApi.markNotificationSent(id);
-      if (updatedEntry) {
-        refetch();
-        toast.success("Notification sent successfully");
-      }
-    } catch (error) {
-      console.error("Error sending notification:", error);
-      toast.error("Failed to send notification");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const filteredEntries = waitlistEntries?.filter(entry => {
-    // First filter by status tab
-    if (entry.status !== activeTab) return false;
-    
-    // Then filter by search query if one exists
-    if (!searchQuery) return true;
-    
-    const query = searchQuery.toLowerCase();
+  if (!restaurantId) {
     return (
-      entry.name.toLowerCase().includes(query) ||
-      entry.phone.toLowerCase().includes(query) ||
-      entry.party_size.toString().includes(query)
+      <Card>
+        <CardHeader>
+          <CardTitle>Waitlist Management</CardTitle>
+          <CardDescription>No restaurant selected</CardDescription>
+        </CardHeader>
+      </Card>
     );
-  });
+  }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Waitlist Management</CardTitle>
+        <CardTitle className="flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <Clock className="h-5 w-5" />
+            Waitlist Management
+          </span>
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm">Add to Waitlist</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Customer to Waitlist</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="name">Customer Name</Label>
+                  <Input
+                    id="name"
+                    value={newEntry.name}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone">Phone Number</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={newEntry.phone}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, phone: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="party_size">Party Size</Label>
+                  <Input
+                    id="party_size"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={newEntry.party_size}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, party_size: parseInt(e.target.value) }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="wait_time">Estimated Wait Time (minutes)</Label>
+                  <Input
+                    id="wait_time"
+                    type="number"
+                    min="5"
+                    max="180"
+                    value={newEntry.estimated_wait_time}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, estimated_wait_time: parseInt(e.target.value) }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="special_requests">Special Requests</Label>
+                  <Textarea
+                    id="special_requests"
+                    value={newEntry.special_requests}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, special_requests: e.target.value }))}
+                    placeholder="Any special accommodations..."
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" disabled={addToWaitlistMutation.isPending}>
+                    {addToWaitlistMutation.isPending ? 'Adding...' : 'Add to Waitlist'}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </CardTitle>
         <CardDescription>
-          Manage your restaurant's waitlist and notify guests when their table is ready
+          Manage customer waitlist and seating
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between gap-2">
-            <Tabs 
-              value={activeTab} 
-              onValueChange={setActiveTab}
-              className="w-full sm:w-auto"
-            >
-              <TabsList className="grid grid-cols-4 w-full sm:w-auto">
-                <TabsTrigger value="waiting">Waiting</TabsTrigger>
-                <TabsTrigger value="seated">Seated</TabsTrigger>
-                <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
-                <TabsTrigger value="no_show">No-Show</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            
-            <div className="w-full sm:w-64">
-              <Input
-                placeholder="Search by name or phone..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
+        {isLoading ? (
+          <div className="text-center py-4">Loading waitlist...</div>
+        ) : waitlistEntries.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <Clock className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
+            <p>No customers on waitlist</p>
+            <p className="text-sm">Add customers as they arrive</p>
           </div>
-
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="border rounded-md p-4">
-                  <div className="flex justify-between">
-                    <Skeleton className="h-6 w-32" />
-                    <Skeleton className="h-6 w-16" />
+        ) : (
+          <div className="space-y-3">
+            {waitlistEntries.map((entry, index) => (
+              <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium">#{index + 1} {entry.name}</span>
+                    <Badge variant={getStatusBadgeVariant(entry.status)}>
+                      {entry.status}
+                    </Badge>
                   </div>
-                  <div className="mt-2">
-                    <Skeleton className="h-4 w-48" />
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Phone className="h-3 w-3" />
+                      {entry.phone}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Users className="h-3 w-3" />
+                      {entry.party_size} people
+                    </span>
+                    {entry.estimated_wait_time && (
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        ~{entry.estimated_wait_time} min
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-4 flex justify-end">
-                    <Skeleton className="h-9 w-24 mr-2" />
-                    <Skeleton className="h-9 w-24" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredEntries && filteredEntries.length > 0 ? (
-            <div className="space-y-3">
-              {filteredEntries.map((entry) => (
-                <div key={entry.id} className="border rounded-md p-4">
-                  <div className="flex flex-col sm:flex-row justify-between">
-                    <div>
-                      <div className="flex items-center">
-                        <h3 className="font-medium text-lg">{entry.name}</h3>
-                        <Badge className="ml-2">Party of {entry.party_size}</Badge>
-                        <Badge variant="outline" className={`ml-2 ${getStatusColor(entry.status)}`}>
-                          {entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
-                        </Badge>
-                      </div>
-                      <div className="text-sm text-muted-foreground mt-1">
-                        <span>{entry.phone}</span>
-                        <span className="mx-2">•</span>
-                        <span>Added: {format(new Date(entry.created_at || new Date()), "h:mm a")}</span>
-                        <span className="mx-2">•</span>
-                        <span>Wait: {getWaitTime(entry)}</span>
-                      </div>
-                      {entry.special_requests && (
-                        <div className="mt-2 text-sm italic">
-                          "{entry.special_requests}"
-                        </div>
-                      )}
+                  {entry.special_requests && (
+                    <div className="flex items-start gap-1 mt-1 text-sm text-muted-foreground">
+                      <MessageSquare className="h-3 w-3 mt-0.5" />
+                      <span>{entry.special_requests}</span>
                     </div>
-                    
-                    {entry.notification_sent !== undefined ? (
-                      entry.notification_sent ? (
-                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100">
-                          Notified
-                        </Badge>
-                      ) : null
-                    ) : null}
-                  </div>
-                  
-                  <div className="mt-4 flex flex-wrap gap-2 justify-end">
-                    {entry.status === "waiting" && (
-                      <>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => {
-                            const waitTime = window.prompt("Enter estimated wait time in minutes:", entry.estimated_wait_time?.toString() || "15");
-                            if (waitTime) {
-                              const time = parseInt(waitTime);
-                              if (!isNaN(time) && time > 0) {
-                                handleUpdateWaitTime(entry.id!, time);
-                              }
-                            }
-                          }}
-                        >
-                          Update Wait Time
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => handleSendNotification(entry.id!)}
-                          disabled={entry.notification_sent}
-                        >
-                          {entry.notification_sent ? "Notified" : "Send Notification"}
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          onClick={() => handleStatusChange(entry.id!, "seated")}
-                          className="bg-green-600 hover:bg-green-700"
-                        >
-                          Seat Now
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          onClick={() => handleStatusChange(entry.id!, "cancelled")}
-                          className="text-red-500"
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          onClick={() => handleStatusChange(entry.id!, "no_show")}
-                          className="text-gray-500"
-                        >
-                          No Show
-                        </Button>
-                      </>
-                    )}
-                    
-                    {entry.status === "seated" && (
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => handleStatusChange(entry.id!, "waiting")}
-                      >
-                        Move Back to Waiting
-                      </Button>
-                    )}
-                    
-                    {(entry.status === "cancelled" || entry.status === "no_show") && (
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => handleStatusChange(entry.id!, "waiting")}
-                      >
-                        Restore to Waiting List
-                      </Button>
-                    )}
-                  </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center p-8 border border-dashed rounded-md">
-              <p className="text-muted-foreground">
-                {searchQuery 
-                  ? "No matching entries found. Try a different search term." 
-                  : `No ${activeTab} guests in the waitlist.`}
-              </p>
-            </div>
-          )}
-        </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => updateStatusMutation.mutate({ id: entry.id, status: 'seated' })}
+                    disabled={updateStatusMutation.isPending}
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    Seat
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => updateStatusMutation.mutate({ id: entry.id, status: 'cancelled' })}
+                    disabled={updateStatusMutation.isPending}
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
-};
+}
