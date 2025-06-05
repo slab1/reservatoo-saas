@@ -3,8 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { userRoleApi } from '@/api/userRole';
 import { reservationApi } from '@/api/reservation';
-import { profileApi } from '@/api/profile'; // Import profileApi
-import { isApiError } from '@/api/utils'; // Import isApiError
+import { profileApi } from '@/api/profile';
+import { isApiError } from '@/api/utils';
 
 // Define user type
 export type UserType = {
@@ -134,7 +134,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
         setSession(null);
       } finally {
-        setLoading(false); // Move setLoading to finally
+        setLoading(false);
       }
     };
 

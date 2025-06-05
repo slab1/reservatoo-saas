@@ -11,16 +11,15 @@ import BookingConfirmed from './pages/BookingConfirmed'
 import { Header } from './components/Header'
 import { Footer } from './components/Footer'
 import { Toaster } from './components/ui/toaster'
-import { useAuth } from './hooks/use-auth'
 import ChefsWarehouse from './pages/ChefsWarehouse'
 import ChefBookings from './pages/ChefBookings'
 import ChefBookingDetails from './pages/ChefBookingDetails'
 import VerifyEmail from './pages/VerifyEmail'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Suspense } from 'react'
-import { Skeleton } from './components/ui/skeleton'
 import { Loader } from 'lucide-react'
 import Restaurants from './pages/Restaurants'
+import RestaurantDetails from './pages/RestaurantDetails'
 import { Toaster as SonnerToaster } from 'sonner'
 
 function App() {
@@ -28,7 +27,7 @@ function App() {
     <div className="flex flex-col min-h-screen bg-background">
       <ErrorBoundary>
         <Header />
-        <main className="flex-grow pt-20"> {/* Padding for header space */}
+        <main className="flex-grow pt-20">
           <ErrorBoundary>
             <Suspense fallback={
               <div className="flex justify-center items-center h-64">
@@ -52,7 +51,7 @@ function App() {
                 <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/restaurants" element={<Restaurants />} />
-                <Route path="/restaurants/:id" element={<Restaurants />} />
+                <Route path="/restaurants/:id" element={<RestaurantDetails />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

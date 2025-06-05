@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
 import { Restaurant } from "@/api/types";
 import restaurantApi from "@/api/restaurant/index";
 import { Header } from "@/components/Header";
@@ -9,31 +10,42 @@ import { toast } from "sonner";
 import { RestaurantFilters } from "@/components/restaurants/RestaurantFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
+import RestaurantDetails from "./RestaurantDetails";
 
 export default function Restaurants() {
+  const { id } = useParams();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
   const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
+
+  // If we have an ID parameter, show restaurant details
+  if (id) {
+    return <RestaurantDetails />;
+  }
 
   // Fetch restaurants with improved error handling
   const { data: restaurants, isLoading, error } = useQuery({
     queryKey: ["restaurants"],
     queryFn: async () => {
       try {
+        console.log("Starting restaurant fetch...");
         const result = await restaurantApi.getAll();
         console.log("Restaurant API response:", result);
+        
+        if (!result) {
+          console.error("No result returned from API");
+          return [];
+        }
+        
         return result;
       } catch (err) {
         console.error("Error in restaurant query function:", err);
-        throw err; // Re-throw for React Query to handle
+        toast.error("Failed to load restaurants. Please try again.");
+        throw err;
       }
     },
-    meta: {
-      onError: (err: Error) => {
-        console.error("Error fetching restaurants:", err);
-        toast.error("Failed to load restaurants. Please try again later.");
-      }
-    }
+    retry: 2,
+    retryDelay: 1000,
   });
 
   // Filter restaurants when data changes
@@ -91,6 +103,13 @@ export default function Restaurants() {
     setSearchTerm("");
     setSelectedCuisines([]);
   };
+
+  console.log("Restaurants page render:", {
+    isLoading,
+    restaurantsCount: restaurants?.length,
+    filteredCount: filteredRestaurants.length,
+    error
+  });
 
   return (
     <div className="flex min-h-screen flex-col">

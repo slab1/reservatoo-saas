@@ -88,21 +88,27 @@ const Index = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    console.log("Fetching restaurants for Index page");
+    console.log("Index page: Fetching restaurants");
+    setLoading(true);
+    setError(null);
+    
     restaurantApi.getAll()
       .then((data) => {
-        console.log("Restaurants fetched:", data);
+        console.log("Index page: Restaurants fetched:", data);
         if (!data || !Array.isArray(data)) {
-          console.error("Invalid restaurant data format:", data);
+          console.error("Index page: Invalid restaurant data format:", data);
           setRestaurants([]);
         } else {
+          console.log("Index page: Setting restaurants:", data.length);
           setRestaurants(data);
         }
-        setLoading(false);
       })
       .catch((err) => {
-        console.error("Error fetching restaurants:", err);
+        console.error("Index page: Error fetching restaurants:", err);
         setError(err.message || "Failed to load restaurants");
+      })
+      .finally(() => {
+        console.log("Index page: Fetch complete");
         setLoading(false);
       });
   }, []);
@@ -165,6 +171,14 @@ const Index = () => {
 
   const featuredRestaurants = restaurants?.slice(0, 3) || [];
   const topRatedRestaurants = [...(restaurants || [])].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 4);
+
+  console.log("Index page render:", {
+    loading,
+    restaurantsCount: restaurants.length,
+    featuredCount: featuredRestaurants.length,
+    topRatedCount: topRatedRestaurants.length,
+    error
+  });
 
   const cuisines = [
     { name: "Italian", image: "https://images.unsplash.com/photo-1498579150354-977475b7ea0b?q=80&w=2070", count: 42 },
