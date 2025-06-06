@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
@@ -7,16 +6,33 @@ import { restaurantGalleryApi } from "./gallery";
 export const restaurantApi = {
   getAll: async (): Promise<Restaurant[]> => {
     try {
+      console.log("Fetching restaurants with locations...");
       const { data, error } = await supabase
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations!inner(*)
+          locations:restaurant_locations(*)
         `);
 
-      if (error) throw error;
-      return data || [];
+      if (error) {
+        console.error("Database error:", error);
+        throw error;
+      }
+      
+      console.log("Raw restaurant data:", data);
+      
+      if (!data) {
+        console.log("No data returned from query");
+        return [];
+      }
+
+      // Filter out any null entries and ensure we have valid data
+      const validRestaurants = data.filter(restaurant => restaurant && restaurant.id);
+      console.log("Valid restaurants after filtering:", validRestaurants.length);
+      
+      return validRestaurants;
     } catch (error) {
+      console.error("Error in restaurantApi.getAll:", error);
       handleApiError(error);
       return [];
     }

@@ -1,71 +1,155 @@
 
-import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Star, MapPin } from "lucide-react";
+import { Star, MapPin, Clock, DollarSign } from "lucide-react";
 import { Restaurant } from "@/api/types";
+import { cn } from "@/lib/utils";
+import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
+import { FocusOutline } from "@/components/accessibility/FocusOutline";
 
-type RestaurantCardProps = {
+interface RestaurantCardProps {
   restaurant: Restaurant;
+  viewMode?: 'grid' | 'list';
   featured?: boolean;
-};
+  onClick?: () => void;
+}
 
-export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, featured = false }) => {
-  if (!restaurant) {
-    console.error("Restaurant data is undefined or null");
-    return null;
-  }
+export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false, onClick }: RestaurantCardProps) {
+  const isListView = viewMode === 'list';
 
-  // Get the first location if available
-  const firstLocation = restaurant.locations && Array.isArray(restaurant.locations) && restaurant.locations.length > 0
-    ? restaurant.locations[0]
-    : null;
-    
-  // Format address from the first location
-  const address = firstLocation 
-    ? `${firstLocation.city || ""}, ${firstLocation.state || ""}`
-    : "Address unavailable";
+  useKeyboardNavigation({
+    onEnter: onClick,
+    onSpace: onClick
+  });
+
+  // Format features for better accessibility
+  const featuresArray = typeof restaurant.features === 'string' 
+    ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
+    : [];
 
   return (
-    <Card className={`overflow-hidden h-full transition-all duration-300 hover:shadow-md ${featured ? 'border-primary' : ''}`}>
-      <div className="relative h-48 overflow-hidden">
-        <img
-          src={restaurant.image_url || "/placeholder.svg"}
-          alt={restaurant.name || "Restaurant"}
-          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-          loading="lazy"
-          onError={(e) => {
-            // Fallback for broken images
-            const target = e.target as HTMLImageElement;
-            target.onerror = null;
-            target.src = "/placeholder.svg";
-          }}
-        />
-        {featured && (
-          <Badge variant="default" className="absolute top-2 right-2">
-            Featured
-          </Badge>
+    <FocusOutline>
+      <Card 
+        className={cn(
+          "overflow-hidden transition-all duration-300 hover:shadow-lg group cursor-pointer",
+          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+          isListView && "flex",
+          featured && "ring-2 ring-primary"
         )}
-      </div>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg">{restaurant.name || "Restaurant Name"}</CardTitle>
-        <CardDescription className="flex items-center gap-1">
-          <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-          <span>{address}</span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground text-sm line-clamp-2">
-          {restaurant.description || "No description available"}
-        </p>
-      </CardContent>
-      <CardFooter className="pt-2 flex justify-between">
-        <div className="flex items-center gap-1">
-          <Star className={`h-4 w-4 ${restaurant.rating ? 'text-yellow-400' : 'text-gray-300'}`} />
-          <span className="font-medium">{restaurant.rating ? restaurant.rating : 'N/A'}</span>
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick?.();
+          }
+        }}
+        tabIndex={0}
+        role="button"
+        aria-label={`View details for ${restaurant.name}${restaurant.cuisine ? `, ${restaurant.cuisine} cuisine` : ''}${restaurant.rating ? `, rated ${restaurant.rating} stars` : ''}`}
+      >
+        <div className={cn(
+          "relative overflow-hidden",
+          isListView ? "w-48 flex-shrink-0" : "aspect-video"
+        )}>
+          <img
+            src={restaurant.image_url || "/placeholder.svg"}
+            alt={`${restaurant.name} restaurant interior`}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+          {restaurant.price && (
+            <Badge 
+              variant="secondary" 
+              className="absolute top-2 left-2 flex items-center gap-1"
+              aria-label={`Price range: ${restaurant.price}`}
+            >
+              <DollarSign className="h-3 w-3" aria-hidden="true" />
+              <span>{restaurant.price}</span>
+            </Badge>
+          )}
         </div>
-        <Badge variant="outline">{restaurant.cuisine || "Various Cuisine"}</Badge>
-      </CardFooter>
-    </Card>
+        
+        <CardContent className={cn(
+          "p-4 flex-1",
+          isListView && "flex flex-col justify-between"
+        )}>
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className={cn(
+                "font-semibold transition-colors group-hover:text-primary line-clamp-2",
+                isListView ? "text-lg" : "text-xl"
+              )}>
+                {restaurant.name}
+              </h3>
+              {restaurant.rating && (
+                <div 
+                  className="flex items-center gap-1 text-sm flex-shrink-0"
+                  aria-label={`Rating: ${restaurant.rating} out of 5 stars`}
+                >
+                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                  <span className="font-medium">{restaurant.rating}</span>
+                </div>
+              )}
+            </div>
+            
+            {restaurant.description && (
+              <p className={cn(
+                "text-muted-foreground line-clamp-2",
+                isListView ? "text-sm" : ""
+              )}>
+                {restaurant.description}
+              </p>
+            )}
+            
+            <div className="flex flex-wrap gap-2">
+              {restaurant.cuisine && (
+                <Badge variant="outline" className="text-xs">
+                  {restaurant.cuisine}
+                </Badge>
+              )}
+            </div>
+          </div>
+          
+          {restaurant.locations && restaurant.locations.length > 0 && (
+            <div className={cn(
+              "flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-muted-foreground",
+              isListView ? "mt-2" : "mt-4"
+            )}>
+              <div className="flex items-center gap-1">
+                <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                <span>
+                  {restaurant.locations[0].city}, {restaurant.locations[0].state}
+                </span>
+              </div>
+              
+              {restaurant.locations[0].operating_hours && (
+                <div className="flex items-center gap-1">
+                  <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  <span>Open now</span>
+                </div>
+              )}
+            </div>
+          )}
+          
+          {featuresArray.length > 0 && (
+            <div className={cn(
+              "flex flex-wrap gap-1",
+              isListView ? "mt-2" : "mt-3"
+            )}>
+              {featuresArray.slice(0, 3).map((feature, index) => (
+                <Badge key={index} variant="secondary" className="text-xs">
+                  {feature}
+                </Badge>
+              ))}
+              {featuresArray.length > 3 && (
+                <Badge variant="secondary" className="text-xs">
+                  +{featuresArray.length - 3} more
+                </Badge>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </FocusOutline>
   );
-};
+}
