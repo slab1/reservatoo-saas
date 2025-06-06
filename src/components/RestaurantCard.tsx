@@ -1,71 +1,116 @@
 
-import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Star, MapPin } from "lucide-react";
+import { Star, MapPin, Clock, DollarSign } from "lucide-react";
 import { Restaurant } from "@/api/types";
+import { cn } from "@/lib/utils";
 
-type RestaurantCardProps = {
+interface RestaurantCardProps {
   restaurant: Restaurant;
-  featured?: boolean;
-};
+  viewMode?: 'grid' | 'list';
+}
 
-export const RestaurantCard: React.FC<RestaurantCardProps> = ({ restaurant, featured = false }) => {
-  if (!restaurant) {
-    console.error("Restaurant data is undefined or null");
-    return null;
-  }
-
-  // Get the first location if available
-  const firstLocation = restaurant.locations && Array.isArray(restaurant.locations) && restaurant.locations.length > 0
-    ? restaurant.locations[0]
-    : null;
-    
-  // Format address from the first location
-  const address = firstLocation 
-    ? `${firstLocation.city || ""}, ${firstLocation.state || ""}`
-    : "Address unavailable";
+export function RestaurantCard({ restaurant, viewMode = 'grid' }: RestaurantCardProps) {
+  const isListView = viewMode === 'list';
 
   return (
-    <Card className={`overflow-hidden h-full transition-all duration-300 hover:shadow-md ${featured ? 'border-primary' : ''}`}>
-      <div className="relative h-48 overflow-hidden">
+    <Card className={cn(
+      "overflow-hidden transition-all duration-300 hover:shadow-lg group",
+      isListView && "flex"
+    )}>
+      <div className={cn(
+        "relative overflow-hidden",
+        isListView ? "w-48 flex-shrink-0" : "aspect-video"
+      )}>
         <img
           src={restaurant.image_url || "/placeholder.svg"}
-          alt={restaurant.name || "Restaurant"}
-          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+          alt={restaurant.name}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
-          onError={(e) => {
-            // Fallback for broken images
-            const target = e.target as HTMLImageElement;
-            target.onerror = null;
-            target.src = "/placeholder.svg";
-          }}
         />
-        {featured && (
-          <Badge variant="default" className="absolute top-2 right-2">
-            Featured
+        {restaurant.price && (
+          <Badge 
+            variant="secondary" 
+            className="absolute top-2 left-2 flex items-center gap-1"
+          >
+            <DollarSign className="h-3 w-3" />
+            {restaurant.price}
           </Badge>
         )}
       </div>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg">{restaurant.name || "Restaurant Name"}</CardTitle>
-        <CardDescription className="flex items-center gap-1">
-          <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-          <span>{address}</span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground text-sm line-clamp-2">
-          {restaurant.description || "No description available"}
-        </p>
-      </CardContent>
-      <CardFooter className="pt-2 flex justify-between">
-        <div className="flex items-center gap-1">
-          <Star className={`h-4 w-4 ${restaurant.rating ? 'text-yellow-400' : 'text-gray-300'}`} />
-          <span className="font-medium">{restaurant.rating ? restaurant.rating : 'N/A'}</span>
+      
+      <CardContent className={cn(
+        "p-4 flex-1",
+        isListView && "flex flex-col justify-between"
+      )}>
+        <div className="space-y-2">
+          <div className="flex items-start justify-between">
+            <h3 className={cn(
+              "font-semibold transition-colors group-hover:text-primary",
+              isListView ? "text-lg" : "text-xl"
+            )}>
+              {restaurant.name}
+            </h3>
+            {restaurant.rating && (
+              <div className="flex items-center gap-1 text-sm">
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <span className="font-medium">{restaurant.rating}</span>
+              </div>
+            )}
+          </div>
+          
+          {restaurant.description && (
+            <p className={cn(
+              "text-muted-foreground line-clamp-2",
+              isListView ? "text-sm" : ""
+            )}>
+              {restaurant.description}
+            </p>
+          )}
+          
+          <div className="flex flex-wrap gap-2">
+            {restaurant.cuisine && (
+              <Badge variant="outline" className="text-xs">
+                {restaurant.cuisine}
+              </Badge>
+            )}
+          </div>
         </div>
-        <Badge variant="outline">{restaurant.cuisine || "Various Cuisine"}</Badge>
-      </CardFooter>
+        
+        {restaurant.restaurant_locations && restaurant.restaurant_locations.length > 0 && (
+          <div className={cn(
+            "flex items-center gap-4 text-sm text-muted-foreground",
+            isListView ? "mt-2" : "mt-4"
+          )}>
+            <div className="flex items-center gap-1">
+              <MapPin className="h-4 w-4" />
+              <span>
+                {restaurant.restaurant_locations[0].city}, {restaurant.restaurant_locations[0].state}
+              </span>
+            </div>
+            
+            {restaurant.restaurant_locations[0].operating_hours && (
+              <div className="flex items-center gap-1">
+                <Clock className="h-4 w-4" />
+                <span>Open now</span>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {restaurant.features && (
+          <div className={cn(
+            "flex flex-wrap gap-1",
+            isListView ? "mt-2" : "mt-3"
+          )}>
+            {restaurant.features.split(',').slice(0, 3).map((feature, index) => (
+              <Badge key={index} variant="secondary" className="text-xs">
+                {feature.trim()}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
-};
+}

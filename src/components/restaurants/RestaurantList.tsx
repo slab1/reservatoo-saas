@@ -5,25 +5,42 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RestaurantCard } from "@/components/RestaurantCard";
+import { cn } from "@/lib/utils";
 
 interface RestaurantListProps {
   isLoading: boolean;
   restaurants: Restaurant[];
   clearFilters: () => void;
+  viewMode?: 'grid' | 'list';
 }
 
 export function RestaurantList({
   isLoading,
   restaurants,
-  clearFilters
+  clearFilters,
+  viewMode = 'grid'
 }: RestaurantListProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={cn(
+        viewMode === 'grid' 
+          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          : "space-y-4"
+      )}>
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="bg-card rounded-xl overflow-hidden shadow-sm">
-            <Skeleton className="h-48 w-full" />
-            <div className="p-5 space-y-3">
+          <div 
+            key={i} 
+            className={cn(
+              "bg-card rounded-xl overflow-hidden shadow-sm",
+              viewMode === 'list' && "flex gap-4 p-4"
+            )}
+          >
+            <Skeleton className={cn(
+              viewMode === 'grid' ? "h-48 w-full" : "h-32 w-48 flex-shrink-0"
+            )} />
+            <div className={cn(
+              viewMode === 'grid' ? "p-5 space-y-3" : "flex-1 space-y-2"
+            )}>
               <Skeleton className="h-6 w-3/4" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-2/3" />
@@ -50,11 +67,18 @@ export function RestaurantList({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className={cn(
+      viewMode === 'grid' 
+        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        : "space-y-4"
+    )}>
       {restaurants.map((restaurant) => (
         restaurant ? (
           <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
-            <RestaurantCard restaurant={restaurant} />
+            <RestaurantCard 
+              restaurant={restaurant} 
+              viewMode={viewMode}
+            />
           </Link>
         ) : null
       ))}

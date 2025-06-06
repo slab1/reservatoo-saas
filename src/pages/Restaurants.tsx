@@ -2,42 +2,47 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { Restaurant } from "@/api/types";
-import restaurantApi from "@/api/restaurant/index";
+import { enhancedRestaurantApi, RestaurantFilters } from "@/api/restaurant/enhanced";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { toast } from "sonner";
-import { RestaurantFilters } from "@/components/restaurants/RestaurantFilters";
+import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { Pagination } from "@/components/ui/pagination";
+import { usePagination } from "@/hooks/use-pagination";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { Button } from "@/components/ui/button";
+import { LayoutGrid, List } from "lucide-react";
 import RestaurantDetails from "./RestaurantDetails";
+
+const ITEMS_PER_PAGE = 12;
 
 export default function Restaurants() {
   const { id } = useParams();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
-  const [filteredRestaurants, setFilteredRestaurants] = useState<Restaurant[]>([]);
+  const [filters, setFilters] = useState<RestaurantFilters>({});
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
 
   // If we have an ID parameter, show restaurant details
   if (id) {
     return <RestaurantDetails />;
   }
 
-  // Fetch restaurants with improved error handling
-  const { data: restaurants, isLoading, error, refetch } = useQuery({
-    queryKey: ["restaurants"],
+  // Pagination logic
+  const {
+    data: restaurantData,
+    isLoading,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ["restaurants-paginated", filters],
     queryFn: async () => {
       try {
-        console.log("Starting restaurant fetch...");
-        const result = await restaurantApi.getAll();
+        console.log("Fetching restaurants with filters:", filters);
+        const result = await enhancedRestaurantApi.getPaginated(1, ITEMS_PER_PAGE, filters);
         console.log("Restaurant API response:", result);
-        
-        if (!result) {
-          console.error("No result returned from API");
-          return [];
-        }
-        
         return result;
       } catch (err) {
         console.error("Error in restaurant query function:", err);
@@ -49,60 +54,43 @@ export default function Restaurants() {
     retryDelay: 1000,
   });
 
-  // Filter restaurants when data changes
+  const {
+    currentPage,
+    totalPages,
+    goToPage,
+    goToNextPage,
+    goToPreviousPage,
+    hasNextPage,
+    hasPreviousPage
+  } = usePagination({
+    totalItems: restaurantData?.totalCount || 0,
+    itemsPerPage: ITEMS_PER_PAGE,
+  });
+
+  // Infinite scroll logic
+  const { isFetching } = useInfiniteScroll({
+    hasNextPage: hasNextPage && useInfiniteScrollMode,
+    fetchNextPage: goToNextPage,
+    isLoading,
+  });
+
+  // Update query when page changes
   useEffect(() => {
-    console.log("Restaurants data received:", restaurants);
-    console.log("Current filters - Search:", searchTerm, "Cuisines:", selectedCuisines);
-    
-    if (!restaurants) {
-      console.log("No restaurants data available");
-      setFilteredRestaurants([]);
-      return;
+    if (currentPage > 1) {
+      refetch();
     }
-    
-    // Ensure restaurants is treated as an array
-    const restaurantsArray = Array.isArray(restaurants) ? restaurants : [];
-    console.log("Restaurant array length:", restaurantsArray.length);
-    
-    let filtered = [...restaurantsArray].filter(restaurant => restaurant !== null);
-    console.log("Filtered non-null restaurants:", filtered.length);
-    
-    // Filter by search term
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(restaurant => {
-        // Safely check for name and description 
-        const nameMatch = restaurant?.name?.toLowerCase?.().includes(term) || false;
-        const descMatch = restaurant?.description?.toLowerCase?.().includes(term) || false;
-        return nameMatch || descMatch;
-      });
-      console.log("After search term filter:", filtered.length);
-    }
-    
-    // Filter by cuisine types
-    if (selectedCuisines.length > 0) {
-      filtered = filtered.filter(restaurant => {
-        // Make sure restaurant and cuisine exist
-        if (!restaurant?.cuisine) return false;
-        
-        // Convert cuisine string to lowercase for case-insensitive comparison
-        const cuisineString = restaurant.cuisine.toLowerCase();
-        
-        // Check if any selected cuisine is included in the restaurant's cuisine string
-        return selectedCuisines.some(cuisine => 
-          cuisineString.includes(cuisine.toLowerCase())
-        );
-      });
-      console.log("After cuisine filter:", filtered.length);
-    }
-    
-    setFilteredRestaurants(filtered);
-  }, [restaurants, searchTerm, selectedCuisines]);
+  }, [currentPage, refetch]);
+
+  const handleFiltersChange = (newFilters: RestaurantFilters) => {
+    console.log("Filters changed:", newFilters);
+    setFilters(newFilters);
+    goToPage(1); // Reset to first page when filters change
+  };
 
   const clearFilters = () => {
     console.log("Clearing filters");
-    setSearchTerm("");
-    setSelectedCuisines([]);
+    setFilters({});
+    goToPage(1);
   };
 
   const handleRetry = () => {
@@ -111,8 +99,10 @@ export default function Restaurants() {
 
   console.log("Restaurants page render:", {
     isLoading,
-    restaurantsCount: restaurants?.length,
-    filteredCount: filteredRestaurants.length,
+    restaurantsCount: restaurantData?.restaurants?.length,
+    totalCount: restaurantData?.totalCount,
+    currentPage,
+    totalPages,
     error
   });
 
@@ -129,13 +119,51 @@ export default function Restaurants() {
               </p>
             </div>
 
-            <RestaurantFilters 
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
-              selectedCuisines={selectedCuisines}
-              setSelectedCuisines={setSelectedCuisines}
+            {/* Enhanced Filters */}
+            <EnhancedRestaurantFilters 
+              filters={filters}
+              onFiltersChange={handleFiltersChange}
+              onClearFilters={clearFilters}
             />
 
+            {/* View Controls */}
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-muted-foreground">
+                  {restaurantData?.totalCount || 0} restaurants found
+                </span>
+                
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={viewMode === 'grid' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setViewMode('grid')}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={viewMode === 'list' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setViewMode('list')}
+                  >
+                    <List className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Scroll mode:</span>
+                <Button
+                  variant={useInfiniteScrollMode ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
+                >
+                  {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Results */}
             {isLoading ? (
               <div className="container mx-auto px-4 py-12">
                 <LoadingSpinner size="lg" text="Loading restaurants..." />
@@ -148,11 +176,36 @@ export default function Restaurants() {
                 />
               </div>
             ) : (
-              <RestaurantList 
-                isLoading={false}
-                restaurants={filteredRestaurants}
-                clearFilters={clearFilters}
-              />
+              <div className="space-y-6">
+                <RestaurantList 
+                  isLoading={false}
+                  restaurants={restaurantData?.restaurants || []}
+                  clearFilters={clearFilters}
+                  viewMode={viewMode}
+                />
+
+                {/* Pagination or Loading Indicator */}
+                {!useInfiniteScrollMode && totalPages > 1 && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={goToPage}
+                    className="mt-8"
+                  />
+                )}
+
+                {useInfiniteScrollMode && isFetching && (
+                  <div className="flex justify-center py-8">
+                    <LoadingSpinner text="Loading more restaurants..." />
+                  </div>
+                )}
+
+                {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants && restaurantData.restaurants.length > 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    You've reached the end of the results
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </section>
