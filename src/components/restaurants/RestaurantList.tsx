@@ -1,6 +1,5 @@
 
 import { Restaurant } from "@/api/types";
-import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,21 +11,27 @@ interface RestaurantListProps {
   restaurants: Restaurant[];
   clearFilters: () => void;
   viewMode?: 'grid' | 'list';
+  onRestaurantClick?: (restaurantId: string, restaurantName: string) => void;
 }
 
 export function RestaurantList({
   isLoading,
   restaurants,
   clearFilters,
-  viewMode = 'grid'
+  viewMode = 'grid',
+  onRestaurantClick
 }: RestaurantListProps) {
   if (isLoading) {
     return (
-      <div className={cn(
-        viewMode === 'grid' 
-          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          : "space-y-4"
-      )}>
+      <div 
+        className={cn(
+          viewMode === 'grid' 
+            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            : "space-y-4"
+        )}
+        role="status"
+        aria-label="Loading restaurants"
+      >
         {[...Array(6)].map((_, i) => (
           <div 
             key={i} 
@@ -53,9 +58,9 @@ export function RestaurantList({
 
   if (restaurants.length === 0) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-12" role="status">
         <div className="bg-muted inline-flex rounded-full p-6 mb-4">
-          <Search className="h-10 w-10 text-muted-foreground" />
+          <Search className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
         </div>
         <h3 className="text-xl font-semibold mb-2">No restaurants found</h3>
         <p className="text-muted-foreground mb-4">
@@ -67,19 +72,23 @@ export function RestaurantList({
   }
 
   return (
-    <div className={cn(
-      viewMode === 'grid' 
-        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        : "space-y-4"
-    )}>
+    <div 
+      className={cn(
+        viewMode === 'grid' 
+          ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          : "space-y-4"
+      )}
+      role="region"
+      aria-label={`Restaurant results in ${viewMode} view`}
+    >
       {restaurants.map((restaurant) => (
         restaurant ? (
-          <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
-            <RestaurantCard 
-              restaurant={restaurant} 
-              viewMode={viewMode}
-            />
-          </Link>
+          <RestaurantCard 
+            key={restaurant.id}
+            restaurant={restaurant} 
+            viewMode={viewMode}
+            onClick={() => onRestaurantClick?.(restaurant.id, restaurant.name)}
+          />
         ) : null
       ))}
     </div>

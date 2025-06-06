@@ -163,26 +163,47 @@ const CustomPagination = ({
   };
 
   const pageNumbers = generatePageNumbers();
+  const isFirstPage = currentPage === 1;
+  const isLastPage = currentPage === totalPages;
+
+  const handlePreviousPage = () => {
+    if (!isFirstPage) {
+      onPageChange(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (!isLastPage) {
+      onPageChange(currentPage + 1);
+    }
+  };
 
   return (
     <Pagination className={className}>
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious 
-            onClick={() => onPageChange(currentPage - 1)}
-            className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            onClick={handlePreviousPage}
+            className={cn(
+              "cursor-pointer",
+              isFirstPage && "pointer-events-none opacity-50"
+            )}
+            aria-disabled={isFirstPage}
+            aria-label={`Go to previous page, page ${currentPage - 1}`}
           />
         </PaginationItem>
         
         {pageNumbers.map((page, index) => (
           <PaginationItem key={index}>
             {page === '...' ? (
-              <PaginationEllipsis />
+              <PaginationEllipsis aria-label="More pages" />
             ) : (
               <PaginationLink
                 onClick={() => typeof page === 'number' && onPageChange(page)}
                 isActive={page === currentPage}
                 className="cursor-pointer"
+                aria-label={page === currentPage ? `Current page, page ${page}` : `Go to page ${page}`}
+                aria-current={page === currentPage ? 'page' : undefined}
               >
                 {page}
               </PaginationLink>
@@ -192,8 +213,13 @@ const CustomPagination = ({
         
         <PaginationItem>
           <PaginationNext 
-            onClick={() => onPageChange(currentPage + 1)}
-            className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            onClick={handleNextPage}
+            className={cn(
+              "cursor-pointer",
+              isLastPage && "pointer-events-none opacity-50"
+            )}
+            aria-disabled={isLastPage}
+            aria-label={`Go to next page, page ${currentPage + 1}`}
           />
         </PaginationItem>
       </PaginationContent>

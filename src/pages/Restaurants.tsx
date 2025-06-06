@@ -1,10 +1,9 @@
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { enhancedRestaurantApi, RestaurantFilters } from "@/api/restaurant/enhanced";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import { Header } roimport { Footer } from "@/components/Footer";
 import { toast } from "sonner";
 import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
@@ -13,14 +12,21 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { useScreenReader } from "@/hooks/use-screen-reader";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List } from "lucide-react";
+import { SkipLink } from "@/components/accessibility/SkipLink";
 import RestaurantDetails from "./RestaurantDetails";
 
 const ITEMS_PER_PAGE = 12;
 
 export default function Restaurants() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const { announce, ScreenReaderAnnouncer } = useScreenReader();
+  
   const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
@@ -81,20 +87,40 @@ export default function Restaurants() {
     }
   }, [currentPage, refetch]);
 
+  // Announce results to screen readers
+  useEffect(() => {
+    if (restaurantData?.totalCount !== undefined) {
+      announce(`${restaurantData.totalCount} restaurants found`);
+    }
+  }, [restaurantData?.totalCount, announce]);
+
   const handleFiltersChange = (newFilters: RestaurantFilters) => {
     console.log("Filters changed:", newFilters);
     setFilters(newFilters);
     goToPage(1); // Reset to first page when filters change
+    announce("Filters updated, searching for restaurants");
   };
 
   const clearFilters = () => {
     console.log("Clearing filters");
     setFilters({});
     goToPage(1);
+    announce("Filters cleared");
   };
 
   const handleRetry = () => {
     refetch();
+    announce("Retrying to load restaurants");
+  };
+
+  const handleViewModeChange = (mode: 'grid' | 'list') => {
+    setViewMode(mode);
+    announce(`View changed to ${mode} layout`);
+  };
+
+  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
+    navigate(`/restaurants/${restaurantId}`);
+    announce(`Navigating to ${restaurantName} details`);
   };
 
   console.log("Restaurants page render:", {
@@ -108,45 +134,66 @@ export default function Restaurants() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SkipLink href="#main-content">Skip to main content</SkipLink>
+      <ScreenReaderAnnouncer />
+      
       <Header />
-      <main className="flex-1">
-        <section className="bg-muted/30 py-12">
+      <main id="main-content" className="flex-1" role="main">
+        <section className="bg-muted/30 py-8 md:py-12">
           <div className="container mx-auto px-4">
-            <div className="text-center max-w-3xl mx-auto mb-12">
-              <h1 className="text-4xl font-display font-bold mb-4">Discover Restaurants</h1>
-              <p className="text-xl text-muted-foreground">
+            <div className="text-center max-w-3xl mx-auto mb-8 md:mb-12">
+              <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
+                Discover Restaurants
+              </h1>
+              <p className="text-lg md:text-xl text-muted-foreground">
                 Find and book the perfect restaurant for any occasion
               </p>
             </div>
 
             {/* Enhanced Filters */}
-            <EnhancedRestaurantFilters 
-              filters={filters}
-              onFiltersChange={handleFiltersChange}
-              onClearFilters={clearFilters}
-            />
+            <div className="mb-6">
+              <EnhancedRestaurantFilters 
+                filters={filters}
+                onFiltersChange={handleFiltersChange}
+                onClearFilters={clearFilters}
+              />
+            </div>
 
             {/* View Controls */}
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center gap-4">
-                <span className="text-sm text-muted-foreground">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div 
+                  className="text-sm text-muted-foreground"
+                  aria-live="polite"
+                  role="status"
+                >
                   {restaurantData?.totalCount || 0} restaurants found
-                </span>
+                </div>
                 
-                <div className="flex items-center gap-2">
+                <div 
+                  className="flex items-center gap-2"
+                  role="group" 
+                  aria-label="View options"
+                >
                   <Button
                     variant={viewMode === 'grid' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setViewMode('grid')}
+                    onClick={() => handleViewModeChange('grid')}
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === 'grid'}
                   >
-                    <LayoutGrid className="h-4 w-4" />
+                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                    {!isMobile && <span className="ml-2">Grid</span>}
                   </Button>
                   <Button
                     variant={viewMode === 'list' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setViewMode('list')}
+                    onClick={() => handleViewModeChange('list')}
+                    aria-label="List view"
+                    aria-pressed={viewMode === 'list'}
                   >
-                    <List className="h-4 w-4" />
+                    <List className="h-4 w-4" aria-hidden="true" />
+                    {!isMobile && <span className="ml-2">List</span>}
                   </Button>
                 </div>
               </div>
@@ -157,6 +204,7 @@ export default function Restaurants() {
                   variant={useInfiniteScrollMode ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
+                  aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
                 >
                   {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
                 </Button>
@@ -165,11 +213,11 @@ export default function Restaurants() {
 
             {/* Results */}
             {isLoading ? (
-              <div className="container mx-auto px-4 py-12">
+              <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
                 <LoadingSpinner size="lg" text="Loading restaurants..." />
               </div>
             ) : error ? (
-              <div className="container mx-auto px-4 py-12">
+              <div className="container mx-auto px-4 py-12" role="alert">
                 <ErrorDisplay 
                   message={error instanceof Error ? error.message : "Unable to load restaurants"}
                   onRetry={handleRetry}
@@ -182,26 +230,29 @@ export default function Restaurants() {
                   restaurants={restaurantData?.restaurants || []}
                   clearFilters={clearFilters}
                   viewMode={viewMode}
+                  onRestaurantClick={handleRestaurantClick}
                 />
 
                 {/* Pagination or Loading Indicator */}
                 {!useInfiniteScrollMode && totalPages > 1 && (
-                  <CustomPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={goToPage}
-                    className="mt-8"
-                  />
+                  <nav aria-label="Restaurant pages navigation" className="mt-8">
+                    <CustomPagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={goToPage}
+                      className="mt-8"
+                    />
+                  </nav>
                 )}
 
                 {useInfiniteScrollMode && isFetching && (
-                  <div className="flex justify-center py-8">
+                  <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
                     <LoadingSpinner text="Loading more restaurants..." />
                   </div>
                 )}
 
                 {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants && restaurantData.restaurants.length > 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
+                  <div className="text-center py-8 text-muted-foreground" role="status">
                     You've reached the end of the results
                   </div>
                 )}
