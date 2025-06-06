@@ -10,6 +10,7 @@ import { PersonalizedRecommendations } from '@/components/recommendations/Person
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 function StepCard({ 
   number, 
@@ -113,7 +114,26 @@ const Index = () => {
       });
   }, []);
 
-  // Fallback UI for loading state
+  // Get featured and top-rated restaurants with fallbacks
+  const featuredRestaurants = restaurants?.slice(0, 3) || [];
+  const topRatedRestaurants = [...(restaurants || [])].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 4);
+
+  console.log("Index page render:", {
+    loading,
+    restaurantsCount: restaurants.length,
+    featuredCount: featuredRestaurants.length,
+    topRatedCount: topRatedRestaurants.length,
+    error
+  });
+
+  const cuisines = [
+    { name: "Italian", image: "https://images.unsplash.com/photo-1498579150354-977475b7ea0b?q=80&w=2070", count: 42 },
+    { name: "Japanese", image: "https://images.unsplash.com/photo-1580822184713-fc5400e7fe10?q=80&w=2070", count: 38 },
+    { name: "Mexican", image: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?q=80&w=2070", count: 27 },
+    { name: "Indian", image: "https://images.unsplash.com/photo-1585937421612-70a008356c36?q=80&w=2070", count: 24 }
+  ];
+
+  // Loading state with better UX
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -146,7 +166,7 @@ const Index = () => {
     );
   }
 
-  // Error state UI
+  // Error state with better UX
   if (error) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -157,9 +177,14 @@ const Index = () => {
               <Card className="max-w-md mx-auto p-6">
                 <div className="flex flex-col items-center">
                   <AlertCircle className="h-12 w-12 text-yellow-500 mb-4" />
-                  <CardTitle className="mb-2">Error Loading Page</CardTitle>
+                  <CardTitle className="mb-2">Unable to Load Content</CardTitle>
                   <CardDescription className="mb-4">{error}</CardDescription>
-                  <Button onClick={() => window.location.reload()}>Try Again</Button>
+                  <div className="flex gap-2">
+                    <Button onClick={() => window.location.reload()}>Try Again</Button>
+                    <Button variant="outline" onClick={() => navigate('/restaurants')}>
+                      Browse Restaurants
+                    </Button>
+                  </div>
                 </div>
               </Card>
             </div>
@@ -168,24 +193,6 @@ const Index = () => {
       </div>
     );
   }
-
-  const featuredRestaurants = restaurants?.slice(0, 3) || [];
-  const topRatedRestaurants = [...(restaurants || [])].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 4);
-
-  console.log("Index page render:", {
-    loading,
-    restaurantsCount: restaurants.length,
-    featuredCount: featuredRestaurants.length,
-    topRatedCount: topRatedRestaurants.length,
-    error
-  });
-
-  const cuisines = [
-    { name: "Italian", image: "https://images.unsplash.com/photo-1498579150354-977475b7ea0b?q=80&w=2070", count: 42 },
-    { name: "Japanese", image: "https://images.unsplash.com/photo-1580822184713-fc5400e7fe10?q=80&w=2070", count: 38 },
-    { name: "Mexican", image: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?q=80&w=2070", count: 27 },
-    { name: "Indian", image: "https://images.unsplash.com/photo-1585937421612-70a008356c36?q=80&w=2070", count: 24 }
-  ];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -196,11 +203,7 @@ const Index = () => {
         <ErrorBoundary>
           <section className="py-16 md:py-20">
             <div className="container mx-auto px-4 md:px-6">
-              <Suspense fallback={
-                <div className="flex justify-center items-center h-64">
-                  <Loader className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              }>
+              <Suspense fallback={<LoadingSpinner text="Loading recommendations..." />}>
                 <PersonalizedRecommendations />
               </Suspense>
             </div>
@@ -220,13 +223,23 @@ const Index = () => {
                   View all restaurants <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {featuredRestaurants.map((restaurant, index) => (
-                  restaurant ? (
-                    <RestaurantCard key={restaurant.id} restaurant={restaurant} featured={index === 0} />
-                  ) : null
-                ))}
-              </div>
+              
+              {featuredRestaurants.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {featuredRestaurants.map((restaurant, index) => (
+                    restaurant ? (
+                      <RestaurantCard key={restaurant.id} restaurant={restaurant} featured={index === 0} />
+                    ) : null
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground mb-4">No restaurants available at the moment.</p>
+                  <Button onClick={() => navigate('/restaurants')}>
+                    Browse All Restaurants
+                  </Button>
+                </div>
+              )}
             </div>
           </section>
         </ErrorBoundary>
@@ -389,11 +402,21 @@ const Index = () => {
                 Explore all <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {topRatedRestaurants.map((restaurant) => (
-                <RestaurantCard key={restaurant.id} restaurant={restaurant} />
-              ))}
-            </div>
+            
+            {topRatedRestaurants.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {topRatedRestaurants.map((restaurant) => (
+                  <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground mb-4">No rated restaurants available yet.</p>
+                <Button onClick={() => navigate('/restaurants')}>
+                  Discover Restaurants
+                </Button>
+              </div>
+            )}
           </div>
         </section>
       </main>

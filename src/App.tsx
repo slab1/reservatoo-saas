@@ -20,6 +20,10 @@ import { Suspense } from 'react'
 import { Loader } from 'lucide-react'
 import Restaurants from './pages/Restaurants'
 import RestaurantDetails from './pages/RestaurantDetails'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import Help from './pages/Help'
+import NotFound from './pages/NotFound'
 import { Toaster as SonnerToaster } from 'sonner'
 
 function App() {
@@ -52,6 +56,10 @@ function App() {
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/restaurants" element={<Restaurants />} />
                 <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/help" element={<Help />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { RestaurantFilters } from "@/components/restaurants/RestaurantFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import RestaurantDetails from "./RestaurantDetails";
 
 export default function Restaurants() {
@@ -24,7 +25,7 @@ export default function Restaurants() {
   }
 
   // Fetch restaurants with improved error handling
-  const { data: restaurants, isLoading, error } = useQuery({
+  const { data: restaurants, isLoading, error, refetch } = useQuery({
     queryKey: ["restaurants"],
     queryFn: async () => {
       try {
@@ -104,6 +105,10 @@ export default function Restaurants() {
     setSelectedCuisines([]);
   };
 
+  const handleRetry = () => {
+    refetch();
+  };
+
   console.log("Restaurants page render:", {
     isLoading,
     restaurantsCount: restaurants?.length,
@@ -131,15 +136,20 @@ export default function Restaurants() {
               setSelectedCuisines={setSelectedCuisines}
             />
 
-            {error ? (
+            {isLoading ? (
+              <div className="container mx-auto px-4 py-12">
+                <LoadingSpinner size="lg" text="Loading restaurants..." />
+              </div>
+            ) : error ? (
               <div className="container mx-auto px-4 py-12">
                 <ErrorDisplay 
-                  message={error instanceof Error ? error.message : "Unable to load restaurants"} 
+                  message={error instanceof Error ? error.message : "Unable to load restaurants"}
+                  onRetry={handleRetry}
                 />
               </div>
             ) : (
               <RestaurantList 
-                isLoading={isLoading}
+                isLoading={false}
                 restaurants={filteredRestaurants}
                 clearFilters={clearFilters}
               />
