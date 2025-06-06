@@ -8,15 +8,17 @@ import { cn } from "@/lib/utils";
 interface RestaurantCardProps {
   restaurant: Restaurant;
   viewMode?: 'grid' | 'list';
+  featured?: boolean;
 }
 
-export function RestaurantCard({ restaurant, viewMode = 'grid' }: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false }: RestaurantCardProps) {
   const isListView = viewMode === 'list';
 
   return (
     <Card className={cn(
       "overflow-hidden transition-all duration-300 hover:shadow-lg group",
-      isListView && "flex"
+      isListView && "flex",
+      featured && "ring-2 ring-primary"
     )}>
       <div className={cn(
         "relative overflow-hidden",
@@ -77,7 +79,7 @@ export function RestaurantCard({ restaurant, viewMode = 'grid' }: RestaurantCard
           </div>
         </div>
         
-        {restaurant.restaurant_locations && restaurant.restaurant_locations.length > 0 && (
+        {restaurant.locations && restaurant.locations.length > 0 && (
           <div className={cn(
             "flex items-center gap-4 text-sm text-muted-foreground",
             isListView ? "mt-2" : "mt-4"
@@ -85,11 +87,11 @@ export function RestaurantCard({ restaurant, viewMode = 'grid' }: RestaurantCard
             <div className="flex items-center gap-1">
               <MapPin className="h-4 w-4" />
               <span>
-                {restaurant.restaurant_locations[0].city}, {restaurant.restaurant_locations[0].state}
+                {restaurant.locations[0].city}, {restaurant.locations[0].state}
               </span>
             </div>
             
-            {restaurant.restaurant_locations[0].operating_hours && (
+            {restaurant.locations[0].operating_hours && (
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4" />
                 <span>Open now</span>
@@ -98,7 +100,7 @@ export function RestaurantCard({ restaurant, viewMode = 'grid' }: RestaurantCard
           </div>
         )}
         
-        {restaurant.features && (
+        {restaurant.features && typeof restaurant.features === 'string' && (
           <div className={cn(
             "flex flex-wrap gap-1",
             isListView ? "mt-2" : "mt-3"

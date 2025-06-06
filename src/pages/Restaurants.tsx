@@ -10,7 +10,7 @@ import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRest
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { Pagination } from "@/components/ui/pagination";
+import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { Button } from "@/components/ui/button";
@@ -186,7 +186,7 @@ export default function Restaurants() {
 
                 {/* Pagination or Loading Indicator */}
                 {!useInfiniteScrollMode && totalPages > 1 && (
-                  <Pagination
+                  <CustomPagination
                     currentPage={currentPage}
                     totalPages={totalPages}
                     onPageChange={goToPage}

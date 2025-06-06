@@ -29,7 +29,7 @@ export const enhancedRestaurantApi = {
       .from('restaurants')
       .select(`
         *,
-        restaurant_locations!inner (
+        locations:restaurant_locations!inner (
           id,
           address,
           city,
@@ -69,8 +69,8 @@ export const enhancedRestaurantApi = {
     const offset = (page - 1) * limit;
     query = query.range(offset, offset + limit - 1);
 
-    // Order by rating and created date
-    query = query.order('rating', { ascending: false, nullsLast: true })
+    // Order by rating and created date (fixed nullsLast to nullsFirst)
+    query = query.order('rating', { ascending: false, nullsFirst: false })
                  .order('created_at', { ascending: false });
 
     const { data, error, count } = await query;
