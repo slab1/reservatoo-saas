@@ -29,7 +29,6 @@ export default function Restaurants() {
   // Custom hooks
   const isMobile = useIsMobile();
   const { announce, ScreenReaderAnnouncer } = useScreenReader();
-  const { announceRef } = ScreenReaderAnnouncer();
 
   // State management
   const [filters, setFilters] = useState<RestaurantFilters>({});
@@ -226,7 +225,7 @@ export default function Restaurants() {
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink href="#main-content">Skip to main content</SkipLink>
-      <div ref={announceRef} aria-live="polite" className="sr-only" />
+      <ScreenReaderAnnouncer />
       
       <Header />
       <main id="main-content" className="flex-1" role="main">
