@@ -2,39 +2,9 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
 import { RestaurantFilters, PaginatedRestaurantsResponse } from './enhanced';
-
-// Cache for frequently accessed data
-const cache = new Map<string, { data: any; timestamp: number; ttl: number }>();
-
-const CACHE_TTL = {
-  restaurants: 5 * 60 * 1000, // 5 minutes
-  cuisines: 30 * 60 * 1000,   // 30 minutes
-  cities: 30 * 60 * 1000,     // 30 minutes
-};
-
-function getCacheKey(prefix: string, params: any): string {
-  return `${prefix}:${JSON.stringify(params)}`;
-}
-
-function setCache(key: string, data: any, ttl: number): void {
-  cache.set(key, {
-    data,
-    timestamp: Date.now(),
-    ttl
-  });
-}
-
-function getCache(key: string): any | null {
-  const cached = cache.get(key);
-  if (!cached) return null;
-  
-  if (Date.now() - cached.timestamp > cached.ttl) {
-    cache.delete(key);
-    return null;
-  }
-  
-  return cached.data;
-}
+import { restaurantCache, cacheUtils } from '@/utils/advanced-cache';
+import { errorTracker } from '@/utils/error-tracking';
+import { performanceUtils } from '@/utils/performance';
 
 // Transform Supabase data to Restaurant type
 function transformRestaurantData(rawData: any[]): Restaurant[] {
@@ -61,16 +31,35 @@ export const optimizedRestaurantApi = {
     limit: number = 12,
     filters: RestaurantFilters = {}
   ): Promise<PaginatedRestaurantsResponse> {
-    const cacheKey = getCacheKey('restaurants', { page, limit, filters });
-    const cached = getCache(cacheKey);
+    const cacheKey = cacheUtils.generateKey('restaurants', { page, limit, filters });
     
-    if (cached) {
-      console.log('Cache hit for restaurants:', cacheKey);
-      return cached;
+    try {
+      return await restaurantCache.getOrSet(
+        cacheKey,
+        async () => {
+          return await performanceUtils.measureApiCall(
+            () => this.fetchRestaurantsFromDB(page, limit, filters),
+            'restaurants-db-fetch'
+          );
+        },
+        5 * 60 * 1000, // 5 minutes TTL
+        ['restaurants', `page-${page}`, ...(filters.cuisine || []), filters.city || 'all-cities']
+      );
+    } catch (error) {
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error('Failed to fetch restaurants'),
+        'error',
+        { page, limit, filters, cacheKey }
+      );
+      throw error;
     }
+  },
 
-    console.log('Cache miss for restaurants:', cacheKey);
-    
+  async fetchRestaurantsFromDB(
+    page: number,
+    limit: number,
+    filters: RestaurantFilters
+  ): Promise<PaginatedRestaurantsResponse> {
     // Optimized query with proper indexing hints
     let query = supabase
       .from('restaurants')
@@ -100,7 +89,6 @@ export const optimizedRestaurantApi = {
 
     // Apply filters with optimized indexing
     if (filters.search) {
-      // Use trigram index for better search performance
       query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
     }
 
@@ -141,89 +129,161 @@ export const optimizedRestaurantApi = {
     // Transform the data to match Restaurant type
     const transformedRestaurants = transformRestaurantData(data || []);
 
-    const result = {
+    return {
       restaurants: transformedRestaurants,
       totalCount: count || 0,
       totalPages: Math.ceil((count || 0) / limit),
       currentPage: page,
       hasNextPage: page < Math.ceil((count || 0) / limit)
     };
-
-    // Cache the result
-    setCache(cacheKey, result, CACHE_TTL.restaurants);
-    
-    return result;
   },
 
   async getCuisineOptionsWithCache(): Promise<string[]> {
     const cacheKey = 'cuisines:all';
-    const cached = getCache(cacheKey);
     
-    if (cached) {
-      console.log('Cache hit for cuisines');
-      return cached;
-    }
+    try {
+      return await restaurantCache.getOrSet(
+        cacheKey,
+        async () => {
+          const { data, error } = await supabase
+            .from('restaurants')
+            .select('cuisine')
+            .not('cuisine', 'is', null);
 
-    console.log('Cache miss for cuisines');
-    
-    const { data, error } = await supabase
-      .from('restaurants')
-      .select('cuisine')
-      .not('cuisine', 'is', null);
+          if (error) {
+            throw error;
+          }
 
-    if (error) {
-      console.error('Error fetching cuisine options:', error);
+          const cuisines = [...new Set(data?.map(r => r.cuisine).filter(Boolean))];
+          return cuisines.sort();
+        },
+        30 * 60 * 1000, // 30 minutes TTL
+        ['cuisines', 'metadata']
+      );
+    } catch (error) {
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error('Failed to fetch cuisines'),
+        'error'
+      );
       return [];
     }
-
-    const cuisines = [...new Set(data?.map(r => r.cuisine).filter(Boolean))];
-    const result = cuisines.sort();
-    
-    setCache(cacheKey, result, CACHE_TTL.cuisines);
-    return result;
   },
 
   async getCityOptionsWithCache(): Promise<string[]> {
     const cacheKey = 'cities:all';
-    const cached = getCache(cacheKey);
     
-    if (cached) {
-      console.log('Cache hit for cities');
-      return cached;
-    }
+    try {
+      return await restaurantCache.getOrSet(
+        cacheKey,
+        async () => {
+          const { data, error } = await supabase
+            .from('restaurant_locations')
+            .select('city')
+            .not('city', 'is', null);
 
-    console.log('Cache miss for cities');
-    
-    const { data, error } = await supabase
-      .from('restaurant_locations')
-      .select('city')
-      .not('city', 'is', null);
+          if (error) {
+            throw error;
+          }
 
-    if (error) {
-      console.error('Error fetching city options:', error);
+          const cities = [...new Set(data?.map(l => l.city).filter(Boolean))];
+          return cities.sort();
+        },
+        30 * 60 * 1000, // 30 minutes TTL
+        ['cities', 'locations', 'metadata']
+      );
+    } catch (error) {
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error('Failed to fetch cities'),
+        'error'
+      );
       return [];
     }
-
-    const cities = [...new Set(data?.map(l => l.city).filter(Boolean))];
-    const result = cities.sort();
-    
-    setCache(cacheKey, result, CACHE_TTL.cities);
-    return result;
   },
 
-  // Clear cache when needed
-  clearCache(): void {
-    cache.clear();
-    console.log('Cache cleared');
-  },
-
-  // Clear specific cache entries
-  clearCacheByPrefix(prefix: string): void {
-    for (const key of cache.keys()) {
-      if (key.startsWith(prefix)) {
-        cache.delete(key);
-      }
+  // Invalidate cache when restaurants are updated
+  invalidateRestaurantCache(restaurantId?: string): void {
+    if (restaurantId) {
+      restaurantCache.clearByTag(`restaurant-${restaurantId}`);
+    } else {
+      restaurantCache.clearByTag('restaurants');
     }
-    console.log(`Cache cleared for prefix: ${prefix}`);
+    
+    // Also clear metadata caches
+    restaurantCache.clearByTag('metadata');
+  },
+
+  // Performance monitoring
+  async getPerformanceMetrics(): Promise<{
+    cacheStats: any;
+    avgResponseTime: number;
+    errorRate: number;
+  }> {
+    const cacheStats = restaurantCache.getStats();
+    const errorStats = errorTracker.getErrorStats();
+    
+    return {
+      cacheStats,
+      avgResponseTime: 0, // Would be calculated from actual metrics
+      errorRate: errorStats.errorsByLevel.error / errorStats.totalErrors || 0,
+    };
+  },
+
+  // Bulk operations for admin use
+  async bulkUpdateRestaurants(updates: Array<{ id: string; data: Partial<Restaurant> }>): Promise<void> {
+    try {
+      for (const update of updates) {
+        await supabase
+          .from('restaurants')
+          .update(update.data)
+          .eq('id', update.id);
+        
+        // Invalidate cache for this restaurant
+        this.invalidateRestaurantCache(update.id);
+      }
+    } catch (error) {
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error('Bulk update failed'),
+        'error',
+        { updateCount: updates.length }
+      );
+      throw error;
+    }
+  },
+
+  // Health check
+  async healthCheck(): Promise<{ status: 'healthy' | 'degraded' | 'unhealthy'; details: any }> {
+    try {
+      const start = performance.now();
+      
+      const { data, error } = await supabase
+        .from('restaurants')
+        .select('id')
+        .limit(1);
+      
+      const responseTime = performance.now() - start;
+      
+      if (error) {
+        return {
+          status: 'unhealthy',
+          details: { error: error.message, responseTime }
+        };
+      }
+      
+      const status = responseTime > 1000 ? 'degraded' : 'healthy';
+      
+      return {
+        status,
+        details: {
+          responseTime,
+          cacheStats: restaurantCache.getStats(),
+          errorStats: errorTracker.getErrorStats()
+        }
+      };
+    } catch (error) {
+      return {
+        status: 'unhealthy',
+        details: { error: error instanceof Error ? error.message : 'Unknown error' }
+      };
+    }
   }
 };
