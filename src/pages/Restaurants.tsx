@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
@@ -20,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { LayoutGrid, List } from "lucide-react";
 import { SkipLink } from "@/components/accessibility/SkipLink";
 import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
-import { performance } from "@/utils/performance";
+import { performanceUtils } from "@/utils/performance";
 import RestaurantDetails from "./RestaurantDetails";
 
 const ITEMS_PER_PAGE = 12;
@@ -49,7 +48,7 @@ export default function Restaurants() {
     enabled: !id,
     queryKey: ["restaurants-optimized", filters],
     queryFn: async () => {
-      return await performance.measureApiCall(
+      return await performanceUtils.measureApiCall(
         () => optimizedRestaurantApi.getPaginatedWithCache(1, ITEMS_PER_PAGE, filters),
         'restaurants-paginated'
       );
@@ -82,7 +81,7 @@ export default function Restaurants() {
   });
 
   // Debounced filter handler
-  const debouncedFilterChange = performance.debounce((newFilters: RestaurantFilters) => {
+  const debouncedFilterChange = performanceUtils.debounce((newFilters: RestaurantFilters) => {
     setFilters(newFilters);
     goToPage(1);
     announce("Filters updated, searching for restaurants");

@@ -36,6 +36,25 @@ function getCache(key: string): any | null {
   return cached.data;
 }
 
+// Transform Supabase data to Restaurant type
+function transformRestaurantData(rawData: any[]): Restaurant[] {
+  return rawData.map(item => ({
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    cuisine: item.cuisine,
+    rating: item.rating,
+    price: item.price,
+    image_url: item.image_url,
+    features: item.features,
+    opening_hours: item.opening_hours || {},
+    created_at: item.created_at,
+    updated_at: item.updated_at || item.created_at,
+    admin_id: item.admin_id || '',
+    locations: item.locations || []
+  }));
+}
+
 export const optimizedRestaurantApi = {
   async getPaginatedWithCache(
     page: number = 1,
@@ -64,7 +83,10 @@ export const optimizedRestaurantApi = {
         price,
         image_url,
         features,
+        opening_hours,
         created_at,
+        updated_at,
+        admin_id,
         locations:restaurant_locations!inner (
           id,
           address,
@@ -116,8 +138,11 @@ export const optimizedRestaurantApi = {
       throw error;
     }
 
+    // Transform the data to match Restaurant type
+    const transformedRestaurants = transformRestaurantData(data || []);
+
     const result = {
-      restaurants: data || [],
+      restaurants: transformedRestaurants,
       totalCount: count || 0,
       totalPages: Math.ceil((count || 0) / limit),
       currentPage: page,

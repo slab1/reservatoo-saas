@@ -1,6 +1,6 @@
 
 // Performance monitoring utilities
-export const performance = {
+export const performanceUtils = {
   // Measure component render time
   measureRender: (componentName: string) => {
     const startTime = performance.now();
