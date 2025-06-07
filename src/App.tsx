@@ -15,9 +15,9 @@ import ChefsWarehouse from './pages/ChefsWarehouse'
 import ChefBookings from './pages/ChefBookings'
 import ChefBookingDetails from './pages/ChefBookingDetails'
 import VerifyEmail from './pages/VerifyEmail'
-import { ErrorBoundary } from './components/ErrorBoundary'
+import { GlobalErrorBoundary } from './components/ErrorBoundary/GlobalErrorBoundary'
 import { Suspense } from 'react'
-import { Loader } from 'lucide-react'
+import { EnhancedLoadingSpinner } from './components/ui/enhanced-loading-spinner'
 import Restaurants from './pages/Restaurants'
 import RestaurantDetails from './pages/RestaurantDetails'
 import About from './pages/About'
@@ -28,17 +28,21 @@ import { Toaster as SonnerToaster } from 'sonner'
 
 function App() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <ErrorBoundary>
-        <Header />
+    <GlobalErrorBoundary level="global">
+      <div className="flex flex-col min-h-screen bg-background">
+        <GlobalErrorBoundary level="component">
+          <Header />
+        </GlobalErrorBoundary>
+        
         <main className="flex-grow pt-20">
-          <ErrorBoundary>
+          <GlobalErrorBoundary level="page">
             <Suspense fallback={
               <div className="flex justify-center items-center h-64">
-                <div className="flex flex-col items-center">
-                  <Loader className="h-8 w-8 animate-spin text-primary mb-2" />
-                  <p className="text-muted-foreground">Loading content...</p>
-                </div>
+                <EnhancedLoadingSpinner 
+                  size="lg" 
+                  text="Loading content..." 
+                  variant="default"
+                />
               </div>
             }>
               <Routes>
@@ -62,13 +66,16 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-          </ErrorBoundary>
+          </GlobalErrorBoundary>
         </main>
-        <Footer />
-      </ErrorBoundary>
+        
+        <GlobalErrorBoundary level="component">
+          <Footer />
+        </GlobalErrorBoundary>
+      </div>
       <Toaster />
       <SonnerToaster position="top-right" richColors closeButton />
-    </div>
+    </GlobalErrorBoundary>
   );
 }
 

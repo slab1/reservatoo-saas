@@ -1,14 +1,16 @@
+
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
-import { enhancedRestaurantApi, RestaurantFilters } from "@/api/restaurant/enhanced";
+import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
+import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { toast } from "sonner";
 import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
@@ -17,6 +19,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List } from "lucide-react";
 import { SkipLink } from "@/components/accessibility/SkipLink";
+import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
+import { performance } from "@/utils/performance";
 import RestaurantDetails from "./RestaurantDetails";
 
 const ITEMS_PER_PAGE = 12;
@@ -35,7 +39,7 @@ export default function Restaurants() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
 
-  // Data fetching
+  // Data fetching with performance monitoring
   const {
     data: restaurantData,
     isLoading,
@@ -43,19 +47,17 @@ export default function Restaurants() {
     refetch
   } = useQuery({
     enabled: !id,
-    queryKey: ["restaurants-paginated", filters],
+    queryKey: ["restaurants-optimized", filters],
     queryFn: async () => {
-      try {
-        const result = await enhancedRestaurantApi.getPaginated(1, ITEMS_PER_PAGE, filters);
-        return result;
-      } catch (err) {
-        console.error("Error in restaurant query function:", err);
-        toast.error("Failed to load restaurants. Please try again.");
-        throw err;
-      }
+      return await performance.measureApiCall(
+        () => optimizedRestaurantApi.getPaginatedWithCache(1, ITEMS_PER_PAGE, filters),
+        'restaurants-paginated'
+      );
     },
     retry: 2,
     retryDelay: 1000,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000,   // 10 minutes
   });
 
   // Pagination setup
@@ -79,11 +81,16 @@ export default function Restaurants() {
     isLoading,
   });
 
-  // Event handlers
-  const handleFiltersChange = (newFilters: RestaurantFilters) => {
+  // Debounced filter handler
+  const debouncedFilterChange = performance.debounce((newFilters: RestaurantFilters) => {
     setFilters(newFilters);
     goToPage(1);
     announce("Filters updated, searching for restaurants");
+  }, 300);
+
+  // Event handlers
+  const handleFiltersChange = (newFilters: RestaurantFilters) => {
+    debouncedFilterChange(newFilters);
   };
 
   const handleViewModeChange = (mode: 'grid' | 'list') => {
@@ -120,57 +127,63 @@ export default function Restaurants() {
     }
   }, [restaurantData?.totalCount, announce]);
 
-  // Render methods
+  // Render methods with error boundaries
   const renderViewControls = () => (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="text-sm text-muted-foreground" aria-live="polite" role="status">
-            {restaurantData?.totalCount || 0} restaurants found
+    <GlobalErrorBoundary level="component">
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="text-sm text-muted-foreground" aria-live="polite" role="status">
+              {restaurantData?.totalCount || 0} restaurants found
+            </div>
+            <div className="flex items-center gap-2" role="group" aria-label="View options">
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleViewModeChange('grid')}
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                {!isMobile && <span className="ml-2">Grid</span>}
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleViewModeChange('list')}
+                aria-label="List view"
+                aria-pressed={viewMode === 'list'}
+              >
+                <List className="h-4 w-4" aria-hidden="true" />
+                {!isMobile && <span className="ml-2">List</span>}
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2" role="group" aria-label="View options">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Scroll mode:</span>
             <Button
-              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              variant={useInfiniteScrollMode ? 'default' : 'outline'}
               size="sm"
-              onClick={() => handleViewModeChange('grid')}
-              aria-label="Grid view"
-              aria-pressed={viewMode === 'grid'}
+              onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
+              aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
             >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              {!isMobile && <span className="ml-2">Grid</span>}
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => handleViewModeChange('list')}
-              aria-label="List view"
-              aria-pressed={viewMode === 'list'}
-            >
-              <List className="h-4 w-4" aria-hidden="true" />
-              {!isMobile && <span className="ml-2">List</span>}
+              {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
             </Button>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Scroll mode:</span>
-          <Button
-            variant={useInfiniteScrollMode ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
-            aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
-          >
-            {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
-          </Button>
         </div>
       </div>
-    </div>
+    </GlobalErrorBoundary>
   );
 
   const renderContent = () => {
     if (isLoading) {
       return (
         <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
-          <LoadingSpinner size="lg" text="Loading restaurants..." />
+          <EnhancedLoadingSpinner 
+            size="lg" 
+            text="Loading restaurants..." 
+            variant="default"
+          />
         </div>
       );
     }
@@ -187,38 +200,43 @@ export default function Restaurants() {
     }
 
     return (
-      <div className="space-y-6">
-        <RestaurantList 
-          isLoading={false}
-          restaurants={restaurantData?.restaurants || []}
-          clearFilters={clearFilters}
-          viewMode={viewMode}
-          onRestaurantClick={handleRestaurantClick}
-        />
+      <GlobalErrorBoundary level="component">
+        <div className="space-y-6">
+          <RestaurantList 
+            isLoading={false}
+            restaurants={restaurantData?.restaurants || []}
+            clearFilters={clearFilters}
+            viewMode={viewMode}
+            onRestaurantClick={handleRestaurantClick}
+          />
 
-        {!useInfiniteScrollMode && totalPages > 1 && (
-          <nav aria-label="Restaurant pages navigation" className="mt-8">
-            <CustomPagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={goToPage}
-              className="mt-8"
-            />
-          </nav>
-        )}
+          {!useInfiniteScrollMode && totalPages > 1 && (
+            <nav aria-label="Restaurant pages navigation" className="mt-8">
+              <CustomPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                className="mt-8"
+              />
+            </nav>
+          )}
 
-        {useInfiniteScrollMode && isFetching && (
-          <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
-            <LoadingSpinner text="Loading more restaurants..." />
-          </div>
-        )}
+          {useInfiniteScrollMode && isFetching && (
+            <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
+              <EnhancedLoadingSpinner 
+                text="Loading more restaurants..." 
+                variant="default"
+              />
+            </div>
+          )}
 
-        {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants?.length > 0 && (
-          <div className="text-center py-8 text-muted-foreground" role="status">
-            You've reached the end of the results
-          </div>
-        )}
-      </div>
+          {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants?.length > 0 && (
+            <div className="text-center py-8 text-muted-foreground" role="status">
+              You've reached the end of the results
+            </div>
+          )}
+        </div>
+      </GlobalErrorBoundary>
     );
   };
 
@@ -240,13 +258,15 @@ export default function Restaurants() {
               </p>
             </div>
 
-            <div className="mb-6">
-              <EnhancedRestaurantFilters 
-                filters={filters}
-                onFiltersChange={handleFiltersChange}
-                onClearFilters={clearFilters}
-              />
-            </div>
+            <GlobalErrorBoundary level="component">
+              <div className="mb-6">
+                <EnhancedRestaurantFilters 
+                  filters={filters}
+                  onFiltersChange={handleFiltersChange}
+                  onClearFilters={clearFilters}
+                />
+              </div>
+            </GlobalErrorBoundary>
 
             {renderViewControls()}
             {renderContent()}
