@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from 'next-themes';
 import React from 'react';
+import { createMockFn } from './test-setup';
 
 // Test utilities for React Testing Library
 export const testUtils = {
@@ -42,7 +43,11 @@ export const testUtils = {
           {},
           React.createElement(
             ThemeProvider,
-            { attribute: 'class', defaultTheme: theme },
+            { 
+              attribute: 'class', 
+              defaultTheme: theme,
+              children
+            },
             children
           )
         )
@@ -73,15 +78,24 @@ export const testUtils = {
 
   // Wait for loading states
   waitForLoadingToFinish: () => 
-    waitFor(() => expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()),
+    waitFor(() => {
+      const loadingElement = screen.queryByText(/loading/i);
+      if (loadingElement) {
+        throw new Error('Still loading');
+      }
+    }),
 
   // Mock API responses
   mockApiResponse: (data: any, delay = 0) => 
     new Promise(resolve => setTimeout(() => resolve({ data }), delay)),
 
   // Error boundary testing
-  expectErrorBoundary: () => 
-    expect(screen.getByText(/something went wrong/i)).toBeInTheDocument(),
+  expectErrorBoundary: () => {
+    const errorElement = screen.queryByText(/something went wrong/i);
+    if (!errorElement) {
+      throw new Error('Error boundary not found');
+    }
+  },
 };
 
 // Mock data generators
@@ -204,7 +218,6 @@ export const a11yTestUtils = {
     return {
       color: styles.color,
       backgroundColor: styles.backgroundColor,
-      // Note: Actual contrast calculation would require a color library
       warning: 'Manual contrast check required',
     };
   },
@@ -227,41 +240,41 @@ export const a11yTestUtils = {
 export const integrationTestHelpers = {
   // Mock Supabase client
   mockSupabaseClient: () => ({
-    from: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    insert: jest.fn().mockReturnThis(),
-    update: jest.fn().mockReturnThis(),
-    delete: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    gte: jest.fn().mockReturnThis(),
-    lte: jest.fn().mockReturnThis(),
-    order: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockReturnThis(),
-    range: jest.fn().mockReturnThis(),
+    from: createMockFn().mockReturnThis(),
+    select: createMockFn().mockReturnThis(),
+    insert: createMockFn().mockReturnThis(),
+    update: createMockFn().mockReturnThis(),
+    delete: createMockFn().mockReturnThis(),
+    eq: createMockFn().mockReturnThis(),
+    gte: createMockFn().mockReturnThis(),
+    lte: createMockFn().mockReturnThis(),
+    order: createMockFn().mockReturnThis(),
+    limit: createMockFn().mockReturnThis(),
+    range: createMockFn().mockReturnThis(),
   }),
 
   // Mock API endpoints
   mockApiEndpoints: () => {
     // Mock fetch for API calls
-    global.fetch = jest.fn();
+    (global as any).fetch = createMockFn();
     
     return {
       mockRestaurants: (data: any[]) => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ((global as any).fetch as any).mockResolvedValue({
           ok: true,
           json: async () => ({ data }),
         });
       },
       
       mockReservations: (data: any[]) => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ((global as any).fetch as any).mockResolvedValue({
           ok: true,
           json: async () => ({ data }),
         });
       },
       
       mockError: (status: number, message: string) => {
-        (global.fetch as jest.Mock).mockRejectedValueOnce(
+        ((global as any).fetch as any).mockRejectedValue(
           new Error(`${status}: ${message}`)
         );
       },
@@ -277,9 +290,12 @@ export const integrationTestHelpers = {
       await user.type(searchInput, searchTerm);
       await user.keyboard('{Enter}');
       
-      return waitFor(() => 
-        expect(screen.getByText(/restaurants found/i)).toBeInTheDocument()
-      );
+      return waitFor(() => {
+        const resultElement = screen.queryByText(/restaurants found/i);
+        if (!resultElement) {
+          throw new Error('Results not found');
+        }
+      });
     },
 
     makeReservation: async (reservationData: Record<string, string>) => {
@@ -292,9 +308,12 @@ export const integrationTestHelpers = {
       const submitButton = screen.getByRole('button', { name: /confirm reservation/i });
       await user.click(submitButton);
       
-      return waitFor(() => 
-        expect(screen.getByText(/reservation confirmed/i)).toBeInTheDocument()
-      );
+      return waitFor(() => {
+        const confirmElement = screen.queryByText(/reservation confirmed/i);
+        if (!confirmElement) {
+          throw new Error('Confirmation not found');
+        }
+      });
     },
 
     userLogin: async (email: string, password: string) => {
@@ -304,9 +323,12 @@ export const integrationTestHelpers = {
       await user.type(screen.getByLabelText(/password/i), password);
       await user.click(screen.getByRole('button', { name: /sign in/i }));
       
-      return waitFor(() => 
-        expect(screen.getByText(/welcome/i)).toBeInTheDocument()
-      );
+      return waitFor(() => {
+        const welcomeElement = screen.queryByText(/welcome/i);
+        if (!welcomeElement) {
+          throw new Error('Welcome message not found');
+        }
+      });
     },
   },
 };

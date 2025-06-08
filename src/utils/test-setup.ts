@@ -2,31 +2,58 @@
 // Global test setup and configuration
 import '@testing-library/jest-dom';
 
+// Create mock functions that work without Jest
+const createMockFn = () => {
+  const fn = (...args: any[]) => fn.mockReturnValue;
+  fn.mockReturnValue = undefined;
+  fn.mockImplementation = (impl: Function) => {
+    fn.mockReturnValue = impl;
+    return fn;
+  };
+  fn.mockReturnThis = () => {
+    fn.mockReturnValue = fn;
+    return fn;
+  };
+  fn.mockResolvedValue = (value: any) => {
+    fn.mockReturnValue = Promise.resolve(value);
+    return fn;
+  };
+  fn.mockRejectedValue = (value: any) => {
+    fn.mockReturnValue = Promise.reject(value);
+    return fn;
+  };
+  return fn;
+};
+
 // Mock window methods
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: createMockFn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(), // deprecated
-    removeListener: jest.fn(), // deprecated
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
+    addListener: createMockFn(),
+    removeListener: createMockFn(),
+    addEventListener: createMockFn(),
+    removeEventListener: createMockFn(),
+    dispatchEvent: createMockFn(),
   })),
 });
 
 // Mock IntersectionObserver
-global.IntersectionObserver = class IntersectionObserver {
+(global as any).IntersectionObserver = class MockIntersectionObserver {
   constructor() {}
   observe() { return null; }
   disconnect() { return null; }
   unobserve() { return null; }
+  root = null;
+  rootMargin = '';
+  thresholds = [];
+  takeRecords() { return []; }
 };
 
 // Mock ResizeObserver
-global.ResizeObserver = class ResizeObserver {
+(global as any).ResizeObserver = class MockResizeObserver {
   constructor() {}
   observe() { return null; }
   disconnect() { return null; }
@@ -36,97 +63,38 @@ global.ResizeObserver = class ResizeObserver {
 // Mock performance.now for consistency
 Object.defineProperty(global.performance, 'now', {
   writable: true,
-  value: jest.fn(() => Date.now()),
+  value: createMockFn().mockImplementation(() => Date.now()),
 });
 
-// Mock localStorage
-const localStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
+// Mock localStorage with proper Storage interface
+const createStorageMock = (): Storage => {
+  const storage: Record<string, string> = {};
+  return {
+    getItem: createMockFn().mockImplementation((key: string) => storage[key] || null),
+    setItem: createMockFn().mockImplementation((key: string, value: string) => {
+      storage[key] = value;
+    }),
+    removeItem: createMockFn().mockImplementation((key: string) => {
+      delete storage[key];
+    }),
+    clear: createMockFn().mockImplementation(() => {
+      Object.keys(storage).forEach(key => delete storage[key]);
+    }),
+    get length() {
+      return Object.keys(storage).length;
+    },
+    key: createMockFn().mockImplementation((index: number) => {
+      const keys = Object.keys(storage);
+      return keys[index] || null;
+    }),
+  };
 };
-global.localStorage = localStorageMock;
 
-// Mock sessionStorage
-const sessionStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
-};
-global.sessionStorage = sessionStorageMock;
+global.localStorage = createStorageMock();
+global.sessionStorage = createStorageMock();
 
 // Mock fetch
-global.fetch = jest.fn();
-
-// Setup console spies to catch console errors in tests
-const originalError = console.error;
-beforeAll(() => {
-  console.error = (...args: any[]) => {
-    if (
-      typeof args[0] === 'string' &&
-      args[0].includes('Warning: ReactDOM.render is no longer supported')
-    ) {
-      return;
-    }
-    originalError.call(console, ...args);
-  };
-});
-
-afterAll(() => {
-  console.error = originalError;
-});
-
-// Clean up after each test
-afterEach(() => {
-  jest.clearAllMocks();
-  localStorageMock.clear();
-  sessionStorageMock.clear();
-});
-
-// Custom matchers
-expect.extend({
-  toBeAccessible(received) {
-    // Custom accessibility matcher
-    const missingAltText = received.querySelectorAll('img:not([alt])').length;
-    const missingLabels = received.querySelectorAll('input:not([aria-label]):not([aria-labelledby])').length;
-    
-    const pass = missingAltText === 0 && missingLabels === 0;
-    
-    return {
-      pass,
-      message: () => 
-        pass 
-          ? 'Expected element to not be accessible'
-          : `Expected element to be accessible. Found ${missingAltText} images without alt text and ${missingLabels} inputs without labels`,
-    };
-  },
-
-  toHavePerformantRender(received, maxTime = 100) {
-    const start = performance.now();
-    // Trigger a re-render
-    received.rerender();
-    const renderTime = performance.now() - start;
-    
-    const pass = renderTime <= maxTime;
-    
-    return {
-      pass,
-      message: () => 
-        pass 
-          ? `Expected render time to be greater than ${maxTime}ms`
-          : `Expected render time to be less than ${maxTime}ms, but was ${renderTime}ms`,
-    };
-  },
-});
-
-// Global test utilities
-export const testConfig = {
-  timeout: 10000,
-  retries: 2,
-  setupTimeout: 30000,
-};
+(global as any).fetch = createMockFn();
 
 // Test data factories
 export const createTestData = {
@@ -171,16 +139,12 @@ export const createTestData = {
   }),
 };
 
-// Test environment setup
-if (process.env.NODE_ENV === 'test') {
-  // Disable console.log in tests unless specifically needed
-  global.console = {
-    ...console,
-    log: jest.fn(),
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-  };
-}
+// Test configuration
+export const testConfig = {
+  timeout: 10000,
+  retries: 2,
+  setupTimeout: 30000,
+};
 
+export { createMockFn };
 export default {};
