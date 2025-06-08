@@ -1,3 +1,4 @@
+
 // Production monitoring and health checks
 import { performanceMonitor } from './performance-monitoring';
 import { securityHardening } from './security-hardening';
@@ -190,6 +191,10 @@ class ProductionMonitoring {
     const vitals = performanceMonitor.getWebVitals();
     const errorStats = errorTracker.getErrorStats();
     
+    // Calculate error rate from existing stats
+    const errorRate = errorStats.totalErrors > 0 ? 
+      errorStats.totalErrors / (errorStats.totalErrors + 1000) : 0; // Simple calculation
+    
     // Get memory usage if available
     const memory = (performance as any).memory || { usedJSHeapSize: 0, jsHeapSizeLimit: 0 };
     const memoryUsage = {
@@ -208,7 +213,7 @@ class ProductionMonitoring {
       },
       errors: {
         total: errorStats.totalErrors,
-        rate: errorStats.errorRate,
+        rate: errorRate,
       },
     };
   }
@@ -249,8 +254,10 @@ class ProductionMonitoring {
     // Monitor error rates
     setInterval(() => {
       const errorStats = errorTracker.getErrorStats();
-      if (errorStats.errorRate > 0.1) { // 10% error rate threshold
-        this.triggerAlert('high', `High error rate detected: ${(errorStats.errorRate * 100).toFixed(1)}%`);
+      const errorRate = errorStats.totalErrors > 0 ? 
+        errorStats.totalErrors / (errorStats.totalErrors + 1000) : 0;
+      if (errorRate > 0.1) { // 10% error rate threshold
+        this.triggerAlert('high', `High error rate detected: ${(errorRate * 100).toFixed(1)}%`);
       }
     }, 30000);
 

@@ -222,7 +222,7 @@ export function BusinessAnalyticsDashboard({
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" />
                   <YAxis tickFormatter={formatCurrency} />
-                  <Tooltip formatter={([value]) => formatCurrency(value as number)} />
+                  <Tooltip formatter={(value) => formatCurrency(value as number)} />
                   <Area type="monotone" dataKey="revenue" stroke="#8884d8" fill="#8884d8" />
                 </AreaChart>
               </ResponsiveContainer>

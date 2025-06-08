@@ -81,14 +81,40 @@ export class PWAManager {
 
   // Background sync for reservations
   async scheduleBackgroundSync(tag: string, data: any): Promise<void> {
-    if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+    if ('serviceWorker' in navigator) {
       const registration = await navigator.serviceWorker.ready;
       
       // Store data in IndexedDB for sync
       await this.storeForSync(tag, data);
       
-      // Register sync
-      await registration.sync.register(tag);
+      // Check if sync is supported and register
+      if ('sync' in registration) {
+        await (registration as any).sync.register(tag);
+      } else {
+        console.warn('Background sync not supported');
+        // Fallback: try to sync immediately
+        await this.attemptImmediateSync(tag, data);
+      }
+    }
+  }
+
+  private async attemptImmediateSync(tag: string, data: any): Promise<void> {
+    try {
+      // Attempt immediate sync as fallback
+      const response = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+      });
+
+      if (response.ok) {
+        // Remove from pending sync
+        localStorage.removeItem(`sync_${tag}`);
+      }
+    } catch (error) {
+      console.error('Immediate sync failed:', error);
     }
   }
 
