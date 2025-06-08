@@ -1,4 +1,5 @@
 
+import React from 'react';
 import { toast } from 'sonner';
 
 export interface ErrorContext {
@@ -255,17 +256,17 @@ export function withErrorTracking<T extends Record<string, any>>(
   Component: React.ComponentType<T>
 ): React.ComponentType<T> {
   return function ErrorTrackedComponent(props: T) {
-    return (
-      <ErrorBoundary
-        onError={(error, errorInfo) => {
+    return React.createElement(
+      ErrorBoundary,
+      {
+        onError: (error: Error, errorInfo: any) => {
           errorTracker.captureError(error, 'error', {
             componentStack: errorInfo.componentStack,
             type: 'react_error_boundary',
           });
-        }}
-      >
-        <Component {...props} />
-      </ErrorBoundary>
+        }
+      },
+      React.createElement(Component, props)
     );
   };
 }
@@ -290,17 +291,22 @@ class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
-      return (
-        <div className="p-4 text-center">
-          <h2 className="text-lg font-semibold text-destructive">Something went wrong</h2>
-          <p className="text-muted-foreground">Please refresh the page or try again later.</p>
-        </div>
+      return React.createElement(
+        'div',
+        { className: 'p-4 text-center' },
+        React.createElement(
+          'h2',
+          { className: 'text-lg font-semibold text-destructive' },
+          'Something went wrong'
+        ),
+        React.createElement(
+          'p',
+          { className: 'text-muted-foreground' },
+          'Please refresh the page or try again later.'
+        )
       );
     }
 
     return this.props.children;
   }
 }
-
-// React import for class component
-import React from 'react';
