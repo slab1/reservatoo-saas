@@ -1,17 +1,26 @@
-
 import { createClient } from '@supabase/supabase-js'
 import { env } from '@/config/env'
 
-// Ensure URLs are properly formatted - trim any whitespace
-const supabaseUrl = env.supabaseUrl.trim();
-const supabaseAnonKey = env.supabaseAnonKey.trim();
+// Defensive: fallback to empty string and trim only if defined
+const supabaseUrl = (env.supabaseUrl || '').trim();
+const supabaseAnonKey = (env.supabaseAnonKey || '').trim();
 
-// Check if required environment variables are available
 if (!supabaseUrl || !supabaseAnonKey) {
+  // Mask the anon key for logs
+  const maskedKey = supabaseAnonKey ? supabaseAnonKey.slice(0, 4) + '...' : 'Missing';
   console.error('Required Supabase environment variables are missing!', { 
     url: supabaseUrl ? 'Defined' : 'Missing',
-    key: supabaseAnonKey ? 'Defined' : 'Missing'
+    key: maskedKey
   });
+  throw new Error('Supabase URL or Anon Key is missing or invalid. Check your environment variables.');
+}
+
+// Validate URL format
+try {
+  new URL(supabaseUrl);
+} catch {
+  console.error('Supabase URL is not a valid URL:', supabaseUrl);
+  throw new Error('Supabase URL is not a valid URL.');
 }
 
 // Create a single supabase client for interacting with your database
