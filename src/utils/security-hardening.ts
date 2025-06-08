@@ -202,7 +202,7 @@ class SecurityHardening {
     const recommendations: string[] = [];
     
     // Check for known vulnerable patterns
-    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    const scripts = Array.from(document.querySelectorAll('script[src]')) as HTMLScriptElement[];
     scripts.forEach(script => {
       const src = script.src;
       

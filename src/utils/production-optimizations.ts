@@ -243,7 +243,7 @@ class ProductionOptimizer {
     const recommendations: string[] = [];
 
     // Check for unused dependencies (simplified)
-    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    const scripts = Array.from(document.querySelectorAll('script[src]')) as HTMLScriptElement[];
     if (scripts.length > 10) {
       recommendations.push('Consider reducing the number of JavaScript dependencies');
     }
@@ -346,7 +346,7 @@ class ProductionOptimizer {
   // Monitoring setup
   setupProductionMonitoring(): void {
     // Initialize all monitoring systems
-    performanceMonitor.init?.();
+    performanceMonitor.init();
     qualityMonitor.init();
     
     // Set up error reporting

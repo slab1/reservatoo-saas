@@ -2,7 +2,7 @@
 // Performance monitoring and optimization utilities
 import { errorTracker } from './error-tracking';
 
-export interface PerformanceEntry {
+export interface PerformanceMetric {
   name: string;
   value: number;
   rating: 'good' | 'needs-improvement' | 'poor';
@@ -18,7 +18,7 @@ export interface VitalMetrics {
 }
 
 class PerformanceMonitor {
-  private entries: PerformanceEntry[] = [];
+  private entries: PerformanceMetric[] = [];
   private observer: PerformanceObserver | null = null;
   private readonly thresholds = {
     CLS: { good: 0.1, poor: 0.25 },
@@ -65,19 +65,22 @@ class PerformanceMonitor {
 
   private trackCLS(): void {
     let clsValue = 0;
-    let clsEntries: PerformanceEntry[] = [];
+    let clsEntries: any[] = [];
+
+    if (typeof PerformanceObserver === 'undefined') return;
 
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (!entry.hadRecentInput) {
+        const layoutShiftEntry = entry as any;
+        if (!layoutShiftEntry.hadRecentInput) {
           const firstSessionEntry = clsEntries[0];
           const lastSessionEntry = clsEntries[clsEntries.length - 1];
 
           if (!firstSessionEntry || 
-              entry.startTime - lastSessionEntry.startTime < 1000 ||
-              entry.startTime - firstSessionEntry.startTime < 5000) {
-            clsEntries.push(entry);
-            clsValue += entry.value;
+              layoutShiftEntry.startTime - lastSessionEntry.startTime < 1000 ||
+              layoutShiftEntry.startTime - firstSessionEntry.startTime < 5000) {
+            clsEntries.push(layoutShiftEntry);
+            clsValue += layoutShiftEntry.value;
           }
         }
       }
@@ -85,30 +88,49 @@ class PerformanceMonitor {
       this.recordMetric('CLS', clsValue);
     });
 
-    observer.observe({ type: 'layout-shift', buffered: true });
+    try {
+      observer.observe({ type: 'layout-shift', buffered: true });
+    } catch (e) {
+      console.warn('Layout shift observation not supported');
+    }
   }
 
   private trackFID(): void {
+    if (typeof PerformanceObserver === 'undefined') return;
+
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        this.recordMetric('FID', entry.processingStart - entry.startTime);
+        const fidEntry = entry as any;
+        this.recordMetric('FID', fidEntry.processingStart - fidEntry.startTime);
       }
     });
 
-    observer.observe({ type: 'first-input', buffered: true });
+    try {
+      observer.observe({ type: 'first-input', buffered: true });
+    } catch (e) {
+      console.warn('First input observation not supported');
+    }
   }
 
   private trackLCP(): void {
+    if (typeof PerformanceObserver === 'undefined') return;
+
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const lastEntry = entries[entries.length - 1];
       this.recordMetric('LCP', lastEntry.startTime);
     });
 
-    observer.observe({ type: 'largest-contentful-paint', buffered: true });
+    try {
+      observer.observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch (e) {
+      console.warn('Largest contentful paint observation not supported');
+    }
   }
 
   private trackFCP(): void {
+    if (typeof PerformanceObserver === 'undefined') return;
+
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (entry.name === 'first-contentful-paint') {
@@ -117,12 +139,19 @@ class PerformanceMonitor {
       }
     });
 
-    observer.observe({ type: 'paint', buffered: true });
+    try {
+      observer.observe({ type: 'paint', buffered: true });
+    } catch (e) {
+      console.warn('Paint observation not supported');
+    }
   }
 
   private trackTTFB(): void {
-    const navigationEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    if (navigationEntry) {
+    if (typeof performance === 'undefined') return;
+    
+    const navigationEntries = performance.getEntriesByType('navigation');
+    if (navigationEntries.length > 0) {
+      const navigationEntry = navigationEntries[0] as PerformanceNavigationTiming;
       const ttfb = navigationEntry.responseStart - navigationEntry.requestStart;
       this.recordMetric('TTFB', ttfb);
     }
@@ -145,14 +174,14 @@ class PerformanceMonitor {
       }
     }
 
-    const performanceEntry: PerformanceEntry = {
+    const performanceMetric: PerformanceMetric = {
       name,
       value,
       rating,
       timestamp: Date.now(),
     };
 
-    this.entries.push(performanceEntry);
+    this.entries.push(performanceMetric);
 
     // Log poor performance
     if (rating === 'poor') {
@@ -170,12 +199,12 @@ class PerformanceMonitor {
   }
 
   // Get performance metrics
-  getMetrics(): PerformanceEntry[] {
+  getMetrics(): PerformanceMetric[] {
     return [...this.entries];
   }
 
   // Get specific metric
-  getMetric(name: string): PerformanceEntry | undefined {
+  getMetric(name: string): PerformanceMetric | undefined {
     return this.entries.find(entry => entry.name === name);
   }
 
@@ -193,6 +222,12 @@ class PerformanceMonitor {
     return vitals;
   }
 
+  // Initialize monitoring
+  init(): void {
+    this.initializeObserver();
+    this.setupVitalsTracking();
+  }
+
   // Clean up observers
   disconnect(): void {
     this.observer?.disconnect();
@@ -202,7 +237,7 @@ class PerformanceMonitor {
 // Memory monitoring utilities
 export const memoryMonitor = {
   getMemoryUsage(): any {
-    if ('memory' in performance) {
+    if (typeof performance !== 'undefined' && 'memory' in performance) {
       return {
         usedJSHeapSize: (performance as any).memory.usedJSHeapSize,
         totalJSHeapSize: (performance as any).memory.totalJSHeapSize,
@@ -213,7 +248,7 @@ export const memoryMonitor = {
   },
 
   trackMemoryLeaks(): void {
-    if ('memory' in performance) {
+    if (typeof performance !== 'undefined' && 'memory' in performance) {
       const initialMemory = (performance as any).memory.usedJSHeapSize;
       
       setInterval(() => {
@@ -235,12 +270,12 @@ export const memoryMonitor = {
 // Bundle size analyzer
 export const bundleAnalyzer = {
   analyzeBundleSize(): { totalSize: number; scripts: Array<{ src: string; estimated: number }> } {
-    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    const scripts = Array.from(document.querySelectorAll('script[src]')) as HTMLScriptElement[];
     let totalSize = 0;
     const scriptSizes: Array<{ src: string; estimated: number }> = [];
 
     scripts.forEach(script => {
-      const src = script.getAttribute('src') || '';
+      const src = script.src || '';
       // Estimate size based on common patterns
       let estimatedSize = 50000; // Default 50KB
       
@@ -291,7 +326,7 @@ export const imageOptimizer = {
         issues.push(`Image missing alt text: ${src}`);
       }
       
-      if (!isLazy && !img.getBoundingClientRect().top < window.innerHeight) {
+      if (!isLazy && img.getBoundingClientRect().top >= window.innerHeight) {
         issues.push(`Image should be lazy loaded: ${src}`);
       }
       

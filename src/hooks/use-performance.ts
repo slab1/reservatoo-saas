@@ -1,16 +1,16 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { performanceMonitor, type PerformanceEntry, type VitalMetrics } from '@/utils/performance-monitoring';
+import { performanceMonitor, type PerformanceMetric, type VitalMetrics } from '@/utils/performance-monitoring';
 
 export interface PerformanceHookResult {
-  metrics: PerformanceEntry[];
+  metrics: PerformanceMetric[];
   vitals: Partial<VitalMetrics>;
   isLoading: boolean;
   refresh: () => void;
 }
 
 export function usePerformance(): PerformanceHookResult {
-  const [metrics, setMetrics] = useState<PerformanceEntry[]>([]);
+  const [metrics, setMetrics] = useState<PerformanceMetric[]>([]);
   const [vitals, setVitals] = useState<Partial<VitalMetrics>>({});
   const [isLoading, setIsLoading] = useState(true);
 
