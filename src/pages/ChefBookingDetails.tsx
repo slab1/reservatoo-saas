@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -191,7 +190,7 @@ export default function ChefBookingDetails() {
                   <p className="text-sm text-muted-foreground">Requested by</p>
                   <div className="flex items-center">
                     <User className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span>{user?.user_metadata?.first_name || user?.email || 'User'}</span>
+                    <span>{user?.name || user?.email || 'User'}</span>
                   </div>
                 </div>
               </div>

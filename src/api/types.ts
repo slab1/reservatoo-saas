@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -273,3 +272,29 @@ export interface Chef {
   updated_at: string;
   user_id: string;
 }
+
+export interface ReviewWithUser extends Review {
+  user: {
+    first_name: string;
+    last_name: string;
+    avatar_url?: string;
+  };
+  user_has_liked?: boolean;
+}
+
+export type UserType = {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  phone?: string;
+  address?: string;
+  reservations?: any[];
+  createdAt?: string;
+  user_metadata?: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    [key: string]: any;
+  };
+} | null;

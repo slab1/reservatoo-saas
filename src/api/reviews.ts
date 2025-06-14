@@ -19,7 +19,9 @@ export interface ReviewWithUser extends Review {
   user: {
     first_name: string;
     last_name: string;
+    avatar_url?: string;
   };
+  user_has_liked?: boolean;
 }
 
 export const reviewsApi = {
@@ -63,6 +65,10 @@ export const reviewsApi = {
       handleApiError(error);
       return null;
     }
+  },
+
+  addReview: async (review: Omit<Review, "id" | "created_at" | "updated_at" | "helpful_count" | "owner_response" | "owner_response_at">): Promise<Review | null> => {
+    return this.create(review);
   },
 
   update: async (id: string, updates: Partial<Pick<Review, "rating" | "comment">>): Promise<Review | null> => {
@@ -114,6 +120,85 @@ export const reviewsApi = {
     } catch (error) {
       handleApiError(error);
       return null;
+    }
+  },
+
+  likeReview: async (reviewId: string, userId: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("review_likes")
+        .insert({ review_id: reviewId, user_id: userId });
+
+      if (error) throw error;
+
+      // Update helpful count
+      const { error: updateError } = await supabase
+        .from("restaurant_reviews")
+        .update({ 
+          helpful_count: supabase.raw('helpful_count + 1') 
+        })
+        .eq("id", reviewId);
+
+      if (updateError) throw updateError;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  unlikeReview: async (reviewId: string, userId: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("review_likes")
+        .delete()
+        .eq("review_id", reviewId)
+        .eq("user_id", userId);
+
+      if (error) throw error;
+
+      // Update helpful count
+      const { error: updateError } = await supabase
+        .from("restaurant_reviews")
+        .update({ 
+          helpful_count: supabase.raw('helpful_count - 1') 
+        })
+        .eq("id", reviewId);
+
+      if (updateError) throw updateError;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  getUserLikes: async (userId: string): Promise<string[]> => {
+    try {
+      const { data, error } = await supabase
+        .from("review_likes")
+        .select("review_id")
+        .eq("user_id", userId);
+
+      if (error) throw error;
+      return (data || []).map(like => like.review_id);
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  reportReview: async (report: { review_id: string; user_id: string; reason: string; description?: string }): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("review_reports")
+        .insert(report);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
     }
   }
 };
