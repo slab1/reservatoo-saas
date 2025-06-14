@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { MultistepBookingForm } from './MultistepBookingForm';
+import MultistepBookingForm from './MultistepBookingForm';
 import { Restaurant } from '@/api/types';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 

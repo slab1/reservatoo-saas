@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
@@ -34,6 +35,12 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
   
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Available times for the DateTimeStep
+  const availableTimes = [
+    '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', 
+    '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'
+  ];
 
   const checkAvailability = async () => {
     if (!date) {
@@ -175,10 +182,9 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
           <DateTimeStep
             date={date}
             time={time}
-            guests={guests}
+            availableTimes={availableTimes}
             setDate={setDate}
             setTime={setTime}
-            setGuests={setGuests}
           />
         )}
 
@@ -209,6 +215,7 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
             selectedTable={selectedTable}
             availableTables={availableTables}
             restaurantName={restaurantName}
+            depositAmount={25}
           />
         )}
 

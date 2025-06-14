@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
@@ -109,7 +110,16 @@ export const tableApi = {
       }
 
       console.log("Available tables from database:", data);
-      return data || [];
+      
+      // Transform the partial data to include missing properties
+      const transformedData = (data || []).map((table: any) => ({
+        ...table,
+        is_available: true, // These are available by definition from the function
+        created_at: new Date().toISOString(), // Default values for missing properties
+        updated_at: new Date().toISOString()
+      })) as Table[];
+      
+      return transformedData;
     } catch (error) {
       console.error("Error fetching available tables:", error);
       handleApiError(error);
