@@ -43,7 +43,7 @@ export const reviewsApi = {
 
       return (data || []).map(review => ({
         ...review,
-        user: review.profiles as any || { first_name: "", last_name: "" }
+        user: review.profiles || { first_name: "", last_name: "" }
       })) as ReviewWithUser[];
     } catch (error) {
       handleApiError(error);
@@ -68,7 +68,7 @@ export const reviewsApi = {
   },
 
   addReview: async (review: Omit<Review, "id" | "created_at" | "updated_at" | "helpful_count" | "owner_response" | "owner_response_at">): Promise<Review | null> => {
-    return this.create(review);
+    return reviewsApi.create(review);
   },
 
   update: async (id: string, updates: Partial<Pick<Review, "rating" | "comment">>): Promise<Review | null> => {
@@ -131,15 +131,27 @@ export const reviewsApi = {
 
       if (error) throw error;
 
-      // Update helpful count
-      const { error: updateError } = await supabase
-        .from("restaurant_reviews")
-        .update({ 
-          helpful_count: supabase.raw('helpful_count + 1') 
-        })
-        .eq("id", reviewId);
+      // Update helpful count by incrementing it
+      const { error: updateError } = await supabase.rpc('increment_helpful_count', {
+        review_id: reviewId
+      });
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        // Fallback: manually increment
+        const { data: currentReview } = await supabase
+          .from("restaurant_reviews")
+          .select("helpful_count")
+          .eq("id", reviewId)
+          .single();
+
+        if (currentReview) {
+          await supabase
+            .from("restaurant_reviews")
+            .update({ helpful_count: currentReview.helpful_count + 1 })
+            .eq("id", reviewId);
+        }
+      }
+      
       return true;
     } catch (error) {
       handleApiError(error);
@@ -157,15 +169,27 @@ export const reviewsApi = {
 
       if (error) throw error;
 
-      // Update helpful count
-      const { error: updateError } = await supabase
-        .from("restaurant_reviews")
-        .update({ 
-          helpful_count: supabase.raw('helpful_count - 1') 
-        })
-        .eq("id", reviewId);
+      // Update helpful count by decrementing it
+      const { error: updateError } = await supabase.rpc('decrement_helpful_count', {
+        review_id: reviewId
+      });
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        // Fallback: manually decrement
+        const { data: currentReview } = await supabase
+          .from("restaurant_reviews")
+          .select("helpful_count")
+          .eq("id", reviewId)
+          .single();
+
+        if (currentReview && currentReview.helpful_count > 0) {
+          await supabase
+            .from("restaurant_reviews")
+            .update({ helpful_count: currentReview.helpful_count - 1 })
+            .eq("id", reviewId);
+        }
+      }
+      
       return true;
     } catch (error) {
       handleApiError(error);

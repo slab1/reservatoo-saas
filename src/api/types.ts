@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -271,6 +272,20 @@ export interface Chef {
   created_at: string;
   updated_at: string;
   user_id: string;
+}
+
+// Review types
+export interface Review {
+  id: string;
+  restaurant_id: string;
+  user_id: string;
+  rating: number;
+  comment?: string;
+  created_at: string;
+  updated_at: string;
+  helpful_count: number;
+  owner_response?: string;
+  owner_response_at?: string;
 }
 
 export interface ReviewWithUser extends Review {
