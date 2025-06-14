@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,8 +8,16 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export default function Index() {
   console.log('Index component rendering...');
-  const { user } = useAuth();
-  console.log('Index: user state:', !!user);
+  
+  let user = null;
+  try {
+    const authContext = useAuth();
+    user = authContext.user;
+    console.log('Index: user state:', !!user);
+  } catch (error) {
+    console.error('Index: Error getting auth context:', error);
+    // Continue rendering without user data
+  }
   
   return (
     <ErrorBoundary>

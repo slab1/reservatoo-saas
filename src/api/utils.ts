@@ -19,9 +19,11 @@ export const convertToJson = (input: unknown): Json => {
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown, customMessage?: string): void => {
-  console.error("API Error:", error); // Log the error object directly
-  toast.error(customMessage || "An error occurred while connecting to the server.");
+export const handleApiError = (error: unknown, customMessage?: string): { error: string } => {
+  console.error("API Error:", error);
+  const errorMessage = customMessage || "An error occurred while connecting to the server.";
+  toast.error(errorMessage);
+  return { error: errorMessage };
 };
 
 /**
