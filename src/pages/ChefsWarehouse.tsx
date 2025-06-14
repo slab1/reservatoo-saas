@@ -26,11 +26,30 @@ import { roleApi } from "@/api/role";
 import { ChefBookingDialog } from "@/components/waitlist/ChefBookingDialog";
 import { useNavigate } from "react-router-dom";
 import { Chef, UserRole } from "@/api/types";
+import { useMutation } from "@tanstack/react-query";
 
 const specialties = [
   "Italian", "French", "Japanese", "Mediterranean", "Pastry", 
   "Vegan", "Seafood", "Molecular", "BBQ", "Farm-to-Table"
 ];
+
+const createChefMutation = useMutation({
+  mutationFn: async (chefData: any) => {
+    const { data: user } = await supabase.auth.getUser();
+    if (!user.user) throw new Error('User not authenticated');
+    
+    const chefWithUserId = {
+      ...chefData,
+      user_id: user.user.id
+    };
+    
+    return supabase
+      .from('chefs')
+      .insert(chefWithUserId)
+      .select()
+      .single();
+  }
+});
 
 function ChefCard({ chef, onEdit, onDelete, canEdit }: { chef: Chef, onEdit?: (chef: Chef) => void, onDelete?: (id: string) => void, canEdit?: boolean }) {
   const { user } = useAuth();

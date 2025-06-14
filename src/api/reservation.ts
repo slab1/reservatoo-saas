@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
@@ -8,15 +9,25 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          `
+        .select(`
           *,
           location:restaurant_location_id (
-            *,
-            restaurant:restaurant_id (*)
+            id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
+            restaurant:restaurant_id (
+              id,
+              name,
+              image_url
+            )
           )
-        `
-        )
+        `)
         .eq("user_id", userId)
         .order("reservation_date", { ascending: false });
 
@@ -24,7 +35,6 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Access the location data directly since it's aliased
         const location = reservation.location as any;
         
         return {
@@ -60,6 +70,11 @@ export const reservationApi = {
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id(
               id,
               name,
@@ -74,7 +89,6 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Access the location data directly since it's aliased
         const location = reservation.location as any;
         
         return {
@@ -110,6 +124,11 @@ export const reservationApi = {
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id(
               id,
               name,
@@ -195,7 +214,7 @@ export const reservationApi = {
         .select()
         .single();
       if (error) throw error;
-      return !!data; // Return `true` if deletion was successful
+      return !!data;
     } catch (error) {
       return handleApiError(error);
     }
@@ -227,6 +246,11 @@ export const reservationApi = {
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id (
               id,
               name,
@@ -242,13 +266,10 @@ export const reservationApi = {
 
       // Transform the data to match the Reservation type
       const formattedData = data.map((item) => {
-        // Access the location data directly since it's aliased
-        const location = item.location as any;
-        
         return {
           ...item,
           user: item.profiles || null,
-          restaurant: location?.restaurant || null,
+          restaurant: (item.restaurant_locations as any)?.restaurant || null,
           location: item.restaurant_locations || null,
           table: item.tables || null,
         };

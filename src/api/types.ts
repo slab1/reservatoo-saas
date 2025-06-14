@@ -35,7 +35,7 @@ export interface Restaurant {
   price: string;
   image_url?: string;
   rating?: number;
-  features?: string; // Changed from Json to string to match database
+  features?: string;
   opening_hours: Json;
   created_at?: string;
   updated_at: string;
@@ -62,7 +62,7 @@ export interface RestaurantLocation {
   zip: string;
   phone: string;
   email?: string;
-  operating_hours?: Json; // Changed from Record<string, string> to Json to match database
+  operating_hours?: Json;
   created_at: string;
   updated_at: string;
   deleted_at?: string;
@@ -74,7 +74,7 @@ export interface RestaurantLocation {
 export interface Table {
   id: string;
   restaurant_location_id: string;
-  table_number: string; // This is a string to match the database
+  table_number: string;
   capacity: number;
   is_available: boolean;
   section?: string;
@@ -105,7 +105,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
-  menu_items?: MenuItem[]; // Add this alias for backward compatibility
+  menu_items?: MenuItem[];
 }
 
 export interface Reservation {
@@ -124,6 +124,7 @@ export interface Reservation {
   user?: Profile;
   location?: RestaurantLocation;
   table?: Table;
+  restaurant?: Restaurant;
 }
 
 export interface ReservationInput {
@@ -187,7 +188,6 @@ export interface LoyaltyReward {
 
 export type HandleApiErrorReturnType<T = null> = void;
 
-
 export interface LoyaltyRedemption {
   id: string;
   user_id: string;
@@ -205,7 +205,7 @@ export interface LoyaltyTransaction {
   created_at: string;
 }
 
-// Waitlist types
+// Waitlist types - Updated to match database
 export interface WaitlistEntry {
   id?: string;
   restaurant_id: string;
@@ -223,7 +223,7 @@ export interface WaitlistEntry {
 
 // Chef Booking types - Updated to match database schema
 export interface ChefBooking {
-  id: number; // Changed from string to number to match database
+  id: number;
   chef_id: string;
   user_id: string;
   booking_date: string;
@@ -271,4 +271,5 @@ export interface Chef {
   languages: string[] | null;
   created_at: string;
   updated_at: string;
+  user_id: string;
 }

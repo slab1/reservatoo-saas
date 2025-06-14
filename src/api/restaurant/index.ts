@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
@@ -11,7 +12,20 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*)
+          locations:restaurant_locations(
+            id,
+            restaurant_id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            email,
+            operating_hours,
+            created_at,
+            updated_at,
+            deleted_at
+          )
         `);
 
       if (error) {
@@ -44,8 +58,20 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*),
-          menuCategories:menu_categories(*),
+          locations:restaurant_locations(
+            id,
+            restaurant_id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            email,
+            operating_hours,
+            created_at,
+            updated_at,
+            deleted_at
+          ),
           gallery:restaurant_gallery(*)
         `)
         .eq("id", id)
@@ -61,9 +87,21 @@ export const restaurantApi = {
 
   create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">): Promise<Restaurant | null> => {
     try {
+      const restaurantData = {
+        name: restaurant.name,
+        cuisine: restaurant.cuisine,
+        description: restaurant.description,
+        price: restaurant.price,
+        image_url: restaurant.image_url,
+        rating: restaurant.rating,
+        features: restaurant.features,
+        opening_hours: restaurant.opening_hours,
+        admin_id: restaurant.admin_id
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert(restaurant)
+        .insert(restaurantData)
         .select()
         .single();
 
@@ -77,9 +115,26 @@ export const restaurantApi = {
 
   update: async (id: string, updates: Partial<Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">>): Promise<Restaurant | null> => {
     try {
+      const updateData = {
+        name: updates.name,
+        cuisine: updates.cuisine,
+        description: updates.description,
+        price: updates.price,
+        image_url: updates.image_url,
+        rating: updates.rating,
+        features: updates.features,
+        opening_hours: updates.opening_hours,
+        admin_id: updates.admin_id
+      };
+
+      // Remove undefined values
+      Object.keys(updateData).forEach(key => 
+        updateData[key as keyof typeof updateData] === undefined && delete updateData[key as keyof typeof updateData]
+      );
+
       const { data, error } = await supabase
         .from("restaurants")
-        .update(updates)
+        .update(updateData)
         .eq("id", id)
         .select()
         .single();

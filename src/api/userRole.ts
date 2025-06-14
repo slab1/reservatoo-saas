@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -43,7 +44,7 @@ export const userRoleApi = {
         .eq("user_roles.user_id", userId)
         .single();
 
-      let data: { id?: string; role?: UserRole } | null = null;
+      let data: any = null;
       let error: Error | null = null;
 
       if (existingRole) {
@@ -69,7 +70,10 @@ export const userRoleApi = {
 
       if (error) throw error;
 
-      return data;
+      return {
+        id: data?.id,
+        role: data?.role as UserRole
+      };
     } catch (error) {
       console.error("Error updating user role:", error);
       return handleApiError(error);
@@ -96,7 +100,10 @@ export const userRoleApi = {
 
       if (error) throw error;
 
-      return data;
+      return {
+        id: data?.id,
+        role: data?.role as UserRole
+      };
     } catch (error) {
       console.error("Error creating user role:", error);
       return handleApiError(error);

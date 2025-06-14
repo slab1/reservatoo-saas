@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -12,34 +11,19 @@ import { Separator } from '@/components/ui/separator';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowLeft, Calendar, ChefHat, Clock, DollarSign, MapPin, User, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 
 export default function ChefBookingDetails() {
-  const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [booking, setBooking] = useState<ChefBooking | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isCancelling, setIsCancelling] = useState(false);
+  
+  const { data: booking, isLoading } = useQuery({
+    queryKey: ['chef-booking', id],
+    queryFn: () => chefBookingApi.getById(parseInt(id || '0')),
+    enabled: !!id,
+  });
 
-  useEffect(() => {
-    const fetchBookingDetails = async () => {
-      if (!id) return;
-      
-      try {
-        setIsLoading(true);
-        const data = await chefBookingApi.getById(id);
-        setBooking(data);
-      } catch (error) {
-        console.error('Error fetching booking details:', error);
-        toast.error('Failed to load booking details');
-        navigate('/chef-bookings');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    fetchBookingDetails();
-  }, [id, navigate]);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const handleCancelBooking = async () => {
     if (!booking?.id) return;
