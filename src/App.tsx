@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
@@ -28,6 +27,7 @@ import NotFound from "@/pages/NotFound";
 import DatabaseSetup from "@/pages/DatabaseSetup";
 import FeaturedRestaurants from "@/pages/FeaturedRestaurants";
 import NearbyRestaurants from "@/pages/NearbyRestaurants";
+import EnhancedRestaurants from "@/pages/EnhancedRestaurants";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +50,7 @@ function App() {
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/restaurants" element={<Restaurants />} />
+                  <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
                   <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
                   <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
                   <Route path="/restaurants/:id" element={<RestaurantDetails />} />

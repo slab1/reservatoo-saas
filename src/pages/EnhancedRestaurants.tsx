@@ -1,0 +1,174 @@
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
+import { MainLayout } from "@/components/layout/MainLayout";
+import { AdvancedSearchFilters } from "@/components/search/AdvancedSearchFilters";
+import { RestaurantList } from "@/components/restaurants/RestaurantList";
+import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
+import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
+import { CustomPagination } from "@/components/ui/pagination";
+import { usePagination } from "@/hooks/use-pagination";
+import { Button } from "@/components/ui/button";
+import { LayoutGrid, List, Map } from "lucide-react";
+
+const ITEMS_PER_PAGE = 12;
+
+export default function EnhancedRestaurants() {
+  const navigate = useNavigate();
+  const [filters, setFilters] = useState<any>({});
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
+
+  const {
+    data: restaurantData,
+    isLoading,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ["restaurants-enhanced", filters],
+    queryFn: async () => {
+      return await optimizedRestaurantApi.getPaginatedWithCache(1, ITEMS_PER_PAGE, filters);
+    },
+    retry: 2,
+    retryDelay: 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  const {
+    currentPage,
+    totalPages,
+    goToPage,
+    hasNextPage,
+    hasPreviousPage
+  } = usePagination({
+    totalItems: restaurantData?.totalCount || 0,
+    itemsPerPage: ITEMS_PER_PAGE,
+  });
+
+  const handleFiltersChange = (newFilters: any) => {
+    setFilters(newFilters);
+    goToPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setFilters({});
+    goToPage(1);
+  };
+
+  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
+    navigate(`/restaurants/${restaurantId}`);
+  };
+
+  const handleRetry = () => {
+    refetch();
+  };
+
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="container mx-auto px-4 py-12">
+          <EnhancedLoadingSpinner 
+            size="lg" 
+            text="Finding perfect restaurants..." 
+            variant="default"
+          />
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="container mx-auto px-4 py-12">
+          <ErrorDisplay 
+            message={error instanceof Error ? error.message : "Unable to load restaurants"}
+            onRetry={handleRetry}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div className="text-sm text-muted-foreground">
+            {restaurantData?.totalCount || 0} restaurants found
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'map' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('map')}
+            >
+              <Map className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {viewMode === 'map' ? (
+          <div className="h-96 bg-muted rounded-lg flex items-center justify-center">
+            <p className="text-muted-foreground">Map view coming soon...</p>
+          </div>
+        ) : (
+          <RestaurantList 
+            isLoading={false}
+            restaurants={restaurantData?.restaurants || []}
+            clearFilters={handleClearFilters}
+            viewMode={viewMode as 'grid' | 'list'}
+            onRestaurantClick={handleRestaurantClick}
+          />
+        )}
+
+        {totalPages > 1 && (
+          <CustomPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+            className="mt-8"
+          />
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <MainLayout>
+      <section className="py-8 md:py-12">
+        <div className="container mx-auto px-4">
+          <div className="text-center max-w-3xl mx-auto mb-8">
+            <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
+              Discover Amazing Restaurants
+            </h1>
+            <p className="text-lg md:text-xl text-muted-foreground">
+              Find and book the perfect dining experience with our advanced search
+            </p>
+          </div>
+
+          <div className="mb-8">
+            <AdvancedSearchFilters 
+              onFiltersChange={handleFiltersChange}
+              onClearFilters={handleClearFilters}
+            />
+          </div>
+
+          {renderContent()}
+        </div>
+      </section>
+    </MainLayout>
+  );
+}
