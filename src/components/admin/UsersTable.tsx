@@ -1,4 +1,3 @@
-
 // React and Hooks
 import { useState } from "react";
 
@@ -97,25 +96,32 @@ export function UsersTable() {
   });
 
   const handleRoleChange = async (userId: string, newRole: string) => {
+    console.log(`Starting role change for user ${userId} to ${newRole}`);
+    console.log(`Current user:`, currentUser);
+    
     if (!currentUser || !currentUser.role) {
       toast.error("You don't have permission to update roles");
       return;
     }
 
+    // Special case: prevent superadmins from downgrading themselves (optional protection)
     if (
       userId === currentUser.id &&
       currentUser.role === "superadmin" &&
       newRole !== "superadmin"
     ) {
+      console.log("Preventing superadmin self-downgrade");
       toast.error("Superadmins cannot downgrade their own role");
       return;
     }
 
     try {
+      console.log(`Checking if ${currentUser.role} can manage ${newRole}`);
       const canManage = await roleApi.canManageRole(
         currentUser.role as UserRole,
         newRole as UserRole
       );
+      console.log(`Can manage result: ${canManage}`);
 
       if (!canManage) {
         toast.error(`You don't have permission to assign the ${newRole} role`);
@@ -137,15 +143,18 @@ export function UsersTable() {
       };
 
       if (isErrorResult(result)) {
+        console.error("Role update failed with error:", result.error);
         throw new Error(result.error);
       }
       
       if (isSuccessResult(result)) {
+        console.log("Role update successful");
         toast.success(`User role updated to ${newRole}`);
         setUpdateSuccess(true);
         setTimeout(() => setUpdateSuccess(false), 2000);
         refetch();
       } else {
+        console.error("Unexpected response format:", result);
         throw new Error('Unexpected response format from role update');
       }
     } catch (error) {
@@ -192,6 +201,9 @@ export function UsersTable() {
   const manageableRoles = currentUser?.role
     ? roleApi.getManageableRoles(currentUser.role as UserRole)
     : [];
+
+  console.log(`Current user role: ${currentUser?.role}`);
+  console.log(`Manageable roles: ${manageableRoles.join(', ')}`);
 
   const getRoleBadgeStyles = (role: UserRole | null) => {
     switch (role) {
@@ -360,21 +372,18 @@ export function UsersTable() {
                           onValueChange={(value) =>
                             handleRoleChange(user.user_id, value as UserRole)
                           }
-                          disabled={
-                            (user.user_id === currentUser.id &&
-                              currentUser.role === "superadmin") ||
-                            !manageableRoles.includes(user.role as UserRole)
-                          }
                         >
                           <SelectTrigger className="w-[130px]">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
                             {ROLES.map((role) => {
-                              const canAssign =
-                                !(user.user_id === currentUser.id &&
-                                  currentUser.role === "superadmin") &&
-                                manageableRoles.includes(role);
+                              // For superadmins, show all roles as selectable
+                              // For others, only show manageable roles
+                              const canAssign = currentUser.role === 'superadmin' || manageableRoles.includes(role);
+                              
+                              console.log(`Role ${role}: canAssign = ${canAssign} (user role: ${currentUser.role}, manageable: [${manageableRoles.join(', ')}])`);
+                              
                               return (
                                 <SelectItem
                                   key={role}
