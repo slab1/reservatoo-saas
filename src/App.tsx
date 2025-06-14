@@ -3,10 +3,10 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/hooks/use-auth';
-import Navbar from '@/components/Navbar';
+import { UserNav } from '@/components/UserNav';
 import Index from '@/pages/Index';
 import Restaurants from '@/pages/Restaurants';
-import RestaurantDetail from '@/pages/RestaurantDetail';
+import RestaurantDetails from '@/pages/RestaurantDetails';
 import Login from '@/pages/Login';
 import SignUp from '@/pages/SignUp';
 import ResetPassword from '@/pages/ResetPassword';
@@ -29,12 +29,12 @@ function App() {
       <AuthProvider>
         <Router>
           <div className="min-h-screen bg-background">
-            <Navbar />
+            <UserNav />
             <main>
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/restaurants" element={<Restaurants />} />
-                <Route path="/restaurant/:id" element={<RestaurantDetail />} />
+                <Route path="/restaurant/:id" element={<RestaurantDetails />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
