@@ -1,3 +1,4 @@
+
 // Type definitions for our models
 export type Json =
   | string
@@ -220,9 +221,9 @@ export interface WaitlistEntry {
   user_id?: string;
 }
 
-// Chef Booking types
+// Chef Booking types - Updated to match database schema
 export interface ChefBooking {
-  id: string;
+  id: number; // Changed from string to number to match database
   chef_id: string;
   user_id: string;
   booking_date: string;

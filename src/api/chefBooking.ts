@@ -43,7 +43,7 @@ const createBooking = async (bookingData: ChefBookingInput & { total_amount: num
 };
 
 // Get booking by id
-const getById = async (id: string): Promise<ChefBooking> => {
+const getById = async (id: number): Promise<ChefBooking> => {
   const { data, error } = await supabase
     .from('chef_bookings')
     .select('*, chefs:chef_id(name, specialty, image, hourly_rate)')
@@ -110,7 +110,7 @@ const getByChefId = async (chefId: string): Promise<ChefBooking[]> => {
 };
 
 // Update booking status
-const updateStatus = async (id: string, status: string): Promise<ChefBooking> => {
+const updateStatus = async (id: number, status: string): Promise<ChefBooking> => {
   const { data, error } = await supabase
     .from('chef_bookings')
     .update({ status })
@@ -126,7 +126,7 @@ const updateStatus = async (id: string, status: string): Promise<ChefBooking> =>
 };
 
 // Update payment status
-const updatePaymentStatus = async (id: string, payment_status: string): Promise<ChefBooking> => {
+const updatePaymentStatus = async (id: number, payment_status: string): Promise<ChefBooking> => {
   const { data, error } = await supabase
     .from('chef_bookings')
     .update({ payment_status })
@@ -142,7 +142,7 @@ const updatePaymentStatus = async (id: string, payment_status: string): Promise<
 };
 
 // Delete booking
-const deleteBooking = async (id: string): Promise<void> => {
+const deleteBooking = async (id: number): Promise<void> => {
   const { error } = await supabase
     .from('chef_bookings')
     .delete()
@@ -155,7 +155,7 @@ const deleteBooking = async (id: string): Promise<void> => {
 
 // Update booking details
 const updateBooking = async (
-  id: string, 
+  id: number, 
   bookingData: Partial<ChefBookingInput>
 ): Promise<ChefBooking> => {
   const { data, error } = await supabase
@@ -182,6 +182,7 @@ export const chefBookingApi = {
   deleteBooking,
   updateBooking
 };
+
 function handleApiError(error: PostgrestError): any {
   console.error('API Error:', error);
   throw error;
