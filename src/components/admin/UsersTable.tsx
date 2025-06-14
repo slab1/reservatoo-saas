@@ -1,3 +1,4 @@
+
 // React and Hooks
 import { useState } from "react";
 
@@ -123,13 +124,19 @@ export function UsersTable() {
 
       const result = await userRoleApi.updateRole(userId, newRole as UserRole);
       
-      if (result && !('error' in result)) {
+      // Check if result has error property (indicating an error response)
+      if (result && 'error' in result && result.error) {
+        throw new Error(result.error);
+      }
+      
+      // If we get here, it's a success response
+      if (result) {
         toast.success(`User role updated to ${newRole}`);
         setUpdateSuccess(true);
         setTimeout(() => setUpdateSuccess(false), 2000);
         refetch();
       } else {
-        throw new Error(result?.error || 'Failed to update role');
+        throw new Error('Failed to update role');
       }
     } catch (error) {
       console.error("Error updating user role:", error);
