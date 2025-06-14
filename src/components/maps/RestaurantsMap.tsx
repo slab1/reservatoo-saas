@@ -1,7 +1,5 @@
 
 import { useEffect, useRef, useState } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
 import { Restaurant } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,90 +16,121 @@ export function RestaurantsMap({
   height = '400px' 
 }: RestaurantsMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
+  const map = useRef<any>(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [mapboxLoaded, setMapboxLoaded] = useState(false);
 
   useEffect(() => {
-    if (!mapContainer.current) return;
+    // Dynamically import mapbox-gl to avoid SSR issues
+    const loadMapbox = async () => {
+      try {
+        const mapboxgl = await import('mapbox-gl');
+        await import('mapbox-gl/dist/mapbox-gl.css');
+        
+        if (!mapContainer.current) return;
 
-    // Set your Mapbox access token here
-    mapboxgl.accessToken = 'YOUR_MAPBOX_PUBLIC_TOKEN';
+        // Get token from localStorage
+        const token = localStorage.getItem('mapbox_token');
+        if (!token) return;
 
-    // Initialize map
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
-      center: [-74.5, 40], // Default center
-      zoom: 10
-    });
+        // Set access token
+        mapboxgl.accessToken = token;
 
-    // Add navigation controls
-    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+        // Initialize map
+        map.current = new mapboxgl.Map({
+          container: mapContainer.current,
+          style: 'mapbox://styles/mapbox/light-v11',
+          center: [-74.5, 40], // Default center
+          zoom: 10
+        });
 
-    // Add markers for each restaurant
-    const addRestaurantMarkers = async () => {
-      for (const restaurant of restaurants) {
-        if (!restaurant.locations || restaurant.locations.length === 0) continue;
+        // Add navigation controls
+        map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
-        for (const location of restaurant.locations) {
-          const address = `${location.address}, ${location.city}, ${location.state} ${location.zip}`;
-          
-          try {
-            const response = await fetch(
-              `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapboxgl.accessToken}`
-            );
-            const data = await response.json();
-            
-            if (data.features && data.features.length > 0) {
-              const [lng, lat] = data.features[0].center;
+        // Add markers for each restaurant
+        const addRestaurantMarkers = async () => {
+          for (const restaurant of restaurants) {
+            if (!restaurant.locations || restaurant.locations.length === 0) continue;
+
+            for (const location of restaurant.locations) {
+              const address = `${location.address}, ${location.city}, ${location.state} ${location.zip}`;
               
-              // Create custom marker element
-              const markerElement = document.createElement('div');
-              markerElement.className = 'restaurant-marker';
-              markerElement.style.cssText = `
-                background-color: #3b82f6;
-                width: 30px;
-                height: 30px;
-                border-radius: 50%;
-                cursor: pointer;
-                border: 2px solid white;
-                box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: white;
-                font-weight: bold;
-                font-size: 12px;
-              `;
-              markerElement.textContent = restaurant.name.charAt(0);
-              
-              // Add click handler
-              markerElement.addEventListener('click', () => {
-                setSelectedRestaurant(restaurant);
-                if (onRestaurantClick) {
-                  onRestaurantClick(restaurant);
+              try {
+                const response = await fetch(
+                  `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${token}`
+                );
+                const data = await response.json();
+                
+                if (data.features && data.features.length > 0) {
+                  const [lng, lat] = data.features[0].center;
+                  
+                  // Create custom marker element
+                  const markerElement = document.createElement('div');
+                  markerElement.className = 'restaurant-marker';
+                  markerElement.style.cssText = `
+                    background-color: #3b82f6;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    cursor: pointer;
+                    border: 2px solid white;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-weight: bold;
+                    font-size: 12px;
+                  `;
+                  markerElement.textContent = restaurant.name.charAt(0);
+                  
+                  // Add click handler
+                  markerElement.addEventListener('click', () => {
+                    setSelectedRestaurant(restaurant);
+                    if (onRestaurantClick) {
+                      onRestaurantClick(restaurant);
+                    }
+                  });
+
+                  // Add marker to map
+                  new mapboxgl.Marker(markerElement)
+                    .setLngLat([lng, lat])
+                    .addTo(map.current);
                 }
-              });
-
-              // Add marker to map
-              new mapboxgl.Marker(markerElement)
-                .setLngLat([lng, lat])
-                .addTo(map.current!);
+              } catch (error) {
+                console.error('Error geocoding restaurant address:', error);
+              }
             }
-          } catch (error) {
-            console.error('Error geocoding restaurant address:', error);
           }
-        }
+        };
+
+        addRestaurantMarkers();
+        setMapboxLoaded(true);
+      } catch (error) {
+        console.error('Error loading mapbox:', error);
       }
     };
 
-    addRestaurantMarkers();
+    loadMapbox();
 
     // Cleanup
     return () => {
-      map.current?.remove();
+      if (map.current) {
+        map.current.remove();
+      }
     };
   }, [restaurants, onRestaurantClick]);
+
+  if (!mapboxLoaded) {
+    return (
+      <div 
+        style={{ height }} 
+        className="w-full rounded-lg border flex items-center justify-center bg-muted"
+      >
+        <p className="text-muted-foreground">Loading map...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative">

@@ -1,7 +1,5 @@
 
-import { useEffect, useRef } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import { useEffect, useRef, useState } from 'react';
 import { RestaurantLocation } from '@/api/types';
 
 interface RestaurantLocationMapProps {
@@ -16,83 +14,113 @@ export function RestaurantLocationMap({
   showPopup = true 
 }: RestaurantLocationMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
+  const map = useRef<any>(null);
+  const [mapboxLoaded, setMapboxLoaded] = useState(false);
 
   useEffect(() => {
-    if (!mapContainer.current || !location) return;
-
-    // Set your Mapbox access token here
-    mapboxgl.accessToken = 'YOUR_MAPBOX_PUBLIC_TOKEN';
-
-    // Initialize map
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
-      center: [-74.5, 40], // Default center (New York area)
-      zoom: 14
-    });
-
-    // Add navigation controls
-    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
-
-    // Geocode address to get coordinates
-    const geocodeAddress = async () => {
-      const address = `${location.address}, ${location.city}, ${location.state} ${location.zip}`;
-      
+    const loadMapbox = async () => {
       try {
-        const response = await fetch(
-          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapboxgl.accessToken}`
-        );
-        const data = await response.json();
+        const mapboxgl = await import('mapbox-gl');
+        await import('mapbox-gl/dist/mapbox-gl.css');
         
-        if (data.features && data.features.length > 0) {
-          const [lng, lat] = data.features[0].center;
-          
-          // Update map center
-          map.current?.setCenter([lng, lat]);
-          
-          // Add marker
-          const marker = new mapboxgl.Marker()
-            .setLngLat([lng, lat])
-            .addTo(map.current!);
+        if (!mapContainer.current || !location) return;
 
-          // Add popup if enabled
-          if (showPopup) {
-            const popup = new mapboxgl.Popup()
-              .setHTML(`
-                <div class="p-3">
-                  <h3 class="font-semibold mb-2">${location.address}</h3>
-                  <p class="text-sm text-gray-600 mb-2">${location.city}, ${location.state} ${location.zip}</p>
-                  ${location.phone ? `<p class="text-sm"><strong>Phone:</strong> ${location.phone}</p>` : ''}
-                  ${location.email ? `<p class="text-sm"><strong>Email:</strong> ${location.email}</p>` : ''}
-                  <div class="mt-2">
-                    <a 
-                      href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}" 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      class="text-blue-600 hover:text-blue-800 text-sm"
-                    >
-                      Get Directions →
-                    </a>
-                  </div>
-                </div>
-              `);
+        // Get token from localStorage
+        const token = localStorage.getItem('mapbox_token');
+        if (!token) return;
+
+        // Set access token
+        mapboxgl.accessToken = token;
+
+        // Initialize map
+        map.current = new mapboxgl.Map({
+          container: mapContainer.current,
+          style: 'mapbox://styles/mapbox/light-v11',
+          center: [-74.5, 40], // Default center (New York area)
+          zoom: 14
+        });
+
+        // Add navigation controls
+        map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+        // Geocode address to get coordinates
+        const geocodeAddress = async () => {
+          const address = `${location.address}, ${location.city}, ${location.state} ${location.zip}`;
+          
+          try {
+            const response = await fetch(
+              `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${token}`
+            );
+            const data = await response.json();
             
-            marker.setPopup(popup);
+            if (data.features && data.features.length > 0) {
+              const [lng, lat] = data.features[0].center;
+              
+              // Update map center
+              map.current?.setCenter([lng, lat]);
+              
+              // Add marker
+              const marker = new mapboxgl.Marker()
+                .setLngLat([lng, lat])
+                .addTo(map.current);
+
+              // Add popup if enabled
+              if (showPopup) {
+                const popup = new mapboxgl.Popup()
+                  .setHTML(`
+                    <div class="p-3">
+                      <h3 class="font-semibold mb-2">${location.address}</h3>
+                      <p class="text-sm text-gray-600 mb-2">${location.city}, ${location.state} ${location.zip}</p>
+                      ${location.phone ? `<p class="text-sm"><strong>Phone:</strong> ${location.phone}</p>` : ''}
+                      ${location.email ? `<p class="text-sm"><strong>Email:</strong> ${location.email}</p>` : ''}
+                      <div class="mt-2">
+                        <a 
+                          href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}" 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          class="text-blue-600 hover:text-blue-800 text-sm"
+                        >
+                          Get Directions →
+                        </a>
+                      </div>
+                    </div>
+                  `);
+                
+                marker.setPopup(popup);
+              }
+            }
+          } catch (error) {
+            console.error('Error geocoding address:', error);
           }
-        }
+        };
+
+        geocodeAddress();
+        setMapboxLoaded(true);
       } catch (error) {
-        console.error('Error geocoding address:', error);
+        console.error('Error loading mapbox:', error);
       }
     };
 
-    geocodeAddress();
+    loadMapbox();
 
     // Cleanup
     return () => {
-      map.current?.remove();
+      if (map.current) {
+        map.current.remove();
+      }
     };
   }, [location, showPopup]);
+
+  if (!mapboxLoaded) {
+    return (
+      <div 
+        style={{ height }} 
+        className="w-full rounded-lg border flex items-center justify-center bg-muted"
+      >
+        <p className="text-muted-foreground">Loading map...</p>
+      </div>
+    );
+  }
 
   return (
     <div 
