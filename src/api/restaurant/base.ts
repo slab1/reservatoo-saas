@@ -28,7 +28,7 @@ export const restaurantBaseApi = {
     }
   },
 
-  getById: async (id) => {
+  getById: async (id: string) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
@@ -51,16 +51,11 @@ export const restaurantBaseApi = {
     }
   },
 
-  create: async (restaurantData: Partial<Restaurant>) => {
+  create: async (restaurantData: Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>) => {
     try {
-      // Convert admin_id if it exists (removing references to adminId)
-      const formattedData = { 
-        ...restaurantData 
-      };
-      
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([formattedData])
+        .insert([restaurantData])
         .select();
 
       if (error) {
@@ -75,16 +70,11 @@ export const restaurantBaseApi = {
     }
   },
 
-  update: async (id: string, restaurantData: Partial<Restaurant>) => {
+  update: async (id: string, restaurantData: Partial<Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>>) => {
     try {
-      // No need to handle adminId conversion since it's not in the type
-      const formattedData = { 
-        ...restaurantData 
-      };
-      
       const { data, error } = await supabase
         .from("restaurants")
-        .update(formattedData)
+        .update(restaurantData)
         .eq("id", id)
         .select();
 

@@ -1,9 +1,7 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
 import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
-
 
 export const reservationApi = {
   getByUserId: async (userId: string) => {
@@ -26,12 +24,12 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = reservation.restaurant_locations as any;
+        // Access the location data directly since it's aliased
+        const location = reservation.location as any;
         
         return {
           ...reservation,
-          restaurant: restaurantLocation?.restaurant || null
+          restaurant: location?.restaurant || null
         };
       });
       
@@ -57,7 +55,7 @@ export const reservationApi = {
           special_requests, 
           created_at, 
           updated_at,
-          restaurant_locations(
+          location:restaurant_location_id(
             id,
             address,
             city,
@@ -76,12 +74,12 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = reservation.restaurant_locations as any;
+        // Access the location data directly since it's aliased
+        const location = reservation.location as any;
         
         return {
           ...reservation,
-          restaurant: restaurantLocation?.restaurant || null
+          restaurant: location?.restaurant || null
         };
       });
       
@@ -107,7 +105,7 @@ export const reservationApi = {
           special_requests, 
           created_at, 
           updated_at,
-          restaurant_locations(
+          location:restaurant_location_id(
             id,
             address,
             city,
@@ -125,12 +123,11 @@ export const reservationApi = {
       if (error) throw error;
       
       // Transform to include restaurant details
-      // Explicitly handle the nested restaurant object inside restaurant_locations
-      const restaurantLocation = data.restaurant_locations as any;
+      const location = data.location as any;
       
       const transformedData = {
         ...data,
-        restaurant: restaurantLocation?.restaurant || null
+        restaurant: location?.restaurant || null
       };
       
       return transformedData as Reservation;
@@ -245,13 +242,13 @@ export const reservationApi = {
 
       // Transform the data to match the Reservation type
       const formattedData = data.map((item) => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = item.restaurant_locations as any;
+        // Access the location data directly since it's aliased
+        const location = item.location as any;
         
         return {
           ...item,
           user: item.profiles || null,
-          restaurant: restaurantLocation?.restaurant || null,
+          restaurant: location?.restaurant || null,
           location: item.restaurant_locations || null,
           table: item.tables || null,
         };

@@ -35,7 +35,7 @@ export interface Restaurant {
   price: string;
   image_url?: string;
   rating?: number;
-  features?: string | Json;
+  features?: string; // Changed from Json to string to match database
   opening_hours: Json;
   created_at?: string;
   updated_at: string;
@@ -62,7 +62,7 @@ export interface RestaurantLocation {
   zip: string;
   phone: string;
   email?: string;
-  operating_hours?: Record<string, string>;
+  operating_hours?: Json; // Changed from Record<string, string> to Json to match database
   created_at: string;
   updated_at: string;
   deleted_at?: string;

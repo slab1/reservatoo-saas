@@ -1,6 +1,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { Restaurant } from '@/api/types';
+import { Restaurant, RestaurantLocation } from '@/api/types';
 
 export interface RestaurantFilters {
   search?: string;
@@ -31,12 +31,17 @@ export const enhancedRestaurantApi = {
         *,
         locations:restaurant_locations!inner (
           id,
+          restaurant_id,
           address,
           city,
           state,
           zip,
           phone,
-          operating_hours
+          email,
+          operating_hours,
+          created_at,
+          updated_at,
+          deleted_at
         )
       `, { count: 'exact' });
 
@@ -69,7 +74,7 @@ export const enhancedRestaurantApi = {
     const offset = (page - 1) * limit;
     query = query.range(offset, offset + limit - 1);
 
-    // Order by rating and created date (fixed nullsLast to nullsFirst)
+    // Order by rating and created date
     query = query.order('rating', { ascending: false, nullsFirst: false })
                  .order('created_at', { ascending: false });
 
@@ -80,12 +85,21 @@ export const enhancedRestaurantApi = {
       throw error;
     }
 
+    // Transform the data to ensure correct typing
+    const transformedData: Restaurant[] = (data || []).map(item => ({
+      ...item,
+      locations: (item.locations as any[]).map(loc => ({
+        ...loc,
+        operating_hours: loc.operating_hours,
+      } as RestaurantLocation))
+    }));
+
     const totalCount = count || 0;
     const totalPages = Math.ceil(totalCount / limit);
     const hasNextPage = page < totalPages;
 
     return {
-      restaurants: data || [],
+      restaurants: transformedData,
       totalCount,
       totalPages,
       currentPage: page,

@@ -30,7 +30,7 @@ export const restaurantApi = {
       const validRestaurants = data.filter(restaurant => restaurant && restaurant.id);
       console.log("Valid restaurants after filtering:", validRestaurants.length);
       
-      return validRestaurants;
+      return validRestaurants as Restaurant[];
     } catch (error) {
       console.error("Error in restaurantApi.getAll:", error);
       handleApiError(error);
@@ -52,14 +52,14 @@ export const restaurantApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;
     }
   },
 
-  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at">): Promise<Restaurant | null> => {
+  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">): Promise<Restaurant | null> => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
@@ -68,14 +68,14 @@ export const restaurantApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;
     }
   },
 
-  update: async (id: string, updates: Partial<Restaurant>): Promise<Restaurant | null> => {
+  update: async (id: string, updates: Partial<Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">>): Promise<Restaurant | null> => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
@@ -85,7 +85,7 @@ export const restaurantApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;
