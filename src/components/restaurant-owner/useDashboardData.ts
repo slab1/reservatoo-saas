@@ -3,15 +3,35 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-type User = {
+interface User {
   id: string;
   email: string;
   role?: string;
-};
+}
+
+interface Restaurant {
+  id: string;
+  name: string;
+  locations?: Array<{
+    id: string;
+    restaurant_id: string;
+    address: string;
+    city: string;
+    state: string;
+    zip: string;
+    phone: string;
+  }>;
+}
+
+interface Reservation {
+  id: string;
+  status: string;
+  restaurant_location_id: string;
+}
 
 export function useDashboardData(user: User | null) {
-  const [restaurants, setRestaurants] = useState([]);
-  const [reservations, setReservations] = useState([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [totalReservations, setTotalReservations] = useState(0);
   const [pendingReservations, setPendingReservations] = useState(0);
   const [totalLocations, setTotalLocations] = useState(0);
@@ -29,22 +49,32 @@ export function useDashboardData(user: User | null) {
       
       setIsLoading(true);
       
-      // Temporary mock implementation since getByManager doesn't exist
-      // In a real implementation, you would fetch the manager's restaurants
-      const { data: restaurantData, error } = await supabase
+      const { data: restaurantData, error: restaurantError } = await supabase
         .from("restaurants")
-        .select("*, locations:restaurant_locations(*)")
-        .eq("adminId", user.id);
+        .select(`
+          id,
+          name,
+          locations:restaurant_locations(
+            id,
+            restaurant_id,
+            address,
+            city,
+            state,
+            zip,
+            phone
+          )
+        `)
+        .eq("admin_id", user.id);
       
-      if (error) {
-        throw error;
+      if (restaurantError) {
+        throw restaurantError;
       }
       
       setRestaurants(restaurantData || []);
       
-      // Calculate locations
+      // Calculate locations and reservations
       let locationCount = 0;
-      let allReservations = [];
+      let allReservations: Reservation[] = [];
       let pendingCount = 0;
       
       for (const restaurant of restaurantData || []) {
@@ -53,11 +83,16 @@ export function useDashboardData(user: User | null) {
         
         for (const location of locations) {
           try {
-            const { data: locationReservations } = await supabase
+            const { data: locationReservations, error: reservationError } = await supabase
               .from("reservations")
-              .select("*")
+              .select("id, status, restaurant_location_id")
               .eq("restaurant_location_id", location.id);
               
+            if (reservationError) {
+              console.error("Error fetching reservations:", reservationError);
+              continue;
+            }
+            
             if (locationReservations) {
               allReservations = [...allReservations, ...locationReservations];
               pendingCount += locationReservations.filter(r => r.status === 'pending').length;

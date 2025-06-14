@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -16,8 +17,9 @@ import { useQuery } from '@tanstack/react-query';
 export default function ChefBookingDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   
-  const { data: booking, isLoading } = useQuery({
+  const { data: booking, isLoading, refetch } = useQuery({
     queryKey: ['chef-booking', id],
     queryFn: () => chefBookingApi.getById(parseInt(id || '0')),
     enabled: !!id,
@@ -32,7 +34,7 @@ export default function ChefBookingDetails() {
       setIsCancelling(true);
       await chefBookingApi.updateStatus(booking.id, 'cancelled');
       toast.success('Booking cancelled successfully');
-      setBooking(prev => prev ? { ...prev, status: 'cancelled' } : null);
+      refetch(); // Refresh the booking data
     } catch (error) {
       console.error('Error cancelling booking:', error);
       toast.error('Failed to cancel booking');
@@ -189,7 +191,7 @@ export default function ChefBookingDetails() {
                   <p className="text-sm text-muted-foreground">Requested by</p>
                   <div className="flex items-center">
                     <User className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span>{user?.name}</span>
+                    <span>{user?.user_metadata?.first_name || user?.email || 'User'}</span>
                   </div>
                 </div>
               </div>

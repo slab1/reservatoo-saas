@@ -48,11 +48,11 @@ export class DatabaseSeeder {
       'user_roles'
     ];
 
-    for (const table of tables) {
+    for (const tableName of tables) {
       try {
-        await supabase.from(table).delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        await supabase.from(tableName as any).delete().neq('id', '00000000-0000-0000-0000-000000000000');
       } catch (error) {
-        console.warn(`Could not clear table ${table}:`, error);
+        console.warn(`Could not clear table ${tableName}:`, error);
       }
     }
   }
