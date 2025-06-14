@@ -1,6 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { handleApiError } from "../utils";
+import { handleApiError, isApiError } from "../utils";
 import { Reservation, ReservationInput } from "./types";
 import { HandleApiErrorReturnType } from "../types";
 
@@ -17,7 +17,8 @@ export const createReservation = async (reservation: ReservationInput) => {
     if (error) throw error;
     return data as Reservation;
   } catch (error) {
-    return handleApiError(error);
+    const result = handleApiError(error);
+    return null;
   }
 };
 
@@ -35,7 +36,8 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
     if (error) throw error;
     return data as Reservation | null;
   } catch (error) {
-    return handleApiError(error);
+    const result = handleApiError(error);
+    return null;
   }
 };
 
@@ -51,7 +53,8 @@ export const cancelReservation = async (id: string) => {
     if (error) throw error;
     return data as Reservation;
   } catch (error) {
-    return handleApiError(error);
+    const result = handleApiError(error);
+    return null;
   }
 };
 
@@ -66,7 +69,8 @@ export const deleteReservation = async (id: string) => {
     if (error) throw error;
     return !!data;
   } catch (error) {
-    return handleApiError(error);
+    const result = handleApiError(error);
+    return false;
   }
 };
 
@@ -83,6 +87,7 @@ export const updateReservationStatus = async (id: string, status: string) => {
     return data;
   } catch (error) {
     console.error("Error updating reservation status:", error);
-    return handleApiError(error);
+    const result = handleApiError(error);
+    return null;
   }
 };

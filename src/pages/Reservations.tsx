@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,6 +12,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Users, MapPin } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isApiError } from "@/api/utils";
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -27,7 +27,12 @@ export default function ReservationsPage() {
     queryKey: ["user-reservations", user?.id],
     queryFn: async () => {
       if (!user) return [];
-      return await reservationApi.getByUserId(user.id);
+      const result = await reservationApi.getByUserId(user.id);
+      if (isApiError(result)) {
+        console.error("Error fetching reservations:", result.error);
+        return [];
+      }
+      return result;
     },
     enabled: !!user,
   });

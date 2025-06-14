@@ -1,6 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
-import { handleApiError } from "./utils";
+import { handleApiError, isApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
 import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
 
@@ -45,7 +44,8 @@ export const reservationApi = {
       
       return transformedData as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -99,7 +99,8 @@ export const reservationApi = {
       
       return transformedData as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -151,7 +152,8 @@ export const reservationApi = {
       
       return transformedData as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return null;
     }
   },
 
@@ -168,7 +170,8 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return null;
     }
   },
 
@@ -185,7 +188,8 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -201,7 +205,8 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return null;
     }
   },
 
@@ -216,7 +221,8 @@ export const reservationApi = {
       if (error) throw error;
       return !!data;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return false;
     }
   },
 
