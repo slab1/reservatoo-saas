@@ -17,10 +17,10 @@ export function Footer() {
               The easiest way to discover and book restaurants online.
             </p>
             <div className="flex space-x-4">
-              <SocialLink href="https://facebook.com" icon={<Facebook size={18} />} label="Facebook" />
-              <SocialLink href="https://twitter.com" icon={<Twitter size={18} />} label="Twitter" />
-              <SocialLink href="https://instagram.com" icon={<Instagram size={18} />} label="Instagram" />
-              <SocialLink href="https://youtube.com" icon={<Youtube size={18} />} label="YouTube" />
+              <SocialLink href="https://facebook.com/reservatoo" icon={<Facebook size={18} />} label="Facebook" />
+              <SocialLink href="https://twitter.com/reservatoo" icon={<Twitter size={18} />} label="Twitter" />
+              <SocialLink href="https://instagram.com/reservatoo" icon={<Instagram size={18} />} label="Instagram" />
+              <SocialLink href="https://youtube.com/reservatoo" icon={<Youtube size={18} />} label="YouTube" />
             </div>
           </div>
           
@@ -50,13 +50,19 @@ export function Footer() {
             <ul className="space-y-4">
               <li className="flex items-start">
                 <Mail className="w-4 h-4 text-primary mt-1 mr-2" />
-                <a href="mailto:info@reservatoo.com" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <a 
+                  href="mailto:info@reservatoo.com" 
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
                   info@reservatoo.com
                 </a>
               </li>
               <li className="flex items-start">
                 <Phone className="w-4 h-4 text-primary mt-1 mr-2" />
-                <a href="tel:+15551234567" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <a 
+                  href="tel:+15551234567" 
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
                   +1 (555) 123-4567
                 </a>
               </li>

@@ -1,3 +1,4 @@
+
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
@@ -28,6 +29,14 @@ import DatabaseSetup from "@/pages/DatabaseSetup";
 import FeaturedRestaurants from "@/pages/FeaturedRestaurants";
 import NearbyRestaurants from "@/pages/NearbyRestaurants";
 import EnhancedRestaurants from "@/pages/EnhancedRestaurants";
+import Help from "@/pages/Help";
+import Partner from "@/pages/Partner";
+import Pricing from "@/pages/Pricing";
+import CaseStudies from "@/pages/CaseStudies";
+import TermsOfService from "@/pages/TermsOfService";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import CookiePolicy from "@/pages/CookiePolicy";
+import Accessibility from "@/pages/Accessibility";
 
 const queryClient = new QueryClient();
 
@@ -61,6 +70,14 @@ function App() {
                   <Route path="/admin" element={<Admin />} />
                   <Route path="/restaurant-owner" element={<RestaurantOwner />} />
                   <Route path="/database-setup" element={<DatabaseSetup />} />
+                  <Route path="/help" element={<Help />} />
+                  <Route path="/partner" element={<Partner />} />
+                  <Route path="/pricing" element={<Pricing />} />
+                  <Route path="/case-studies" element={<CaseStudies />} />
+                  <Route path="/terms" element={<TermsOfService />} />
+                  <Route path="/privacy" element={<PrivacyPolicy />} />
+                  <Route path="/cookies" element={<CookiePolicy />} />
+                  <Route path="/accessibility" element={<Accessibility />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </main>

@@ -1,0 +1,104 @@
+
+import { useEffect, useRef } from 'react';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
+import { RestaurantLocation } from '@/api/types';
+
+interface RestaurantLocationMapProps {
+  location: RestaurantLocation;
+  height?: string;
+  showPopup?: boolean;
+}
+
+export function RestaurantLocationMap({ 
+  location, 
+  height = '300px', 
+  showPopup = true 
+}: RestaurantLocationMapProps) {
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const map = useRef<mapboxgl.Map | null>(null);
+
+  useEffect(() => {
+    if (!mapContainer.current || !location) return;
+
+    // Set your Mapbox access token here
+    mapboxgl.accessToken = 'YOUR_MAPBOX_PUBLIC_TOKEN';
+
+    // Initialize map
+    map.current = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: 'mapbox://styles/mapbox/light-v11',
+      center: [-74.5, 40], // Default center (New York area)
+      zoom: 14
+    });
+
+    // Add navigation controls
+    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    // Geocode address to get coordinates
+    const geocodeAddress = async () => {
+      const address = `${location.address}, ${location.city}, ${location.state} ${location.zip}`;
+      
+      try {
+        const response = await fetch(
+          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapboxgl.accessToken}`
+        );
+        const data = await response.json();
+        
+        if (data.features && data.features.length > 0) {
+          const [lng, lat] = data.features[0].center;
+          
+          // Update map center
+          map.current?.setCenter([lng, lat]);
+          
+          // Add marker
+          const marker = new mapboxgl.Marker()
+            .setLngLat([lng, lat])
+            .addTo(map.current!);
+
+          // Add popup if enabled
+          if (showPopup) {
+            const popup = new mapboxgl.Popup()
+              .setHTML(`
+                <div class="p-3">
+                  <h3 class="font-semibold mb-2">${location.address}</h3>
+                  <p class="text-sm text-gray-600 mb-2">${location.city}, ${location.state} ${location.zip}</p>
+                  ${location.phone ? `<p class="text-sm"><strong>Phone:</strong> ${location.phone}</p>` : ''}
+                  ${location.email ? `<p class="text-sm"><strong>Email:</strong> ${location.email}</p>` : ''}
+                  <div class="mt-2">
+                    <a 
+                      href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      class="text-blue-600 hover:text-blue-800 text-sm"
+                    >
+                      Get Directions →
+                    </a>
+                  </div>
+                </div>
+              `);
+            
+            marker.setPopup(popup);
+          }
+        }
+      } catch (error) {
+        console.error('Error geocoding address:', error);
+      }
+    };
+
+    geocodeAddress();
+
+    // Cleanup
+    return () => {
+      map.current?.remove();
+    };
+  }, [location, showPopup]);
+
+  return (
+    <div 
+      ref={mapContainer} 
+      style={{ height }} 
+      className="w-full rounded-lg border"
+    />
+  );
+}

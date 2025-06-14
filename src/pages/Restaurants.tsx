@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
@@ -16,10 +17,12 @@ import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { useScreenReader } from "@/hooks/use-screen-reader";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, Map } from "lucide-react";
 import { SkipLink } from "@/components/accessibility/SkipLink";
 import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
 import { performanceUtils } from "@/utils/performance";
+import { RestaurantsMap } from "@/components/maps/RestaurantsMap";
+import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
 import RestaurantDetails from "./RestaurantDetails";
 
 const ITEMS_PER_PAGE = 12;
@@ -35,8 +38,9 @@ export default function Restaurants() {
 
   // State management
   const [filters, setFilters] = useState<RestaurantFilters>({});
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
+  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
 
   // Data fetching with performance monitoring
   const {
@@ -92,7 +96,7 @@ export default function Restaurants() {
     debouncedFilterChange(newFilters);
   };
 
-  const handleViewModeChange = (mode: 'grid' | 'list') => {
+  const handleViewModeChange = (mode: 'grid' | 'list' | 'map') => {
     setViewMode(mode);
     announce(`View changed to ${mode} layout`);
   };
@@ -111,6 +115,10 @@ export default function Restaurants() {
   const handleRetry = () => {
     refetch();
     announce("Retrying to load restaurants");
+  };
+
+  const handleMapboxToken = (token: string) => {
+    setMapboxToken(token);
   };
 
   // Effects
@@ -156,19 +164,31 @@ export default function Restaurants() {
                 <List className="h-4 w-4" aria-hidden="true" />
                 {!isMobile && <span className="ml-2">List</span>}
               </Button>
+              <Button
+                variant={viewMode === 'map' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleViewModeChange('map')}
+                aria-label="Map view"
+                aria-pressed={viewMode === 'map'}
+              >
+                <Map className="h-4 w-4" aria-hidden="true" />
+                {!isMobile && <span className="ml-2">Map</span>}
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Scroll mode:</span>
-            <Button
-              variant={useInfiniteScrollMode ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
-              aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
-            >
-              {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
-            </Button>
-          </div>
+          {viewMode !== 'map' && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Scroll mode:</span>
+              <Button
+                variant={useInfiniteScrollMode ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
+                aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
+              >
+                {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </GlobalErrorBoundary>
@@ -201,38 +221,53 @@ export default function Restaurants() {
     return (
       <GlobalErrorBoundary level="component">
         <div className="space-y-6">
-          <RestaurantList 
-            isLoading={false}
-            restaurants={restaurantData?.restaurants || []}
-            clearFilters={clearFilters}
-            viewMode={viewMode}
-            onRestaurantClick={handleRestaurantClick}
-          />
-
-          {!useInfiniteScrollMode && totalPages > 1 && (
-            <nav aria-label="Restaurant pages navigation" className="mt-8">
-              <CustomPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={goToPage}
-                className="mt-8"
-              />
-            </nav>
-          )}
-
-          {useInfiniteScrollMode && isFetching && (
-            <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
-              <EnhancedLoadingSpinner 
-                text="Loading more restaurants..." 
-                variant="default"
-              />
+          {viewMode === 'map' ? (
+            <div className="space-y-4">
+              <MapboxTokenInput onTokenSet={handleMapboxToken} />
+              {mapboxToken && (
+                <RestaurantsMap 
+                  restaurants={restaurantData?.restaurants || []}
+                  onRestaurantClick={(restaurant) => handleRestaurantClick(restaurant.id, restaurant.name)}
+                  height="600px"
+                />
+              )}
             </div>
-          )}
+          ) : (
+            <>
+              <RestaurantList 
+                isLoading={false}
+                restaurants={restaurantData?.restaurants || []}
+                clearFilters={clearFilters}
+                viewMode={viewMode as 'grid' | 'list'}
+                onRestaurantClick={handleRestaurantClick}
+              />
 
-          {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants?.length > 0 && (
-            <div className="text-center py-8 text-muted-foreground" role="status">
-              You've reached the end of the results
-            </div>
+              {!useInfiniteScrollMode && totalPages > 1 && (
+                <nav aria-label="Restaurant pages navigation" className="mt-8">
+                  <CustomPagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={goToPage}
+                    className="mt-8"
+                  />
+                </nav>
+              )}
+
+              {useInfiniteScrollMode && isFetching && (
+                <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
+                  <EnhancedLoadingSpinner 
+                    text="Loading more restaurants..." 
+                    variant="default"
+                  />
+                </div>
+              )}
+
+              {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants?.length > 0 && (
+                <div className="text-center py-8 text-muted-foreground" role="status">
+                  You've reached the end of the results
+                </div>
+              )}
+            </>
           )}
         </div>
       </GlobalErrorBoundary>

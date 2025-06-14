@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,8 @@ import restaurantApi from "@/api/restaurant";
 import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel";
+import { RestaurantLocationMap } from "@/components/maps/RestaurantLocationMap";
+import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +21,7 @@ export default function RestaurantDetails() {
   const [locations, setLocations] = useState<RestaurantLocation[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeTab, setActiveTab] = useState("overview");
+  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchRestaurantDetails() {
@@ -36,7 +38,6 @@ export default function RestaurantDetails() {
         const allMenuItems: MenuItem[] = [];
         if (restaurantData.menuCategories) {
           restaurantData.menuCategories.forEach(category => {
-            // Handle both property names for backward compatibility
             const items = category.menu_items || category.items;
             if (items) {
               allMenuItems.push(...items);
@@ -54,6 +55,10 @@ export default function RestaurantDetails() {
 
     fetchRestaurantDetails();
   }, [id]);
+
+  const handleMapboxToken = (token: string) => {
+    setMapboxToken(token);
+  };
 
   if (loading) {
     return (
@@ -249,6 +254,8 @@ export default function RestaurantDetails() {
                     <CardDescription>Visit us at one of our locations</CardDescription>
                   </CardHeader>
                   <CardContent>
+                    <MapboxTokenInput onTokenSet={handleMapboxToken} />
+                    
                     {locations.length === 0 ? (
                       <p className="text-muted-foreground text-center py-4">
                         No locations available yet.
@@ -256,10 +263,21 @@ export default function RestaurantDetails() {
                     ) : (
                       <div className="space-y-6">
                         {locations.map((location) => (
-                          <div key={location.id} className="space-y-3 pb-6 border-b last:border-0">
+                          <div key={location.id} className="space-y-4 pb-6 border-b last:border-0">
                             <h3 className="font-semibold text-lg">
                               {location.city} Location
                             </h3>
+                            
+                            {mapboxToken && (
+                              <div className="mb-4">
+                                <RestaurantLocationMap 
+                                  location={location} 
+                                  height="250px"
+                                  showPopup={true}
+                                />
+                              </div>
+                            )}
+                            
                             <div className="flex flex-col space-y-2">
                               <div className="flex items-start">
                                 <MapPin className="h-5 w-5 mr-2 mt-0.5 text-muted-foreground" />
@@ -269,12 +287,16 @@ export default function RestaurantDetails() {
                               </div>
                               <div className="flex items-center">
                                 <Phone className="h-5 w-5 mr-2 text-muted-foreground" />
-                                <span>{location.phone}</span>
+                                <a href={`tel:${location.phone}`} className="text-blue-600 hover:text-blue-800">
+                                  {location.phone}
+                                </a>
                               </div>
                               {location.email && (
                                 <div className="flex items-center">
                                   <Mail className="h-5 w-5 mr-2 text-muted-foreground" />
-                                  <span>{location.email}</span>
+                                  <a href={`mailto:${location.email}`} className="text-blue-600 hover:text-blue-800">
+                                    {location.email}
+                                  </a>
                                 </div>
                               )}
                               {location.operating_hours && (
