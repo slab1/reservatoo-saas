@@ -24,7 +24,9 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [description, setDescription] = useState(restaurant?.description || "");
   const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
   const [cuisine, setCuisine] = useState(restaurant?.cuisine || "");
-  const [price, setPrice] = useState(restaurant?.price || "");
+  const [price, setPrice] = useState(restaurant?.price || "$$");
+  const [features, setFeatures] = useState(restaurant?.features || "");
+  const [rating, setRating] = useState(restaurant?.rating?.toString() || "4.0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -48,6 +50,18 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate required fields
+    if (!name.trim()) {
+      toast.error("Restaurant name is required");
+      return;
+    }
+    
+    if (!cuisine.trim()) {
+      toast.error("Cuisine type is required");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -81,26 +95,23 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
 
       const adminId = restaurant?.admin_id || (user?.id || "");
 
+      const restaurantData = {
+        name: name.trim(),
+        description: description.trim() || "Great dining experience awaits you",
+        image_url: finalImageUrl || "/placeholder.svg",
+        cuisine: cuisine.trim(),
+        price: price || "$$",
+        features: features.trim() || "Great atmosphere, Friendly service",
+        rating: parseFloat(rating) || 4.0,
+        admin_id: adminId,
+        opening_hours: restaurant?.opening_hours || {}
+      };
+
       if (restaurant) {
-        await restaurantApi.update(restaurant.id, {
-          name,
-          description,
-          image_url: finalImageUrl,
-          cuisine,
-          price,
-          admin_id: adminId,
-        });
+        await restaurantApi.update(restaurant.id, restaurantData);
         toast.success("Restaurant updated successfully");
       } else {
-        await restaurantApi.create({
-          name,
-          description,
-          image_url: finalImageUrl,
-          cuisine,
-          price,
-          opening_hours: {},
-          admin_id: adminId,
-        });
+        await restaurantApi.create(restaurantData);
         toast.success("Restaurant created successfully");
       }
       onSubmit();
@@ -134,7 +145,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Restaurant Name</Label>
+            <Label htmlFor="name">Restaurant Name *</Label>
             <Input
               id="name"
               value={name}
@@ -143,6 +154,47 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
               required
             />
           </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="cuisine">Cuisine Type *</Label>
+            <Input
+              id="cuisine"
+              value={cuisine}
+              onChange={(e) => setCuisine(e.target.value)}
+              placeholder="e.g., Italian, Asian, Mexican"
+              required
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="price">Price Range</Label>
+            <select 
+              id="price" 
+              value={price} 
+              onChange={(e) => setPrice(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="$">$ - Budget friendly</option>
+              <option value="$$">$$ - Moderate</option>
+              <option value="$$$">$$$ - Upscale</option>
+              <option value="$$$$">$$$$ - Fine dining</option>
+            </select>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="rating">Rating</Label>
+            <Input
+              id="rating"
+              type="number"
+              min="1"
+              max="5"
+              step="0.1"
+              value={rating}
+              onChange={(e) => setRating(e.target.value)}
+              placeholder="4.0"
+            />
+          </div>
+          
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
             <Textarea
@@ -153,26 +205,17 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
               rows={4}
             />
           </div>
+          
           <div className="space-y-2">
-            <Label htmlFor="cuisine">Cuisine Type</Label>
+            <Label htmlFor="features">Features</Label>
             <Input
-              id="cuisine"
-              value={cuisine}
-              onChange={(e) => setCuisine(e.target.value)}
-              placeholder="e.g., Italian, Asian, Mexican"
-              required
+              id="features"
+              value={features}
+              onChange={(e) => setFeatures(e.target.value)}
+              placeholder="e.g., Outdoor seating, Live music, Family friendly"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="price">Price Range</Label>
-            <Input
-              id="price"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="e.g., $, $$, $$$, $$$$"
-              required
-            />
-          </div>
+          
           <div className="space-y-2">
             <Label>Restaurant Image</Label>
             <div className="flex flex-col gap-4">
