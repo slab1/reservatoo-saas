@@ -19,16 +19,25 @@ export const useAuthSession = () => {
             console.log('Auth state change:', event, !!session);
             if (mounted) {
               setSession(session);
+              // Set loading to false only after we have processed the auth state
+              if (!loading) {
+                setLoading(false);
+              }
             }
           }
         );
 
         // Get initial session
-        const { data: sessionData } = await supabase.auth.getSession();
+        const { data: sessionData, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error("Error getting session:", error);
+        }
         
         if (mounted) {
           console.log('Initial session data:', !!sessionData.session);
           setSession(sessionData.session);
+          setLoading(false);
         }
 
         return () => {
@@ -38,10 +47,6 @@ export const useAuthSession = () => {
         console.error("Error during initial auth check:", error);
         if (mounted) {
           setSession(null);
-        }
-      } finally {
-        if (mounted) {
-          console.log('AuthSession: Initial loading complete');
           setLoading(false);
         }
       }

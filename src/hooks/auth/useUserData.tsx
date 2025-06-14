@@ -17,31 +17,36 @@ export const useUserData = () => {
     try {
       console.log('Fetching user data for:', authUser.id);
       
-      // Fetch user profile and role in parallel
-      const [profileData, roleData] = await Promise.all([
+      // Fetch user profile and role in parallel with better error handling
+      const [profileData, roleData] = await Promise.allSettled([
         profileApi.getById(authUser.id),
         userRoleApi.getByUserId(authUser.id)
       ]);
 
-      console.log('Profile data:', profileData);
-      console.log('Role data:', roleData);
+      console.log('Profile result:', profileData);
+      console.log('Role result:', roleData);
 
-      // Determine user role
+      // Extract profile data
+      const profile = profileData.status === 'fulfilled' ? profileData.value : null;
+      
+      // Extract role data with fallback
       let userRole = 'user'; // Default role
-      if (roleData && !('error' in roleData)) {
-        userRole = roleData.role || 'user';
+      if (roleData.status === 'fulfilled' && roleData.value && !('error' in roleData.value)) {
+        userRole = roleData.value.role || 'user';
+      } else if (roleData.status === 'rejected') {
+        console.warn('Role lookup failed, using default role:', roleData.reason);
       }
 
-      // Build user object
+      // Build user object with safe fallbacks
       const userData: UserType = {
         id: authUser.id,
         email: authUser.email || '',
-        name: profileData ? `${profileData.first_name} ${profileData.last_name}`.trim() : 
+        name: profile ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim() : 
               authUser.user_metadata?.full_name || 
               authUser.email || '',
         role: userRole,
-        phone: profileData?.phone || authUser.user_metadata?.phone || '',
-        address: profileData?.address || authUser.user_metadata?.address || '',
+        phone: profile?.phone || authUser.user_metadata?.phone || '',
+        address: profile?.address || authUser.user_metadata?.address || '',
         createdAt: authUser.created_at
       };
 
@@ -49,7 +54,7 @@ export const useUserData = () => {
       setUser(userData);
     } catch (error) {
       console.error('Error fetching user data:', error);
-      // Fallback to basic user data
+      // Fallback to basic user data to prevent auth failure
       const basicUser: UserType = {
         id: authUser.id,
         email: authUser.email || '',

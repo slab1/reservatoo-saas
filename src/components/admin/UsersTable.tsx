@@ -77,9 +77,21 @@ export function UsersTable() {
   } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const userData = await userRoleApi.getAllRoles();
-      console.log("Fetched user data:", userData);
-      return userData as UserWithRole[];
+      try {
+        const userData = await userRoleApi.getAllRoles();
+        console.log("Fetched user data:", userData);
+        
+        // Handle potential error response
+        if (userData && 'error' in userData) {
+          console.error("Error in getAllRoles:", userData.error);
+          return [];
+        }
+        
+        return (userData || []) as UserWithRole[];
+      } catch (error) {
+        console.error("Query error:", error);
+        return [];
+      }
     },
   });
 
@@ -109,13 +121,16 @@ export function UsersTable() {
         return;
       }
 
-      await userRoleApi.updateRole(userId, newRole as UserRole);
-      toast.success(`User role updated to ${newRole}`);
-      setUpdateSuccess(true);
-
-      setTimeout(() => setUpdateSuccess(false), 2000);
-
-      refetch();
+      const result = await userRoleApi.updateRole(userId, newRole as UserRole);
+      
+      if (result && !('error' in result)) {
+        toast.success(`User role updated to ${newRole}`);
+        setUpdateSuccess(true);
+        setTimeout(() => setUpdateSuccess(false), 2000);
+        refetch();
+      } else {
+        throw new Error(result?.error || 'Failed to update role');
+      }
     } catch (error) {
       console.error("Error updating user role:", error);
       toast.error(

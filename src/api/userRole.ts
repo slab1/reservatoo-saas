@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -9,7 +8,7 @@ export const userRoleApi = {
       const { data, error } = await supabase
         .from("user_roles")
         .select("*")
-        .eq("user_roles.user_id", userId)
+        .eq("user_id", userId)
         .single();
 
       if (error) throw error;
