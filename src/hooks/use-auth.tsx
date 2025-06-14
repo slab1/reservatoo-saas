@@ -57,9 +57,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  console.log('AuthProvider state:', { user: !!user, session: !!session, loading });
+
   // Helper function to get user role
   const getUserRole = async (userId: string) => {
     try {
+      console.log('Fetching user role for:', userId);
       const profileData = await profileApi.getById(userId);
       const reservations = await reservationApi.getByUserId(userId);
 
@@ -88,7 +91,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         reservations: Array.isArray(reservations) ? reservations : [], // Ensure reservations is an array
       };
 
-
+      console.log('User data constructed:', userData);
       setUser(userData);
     } catch (error) {
       console.error('Error fetching user data:', error); // Log the error object directly
@@ -99,6 +102,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const setupUserData = async (authUser: any) => {
     if (authUser) {
       try {
+        console.log('Setting up user data for:', authUser.id);
         // Fetch and set the complete user details including role and profile data
         await getUserRole(authUser.id);
         // Also update the user state with basic auth details from Supabase
@@ -114,6 +118,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         console.error("Error setting up user data:", error);
       }
     } else {
+      console.log('No auth user, setting user to null');
       setUser(null);
     }
   };
@@ -121,7 +126,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const getUser = async () => {
       try {
+        console.log('AuthProvider: Getting initial session...');
         const { data: sessionData } = await supabase.auth.getSession();
+        console.log('Initial session data:', !!sessionData.session);
+        
         if (sessionData.session?.user) {
           await setupUserData(sessionData.session.user);
           setSession(sessionData.session);
@@ -134,6 +142,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
         setSession(null);
       } finally {
+        console.log('AuthProvider: Initial loading complete');
         setLoading(false);
       }
     };
@@ -141,7 +150,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     getUser();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
+        console.log('Auth state change:', event, !!session);
         if (session?.user) {
           await setupUserData(session.user);
           setSession(session);
@@ -268,6 +278,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // If still loading, show a loading state
+  if (loading) {
+    console.log('AuthProvider: Still loading, showing loading state');
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  console.log('AuthProvider: Rendering children');
   return (
     <AuthContext.Provider
       value={{
@@ -284,7 +308,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isLoading: loading
       }}
     >
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };
