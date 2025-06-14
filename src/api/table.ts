@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
@@ -93,24 +92,23 @@ export const tableApi = {
         return [];
       }
       
-      // This endpoint would typically call a server function to check availability
-      // For demonstration, we'll simulate by returning all tables at the location 
-      // that have capacity >= party size
+      console.log("Checking availability for:", { locationId, date, time, partySize });
+      
+      // Use the new database function to get available tables
       const { data, error } = await supabase
-        .from('tables')
-        .select(`
-          *,
-          restaurant_location:restaurant_location_id (
-            id,
-            name,
-            address
-          )
-        `)
-        .eq('restaurant_location_id', locationId)
-        .gte('capacity', partySize)
-        .eq('is_available', true);
+        .rpc('get_available_tables', {
+          p_location_id: locationId,
+          p_date: date,
+          p_time: time,
+          p_party_size: partySize
+        });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error calling get_available_tables function:", error);
+        throw error;
+      }
+
+      console.log("Available tables from database:", data);
       return data || [];
     } catch (error) {
       console.error("Error fetching available tables:", error);

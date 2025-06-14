@@ -106,6 +106,8 @@ export const reservationApi = {
 
   getById: async (id: string) => {
     try {
+      console.log("Fetching reservation by ID:", id);
+      
       const { data, error } = await supabase
         .from("reservations")
         .select(`
@@ -135,12 +137,23 @@ export const reservationApi = {
               name,
               image_url
             )
+          ),
+          table:table_id(
+            id,
+            table_number,
+            capacity,
+            section
           )
         `)
         .eq("id", id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      
+      if (!data) {
+        console.warn("No reservation found with ID:", id);
+        return null;
+      }
       
       // Transform to include restaurant details
       const location = data.location as any;
@@ -150,8 +163,10 @@ export const reservationApi = {
         restaurant: location?.restaurant || null
       };
       
+      console.log("Fetched reservation:", transformedData);
       return transformedData as Reservation;
     } catch (error) {
+      console.error("Error fetching reservation by ID:", error);
       const result = handleApiError(error);
       return null;
     }
@@ -159,17 +174,30 @@ export const reservationApi = {
 
   create: async (reservation: ReservationInput) => {
     try {
+      console.log("Creating reservation:", reservation);
+      
+      // Validate required fields
+      if (!reservation.user_id || !reservation.restaurant_location_id || !reservation.table_id) {
+        throw new Error("Missing required fields for reservation");
+      }
+      
       const { data, error } = await supabase
         .from("reservations")
         .insert(reservation)
         .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+          `id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at`
         )
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error creating reservation:", error);
+        throw error;
+      }
+      
+      console.log("Created reservation:", data);
       return data as Reservation;
     } catch (error) {
+      console.error("Error in reservation creation:", error);
       const result = handleApiError(error);
       return null;
     }

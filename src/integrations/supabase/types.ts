@@ -1241,6 +1241,21 @@ export type Database = {
           | { manager_role: string; target_role: string }
         Returns: boolean
       }
+      get_available_tables: {
+        Args: {
+          p_location_id: string
+          p_date: string
+          p_time: string
+          p_party_size: number
+        }
+        Returns: {
+          id: string
+          table_number: string
+          capacity: number
+          section: string
+          restaurant_location_id: string
+        }[]
+      }
       get_user_role: {
         Args: { user_id: string }
         Returns: string
