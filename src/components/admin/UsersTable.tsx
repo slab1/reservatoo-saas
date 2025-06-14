@@ -122,21 +122,31 @@ export function UsersTable() {
         return;
       }
 
+      console.log(`Updating role for user ${userId} to ${newRole}`);
       const result = await userRoleApi.updateRole(userId, newRole as UserRole);
+      console.log("Update role result:", result);
       
-      // Check if result has error property (indicating an error response)
-      if (result && 'error' in result && result.error) {
+      // Type guard to check if the result is an error
+      const isErrorResult = (res: any): res is { error: string } => {
+        return res && typeof res === 'object' && 'error' in res && typeof res.error === 'string';
+      };
+
+      // Type guard to check if the result is a success response
+      const isSuccessResult = (res: any): res is { id: any; role: UserRole } => {
+        return res && typeof res === 'object' && 'id' in res && 'role' in res && !('error' in res);
+      };
+
+      if (isErrorResult(result)) {
         throw new Error(result.error);
       }
       
-      // If we get here, it's a success response
-      if (result) {
+      if (isSuccessResult(result)) {
         toast.success(`User role updated to ${newRole}`);
         setUpdateSuccess(true);
         setTimeout(() => setUpdateSuccess(false), 2000);
         refetch();
       } else {
-        throw new Error('Failed to update role');
+        throw new Error('Unexpected response format from role update');
       }
     } catch (error) {
       console.error("Error updating user role:", error);
