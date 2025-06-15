@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
 import { RestaurantFilters, PaginatedRestaurantsResponse } from './enhanced';
@@ -115,9 +114,24 @@ export const optimizedRestaurantApi = {
     // Optimized pagination
     const offset = (page - 1) * limit;
     query = query
-      .range(offset, offset + limit - 1)
-      .order('rating', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false });
+      .range(offset, offset + limit - 1);
+      
+    // Sorting
+    switch (filters.sortBy) {
+      case 'price_asc':
+        query = query.order('price', { ascending: true, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'price_desc':
+        query = query.order('price', { ascending: false, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'newest':
+        query = query.order('created_at', { ascending: false });
+        break;
+      case 'rating':
+      default:
+        query = query.order('rating', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+        break;
+    }
 
     const { data, error, count } = await query;
 

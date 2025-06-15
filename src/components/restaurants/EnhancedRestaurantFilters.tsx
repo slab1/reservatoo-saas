@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -7,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
-import { Search, Filter, X, MapPin, Star, DollarSign } from "lucide-react";
+import { Search, Filter, X, MapPin, Star, DollarSign, ArrowDownUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { enhancedRestaurantApi, RestaurantFilters } from "@/api/restaurant/enhanced";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -190,7 +189,7 @@ export function EnhancedRestaurantFilters({
 
         {/* Advanced Filters */}
         {showAdvanced && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t">
             {/* Cuisine Filter */}
             <div className="space-y-2">
               <label className="text-sm font-medium flex items-center gap-2">
@@ -271,6 +270,28 @@ export function EnhancedRestaurantFilters({
                       {city}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Sort By Filter */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium flex items-center gap-2">
+                <ArrowDownUp className="h-4 w-4" />
+                Sort By
+              </label>
+              <Select
+                value={filters.sortBy || "rating"}
+                onValueChange={(value) => onFiltersChange({ ...filters, sortBy: value as RestaurantFilters['sortBy'] })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Default" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rating">Best Rating</SelectItem>
+                  <SelectItem value="price_asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                  <SelectItem value="newest">Newest</SelectItem>
                 </SelectContent>
               </Select>
             </div>
