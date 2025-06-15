@@ -33,6 +33,7 @@ interface AuthContextType {
   updatePassword: (password: string) => Promise<void>;
   updateUserProfile: (profile: Partial<UserType>) => Promise<void>;
   isLoading: boolean;
+  isUserDataLoading: boolean;
 }
 
 // Create auth context
@@ -47,19 +48,21 @@ const AuthContext = createContext<AuthContextType>({
   resetPassword: async () => {},
   updatePassword: async () => {},
   updateUserProfile: async () => {},
-  isLoading: true
+  isLoading: true,
+  isUserDataLoading: false
 });
 
 // Auth provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { session, setSession, loading: sessionLoading } = useAuthSession();
-  const { user, setUser, setupUserData } = useUserData();
+  const { user, setUser, setupUserData, isUserDataLoading } = useUserData();
   const authActions = useAuthActions(user, setUser);
 
   console.log('AuthProvider state:', { 
     user: !!user, 
     session: !!session, 
-    sessionLoading 
+    sessionLoading,
+    isUserDataLoading
   });
 
   // Set up user data when session changes
@@ -73,10 +76,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [session, setupUserData, setUser]);
 
-  // Calculate loading state more accurately
-  const isLoading = sessionLoading || (!!session && !user);
+  // Only consider session loading for main app loading state
+  // User data loading is handled separately and doesn't block navigation
+  const isLoading = sessionLoading;
 
-  console.log('AuthProvider loading state:', { sessionLoading, hasSession: !!session, hasUser: !!user, isLoading });
+  console.log('AuthProvider loading state:', { 
+    sessionLoading, 
+    isUserDataLoading,
+    hasSession: !!session, 
+    hasUser: !!user, 
+    isLoading 
+  });
 
   // Show loading state only during initial session check
   if (sessionLoading) {
@@ -92,7 +102,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         session,
         setSession,
         ...authActions,
-        isLoading
+        isLoading,
+        isUserDataLoading
       }}
     >
       {children}

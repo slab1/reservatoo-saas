@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -50,16 +51,15 @@ const ProfileSkeleton = () => (
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { user, session, logout, updateUserProfile, isLoading: authLoading } = useAuth();
+  const { user, session, logout, updateUserProfile, isLoading: authLoading, isUserDataLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pageLoading, setPageLoading] = useState(true);
   
   console.log("Profile page - Auth state:", { 
     user: !!user, 
     session: !!session, 
-    authLoading, 
-    pageLoading 
+    authLoading,
+    isUserDataLoading
   });
   
   const form = useForm<ProfileValues>({
@@ -76,7 +76,8 @@ export default function Profile() {
     console.log("Profile useEffect - Checking auth:", { 
       user: !!user, 
       session: !!session, 
-      authLoading 
+      authLoading,
+      isUserDataLoading
     });
     
     // Wait for auth to finish loading
@@ -91,13 +92,7 @@ export default function Profile() {
       return;
     }
     
-    // If we have a session but no user data yet, keep waiting
-    if (session && !user) {
-      console.log("Session exists but user data still loading");
-      return;
-    }
-    
-    // If we have both session and user, set up the form
+    // If we have user data, set up the form
     if (user) {
       console.log("User data available, setting up form");
       form.reset({
@@ -106,9 +101,8 @@ export default function Profile() {
         phone: user.phone || '',
         address: user.address || '',
       });
-      setPageLoading(false);
     }
-  }, [user, session, authLoading, navigate, form]);
+  }, [user, session, authLoading, isUserDataLoading, navigate, form]);
 
   const onSubmit = async (data: ProfileValues) => {
     setIsLoading(true);
@@ -132,8 +126,8 @@ export default function Profile() {
     navigate('/');
   };
 
-  // Show loading while auth is still loading or we're waiting for user data
-  if (authLoading || pageLoading || (session && !user)) {
+  // Show loading while auth is still loading
+  if (authLoading) {
     return (
       <div className="container max-w-4xl mx-auto py-10 px-4">
         <ProfileSkeleton />
@@ -160,6 +154,22 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  // Show user data loading state if still fetching profile
+  if (isUserDataLoading) {
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">My Profile</h1>
+          <Button variant="outline" onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
+        </div>
+        <ProfileSkeleton />
       </div>
     );
   }

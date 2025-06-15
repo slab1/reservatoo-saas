@@ -23,11 +23,10 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, user, isLoading: authLoading } = useAuth();
+  const { login, session, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loginSuccess, setLoginSuccess] = useState(false);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -37,21 +36,13 @@ export default function Login() {
     },
   });
 
-  // Navigate when user is fully authenticated and loaded
+  // Navigate when session is established (don't wait for user data)
   useEffect(() => {
-    if (loginSuccess && user && !authLoading) {
-      console.log('Login successful, navigating to profile');
-      navigate('/profile');
-      setLoginSuccess(false);
-    }
-  }, [user, authLoading, loginSuccess, navigate]);
-
-  // Redirect if already logged in
-  useEffect(() => {
-    if (user && !isLoading && !authLoading) {
+    if (session && !isLoading && !authLoading) {
+      console.log('Session established, navigating to profile');
       navigate('/profile');
     }
-  }, [user, isLoading, authLoading, navigate]);
+  }, [session, isLoading, authLoading, navigate]);
 
   const onSubmit = async (data: LoginValues) => {
     setIsLoading(true);
@@ -60,35 +51,17 @@ export default function Login() {
     try {
       await login(data.email, data.password);
       toast.success('Logged in successfully!');
-      setLoginSuccess(true);
-      // Don't navigate immediately - let useEffect handle it when user data is ready
+      // Navigation will happen via the useEffect above when session is ready
     } catch (err) {
       errorTracker.captureError(err as Error, 'error', {
         context: 'user_login',
         email: data.email
       });
       setError('Invalid email or password. Please try again.');
-      setLoginSuccess(false);
     } finally {
       setIsLoading(false);
     }
   };
-
-  // Show loading state if we're waiting for auth to complete after login
-  if (loginSuccess && (authLoading || !user)) {
-    return (
-      <div className="container max-w-md mx-auto py-10 px-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p>Completing login...</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="container max-w-md mx-auto py-10 px-4">

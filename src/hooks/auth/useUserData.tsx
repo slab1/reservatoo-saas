@@ -6,16 +6,19 @@ import { UserType } from '@/hooks/use-auth';
 
 export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
+  const [isUserDataLoading, setIsUserDataLoading] = useState(false);
 
   const setupUserData = useCallback(async (authUser: any) => {
     if (!authUser) {
       console.log('No auth user, setting user to null');
       setUser(null);
+      setIsUserDataLoading(false);
       return;
     }
 
     try {
-      console.log('Fetching user data for:', authUser.id);
+      console.log('Starting user data setup for:', authUser.id);
+      setIsUserDataLoading(true);
       
       // Fetch user profile and role in parallel with better error handling
       const [profileData, roleData] = await Promise.allSettled([
@@ -64,8 +67,10 @@ export const useUserData = () => {
         address: authUser.user_metadata?.address || '',
       };
       setUser(basicUser);
+    } finally {
+      setIsUserDataLoading(false);
     }
   }, []);
 
-  return { user, setUser, setupUserData };
+  return { user, setUser, setupUserData, isUserDataLoading };
 };
