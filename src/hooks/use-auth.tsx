@@ -52,23 +52,34 @@ const AuthContext = createContext<AuthContextType>({
 
 // Auth provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const { session, setSession, loading } = useAuthSession();
+  const { session, setSession, loading: sessionLoading } = useAuthSession();
   const { user, setUser, setupUserData } = useUserData();
   const authActions = useAuthActions(user, setUser);
 
-  console.log('AuthProvider state:', { user: !!user, session: !!session, loading });
+  console.log('AuthProvider state:', { 
+    user: !!user, 
+    session: !!session, 
+    sessionLoading 
+  });
 
   // Set up user data when session changes
   useEffect(() => {
     if (session?.user) {
+      console.log('Session user available, setting up user data');
       setupUserData(session.user);
-    } else {
+    } else if (!session) {
+      console.log('No session, clearing user data');
       setUser(null);
     }
   }, [session, setupUserData, setUser]);
 
-  // Show loading state
-  if (loading) {
+  // Calculate loading state more accurately
+  const isLoading = sessionLoading || (!!session && !user);
+
+  console.log('AuthProvider loading state:', { sessionLoading, hasSession: !!session, hasUser: !!user, isLoading });
+
+  // Show loading state only during initial session check
+  if (sessionLoading) {
     return <AuthLoadingSpinner />;
   }
 
@@ -81,7 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         session,
         setSession,
         ...authActions,
-        isLoading: loading
+        isLoading
       }}
     >
       {children}
