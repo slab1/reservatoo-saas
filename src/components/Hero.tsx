@@ -48,11 +48,7 @@ export function Hero() {
           {/* Search Bar */}
           <div className="max-w-2xl mx-auto mb-8 animate-fade-up" style={{ animationDelay: '300ms' }}>
             <div className="glassmorphism rounded-2xl p-6 border border-white/20 shadow-elevation">
-              <RestaurantSearch 
-                onSearch={handleSearch} 
-                placeholder="Search restaurants, cuisines, or locations..."
-                className="text-lg"
-              />
+              <RestaurantSearch onSearch={handleSearch} />
             </div>
           </div>
           
