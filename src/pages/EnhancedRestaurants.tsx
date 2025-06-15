@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -27,12 +26,9 @@ export default function EnhancedRestaurants() {
 
   const {
     currentPage,
-    totalPages,
     goToPage,
-    hasNextPage,
-    hasPreviousPage
   } = usePagination({
-    totalItems: restaurantData?.totalCount || 0,
+    totalItems: 0, // Placeholder, will be updated by query
     itemsPerPage: ITEMS_PER_PAGE,
   });
 
@@ -56,6 +52,14 @@ export default function EnhancedRestaurants() {
     retryDelay: 1000,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+
+  const {
+    totalPages,
+  } = usePagination({
+    totalItems: restaurantData?.totalCount || 0,
+    itemsPerPage: ITEMS_PER_PAGE,
+    initialPage: currentPage,
   });
 
   const handleFiltersChange = (newFilters: RestaurantFilters) => {

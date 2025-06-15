@@ -38,6 +38,16 @@ export default function Restaurants() {
   
   const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
 
+  // Pagination setup
+  const {
+    currentPage,
+    goToPage,
+    goToNextPage,
+  } = usePagination({
+    totalItems: 0, // Placeholder
+    itemsPerPage: ITEMS_PER_PAGE,
+  });
+
   // API Filters
   const apiFilters: RestaurantFilters = {
     ...filters,
@@ -65,16 +75,13 @@ export default function Restaurants() {
     gcTime: 10 * 60 * 1000,   // 10 minutes
   });
 
-  // Pagination setup
   const {
-    currentPage,
     totalPages,
-    goToPage,
-    goToNextPage,
-    hasNextPage
+    hasNextPage,
   } = usePagination({
     totalItems: restaurantData?.totalCount || 0,
     itemsPerPage: ITEMS_PER_PAGE,
+    initialPage: currentPage,
   });
 
   // Infinite scroll setup
