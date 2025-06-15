@@ -1,9 +1,7 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
-import { MainLayout } from "@/components/layout/MainLayout";
 import { AdvancedSearchFilters } from "@/components/search/AdvancedSearchFilters";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
@@ -175,50 +173,48 @@ export default function EnhancedRestaurants() {
   };
 
   return (
-    <MainLayout>
-      <section className="py-8 md:py-12">
-        <div className="container mx-auto px-4">
-          <div className="text-center max-w-3xl mx-auto mb-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-              Discover Amazing Restaurants
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground">
-              Find and book the perfect dining experience with our advanced search
-            </p>
-          </div>
-
-          <div className="mb-8">
-             {isMobile ? (
-              <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="outline" className="w-full flex items-center justify-center gap-2">
-                    <SlidersHorizontal className="h-4 w-4" />
-                    <span>Advanced Search</span>
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-full sm:max-w-xs">
-                  <SheetHeader>
-                    <SheetTitle>Advanced Search</SheetTitle>
-                  </SheetHeader>
-                  <div className="py-4">
-                    <AdvancedSearchFilters 
-                      onFiltersChange={handleFiltersChange}
-                      onClearFilters={handleClearFilters}
-                    />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            ) : (
-              <AdvancedSearchFilters 
-                onFiltersChange={handleFiltersChange}
-                onClearFilters={handleClearFilters}
-              />
-            )}
-          </div>
-
-          {renderContent()}
+    <section className="py-8 md:py-12">
+      <div className="container mx-auto px-4">
+        <div className="text-center max-w-3xl mx-auto mb-8">
+          <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
+            Discover Amazing Restaurants
+          </h1>
+          <p className="text-lg md:text-xl text-muted-foreground">
+            Find and book the perfect dining experience with our advanced search
+          </p>
         </div>
-      </section>
-    </MainLayout>
+
+        <div className="mb-8">
+           {isMobile ? (
+            <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" className="w-full flex items-center justify-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span>Advanced Search</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-full sm:max-w-xs">
+                <SheetHeader>
+                  <SheetTitle>Advanced Search</SheetTitle>
+                </SheetHeader>
+                <div className="py-4">
+                  <AdvancedSearchFilters 
+                    onFiltersChange={handleFiltersChange}
+                    onClearFilters={handleClearFilters}
+                  />
+                </div>
+              </SheetContent>
+            </Sheet>
+          ) : (
+            <AdvancedSearchFilters 
+              onFiltersChange={handleFiltersChange}
+              onClearFilters={handleClearFilters}
+            />
+          )}
+        </div>
+
+        {renderContent()}
+      </div>
+    </section>
   );
 }

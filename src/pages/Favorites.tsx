@@ -1,6 +1,4 @@
-
 import { useFavoritesList } from '@/hooks/useFavoritesList';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { RestaurantList } from '@/components/restaurants/RestaurantList';
 import { EnhancedLoadingSpinner } from '@/components/ui/enhanced-loading-spinner';
 import { ErrorDisplay } from '@/components/restaurants/ErrorDisplay';
@@ -20,15 +18,13 @@ export default function Favorites() {
 
   if (!user) {
     return (
-      <MainLayout>
-        <div className="container mx-auto px-4 py-12 text-center">
-            <h1 className="text-2xl font-bold mb-4">Please log in</h1>
-            <p className="text-muted-foreground mb-6">You need to be logged in to see your favorite restaurants.</p>
-            <Button asChild>
-                <Link to="/login">Log in</Link>
-            </Button>
-        </div>
-      </MainLayout>
+      <div className="container mx-auto px-4 py-12 text-center">
+          <h1 className="text-2xl font-bold mb-4">Please log in</h1>
+          <p className="text-muted-foreground mb-6">You need to be logged in to see your favorite restaurants.</p>
+          <Button asChild>
+              <Link to="/login">Log in</Link>
+          </Button>
+      </div>
     );
   }
 
@@ -77,16 +73,14 @@ export default function Favorites() {
   };
 
   return (
-    <MainLayout>
-      <section className="py-8 md:py-12">
-        <div className="container mx-auto px-4">
-          <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold">My Favorite Restaurants</h1>
-            <p className="text-muted-foreground mt-2">The places you love, all in one spot.</p>
-          </div>
-          {renderContent()}
+    <section className="py-8 md:py-12">
+      <div className="container mx-auto px-4">
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-4xl font-display font-bold">My Favorite Restaurants</h1>
+          <p className="text-muted-foreground mt-2">The places you love, all in one spot.</p>
         </div>
-      </section>
-    </MainLayout>
+        {renderContent()}
+      </div>
+    </section>
   );
 }
