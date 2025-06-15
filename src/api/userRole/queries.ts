@@ -50,13 +50,13 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[]> => {
       return [];
     }
 
-    // Manually join the data with the correct structure
-    const transformedData = rolesData.map((role) => {
+    // Manually join the data with the correct structure and proper type casting
+    const transformedData: UserWithRoleProfile[] = rolesData.map((role) => {
       const profile = profilesData?.find(p => p.id === role.user_id);
       return {
         id: role.id,
         user_id: role.user_id,
-        role: role.role ?? "user",
+        role: (role.role as UserRole) ?? "user", // Proper type casting with fallback
         created_at: role.created_at
           ? new Date(role.created_at).toLocaleDateString()
           : "N/A",
@@ -79,7 +79,8 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[]> => {
     return transformedData;
   } catch (error) {
     console.error("Error fetching all roles:", error);
-    return handleApiError(error);
+    // Return empty array instead of error object to match return type
+    return [];
   }
 };
 
