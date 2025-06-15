@@ -104,9 +104,6 @@ export default function Admin() {
     setActiveTab(tab);
   };
 
-  console.log('Rendering Admin page with user:', user);
-  console.log('Active tab:', activeTab);
-
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="flex min-h-screen w-full">

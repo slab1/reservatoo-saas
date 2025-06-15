@@ -40,9 +40,6 @@ export function UserRoleSelector({
     );
   }
 
-  console.log(`UserRoleSelector - Current user role: ${userRole}, manageable roles: ${manageableRoles.join(', ')}`);
-  console.log(`Target user current role: ${currentRole}`);
-
   return (
     <Select
       value={currentRole || ""}
@@ -56,8 +53,6 @@ export function UserRoleSelector({
           // For superadmins, show all roles as selectable
           // For others, only show manageable roles
           const canAssign = userRole === 'superadmin' || manageableRoles.includes(role);
-          
-          console.log(`Role ${role}: canAssign = ${canAssign} (userRole: ${userRole}, in manageable: ${manageableRoles.includes(role)})`);
           
           return (
             <SelectItem

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -14,6 +13,7 @@ import { toast } from 'sonner';
 import { AlertCircle, ArrowLeft, Calendar, ChefHat, Clock, DollarSign, MapPin, User, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { isApiError } from '@/api/utils';
+import { errorTracker } from '@/utils/error-tracking';
 
 export default function ChefBookingDetails() {
   const { id } = useParams();
@@ -66,7 +66,11 @@ export default function ChefBookingDetails() {
       toast.success('Booking cancelled successfully');
       refetch(); // Refresh the booking data
     } catch (error) {
-      console.error('Error cancelling booking:', error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'chef_booking_cancel',
+        bookingId: booking.id,
+        userId: user?.id
+      });
       toast.error('Failed to cancel booking');
     } finally {
       setIsCancelling(false);

@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -11,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import { errorTracker } from '@/utils/error-tracking';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
@@ -43,7 +45,10 @@ export default function Login() {
       toast.success('Logged in successfully!');
       navigate('/profile');
     } catch (err) {
-      console.error('Login error:', err); // Log the full error object for debugging
+      errorTracker.captureError(err as Error, 'error', {
+        context: 'user_login',
+        email: data.email
+      });
       setError('Invalid email or password. Please try again.');
     } finally {
       setIsLoading(false);

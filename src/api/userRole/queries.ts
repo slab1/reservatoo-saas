@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { UserRole, ApiErrorResponse } from "../types";
 import { UserWithRoleProfile } from "./types";
+import { errorTracker } from "@/utils/error-tracking";
 
 export const getUserRoleById = async (userId: string): Promise<any | ApiErrorResponse> => {
   try {
@@ -16,22 +17,25 @@ export const getUserRoleById = async (userId: string): Promise<any | ApiErrorRes
 
     return data;
   } catch (error) {
-    console.error("Error fetching role by user ID:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_user_role_by_id',
+      userId
+    });
     return handleApiError(error);
   }
 };
 
 export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
   try {
-    console.log("Fetching all user roles...");
-    
     // Get user roles data
     const { data: rolesData, error: rolesError } = await supabase
       .from("user_roles")
       .select("*");
 
     if (rolesError) {
-      console.error("Error fetching user roles:", rolesError);
+      errorTracker.captureError(rolesError, 'error', {
+        context: 'get_all_user_roles_roles_query'
+      });
       throw rolesError;
     }
 
@@ -41,12 +45,13 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
       .select("id, first_name, last_name, email");
 
     if (profilesError) {
-      console.error("Error fetching profiles:", profilesError);
+      errorTracker.captureError(profilesError, 'error', {
+        context: 'get_all_user_roles_profiles_query'
+      });
       throw profilesError;
     }
 
     if (!rolesData) {
-      console.warn("No roles data returned");
       return [];
     }
 
@@ -75,10 +80,11 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
       };
     });
 
-    console.log("Successfully fetched user roles:", transformedData.length, "users");
     return transformedData;
   } catch (error) {
-    console.error("Error fetching all roles:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_all_user_roles'
+    });
     return handleApiError(error);
   }
 };
@@ -91,8 +97,7 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
     });
 
     if (error) {
-      console.warn("RPC failed, falling back to direct query:", error);
-
+      // Fallback to direct query if RPC fails
       const { data: roleData, error: roleError } = await supabase
         .from("user_roles")
         .select("role")
@@ -115,7 +120,11 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
 
     return data;
   } catch (error) {
-    console.error("Error checking role or higher:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'check_user_has_role_or_higher',
+      userId,
+      requiredRole
+    });
     return handleApiError(error);
   }
 };
