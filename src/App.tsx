@@ -37,6 +37,7 @@ import TermsOfService from "@/pages/TermsOfService";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import CookiePolicy from "@/pages/CookiePolicy";
 import Accessibility from "@/pages/Accessibility";
+import Favorites from "@/pages/Favorites";
 
 // Create a client
 const queryClient = new QueryClient({
@@ -68,6 +69,7 @@ function App() {
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/favorites" element={<Favorites />} />
                 <Route path="/restaurants" element={<Restaurants />} />
                 <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
                 <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
