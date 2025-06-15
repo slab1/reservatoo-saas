@@ -1,6 +1,8 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
+import { Restaurant } from '@/api/types';
+import { optimizedRestaurantApi } from './restaurant/optimized';
 
 export const favoritesApi = {
   async getFavoritesByUserId(userId: string): Promise<string[]> {
@@ -12,6 +14,19 @@ export const favoritesApi = {
 
       if (error) throw error;
       return data.map(fav => fav.restaurant_id);
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  async getFavoriteRestaurants(userId: string): Promise<Restaurant[]> {
+    try {
+      const favoriteIds = await this.getFavoritesByUserId(userId);
+      if (favoriteIds.length === 0) return [];
+      
+      const restaurants = await optimizedRestaurantApi.getByIds(favoriteIds);
+      return restaurants;
     } catch (error) {
       handleApiError(error);
       return [];

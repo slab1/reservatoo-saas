@@ -154,6 +154,46 @@ export const optimizedRestaurantApi = {
     };
   },
 
+  async getByIds(restaurantIds: string[]): Promise<Restaurant[]> {
+    if (!restaurantIds || restaurantIds.length === 0) {
+      return [];
+    }
+
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select(`
+        id,
+        name,
+        description,
+        cuisine,
+        rating,
+        price,
+        image_url,
+        features,
+        opening_hours,
+        created_at,
+        updated_at,
+        admin_id,
+        locations:restaurant_locations!inner (
+          id,
+          address,
+          city,
+          state,
+          zip,
+          phone,
+          operating_hours
+        )
+      `)
+      .in('id', restaurantIds);
+
+    if (error) {
+      console.error('Error fetching restaurants by IDs:', error);
+      throw error;
+    }
+
+    return transformRestaurantData(data || []);
+  },
+
   async checkAvailability(locationId: string, partySize: number = 2): Promise<{ availableNow: boolean, nextAvailableSlot: string | null }> {
     try {
         const now = new Date();
