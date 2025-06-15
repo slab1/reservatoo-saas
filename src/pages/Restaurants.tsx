@@ -6,23 +6,18 @@ import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
 import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { toast } from "sonner";
 import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
-import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
-import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { useScreenReader } from "@/hooks/use-screen-reader";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
-import { LayoutGrid, List, Map } from "lucide-react";
 import { SkipLink } from "@/components/accessibility/SkipLink";
 import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
 import { performanceUtils } from "@/utils/performance";
-import { RestaurantsMap } from "@/components/maps/RestaurantsMap";
-import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
+import { RestaurantsHeader } from "@/components/restaurants/RestaurantsHeader";
+import { RestaurantsViewControls } from "@/components/restaurants/RestaurantsViewControls";
+import { RestaurantsContent } from "@/components/restaurants/RestaurantsContent";
 import RestaurantDetails from "./RestaurantDetails";
 
 const ITEMS_PER_PAGE = 12;
@@ -33,7 +28,6 @@ export default function Restaurants() {
   const navigate = useNavigate();
 
   // Custom hooks
-  const isMobile = useIsMobile();
   const { announce, ScreenReaderAnnouncer } = useScreenReader();
 
   // State management
@@ -69,9 +63,7 @@ export default function Restaurants() {
     totalPages,
     goToPage,
     goToNextPage,
-    goToPreviousPage,
-    hasNextPage,
-    hasPreviousPage
+    hasNextPage
   } = usePagination({
     totalItems: restaurantData?.totalCount || 0,
     itemsPerPage: ITEMS_PER_PAGE,
@@ -134,145 +126,51 @@ export default function Restaurants() {
     }
   }, [restaurantData?.totalCount, announce]);
 
-  // Render methods with error boundaries
-  const renderViewControls = () => (
-    <GlobalErrorBoundary level="component">
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="text-sm text-muted-foreground" aria-live="polite" role="status">
-              {restaurantData?.totalCount || 0} restaurants found
-            </div>
-            <div className="flex items-center gap-2" role="group" aria-label="View options">
-              <Button
-                variant={viewMode === 'grid' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleViewModeChange('grid')}
-                aria-label="Grid view"
-                aria-pressed={viewMode === 'grid'}
-              >
-                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                {!isMobile && <span className="ml-2">Grid</span>}
-              </Button>
-              <Button
-                variant={viewMode === 'list' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleViewModeChange('list')}
-                aria-label="List view"
-                aria-pressed={viewMode === 'list'}
-              >
-                <List className="h-4 w-4" aria-hidden="true" />
-                {!isMobile && <span className="ml-2">List</span>}
-              </Button>
-              <Button
-                variant={viewMode === 'map' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleViewModeChange('map')}
-                aria-label="Map view"
-                aria-pressed={viewMode === 'map'}
-              >
-                <Map className="h-4 w-4" aria-hidden="true" />
-                {!isMobile && <span className="ml-2">Map</span>}
-              </Button>
-            </div>
-          </div>
-          {viewMode !== 'map' && (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Scroll mode:</span>
-              <Button
-                variant={useInfiniteScrollMode ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setUseInfiniteScrollMode(!useInfiniteScrollMode)}
-                aria-label={`Switch to ${useInfiniteScrollMode ? 'pagination' : 'infinite scroll'} mode`}
-              >
-                {useInfiniteScrollMode ? 'Infinite' : 'Pagination'}
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </GlobalErrorBoundary>
-  );
+  // Early return for restaurant details
+  if (id) {
+    return <RestaurantDetails />;
+  }
 
-  const renderContent = () => {
-    if (isLoading) {
-      return (
-        <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
-          <EnhancedLoadingSpinner 
-            size="lg" 
-            text="Loading restaurants..." 
-            variant="default"
-          />
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="container mx-auto px-4 py-12" role="alert">
-          <ErrorDisplay 
-            message={error instanceof Error ? error.message : "Unable to load restaurants"}
-            onRetry={handleRetry}
-          />
-        </div>
-      );
-    }
-
+  // Loading state
+  if (isLoading) {
     return (
-      <GlobalErrorBoundary level="component">
-        <div className="space-y-6">
-          {viewMode === 'map' ? (
-            <div className="space-y-4">
-              <MapboxTokenInput onTokenSet={handleMapboxToken} />
-              {mapboxToken && (
-                <RestaurantsMap 
-                  restaurants={restaurantData?.restaurants || []}
-                  onRestaurantClick={(restaurant) => handleRestaurantClick(restaurant.id, restaurant.name)}
-                  height="600px"
-                />
-              )}
-            </div>
-          ) : (
-            <>
-              <RestaurantList 
-                isLoading={false}
-                restaurants={restaurantData?.restaurants || []}
-                clearFilters={clearFilters}
-                viewMode={viewMode as 'grid' | 'list'}
-                onRestaurantClick={handleRestaurantClick}
-              />
-
-              {!useInfiniteScrollMode && totalPages > 1 && (
-                <nav aria-label="Restaurant pages navigation" className="mt-8">
-                  <CustomPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={goToPage}
-                    className="mt-8"
-                  />
-                </nav>
-              )}
-
-              {useInfiniteScrollMode && isFetching && (
-                <div className="flex justify-center py-8" role="status" aria-label="Loading more restaurants">
-                  <EnhancedLoadingSpinner 
-                    text="Loading more restaurants..." 
-                    variant="default"
-                  />
-                </div>
-              )}
-
-              {useInfiniteScrollMode && !hasNextPage && restaurantData?.restaurants?.length > 0 && (
-                <div className="text-center py-8 text-muted-foreground" role="status">
-                  You've reached the end of the results
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </GlobalErrorBoundary>
+      <div className="flex min-h-screen flex-col">
+        <SkipLink href="#main-content">Skip to main content</SkipLink>
+        <ScreenReaderAnnouncer />
+        <Header />
+        <main id="main-content" className="flex-1" role="main">
+          <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
+            <EnhancedLoadingSpinner 
+              size="lg" 
+              text="Loading restaurants..." 
+              variant="default"
+            />
+          </div>
+        </main>
+        <Footer />
+      </div>
     );
-  };
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <SkipLink href="#main-content">Skip to main content</SkipLink>
+        <ScreenReaderAnnouncer />
+        <Header />
+        <main id="main-content" className="flex-1" role="main">
+          <div className="container mx-auto px-4 py-12" role="alert">
+            <ErrorDisplay 
+              message={error instanceof Error ? error.message : "Unable to load restaurants"}
+              onRetry={handleRetry}
+            />
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -283,14 +181,7 @@ export default function Restaurants() {
       <main id="main-content" className="flex-1" role="main">
         <section className="bg-muted/30 py-8 md:py-12">
           <div className="container mx-auto px-4">
-            <div className="text-center max-w-3xl mx-auto mb-8 md:mb-12">
-              <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-                Discover Restaurants
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground">
-                Find and book the perfect restaurant for any occasion
-              </p>
-            </div>
+            <RestaurantsHeader />
 
             <GlobalErrorBoundary level="component">
               <div className="mb-6">
@@ -302,8 +193,35 @@ export default function Restaurants() {
               </div>
             </GlobalErrorBoundary>
 
-            {renderViewControls()}
-            {renderContent()}
+            <GlobalErrorBoundary level="component">
+              <RestaurantsViewControls
+                viewMode={viewMode}
+                onViewModeChange={handleViewModeChange}
+                useInfiniteScrollMode={useInfiniteScrollMode}
+                onInfiniteScrollModeChange={setUseInfiniteScrollMode}
+                totalCount={restaurantData?.totalCount || 0}
+              />
+            </GlobalErrorBoundary>
+
+            <GlobalErrorBoundary level="component">
+              <div className="space-y-6">
+                <RestaurantsContent
+                  viewMode={viewMode}
+                  restaurants={restaurantData?.restaurants || []}
+                  isLoading={false}
+                  isFetching={isFetching}
+                  useInfiniteScrollMode={useInfiniteScrollMode}
+                  hasNextPage={hasNextPage}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  mapboxToken={mapboxToken}
+                  onRestaurantClick={handleRestaurantClick}
+                  onMapboxTokenSet={handleMapboxToken}
+                  onPageChange={goToPage}
+                  clearFilters={clearFilters}
+                />
+              </div>
+            </GlobalErrorBoundary>
           </div>
         </section>
       </main>
