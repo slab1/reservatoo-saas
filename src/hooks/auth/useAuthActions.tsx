@@ -1,3 +1,4 @@
+
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -94,8 +95,10 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
   const resetPassword = useCallback(async (email: string) => {
     try {
       console.log('Attempting password reset for email:', email);
+      // IMPORTANT: This URL must be added to your Supabase project's "URL Configuration" -> "Redirect URLs" list.
       const redirectUrl = `${window.location.origin}/reset-password`;
       console.log('Using redirect URL for password reset:', redirectUrl);
+      console.log('Please ensure this URL is whitelisted in your Supabase project settings.');
 
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl,

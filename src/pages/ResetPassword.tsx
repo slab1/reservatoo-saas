@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff, CheckCircle, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +13,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from 'sonner';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
 import { AuthErrorBoundary } from '@/components/auth/AuthErrorBoundary';
-import { supabase } from '@/integrations/supabase/client';
 
 const resetPasswordSchema = z.object({
   password: z.string()
@@ -29,16 +28,17 @@ const resetPasswordSchema = z.object({
 
 type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
+type ValidationStatus = 'validating' | 'valid' | 'invalid' | 'success';
+
 export default function ResetPassword() {
-  const { updatePassword, session } = useAuth();
+  const { updatePassword, session, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
+  const [status, setStatus] = useState<ValidationStatus>('validating');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isValidSession, setIsValidSession] = useState<boolean | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
-
+  
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
@@ -47,100 +47,78 @@ export default function ResetPassword() {
     },
   });
 
-  // Validate session and token on component mount
   useEffect(() => {
-    // The Supabase client library automatically handles the password reset token
-    // from the URL fragment. It establishes a temporary session and fires an
-    // onAuthStateChange event. We just need to wait for the session to appear
-    // via our global useAuth hook.
-    console.log('ResetPassword: Component mounted, waiting for session...');
-    
-    // We use a timeout to handle cases where the link is invalid or expired.
-    const validationTimeout = setTimeout(() => {
-      // If isValidSession is still in its initial state (null) after 5s,
-      // and we still don't have a session from the auth context, we assume the link is bad.
-      if (isValidSession === null && !session) {
-        console.error('ResetPassword: Validation timeout. No session found.');
-        setError('Invalid or expired password reset link. Please request a new password reset email.');
-        setIsValidSession(false);
-      }
-    }, 5000); // 5-second timeout
+    console.log('ResetPassword auth state:', { isAuthLoading, session: !!session });
 
-    // When the session object becomes available from useAuth, it means the
-    // password reset token was valid and a temporary session is active.
-    if (session) {
-      console.log('ResetPassword: Session found, link is valid.');
-      setIsValidSession(true);
+    // The Supabase client library handles the password reset token from the URL fragment
+    // automatically. It establishes a temporary session. We listen for that session.
+    if (!isAuthLoading) {
+      if (session) {
+        console.log('ResetPassword: Session found, link is valid.');
+        setStatus('valid');
+      } else {
+        console.error('ResetPassword: No session found after auth loaded. Link is invalid or expired.');
+        setStatus('invalid');
+      }
     }
-    
-    // Cleanup the timeout when the component unmounts or dependencies change.
-    return () => clearTimeout(validationTimeout);
-  }, [session, isValidSession]);
+  }, [session, isAuthLoading]);
 
   const handleRetry = () => {
     navigate('/forgot-password');
   };
 
   async function onSubmit(data: ResetPasswordValues) {
-    if (!isValidSession) {
-      setError('Invalid session. Please request a new password reset email.');
+    if (status !== 'valid') {
+      setFormError('Invalid session. Please request a new password reset email.');
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    setIsSubmitting(true);
+    setFormError(null);
     
     try {
       await updatePassword(data.password);
       
       console.log('Password reset successful');
-      
-      setIsSuccess(true);
+      setStatus('success');
       toast.success('Password has been reset successfully!');
       
-      // Redirect to login after a brief delay
       setTimeout(() => {
         navigate('/login', { 
           state: { 
             message: 'Password reset successfully! You can now log in with your new password.' 
           }
         });
-      }, 2000);
+      }, 3000);
     } catch (error: any) {
       console.error('Update password error:', error);
       const errorMessage = error.message || 'Failed to reset password. Please try again.';
-      setError(errorMessage);
+      setFormError(errorMessage);
       toast.error(errorMessage);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   }
 
-  // Show loading state while validating session
-  if (isValidSession === null) {
+  if (status === 'validating') {
     return (
       <div className="container max-w-md mx-auto py-10 px-4">
         <Card>
-          <CardContent className="flex items-center justify-center py-8">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Validating reset link...</p>
-            </div>
+          <CardContent className="flex flex-col items-center justify-center py-8">
+            <Loader2 className="animate-spin h-8 w-8 text-primary mb-4" />
+            <p className="text-muted-foreground">Validating reset link...</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  // Show success state
-  if (isSuccess) {
+  if (status === 'success') {
     return (
       <div className="container max-w-md mx-auto py-10 px-4">
         <Card>
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4">
-              <CheckCircle className="h-12 w-12 text-green-500" />
-            </div>
+            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
             <CardTitle className="text-2xl font-bold text-green-700">Password Reset Complete!</CardTitle>
             <CardDescription>
               Your password has been successfully updated. You will be redirected to the login page shortly.
@@ -150,6 +128,8 @@ export default function ResetPassword() {
       </div>
     );
   }
+  
+  const validationError = status === 'invalid' ? 'Invalid or expired password reset link. The link may have been used already.' : null;
 
   return (
     <div className="container max-w-md mx-auto py-10 px-4">
@@ -157,101 +137,103 @@ export default function ResetPassword() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold">Reset your password</CardTitle>
           <CardDescription>
-            Create a new password for your account
+            Create a new password for your account.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <AuthErrorBoundary 
-            error={error} 
+            error={validationError || formError} 
             onRetry={handleRetry}
             title="Password Reset Error"
           >
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>New Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
-                          <Input
-                            placeholder="Enter new password"
-                            type={showPassword ? "text" : "password"}
-                            className="pl-10"
-                            disabled={isLoading || !isValidSession}
-                            {...field}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-0 top-0"
-                            onClick={() => setShowPassword(!showPassword)}
-                            disabled={isLoading}
-                          >
-                            {showPassword ? 
-                              <EyeOff className="h-5 w-5 text-muted-foreground" /> : 
-                              <Eye className="h-5 w-5 text-muted-foreground" />
-                            }
-                          </Button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                      <PasswordStrengthIndicator password={field.value} />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirm Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
-                          <Input
-                            placeholder="Confirm new password"
-                            type={showConfirmPassword ? "text" : "password"}
-                            className="pl-10"
-                            disabled={isLoading || !isValidSession}
-                            {...field}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-0 top-0"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            disabled={isLoading}
-                          >
-                            {showConfirmPassword ? 
-                              <EyeOff className="h-5 w-5 text-muted-foreground" /> : 
-                              <Eye className="h-5 w-5 text-muted-foreground" />
-                            }
-                          </Button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  disabled={isLoading || !isValidSession}
-                >
-                  {isLoading ? "Resetting password..." : "Reset password"}
-                </Button>
-              </form>
-            </Form>
+            {status === 'valid' && (
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>New Password</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                            <Input
+                              placeholder="Enter new password"
+                              type={showPassword ? "text" : "password"}
+                              className="pl-10"
+                              disabled={isSubmitting}
+                              {...field}
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-0 top-0"
+                              onClick={() => setShowPassword(!showPassword)}
+                              disabled={isSubmitting}
+                            >
+                              {showPassword ? 
+                                <EyeOff className="h-5 w-5 text-muted-foreground" /> : 
+                                <Eye className="h-5 w-5 text-muted-foreground" />
+                              }
+                            </Button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                        <PasswordStrengthIndicator password={field.value} />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="confirmPassword"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Confirm Password</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                            <Input
+                              placeholder="Confirm new password"
+                              type={showConfirmPassword ? "text" : "password"}
+                              className="pl-10"
+                              disabled={isSubmitting}
+                              {...field}
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-0 top-0"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              disabled={isSubmitting}
+                            >
+                              {showConfirmPassword ? 
+                                <EyeOff className="h-5 w-5 text-muted-foreground" /> : 
+                                <Eye className="h-5 w-5 text-muted-foreground" />
+                              }
+                            </Button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Resetting password..." : "Reset password"}
+                  </Button>
+                </form>
+              </Form>
+            )}
           </AuthErrorBoundary>
         </CardContent>
         <CardFooter className="flex justify-center">
-          <Button variant="link" onClick={() => navigate('/login')} disabled={isLoading}>
+          <Button variant="link" onClick={() => navigate('/login')} disabled={isSubmitting}>
             Back to login
           </Button>
         </CardFooter>
