@@ -1,7 +1,9 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError, isApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
 import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
+import { errorTracker } from "@/utils/error-tracking";
 
 export const reservationApi = {
   getByUserId: async (userId: string) => {
@@ -106,8 +108,6 @@ export const reservationApi = {
 
   getById: async (id: string) => {
     try {
-      console.log("Fetching reservation by ID:", id);
-      
       const { data, error } = await supabase
         .from("reservations")
         .select(`
@@ -151,7 +151,6 @@ export const reservationApi = {
       if (error) throw error;
       
       if (!data) {
-        console.warn("No reservation found with ID:", id);
         return null;
       }
       
@@ -163,10 +162,12 @@ export const reservationApi = {
         restaurant: location?.restaurant || null
       };
       
-      console.log("Fetched reservation:", transformedData);
       return transformedData as Reservation;
     } catch (error) {
-      console.error("Error fetching reservation by ID:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_reservation_by_id',
+        reservationId: id
+      });
       const result = handleApiError(error);
       return null;
     }
@@ -174,8 +175,6 @@ export const reservationApi = {
 
   create: async (reservation: ReservationInput) => {
     try {
-      console.log("Creating reservation:", reservation);
-      
       // Validate required fields
       if (!reservation.user_id || !reservation.restaurant_location_id || !reservation.table_id) {
         throw new Error("Missing required fields for reservation");
@@ -190,14 +189,19 @@ export const reservationApi = {
         .single();
 
       if (error) {
-        console.error("Error creating reservation:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'create_reservation',
+          reservation
+        });
         throw error;
       }
       
-      console.log("Created reservation:", data);
       return data as Reservation;
     } catch (error) {
-      console.error("Error in reservation creation:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_reservation_catch',
+        reservation
+      });
       const result = handleApiError(error);
       return null;
     }
@@ -311,7 +315,9 @@ export const reservationApi = {
 
       return formattedData;
     } catch (error) {
-      console.error("Error getting all reservations:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_reservations'
+      });
       return [];
     }
   },
@@ -328,7 +334,11 @@ export const reservationApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error("Error updating reservation status:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_reservation_status',
+        reservationId: id,
+        status
+      });
       throw error;
     }
   },

@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant, RestaurantLocation } from '@/api/types';
+import { errorTracker } from '@/utils/error-tracking';
 
 export interface RestaurantFilters {
   search?: string;
@@ -81,7 +82,12 @@ export const enhancedRestaurantApi = {
     const { data, error, count } = await query;
 
     if (error) {
-      console.error('Error fetching paginated restaurants:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_paginated_restaurants',
+        page,
+        limit,
+        filters
+      });
       throw error;
     }
 
@@ -117,7 +123,10 @@ export const enhancedRestaurantApi = {
       .limit(limit);
 
     if (error) {
-      console.error('Error in search autocomplete:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'search_autocomplete',
+        query
+      });
       return [];
     }
 
@@ -131,7 +140,9 @@ export const enhancedRestaurantApi = {
       .not('cuisine', 'is', null);
 
     if (error) {
-      console.error('Error fetching cuisine options:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_cuisine_options'
+      });
       return [];
     }
 
@@ -146,7 +157,9 @@ export const enhancedRestaurantApi = {
       .not('city', 'is', null);
 
     if (error) {
-      console.error('Error fetching city options:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_city_options'
+      });
       return [];
     }
 

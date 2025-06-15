@@ -1,6 +1,8 @@
+
 import { supabase } from "../../integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
+import { errorTracker } from "@/utils/error-tracking";
 
 /**
  * Base restaurant operations
@@ -17,13 +19,17 @@ export const restaurantBaseApi = {
         .order("name");
 
       if (error) {
-        console.error("Supabase error in getAll:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'get_all_restaurants'
+        });
         return handleApiError(error);
       }
 
       return data || [];
     } catch (error) {
-      console.error("Caught error in getAll:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_restaurants_catch'
+      });
       return handleApiError(error);
     }
   },
@@ -40,13 +46,19 @@ export const restaurantBaseApi = {
         .single();
 
       if (error) {
-        console.error("Supabase error in getById:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'get_restaurant_by_id',
+          restaurantId: id
+        });
         return handleApiError(error);
       }
 
       return data;
     } catch (error) {
-      console.error("Caught error in getById:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_restaurant_by_id_catch',
+        restaurantId: id
+      });
       return handleApiError(error);
     }
   },
@@ -59,13 +71,19 @@ export const restaurantBaseApi = {
         .select();
 
       if (error) {
-        console.error("Supabase error in create:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'create_restaurant',
+          restaurantName: restaurantData.name
+        });
         return handleApiError(error);
       }
 
       return data ? data[0] : null;
     } catch (error) {
-      console.error("Caught error in create:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_restaurant_catch',
+        restaurantName: restaurantData.name
+      });
       return handleApiError(error);
     }
   },
@@ -79,13 +97,19 @@ export const restaurantBaseApi = {
         .select();
 
       if (error) {
-        console.error("Supabase error in update:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'update_restaurant',
+          restaurantId: id
+        });
         return handleApiError(error);
       }
 
       return data ? data[0] : null;
     } catch (error) {
-      console.error("Caught error in update:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_restaurant_catch',
+        restaurantId: id
+      });
       return handleApiError(error);
     }
   },
@@ -104,7 +128,10 @@ export const restaurantBaseApi = {
           }]);
 
         if (logError) {
-          console.error("Error logging restaurant deletion:", logError);
+          errorTracker.captureError(logError, 'error', {
+            context: 'log_restaurant_deletion',
+            restaurantId: id
+          });
         }
       }
       
@@ -115,13 +142,19 @@ export const restaurantBaseApi = {
         .eq("id", id);
 
       if (error) {
-        console.error("Supabase error in delete:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'delete_restaurant',
+          restaurantId: id
+        });
         return handleApiError(error);
       }
 
       return { success: true };
     } catch (error) {
-      console.error("Caught error in delete:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'delete_restaurant_catch',
+        restaurantId: id
+      });
       return handleApiError(error);
     }
   }

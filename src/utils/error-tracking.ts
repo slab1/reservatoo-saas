@@ -224,23 +224,8 @@ class ErrorTracker {
     // For now, we'll just prepare the data structure
     
     try {
-      // Example: Send to Sentry
-      // if (window.Sentry) {
-      //   window.Sentry.captureException(new Error(errorReport.message), {
-      //     level: errorReport.level,
-      //     contexts: { additional: errorReport.context },
-      //     fingerprint: [errorReport.fingerprint],
-      //   });
-      // }
-
-      // Example: Send to custom endpoint
-      // fetch('/api/errors', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(errorReport),
-      // }).catch(() => {
-      //   // Silently fail to avoid infinite loops
-      // });
+      // Ready for external service integration
+      // Example integrations would go here
     } catch (error) {
       // Silently fail to avoid infinite error loops
       console.warn('Failed to send error to external service:', error);

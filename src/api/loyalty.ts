@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
 import { toast } from "sonner";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Export these types for use in components - using export type for isolation mode
 export type { LoyaltyReward, LoyaltyTransaction }; 
@@ -31,7 +32,10 @@ export const loyaltyApi = {
       
       return data as unknown as LoyaltyPoints;
     } catch (error) {
-      console.error("Error getting user points:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_points',
+        userId
+      });
       handleApiError(error);
       return null;
     }
@@ -56,7 +60,10 @@ export const loyaltyApi = {
       
       return data as unknown as LoyaltyPoints;
     } catch (error) {
-      console.error("Error creating user points:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_user_points',
+        userId
+      });
       handleApiError(error);
       return null;
     }
@@ -87,7 +94,10 @@ export const loyaltyApi = {
         transaction_history: transactions as LoyaltyTransaction[]
       };
     } catch (error) {
-      console.error("Error getting user points with history:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_points_with_history',
+        userId
+      });
       handleApiError(error);
       return null;
     }
@@ -179,7 +189,10 @@ export const loyaltyApi = {
       
       return true;
     } catch (error) {
-      console.error("Error updating tier:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'check_and_update_tier',
+        userId
+      });
       return false;
     }
   },
@@ -199,7 +212,9 @@ export const loyaltyApi = {
       
       return data as LoyaltyReward[];
     } catch (error) {
-      console.error("Error getting available rewards:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_available_rewards'
+      });
       handleApiError(error);
       return [];
     }
@@ -271,7 +286,11 @@ export const loyaltyApi = {
       toast.success(`You've redeemed ${typedReward.name}!`);
       return { success: true, newPointsBalance };
     } catch (error) {
-      console.error("Error redeeming reward:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'redeem_reward',
+        userId,
+        rewardId
+      });
       toast.error("Failed to redeem reward");
       return { success: false };
     }
@@ -292,7 +311,10 @@ export const loyaltyApi = {
       
       return data as LoyaltyRedemption[];
     } catch (error) {
-      console.error("Error getting redemption history:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_redemption_history',
+        userId
+      });
       handleApiError(error);
       return [];
     }

@@ -1,6 +1,7 @@
 
 import { supabase } from "../integrations/supabase/client";
 import { handleApiError } from "./utils";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Since the recurring_reservations table doesn't exist in the database,
 // this file provides placeholder functionality that can be implemented
@@ -41,27 +42,67 @@ export interface RecurringReservationInput {
 
 export const recurringReservationApi = {
   getByRestaurantId: async (restaurantId: string): Promise<RecurringReservation[]> => {
-    console.warn("Recurring reservations table not implemented yet");
+    errorTracker.captureError(
+      new Error("Recurring reservations feature not implemented"),
+      'warning',
+      {
+        context: 'recurring_reservations_not_implemented',
+        restaurantId,
+        feature: 'get_by_restaurant_id'
+      }
+    );
     return [];
   },
 
   create: async (reservation: RecurringReservationInput): Promise<RecurringReservation | ReturnType<typeof handleApiError>> => {
-    console.warn("Recurring reservations table not implemented yet");
+    errorTracker.captureError(
+      new Error("Recurring reservations feature not implemented"),
+      'warning',
+      {
+        context: 'recurring_reservations_not_implemented',
+        feature: 'create'
+      }
+    );
     return handleApiError({ message: "Feature not available - table not implemented", details: null, hint: null, code: "FEATURE_NOT_AVAILABLE" });
   },
 
   update: async (id: string, updates: Partial<RecurringReservationInput>): Promise<RecurringReservation | ReturnType<typeof handleApiError>> => {
-    console.warn("Recurring reservations table not implemented yet");
+    errorTracker.captureError(
+      new Error("Recurring reservations feature not implemented"),
+      'warning',
+      {
+        context: 'recurring_reservations_not_implemented',
+        feature: 'update',
+        id
+      }
+    );
     return handleApiError({ message: "Feature not available - table not implemented", details: null, hint: null, code: "FEATURE_NOT_AVAILABLE" });
   },
 
   delete: async (id: string): Promise<{ success: boolean } | ReturnType<typeof handleApiError>> => {
-    console.warn("Recurring reservations table not implemented yet");
+    errorTracker.captureError(
+      new Error("Recurring reservations feature not implemented"),
+      'warning',
+      {
+        context: 'recurring_reservations_not_implemented',
+        feature: 'delete',
+        id
+      }
+    );
     return { success: false };
   },
 
   generateUpcomingReservations: async (recurringId: string, weeksAhead = 4): Promise<{ success: boolean; message: string } | ReturnType<typeof handleApiError>> => {
-    console.warn("Recurring reservations table not implemented yet");
+    errorTracker.captureError(
+      new Error("Recurring reservations feature not implemented"),
+      'warning',
+      {
+        context: 'recurring_reservations_not_implemented',
+        feature: 'generate_upcoming',
+        recurringId,
+        weeksAhead
+      }
+    );
     return {
       success: false,
       message: "Feature not available - recurring reservations table not implemented"
