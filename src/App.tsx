@@ -1,5 +1,6 @@
 
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -35,48 +36,62 @@ import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import CookiePolicy from "@/pages/CookiePolicy";
 import Accessibility from "@/pages/Accessibility";
 
+// Create a client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      gcTime: 10 * 60 * 1000,   // 10 minutes
+      retry: 2,
+      retryDelay: 1000,
+    },
+  },
+});
+
 function App() {
   return (
-    <Router>
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/restaurants" element={<Restaurants />} />
-            <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
-            <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
-            <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
-            <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-            <Route path="/booking/:restaurantId" element={<Booking />} />
-            <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-            <Route path="/reservations" element={<Reservations />} />
-            <Route path="/reservation/:id" element={<ReservationDetails />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-            <Route path="/database-setup" element={<DatabaseSetup />} />
-            <Route path="/help" element={<Help />} />
-            <Route path="/partner" element={<Partner />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/case-studies" element={<CaseStudies />} />
-            <Route path="/terms" element={<TermsOfService />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
-            <Route path="/cookies" element={<CookiePolicy />} />
-            <Route path="/accessibility" element={<Accessibility />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
-      <Toaster />
-    </Router>
+    <QueryClientProvider client={queryClient}>
+      <Router>
+        <div className="min-h-screen flex flex-col">
+          <Header />
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/restaurants" element={<Restaurants />} />
+              <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
+              <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
+              <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
+              <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+              <Route path="/booking/:restaurantId" element={<Booking />} />
+              <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+              <Route path="/reservations" element={<Reservations />} />
+              <Route path="/reservation/:id" element={<ReservationDetails />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+              <Route path="/database-setup" element={<DatabaseSetup />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/partner" element={<Partner />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/case-studies" element={<CaseStudies />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/cookies" element={<CookiePolicy />} />
+              <Route path="/accessibility" element={<Accessibility />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+        <Toaster />
+      </Router>
+    </QueryClientProvider>
   );
 }
 
