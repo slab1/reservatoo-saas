@@ -1236,9 +1236,7 @@ export type Database = {
     }
     Functions: {
       can_manage_role: {
-        Args:
-          | Record<PropertyKey, never>
-          | { manager_role: string; target_role: string }
+        Args: { manager_role: string; target_role: string }
         Returns: boolean
       }
       get_available_tables: {

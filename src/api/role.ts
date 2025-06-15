@@ -53,24 +53,25 @@ export const roleApi = {
     console.log(`Checking if ${userRole} can manage ${targetRole}`);
     
     try {
-      // Try to use the database function first
+      // Use the updated database function
       const { data, error } = await supabase.rpc('can_manage_role', { 
         manager_role: userRole, 
         target_role: targetRole 
       });
 
-      // If there's an error with the RPC call, fall back to client-side logic
       if (error) {
-        console.warn('Database function call failed, using client-side role checking:', error);
+        console.error('Database function call failed:', error);
         throw error;
       }
       
       console.log(`Database function result: ${data}`);
       return !!data;
     } catch (error) {
-      console.error('Error checking role management permission, using fallback logic:', error);
+      console.error('Error checking role management permission:', error);
       
       // Fallback to client-side logic if the RPC fails
+      console.warn('Using fallback client-side role checking');
+      
       // Superadmin can manage ALL roles (including other superadmins)
       if (userRole === 'superadmin') {
         console.log(`Superadmin can manage ${targetRole}: true`);
