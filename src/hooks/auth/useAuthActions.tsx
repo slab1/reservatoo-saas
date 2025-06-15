@@ -94,8 +94,11 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
   const resetPassword = useCallback(async (email: string) => {
     try {
       console.log('Attempting password reset for email:', email);
+      const redirectUrl = `${window.location.origin}/reset-password`;
+      console.log('Using redirect URL for password reset:', redirectUrl);
+
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: redirectUrl,
       });
       
       if (error) {

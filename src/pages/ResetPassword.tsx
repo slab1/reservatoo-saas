@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -30,9 +30,8 @@ const resetPasswordSchema = z.object({
 type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
 export default function ResetPassword() {
-  const { updatePassword } = useAuth();
+  const { updatePassword, session } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -50,109 +49,33 @@ export default function ResetPassword() {
 
   // Validate session and token on component mount
   useEffect(() => {
-    const validateSession = async () => {
-      try {
-        console.log('ResetPassword: Starting session validation...');
-        
-        // Check URL parameters and fragments for token data
-        const urlParams = new URLSearchParams(window.location.search);
-        const hashParams = new URLSearchParams(window.location.hash.substring(1));
-        
-        // Log all available parameters for debugging
-        console.log('URL search params:', Object.fromEntries(urlParams.entries()));
-        console.log('URL hash params:', Object.fromEntries(hashParams.entries()));
-        
-        // Get token from either search params or hash params
-        let access_token = searchParams.get('access_token') || hashParams.get('access_token');
-        let refresh_token = searchParams.get('refresh_token') || hashParams.get('refresh_token');
-        let token_hash = searchParams.get('token_hash') || hashParams.get('token_hash');
-        let type = searchParams.get('type') || hashParams.get('type');
-        
-        console.log('Extracted tokens:', { 
-          access_token: access_token ? access_token.substring(0, 20) + '...' : null,
-          refresh_token: refresh_token ? refresh_token.substring(0, 20) + '...' : null,
-          token_hash: token_hash ? token_hash.substring(0, 20) + '...' : null,
-          type 
-        });
-
-        // Method 1: Try using access_token and refresh_token if available
-        if (access_token && refresh_token) {
-          console.log('Attempting to set session with tokens...');
-          
-          const { data, error } = await supabase.auth.setSession({
-            access_token,
-            refresh_token,
-          });
-
-          if (error) {
-            console.error('Session setup error:', error);
-            throw error;
-          }
-
-          if (data.session) {
-            console.log('Session established successfully with tokens');
-            setIsValidSession(true);
-            return;
-          }
-        }
-
-        // Method 2: Try using token_hash if available
-        if (token_hash && type === 'recovery') {
-          console.log('Attempting OTP verification with token_hash...');
-          
-          const { data, error } = await supabase.auth.verifyOtp({
-            token_hash,
-            type: 'recovery',
-          });
-
-          if (error) {
-            console.error('OTP verification error:', error);
-            throw error;
-          }
-
-          if (data.session) {
-            console.log('Session established successfully with OTP');
-            setIsValidSession(true);
-            return;
-          }
-        }
-
-        // Method 3: Check if there's already a valid session
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('Session check error:', sessionError);
-          throw sessionError;
-        }
-
-        if (sessionData.session) {
-          console.log('Found existing valid session');
-          setIsValidSession(true);
-          return;
-        }
-
-        // If we get here, no valid session could be established
-        console.log('No valid session found');
+    // The Supabase client library automatically handles the password reset token
+    // from the URL fragment. It establishes a temporary session and fires an
+    // onAuthStateChange event. We just need to wait for the session to appear
+    // via our global useAuth hook.
+    console.log('ResetPassword: Component mounted, waiting for session...');
+    
+    // We use a timeout to handle cases where the link is invalid or expired.
+    const validationTimeout = setTimeout(() => {
+      // If isValidSession is still in its initial state (null) after 5s,
+      // and we still don't have a session from the auth context, we assume the link is bad.
+      if (isValidSession === null && !session) {
+        console.error('ResetPassword: Validation timeout. No session found.');
         setError('Invalid or expired password reset link. Please request a new password reset email.');
         setIsValidSession(false);
-
-      } catch (err: any) {
-        console.error('Session validation error:', err);
-        
-        if (err.message?.includes('expired')) {
-          setError('This password reset link has expired. Please request a new one.');
-        } else if (err.message?.includes('invalid')) {
-          setError('This password reset link is invalid. Please request a new one.');
-        } else {
-          setError('Unable to validate password reset link. Please request a new one.');
-        }
-        
-        setIsValidSession(false);
       }
-    };
+    }, 5000); // 5-second timeout
 
-    validateSession();
-  }, [searchParams]);
+    // When the session object becomes available from useAuth, it means the
+    // password reset token was valid and a temporary session is active.
+    if (session) {
+      console.log('ResetPassword: Session found, link is valid.');
+      setIsValidSession(true);
+    }
+    
+    // Cleanup the timeout when the component unmounts or dependencies change.
+    return () => clearTimeout(validationTimeout);
+  }, [session, isValidSession]);
 
   const handleRetry = () => {
     navigate('/forgot-password');
