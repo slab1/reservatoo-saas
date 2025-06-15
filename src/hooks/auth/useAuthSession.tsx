@@ -19,7 +19,10 @@ export const useAuthSession = () => {
             console.log('Auth state change:', event, !!session);
             if (mounted) {
               setSession(session);
-              setLoading(false);
+              // Set loading to false only after we have processed the auth state
+              if (!loading) {
+                setLoading(false);
+              }
             }
           }
         );
