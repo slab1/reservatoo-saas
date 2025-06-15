@@ -18,7 +18,7 @@ export const recommendationService = {
   /**
    * Get personalized recommendations based on user history
    */
-  async getUserRecommendations(userId: string, limit: number = 4): Promise<RecommendationScore[]> => {
+  async getUserRecommendations(userId: string, limit: number = 4): Promise<RecommendationScore[]> {
     try {
       // Get user's reservation history
       const { data: reservations } = await supabase
@@ -132,7 +132,7 @@ export const recommendationService = {
   /**
    * Get popular items when we don't have user history
    */
-  async getPopularItems(limit: number = 4): Promise<RecommendationScore[]> => {
+  async getPopularItems(limit: number = 4): Promise<RecommendationScore[]> {
     try {
       // Get top rated restaurants
       const { data: topRestaurants } = await supabase
