@@ -34,7 +34,12 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       });
 
       if (error) throw error;
-      // User data will be set via the auth state change listener
+      
+      // Don't set user data immediately - wait for email verification
+      if (data.user && !data.session) {
+        // User was created but needs email verification
+        console.log('User created, awaiting email verification');
+      }
     } catch (error: any) {
       throw new Error(error.message || 'Error signing up');
     }
