@@ -12,29 +12,18 @@ import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Map } from "lucide-react";
+import { RestaurantFilters } from "@/api/restaurant/enhanced";
+import { useAuth } from "@/hooks/use-auth";
+import { useFavoriteIds } from "@/hooks/useFavoriteIds";
 
 const ITEMS_PER_PAGE = 12;
 
 export default function EnhancedRestaurants() {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<any>({});
+  const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
-
-  const {
-    data: restaurantData,
-    isLoading,
-    error,
-    refetch
-  } = useQuery({
-    queryKey: ["restaurants-enhanced", filters],
-    queryFn: async () => {
-      return await optimizedRestaurantApi.getPaginatedWithCache(1, ITEMS_PER_PAGE, filters);
-    },
-    retry: 2,
-    retryDelay: 1000,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
+  const { user } = useAuth();
+  const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
 
   const {
     currentPage,
@@ -47,7 +36,29 @@ export default function EnhancedRestaurants() {
     itemsPerPage: ITEMS_PER_PAGE,
   });
 
-  const handleFiltersChange = (newFilters: any) => {
+  const apiFilters: RestaurantFilters = {
+    ...filters,
+    ...(filters.favoritesOnly && user ? { favoriteIds } : {}),
+  };
+
+  const {
+    data: restaurantData,
+    isLoading,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ["restaurants-enhanced", apiFilters, currentPage],
+    queryFn: async () => {
+      return await optimizedRestaurantApi.getPaginatedWithCache(currentPage, ITEMS_PER_PAGE, apiFilters);
+    },
+    enabled: !(filters.favoritesOnly && user && isLoadingFavorites),
+    retry: 2,
+    retryDelay: 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  const handleFiltersChange = (newFilters: RestaurantFilters) => {
     setFilters(newFilters);
     goToPage(1);
   };
@@ -65,13 +76,15 @@ export default function EnhancedRestaurants() {
     refetch();
   };
 
+  const isContentLoading = isLoading || (filters.favoritesOnly && user && isLoadingFavorites);
+
   const renderContent = () => {
-    if (isLoading) {
+    if (isContentLoading) {
       return (
         <div className="container mx-auto px-4 py-12">
           <EnhancedLoadingSpinner 
             size="lg" 
-            text="Finding perfect restaurants..." 
+            text={isLoadingFavorites ? "Loading your favorites..." : "Finding perfect restaurants..."} 
             variant="default"
           />
         </div>

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
@@ -17,6 +16,8 @@ import { RestaurantsHeader } from "@/components/restaurants/RestaurantsHeader";
 import { RestaurantsViewControls } from "@/components/restaurants/RestaurantsViewControls";
 import { RestaurantsContent } from "@/components/restaurants/RestaurantsContent";
 import RestaurantDetails from "./RestaurantDetails";
+import { useAuth } from "@/hooks/use-auth";
+import { useFavoriteIds } from "@/hooks/useFavoriteIds";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -27,13 +28,22 @@ export default function Restaurants() {
 
   // Custom hooks
   const { announce, ScreenReaderAnnouncer } = useScreenReader();
+  const { user } = useAuth();
 
   // State management
   const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
   const [mapboxToken, setMapboxToken] = useState<string | null>(null);
+  
+  const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
 
+  // API Filters
+  const apiFilters: RestaurantFilters = {
+    ...filters,
+    ...(filters.favoritesOnly && user ? { favoriteIds } : {}),
+  };
+  
   // Data fetching with performance monitoring
   const {
     data: restaurantData,
@@ -41,11 +51,11 @@ export default function Restaurants() {
     error,
     refetch
   } = useQuery({
-    enabled: !id,
-    queryKey: ["restaurants-optimized", filters],
+    enabled: !id && !(filters.favoritesOnly && user && isLoadingFavorites),
+    queryKey: ["restaurants-optimized", apiFilters, currentPage],
     queryFn: async () => {
       return await performanceUtils.measureApiCall(
-        () => optimizedRestaurantApi.getPaginatedWithCache(1, ITEMS_PER_PAGE, filters),
+        () => optimizedRestaurantApi.getPaginatedWithCache(currentPage, ITEMS_PER_PAGE, apiFilters),
         'restaurants-paginated'
       );
     },
@@ -113,10 +123,11 @@ export default function Restaurants() {
 
   // Effects
   useEffect(() => {
-    if (currentPage > 1) {
-      refetch();
-    }
-  }, [currentPage, refetch]);
+    // This effect is tricky. `refetch` will use the latest `apiFilters` from the `useQuery` definition.
+    // However, if only currentPage changes, we might want to refetch without re-running all hooks.
+    // The current `useQuery` depends on `currentPage` in its key, so it will refetch automatically.
+    // Let's remove this effect to avoid double fetches.
+  }, [currentPage]);
 
   useEffect(() => {
     if (restaurantData?.totalCount !== undefined) {
@@ -129,8 +140,10 @@ export default function Restaurants() {
     return <RestaurantDetails />;
   }
 
+  const isContentLoading = isLoading || (filters.favoritesOnly && user && isLoadingFavorites);
+
   // Loading state
-  if (isLoading) {
+  if (isContentLoading) {
     return (
       <>
         <SkipLink href="#main-content">Skip to main content</SkipLink>
@@ -139,7 +152,7 @@ export default function Restaurants() {
           <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
             <EnhancedLoadingSpinner 
               size="lg" 
-              text="Loading restaurants..." 
+              text={isLoadingFavorites ? "Loading your favorites..." : "Loading restaurants..."} 
               variant="default"
             />
           </div>

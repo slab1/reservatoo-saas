@@ -11,6 +11,8 @@ export interface RestaurantFilters {
   city?: string;
   state?: string;
   sortBy?: 'rating' | 'price_asc' | 'price_desc' | 'newest';
+  favoritesOnly?: boolean;
+  favoriteIds?: string[];
 }
 
 export interface PaginatedRestaurantsResponse {

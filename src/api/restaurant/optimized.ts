@@ -89,6 +89,20 @@ export const optimizedRestaurantApi = {
       `, { count: 'exact' });
 
     // Apply filters with optimized indexing
+    if (filters.favoriteIds) {
+      if (filters.favoriteIds.length === 0) {
+        // User wants to filter by favorites, but has none. Return empty.
+        return {
+          restaurants: [],
+          totalCount: 0,
+          totalPages: 1,
+          currentPage: page,
+          hasNextPage: false,
+        };
+      }
+      query = query.in('id', filters.favoriteIds);
+    }
+
     if (filters.search) {
       query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
     }
