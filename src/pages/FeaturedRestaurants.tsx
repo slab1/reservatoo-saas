@@ -5,6 +5,7 @@ import restaurantApi from "@/api/restaurant";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
+import { testDatabaseConnection } from "@/integrations/supabase/client";
 
 export default function FeaturedRestaurants() {
   const navigate = useNavigate();
@@ -17,11 +18,24 @@ export default function FeaturedRestaurants() {
   } = useQuery({
     queryKey: ["featured-restaurants"],
     queryFn: async () => {
+      // Test connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        throw new Error("DATABASE_CONNECTION_FAILED");
+      }
+
       const allRestaurants = await restaurantApi.getAll();
       // Filter for featured restaurants (rating >= 4.0 or highly rated)
       return allRestaurants.filter(restaurant => 
         restaurant && (restaurant.rating >= 4.0 || !restaurant.rating)
       ).slice(0, 12); // Show top 12 featured restaurants
+    },
+    retry: (failureCount, error) => {
+      // Don't retry database connection errors
+      if (error?.message === "DATABASE_CONNECTION_FAILED") {
+        return false;
+      }
+      return failureCount < 2;
     }
   });
 
@@ -48,11 +62,17 @@ export default function FeaturedRestaurants() {
   }
 
   if (error) {
+    const isConnectionError = error instanceof Error && error.message === "DATABASE_CONNECTION_FAILED";
+    
     return (
       <main className="flex-1">
         <div className="container mx-auto px-4 py-12">
           <ErrorDisplay 
-            message={error instanceof Error ? error.message : "Unable to load featured restaurants"}
+            message={isConnectionError ? 
+              "Unable to connect to restaurant database" : 
+              (error instanceof Error ? error.message : "Unable to load featured restaurants")
+            }
+            isConnectionError={isConnectionError}
             onRetry={handleRetry}
           />
         </div>

@@ -8,8 +8,8 @@ import { env } from '@/config/env';
 // import { supabase } from "@/integrations/supabase/client";
 
 // Create a fallback client for development when env vars are missing
-const supabaseUrl = env.supabaseUrl || 'https://placeholder.supabase.co';
-const supabaseAnonKey = env.supabaseAnonKey || 'placeholder-key';
+const supabaseUrl = env.supabaseUrl || 'https://reewcfpjlnufktvahtii.supabase.co';
+const supabaseAnonKey = env.supabaseAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY';
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
 
@@ -18,4 +18,24 @@ export const isSupabaseConfigured = (): boolean => {
   return !!(env.supabaseUrl && env.supabaseAnonKey && 
            !env.supabaseUrl.includes('placeholder') && 
            !env.supabaseAnonKey.includes('placeholder'));
+};
+
+// Helper function to test database connection
+export const testDatabaseConnection = async (): Promise<boolean> => {
+  try {
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select('id')
+      .limit(1);
+    
+    if (error) {
+      console.error('Database connection test failed:', error);
+      return false;
+    }
+    
+    return true;
+  } catch (error) {
+    console.error('Database connection test failed:', error);
+    return false;
+  }
 };

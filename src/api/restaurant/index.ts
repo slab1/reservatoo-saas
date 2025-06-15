@@ -1,5 +1,4 @@
-
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, testDatabaseConnection } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 import { restaurantGalleryApi } from "./gallery";
@@ -8,6 +7,13 @@ import { errorTracker } from "@/utils/error-tracking";
 export const restaurantApi = {
   getAll: async (): Promise<Restaurant[]> => {
     try {
+      // Test database connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        console.warn('Database connection failed, returning empty results');
+        return [];
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
         .select(`
@@ -47,13 +53,21 @@ export const restaurantApi = {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_restaurants_api_catch'
       });
-      handleApiError(error);
+      console.warn('Failed to fetch restaurants:', error);
+      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   },
 
   getById: async (id: string): Promise<Restaurant | null> => {
     try {
+      // Test database connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        console.warn('Database connection failed, returning null');
+        return null;
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
         .select(`
@@ -80,7 +94,7 @@ export const restaurantApi = {
       if (error) throw error;
       return data as Restaurant;
     } catch (error) {
-      handleApiError(error);
+      console.warn('Failed to fetch restaurant by ID:', error);
       return null;
     }
   },
