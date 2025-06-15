@@ -1,20 +1,15 @@
 
-import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from "next-themes"
-import App from './App.tsx'
-import './index.css'
-import { AuthProvider } from '@/hooks/use-auth'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+import "./index.css";
+import { logEnvironmentStatus } from "./utils/environment-checker";
 
-// Create a client
-const queryClient = new QueryClient()
+// Check environment configuration on startup
+logEnvironmentStatus();
 
-createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
 );
