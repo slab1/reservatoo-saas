@@ -112,6 +112,7 @@ export const userRoleApi = {
 
   getAllRoles: async () => {
     try {
+      // Fix the ambiguous user_id column reference by using explicit table aliases
       const { data, error } = await supabase
         .from("user_roles")
         .select(`
@@ -120,14 +121,17 @@ export const userRoleApi = {
           role,
           created_at,
           updated_at,
-          profiles:user_id(
+          profiles!user_roles_user_id_fkey(
             first_name,
             last_name,
             email
           )
         `);
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error in getAllRoles query:", error);
+        throw error;
+      }
 
       const transformedData = data.map((item) => ({
         id: item.id,
@@ -146,6 +150,7 @@ export const userRoleApi = {
         },
       }));
 
+      console.log("Successfully fetched user roles:", transformedData.length, "users");
       return transformedData;
     } catch (error) {
       console.error("Error fetching all roles:", error);
