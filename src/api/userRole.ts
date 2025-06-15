@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { UserRole } from "./types";
@@ -112,8 +111,10 @@ export const userRoleApi = {
 
   getAllRoles: async () => {
     try {
-      // Fix the ambiguous user_id column reference by using explicit table aliases
-      const { data, error } = await supabase
+      console.log("Fetching all user roles...");
+      
+      // Try the foreign key syntax first
+      let { data, error } = await supabase
         .from("user_roles")
         .select(`
           id,
@@ -128,15 +129,41 @@ export const userRoleApi = {
           )
         `);
 
+      // If foreign key syntax fails, use a simpler approach
       if (error) {
-        console.error("Error in getAllRoles query:", error);
-        throw error;
+        console.warn("Foreign key query failed, trying alternative approach:", error);
+        
+        const { data: rolesData, error: rolesError } = await supabase
+          .from("user_roles")
+          .select("*");
+
+        if (rolesError) throw rolesError;
+
+        const { data: profilesData, error: profilesError } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name, email");
+
+        if (profilesError) throw profilesError;
+
+        // Manually join the data
+        data = rolesData.map(role => {
+          const profile = profilesData.find(p => p.id === role.user_id);
+          return {
+            ...role,
+            profiles: profile || { first_name: "", last_name: "", email: "" }
+          };
+        });
+      }
+
+      if (!data) {
+        console.warn("No data returned from getAllRoles query");
+        return [];
       }
 
       const transformedData = data.map((item) => ({
         id: item.id,
         user_id: item.user_id,
-        role: item.role ?? "No Role",
+        role: item.role ?? "user",
         created_at: item.created_at
           ? new Date(item.created_at).toLocaleDateString()
           : "N/A",
