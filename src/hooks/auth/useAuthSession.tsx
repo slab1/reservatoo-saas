@@ -19,10 +19,7 @@ export const useAuthSession = () => {
             console.log('Auth state change:', event, !!session);
             if (mounted) {
               setSession(session);
-              // Set loading to false only after we have processed the auth state
-              if (!loading) {
-                setLoading(false);
-              }
+              setLoading(false); // Always set loading to false after processing auth state
             }
           }
         );
@@ -37,7 +34,7 @@ export const useAuthSession = () => {
         if (mounted) {
           console.log('Initial session data:', !!sessionData.session);
           setSession(sessionData.session);
-          setLoading(false);
+          setLoading(false); // Set loading to false after initial session check
         }
 
         return () => {
@@ -47,7 +44,7 @@ export const useAuthSession = () => {
         console.error("Error during initial auth check:", error);
         if (mounted) {
           setSession(null);
-          setLoading(false);
+          setLoading(false); // Always set loading to false, even on error
         }
       }
     };
