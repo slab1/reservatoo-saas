@@ -14,12 +14,12 @@ export function checkProductionReadiness(): {
     errors.push('Missing required environment variables');
   }
 
-  // Check for development URLs in production
-  if (env.supabaseUrl.includes('localhost') || env.supabaseUrl.includes('127.0.0.1')) {
+  // Check for development URLs in production (only if URLs are defined)
+  if (env.supabaseUrl && (env.supabaseUrl.includes('localhost') || env.supabaseUrl.includes('127.0.0.1'))) {
     warnings.push('Using localhost Supabase URL - not suitable for production');
   }
 
-  if (env.appUrl.includes('localhost') || env.appUrl.includes('127.0.0.1')) {
+  if (env.appUrl && (env.appUrl.includes('localhost') || env.appUrl.includes('127.0.0.1'))) {
     warnings.push('Using localhost app URL - update for production deployment');
   }
 
