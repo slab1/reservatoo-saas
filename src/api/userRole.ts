@@ -113,69 +113,55 @@ export const userRoleApi = {
     try {
       console.log("Fetching all user roles...");
       
-      // Try the foreign key syntax first
-      let { data, error } = await supabase
+      // Get user roles data
+      const { data: rolesData, error: rolesError } = await supabase
         .from("user_roles")
-        .select(`
-          id,
-          user_id,
-          role,
-          created_at,
-          updated_at,
-          profiles!user_roles_user_id_fkey(
-            first_name,
-            last_name,
-            email
-          )
-        `);
+        .select("*");
 
-      // If foreign key syntax fails, use a simpler approach
-      if (error) {
-        console.warn("Foreign key query failed, trying alternative approach:", error);
-        
-        const { data: rolesData, error: rolesError } = await supabase
-          .from("user_roles")
-          .select("*");
-
-        if (rolesError) throw rolesError;
-
-        const { data: profilesData, error: profilesError } = await supabase
-          .from("profiles")
-          .select("id, first_name, last_name, email");
-
-        if (profilesError) throw profilesError;
-
-        // Manually join the data
-        data = rolesData.map(role => {
-          const profile = profilesData.find(p => p.id === role.user_id);
-          return {
-            ...role,
-            profiles: profile || { first_name: "", last_name: "", email: "" }
-          };
-        });
+      if (rolesError) {
+        console.error("Error fetching user roles:", rolesError);
+        throw rolesError;
       }
 
-      if (!data) {
-        console.warn("No data returned from getAllRoles query");
+      // Get profiles data
+      const { data: profilesData, error: profilesError } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, email");
+
+      if (profilesError) {
+        console.error("Error fetching profiles:", profilesError);
+        throw profilesError;
+      }
+
+      if (!rolesData) {
+        console.warn("No roles data returned");
         return [];
       }
 
-      const transformedData = data.map((item) => ({
-        id: item.id,
-        user_id: item.user_id,
-        role: item.role ?? "user",
-        created_at: item.created_at
-          ? new Date(item.created_at).toLocaleDateString()
-          : "N/A",
-        updated_at: item.updated_at
-          ? new Date(item.updated_at).toLocaleDateString()
-          : "N/A",
-        profiles: item.profiles ?? {
-          first_name: "",
-          last_name: "",
-          email: "",
-        },
-      }));
+      // Manually join the data with the correct structure
+      const transformedData = rolesData.map((role) => {
+        const profile = profilesData?.find(p => p.id === role.user_id);
+        return {
+          id: role.id,
+          user_id: role.user_id,
+          role: role.role ?? "user",
+          created_at: role.created_at
+            ? new Date(role.created_at).toLocaleDateString()
+            : "N/A",
+          updated_at: role.updated_at
+            ? new Date(role.updated_at).toLocaleDateString()
+            : "N/A",
+          profiles: profile ? {
+            first_name: profile.first_name,
+            last_name: profile.last_name,
+            email: profile.email,
+          } : {
+            first_name: "",
+            last_name: "",
+            email: "",
+          },
+        };
+      });
 
       console.log("Successfully fetched user roles:", transformedData.length, "users");
       return transformedData;
