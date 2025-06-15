@@ -1,13 +1,14 @@
-
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Clock, DollarSign } from "lucide-react";
+import { Star, MapPin, Clock, DollarSign, Heart } from "lucide-react";
 import { Restaurant } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
 import { FocusOutline } from "@/components/accessibility/FocusOutline";
 import { useQuery } from "@tanstack/react-query";
 import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
+import { useFavorites } from "@/hooks/useFavorites";
+import { Button } from "@/components/ui/button";
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -23,6 +24,8 @@ export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false
     onEnter: onClick,
     onSpace: onClick
   });
+
+  const { isFavorite, toggleFavorite, isLoading: isLoadingFavorite, isToggling: isTogglingFavorite } = useFavorites(restaurant.id);
 
   const firstLocationId = restaurant.locations?.[0]?.id;
 
@@ -86,6 +89,22 @@ export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false
             <DollarSign className="h-3 w-3" aria-hidden="true" />
             <span>{displayPrice}</span>
           </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-2 right-2 rounded-full h-8 w-8 bg-black/50 hover:bg-black/70 text-white z-10"
+            onClick={(e) => {
+                e.stopPropagation(); // prevent card click
+                toggleFavorite();
+            }}
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            disabled={isLoadingFavorite || isTogglingFavorite}
+          >
+            <Heart className={cn(
+                "h-4 w-4",
+                isFavorite ? "fill-red-500 text-red-500" : "text-white"
+            )} />
+          </Button>
         </div>
         
         <CardContent className={cn(
