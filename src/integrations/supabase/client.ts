@@ -7,4 +7,15 @@ import { env } from '@/config/env';
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey);
+// Create a fallback client for development when env vars are missing
+const supabaseUrl = env.supabaseUrl || 'https://placeholder.supabase.co';
+const supabaseAnonKey = env.supabaseAnonKey || 'placeholder-key';
+
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+
+// Helper function to check if Supabase is properly configured
+export const isSupabaseConfigured = (): boolean => {
+  return !!(env.supabaseUrl && env.supabaseAnonKey && 
+           !env.supabaseUrl.includes('placeholder') && 
+           !env.supabaseAnonKey.includes('placeholder'));
+};

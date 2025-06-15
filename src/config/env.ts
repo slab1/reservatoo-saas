@@ -29,13 +29,23 @@ export function validateEnv(): boolean {
   if (missingVars.length > 0) {
     console.error(`Missing required environment variables: ${missingVars.join(', ')}`);
     console.error('Please set these environment variables in your deployment configuration.');
+    console.error('For development, you can create a .env file in the project root with:');
+    console.error('VITE_SUPABASE_URL=your_supabase_url');
+    console.error('VITE_SUPABASE_ANON_KEY=your_supabase_anon_key');
     return false;
   }
   
   return true;
 }
 
-// Validate environment variables on app load
-if (!validateEnv()) {
-  throw new Error('Missing required environment variables. Check console for details.');
+// Check environment variables but don't throw in development
+const envValidation = validateEnv();
+if (!envValidation) {
+  // Only throw in production to prevent development from breaking
+  if (import.meta.env.PROD) {
+    throw new Error('Missing required environment variables. Check console for details.');
+  } else {
+    console.warn('⚠️ Running in development mode with missing environment variables');
+    console.warn('Some features may not work correctly until environment variables are set');
+  }
 }
