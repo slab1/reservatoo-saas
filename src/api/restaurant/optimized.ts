@@ -1,10 +1,11 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
 import { RestaurantFilters, PaginatedRestaurantsResponse } from './enhanced';
 import { restaurantCache, cacheUtils } from '@/utils/advanced-cache';
 import { errorTracker } from '@/utils/error-tracking';
 import { performanceUtils } from '@/utils/performance';
+import { tableApi } from '@/api/table';
+import { format } from 'date-fns';
 
 // Transform Supabase data to Restaurant type
 function transformRestaurantData(rawData: any[]): Restaurant[] {
@@ -151,6 +152,56 @@ export const optimizedRestaurantApi = {
       currentPage: page,
       hasNextPage: page < Math.ceil((count || 0) / limit)
     };
+  },
+
+  async checkAvailability(locationId: string, partySize: number = 2): Promise<{ availableNow: boolean, nextAvailableSlot: string | null }> {
+    try {
+        const now = new Date();
+        
+        // Check for now
+        const dateNow = format(now, 'yyyy-MM-dd');
+        const timeNow = format(now, 'HH:mm:ss');
+        const availableTablesNow = await tableApi.getAvailableTables(locationId, dateNow, timeNow, partySize);
+
+        if (availableTablesNow.length > 0) {
+            return { availableNow: true, nextAvailableSlot: null };
+        }
+
+        // If not available now, find the next available slot
+        let nextAvailableSlot: string | null = null;
+        
+        // Start checking from the next half-hour mark
+        const startCheckTime = new Date(now.getTime());
+        const currentMinutes = startCheckTime.getMinutes();
+        if (currentMinutes < 30) {
+            startCheckTime.setMinutes(30, 0, 0);
+        } else {
+            startCheckTime.setHours(startCheckTime.getHours() + 1, 0, 0, 0);
+        }
+
+        for (let i = 0; i < 8; i++) { // Check 8 half-hour slots (4 hours)
+            const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
+            
+            const date = format(timeToCheckDate, 'yyyy-MM-dd');
+            const time = format(timeToCheckDate, 'HH:mm:ss');
+            
+            const availableTables = await tableApi.getAvailableTables(locationId, date, time, partySize);
+            
+            if (availableTables.length > 0) {
+                nextAvailableSlot = format(timeToCheckDate, 'p');
+                break;
+            }
+        }
+
+        return { availableNow: false, nextAvailableSlot };
+    } catch (error) {
+        errorTracker.captureError(
+            error instanceof Error ? error : new Error('Failed to check availability'),
+            'warning',
+            { locationId, partySize }
+        );
+        return { availableNow: false, nextAvailableSlot: null };
+    }
   },
 
   async getCuisineOptionsWithCache(): Promise<string[]> {

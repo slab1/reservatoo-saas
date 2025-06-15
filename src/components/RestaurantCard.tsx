@@ -6,6 +6,8 @@ import { Restaurant } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
 import { FocusOutline } from "@/components/accessibility/FocusOutline";
+import { useQuery } from "@tanstack/react-query";
+import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -20,6 +22,17 @@ export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false
   useKeyboardNavigation({
     onEnter: onClick,
     onSpace: onClick
+  });
+
+  const firstLocationId = restaurant.locations?.[0]?.id;
+
+  const { data: availability, isLoading: isLoadingAvailability } = useQuery({
+    queryKey: ['availability', firstLocationId],
+    queryFn: () => optimizedRestaurantApi.checkAvailability(firstLocationId!, 2), // assume party of 2
+    enabled: !!firstLocationId,
+    staleTime: 5 * 60 * 1000, // 5 min
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
 
   // Format features for better accessibility with fallback for null/undefined
@@ -124,7 +137,15 @@ export function RestaurantCard({ restaurant, viewMode = 'grid', featured = false
               
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                <span>Open now</span>
+                {isLoadingAvailability ? (
+                    <span className="text-xs animate-pulse">Checking...</span>
+                ) : availability?.availableNow ? (
+                    <span className="text-green-600 font-semibold">Available Now</span>
+                ) : availability?.nextAvailableSlot ? (
+                    <span className="text-sm">Next: {availability.nextAvailableSlot}</span>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Not available soon</span>
+                )}
               </div>
             </div>
           )}
