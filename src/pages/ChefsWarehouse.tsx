@@ -300,23 +300,23 @@ export default function ChefsWarehouse() {
           />
         </div>
         <div className="flex gap-4">
-          <Select value={locationFilter} onValueChange={setLocationFilter}>
+          <Select value={locationFilter || 'all'} onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)}>
             <SelectTrigger className="w-48">
               <SelectValue placeholder="Filter by location" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Locations</SelectItem>
+              <SelectItem value="all">All Locations</SelectItem>
               {uniqueLocations.map(location => (
                 <SelectItem key={location} value={location}>{location}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
+          <Select value={specialtyFilter || 'all'} onValueChange={(value) => setSpecialtyFilter(value === 'all' ? '' : value)}>
             <SelectTrigger className="w-48">
               <SelectValue placeholder="Filter by specialty" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Specialties</SelectItem>
+              <SelectItem value="all">All Specialties</SelectItem>
               {uniqueSpecialties.map(specialty => (
                 <SelectItem key={specialty} value={specialty}>{specialty}</SelectItem>
               ))}
