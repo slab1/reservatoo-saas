@@ -18,6 +18,10 @@ import { RestaurantsContent } from "@/components/restaurants/RestaurantsContent"
 import RestaurantDetails from "./RestaurantDetails";
 import { useAuth } from "@/hooks/use-auth";
 import { useFavoriteIds } from "@/hooks/useFavoriteIds";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { SlidersHorizontal } from "lucide-react";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -29,12 +33,14 @@ export default function Restaurants() {
   // Custom hooks
   const { announce, ScreenReaderAnnouncer } = useScreenReader();
   const { user } = useAuth();
+  const isMobile = useIsMobile();
 
   // State management
   const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
   const [mapboxToken, setMapboxToken] = useState<string | null>(null);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   
   const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
 
@@ -101,6 +107,9 @@ export default function Restaurants() {
   // Event handlers
   const handleFiltersChange = (newFilters: RestaurantFilters) => {
     debouncedFilterChange(newFilters);
+    if (isMobile) {
+      setIsFilterSheetOpen(false);
+    }
   };
 
   const handleViewModeChange = (mode: 'grid' | 'list' | 'map') => {
@@ -117,6 +126,9 @@ export default function Restaurants() {
     setFilters({});
     goToPage(1);
     announce("Filters cleared");
+    if (isMobile) {
+      setIsFilterSheetOpen(false);
+    }
   };
 
   const handleRetry = () => {
@@ -196,15 +208,40 @@ export default function Restaurants() {
           <div className="container mx-auto px-4">
             <RestaurantsHeader />
 
-            <GlobalErrorBoundary level="component">
-              <div className="mb-6">
-                <EnhancedRestaurantFilters 
-                  filters={filters}
-                  onFiltersChange={handleFiltersChange}
-                  onClearFilters={clearFilters}
-                />
-              </div>
-            </GlobalErrorBoundary>
+            <div className="mb-6">
+              {isMobile ? (
+                <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+                  <SheetTrigger asChild>
+                    <Button variant="outline" className="w-full flex items-center justify-center gap-2">
+                      <SlidersHorizontal className="h-4 w-4" />
+                      <span>Filter Restaurants</span>
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-full sm:max-w-xs">
+                    <SheetHeader>
+                      <SheetTitle>Filters</SheetTitle>
+                    </SheetHeader>
+                    <div className="py-4">
+                      <GlobalErrorBoundary level="component">
+                        <EnhancedRestaurantFilters
+                          filters={filters}
+                          onFiltersChange={handleFiltersChange}
+                          onClearFilters={clearFilters}
+                        />
+                      </GlobalErrorBoundary>
+                    </div>
+                  </SheetContent>
+                </Sheet>
+              ) : (
+                <GlobalErrorBoundary level="component">
+                  <EnhancedRestaurantFilters 
+                    filters={filters}
+                    onFiltersChange={handleFiltersChange}
+                    onClearFilters={clearFilters}
+                  />
+                </GlobalErrorBoundary>
+              )}
+            </div>
 
             <GlobalErrorBoundary level="component">
               <RestaurantsViewControls

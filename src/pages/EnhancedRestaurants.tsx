@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -10,10 +11,12 @@ import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner
 import { CustomPagination } from "@/components/ui/pagination";
 import { usePagination } from "@/hooks/use-pagination";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, List, Map } from "lucide-react";
+import { LayoutGrid, List, Map, SlidersHorizontal } from "lucide-react";
 import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { useAuth } from "@/hooks/use-auth";
 import { useFavoriteIds } from "@/hooks/useFavoriteIds";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -21,8 +24,10 @@ export default function EnhancedRestaurants() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const { user } = useAuth();
   const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
+  const isMobile = useIsMobile();
 
   const {
     currentPage,
@@ -65,11 +70,17 @@ export default function EnhancedRestaurants() {
   const handleFiltersChange = (newFilters: RestaurantFilters) => {
     setFilters(newFilters);
     goToPage(1);
+    if (isMobile) {
+      setIsFilterSheetOpen(false);
+    }
   };
 
   const handleClearFilters = () => {
     setFilters({});
     goToPage(1);
+    if (isMobile) {
+      setIsFilterSheetOpen(false);
+    }
   };
 
   const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
@@ -177,10 +188,32 @@ export default function EnhancedRestaurants() {
           </div>
 
           <div className="mb-8">
-            <AdvancedSearchFilters 
-              onFiltersChange={handleFiltersChange}
-              onClearFilters={handleClearFilters}
-            />
+             {isMobile ? (
+              <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" className="w-full flex items-center justify-center gap-2">
+                    <SlidersHorizontal className="h-4 w-4" />
+                    <span>Advanced Search</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-full sm:max-w-xs">
+                  <SheetHeader>
+                    <SheetTitle>Advanced Search</SheetTitle>
+                  </SheetHeader>
+                  <div className="py-4">
+                    <AdvancedSearchFilters 
+                      onFiltersChange={handleFiltersChange}
+                      onClearFilters={handleClearFilters}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            ) : (
+              <AdvancedSearchFilters 
+                onFiltersChange={handleFiltersChange}
+                onClearFilters={handleClearFilters}
+              />
+            )}
           </div>
 
           {renderContent()}
