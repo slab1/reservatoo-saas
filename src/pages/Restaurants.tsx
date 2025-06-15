@@ -4,8 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
 import { RestaurantFilters } from "@/api/restaurant/enhanced";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
@@ -134,10 +132,9 @@ export default function Restaurants() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col">
+      <>
         <SkipLink href="#main-content">Skip to main content</SkipLink>
         <ScreenReaderAnnouncer />
-        <Header />
         <main id="main-content" className="flex-1" role="main">
           <div className="container mx-auto px-4 py-12" role="status" aria-label="Loading restaurants">
             <EnhancedLoadingSpinner 
@@ -147,18 +144,16 @@ export default function Restaurants() {
             />
           </div>
         </main>
-        <Footer />
-      </div>
+      </>
     );
   }
 
   // Error state
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col">
+      <>
         <SkipLink href="#main-content">Skip to main content</SkipLink>
         <ScreenReaderAnnouncer />
-        <Header />
         <main id="main-content" className="flex-1" role="main">
           <div className="container mx-auto px-4 py-12" role="alert">
             <ErrorDisplay 
@@ -167,17 +162,15 @@ export default function Restaurants() {
             />
           </div>
         </main>
-        <Footer />
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
       <SkipLink href="#main-content">Skip to main content</SkipLink>
       <ScreenReaderAnnouncer />
       
-      <Header />
       <main id="main-content" className="flex-1" role="main">
         <section className="bg-muted/30 py-8 md:py-12">
           <div className="container mx-auto px-4">
@@ -225,7 +218,6 @@ export default function Restaurants() {
           </div>
         </section>
       </main>
-      <Footer />
-    </div>
+    </>
   );
 }
