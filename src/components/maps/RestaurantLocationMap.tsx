@@ -36,10 +36,10 @@ export function RestaurantLocationMap({
         }
 
         // Set access token
-        mapboxgl.accessToken = token;
+        mapboxgl.default.accessToken = token;
 
         // Initialize map
-        map.current = new mapboxgl.Map({
+        map.current = new mapboxgl.default.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/light-v11',
           center: [-74.5, 40], // Default center (New York area)
@@ -47,7 +47,7 @@ export function RestaurantLocationMap({
         });
 
         // Add navigation controls
-        map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+        map.current.addControl(new mapboxgl.default.NavigationControl(), 'top-right');
 
         // Geocode address to get coordinates
         const geocodeAddress = async () => {
@@ -66,13 +66,13 @@ export function RestaurantLocationMap({
               map.current?.setCenter([lng, lat]);
               
               // Add marker
-              const marker = new mapboxgl.Marker()
+              const marker = new mapboxgl.default.Marker()
                 .setLngLat([lng, lat])
                 .addTo(map.current);
 
               // Add popup if enabled
               if (showPopup) {
-                const popup = new mapboxgl.Popup()
+                const popup = new mapboxgl.default.Popup()
                   .setHTML(`
                     <div class="p-3">
                       <h3 class="font-semibold mb-2">${location.address}</h3>

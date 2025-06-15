@@ -40,10 +40,10 @@ export function RestaurantsMap({
         }
 
         // Set access token
-        mapboxgl.accessToken = token;
+        mapboxgl.default.accessToken = token;
 
         // Initialize map
-        map.current = new mapboxgl.Map({
+        map.current = new mapboxgl.default.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/light-v11',
           center: [-74.5, 40], // Default center
@@ -51,7 +51,7 @@ export function RestaurantsMap({
         });
 
         // Add navigation controls
-        map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+        map.current.addControl(new mapboxgl.default.NavigationControl(), 'top-right');
 
         // Add markers for each restaurant
         const addRestaurantMarkers = async () => {
@@ -99,7 +99,7 @@ export function RestaurantsMap({
                   });
 
                   // Add marker to map
-                  new mapboxgl.Marker(markerElement)
+                  new mapboxgl.default.Marker(markerElement)
                     .setLngLat([lng, lat])
                     .addTo(map.current);
                 }
