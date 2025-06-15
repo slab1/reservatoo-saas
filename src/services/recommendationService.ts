@@ -1,6 +1,7 @@
 
 import { Restaurant, Chef } from '@/api/types';
 import { supabase } from '@/integrations/supabase/client';
+import { errorTracker } from '@/utils/error-tracking';
 
 type RecommendationType = 'restaurant' | 'chef' | 'cuisine';
 
@@ -17,7 +18,7 @@ export const recommendationService = {
   /**
    * Get personalized recommendations based on user history
    */
-  async getUserRecommendations(userId: string, limit: number = 4): Promise<RecommendationScore[]> {
+  async getUserRecommendations(userId: string, limit: number = 4): Promise<RecommendationScore[]> => {
     try {
       // Get user's reservation history
       const { data: reservations } = await supabase
@@ -119,7 +120,11 @@ export const recommendationService = {
       // Sort by score and limit results
       return recommendations.sort((a, b) => b.score - a.score).slice(0, limit);
     } catch (error) {
-      console.error("Error getting user recommendations:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_recommendations',
+        userId,
+        limit
+      });
       return [];
     }
   },
@@ -127,7 +132,7 @@ export const recommendationService = {
   /**
    * Get popular items when we don't have user history
    */
-  async getPopularItems(limit: number = 4): Promise<RecommendationScore[]> {
+  async getPopularItems(limit: number = 4): Promise<RecommendationScore[]> => {
     try {
       // Get top rated restaurants
       const { data: topRestaurants } = await supabase
@@ -165,7 +170,10 @@ export const recommendationService = {
       
       return recommendations.sort((a, b) => b.score - a.score).slice(0, limit);
     } catch (error) {
-      console.error("Error getting popular items:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_popular_items',
+        limit
+      });
       return [];
     }
   }

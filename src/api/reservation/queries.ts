@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Reservation, ApiErrorResponse } from "../types";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Helper function to transform reservation data with proper restaurant details
 const transformReservationData = (data: any) => {
@@ -50,6 +51,10 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
     
     return transformedData as Reservation[];
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservations_by_user_id',
+      userId
+    });
     return handleApiError(error);
   }
 };
@@ -92,6 +97,10 @@ export const getReservationsByLocationId = async (locationId: string): Promise<R
     
     return transformedData as Reservation[];
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservations_by_location_id',
+      locationId
+    });
     return handleApiError(error);
   }
 };
@@ -134,6 +143,10 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
     
     return transformedData as Reservation;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservation_by_id_queries',
+      reservationId: id
+    });
     return handleApiError(error);
   }
 };
@@ -190,7 +203,9 @@ export const getAllReservations = async (): Promise<any[] | ApiErrorResponse> =>
 
     return formattedData;
   } catch (error) {
-    console.error("Error getting all reservations:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_all_reservations_queries'
+    });
     return handleApiError(error);
   }
 };

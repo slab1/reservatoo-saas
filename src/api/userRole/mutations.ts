@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { UserRole, ApiErrorResponse } from "../types";
 import { UserRoleResponse } from "./types";
+import { errorTracker } from "@/utils/error-tracking";
 
 export const updateUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
@@ -58,7 +59,11 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
       role: data?.role as UserRole
     };
   } catch (error) {
-    console.error("Error updating user role:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'update_user_role',
+      userId,
+      role
+    });
     return handleApiError(error);
   }
 };
@@ -88,7 +93,11 @@ export const createUserRole = async (userId: string, role: UserRole): Promise<Us
       role: data?.role as UserRole
     };
   } catch (error) {
-    console.error("Error creating user role:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'create_user_role',
+      userId,
+      role
+    });
     return handleApiError(error);
   }
 };
