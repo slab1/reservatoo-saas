@@ -20,6 +20,7 @@ import { UsersTable } from "@/components/admin/UsersTable";
 import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminOverview } from "@/components/admin/AdminOverview";
+import { DatabaseSeeder } from "@/components/admin/DatabaseSeeder";
 
 export default function Admin() {
   // Get tab from URL query param
@@ -99,6 +100,7 @@ export default function Admin() {
   // Check if user can access different tabs
   const canManageUsers = user.role === 'admin' || user.role === 'superadmin';
   const canCreateDemoPayments = user.role === 'superadmin';
+  const canManageDatabase = user.role === 'superadmin';
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -113,6 +115,7 @@ export default function Admin() {
           onTabChange={handleTabChange}
           canManageUsers={canManageUsers}
           canCreateDemoPayments={canCreateDemoPayments}
+          canManageDatabase={canManageDatabase}
         />
 
         <SidebarInset className="flex-1 overflow-auto">
@@ -150,6 +153,7 @@ export default function Admin() {
             {activeTab === "reservations" && <ReservationsTable />}
             {canManageUsers && activeTab === "users" && <UsersTable />}
             {canCreateDemoPayments && activeTab === "payments" && <DemoPaymentForm />}
+            {canManageDatabase && activeTab === "database" && <DatabaseSeeder />}
           </div>
         </SidebarInset>
       </div>

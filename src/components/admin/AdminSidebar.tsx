@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   Sidebar,
@@ -23,7 +22,8 @@ import {
   CreditCard,
   LogOut,
   LifeBuoy,
-  Settings
+  Settings,
+  Database
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -39,6 +39,7 @@ interface AdminSidebarProps {
   onTabChange: (tab: string) => void;
   canManageUsers: boolean;
   canCreateDemoPayments: boolean;
+  canManageDatabase: boolean;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -46,7 +47,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   activeTab,
   onTabChange,
   canManageUsers,
-  canCreateDemoPayments
+  canCreateDemoPayments,
+  canManageDatabase
 }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -148,6 +150,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               >
                 <CreditCard className="mr-2 h-4 w-4" />
                 <span>Payments</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          
+          {canManageDatabase && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className={activeTab === "database" ? "bg-accent text-accent-foreground" : ""}
+                onClick={() => onTabChange("database")}
+              >
+                <Database className="mr-2 h-4 w-4" />
+                <span>Database</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
