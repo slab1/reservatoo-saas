@@ -1,4 +1,3 @@
-
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -17,7 +16,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       if (error) {
         console.error('Login error:', error);
         
-        // Enhanced error handling with specific messages
         if (error.message.includes('Invalid login credentials')) {
           throw new Error('Invalid email or password. Please check your credentials and try again.');
         } else if (error.message.includes('Email not confirmed')) {
@@ -30,7 +28,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       }
 
       console.log('Login successful for user:', data.user?.id);
-      // User data will be set via the auth state change listener
     } catch (error: any) {
       console.error('Login process error:', error);
       throw error;
@@ -54,7 +51,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       if (error) {
         console.error('Signup error:', error);
         
-        // Enhanced error handling
         if (error.message.includes('User already registered')) {
           throw new Error('An account with this email already exists. Please try logging in instead.');
         } else if (error.message.includes('Password should be at least')) {
@@ -68,9 +64,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       
       console.log('Signup successful, awaiting email verification for user:', data.user?.id);
       
-      // Don't set user data immediately - wait for email verification
       if (data.user && !data.session) {
-        // User was created but needs email verification
         console.log('User created, verification email sent to:', email);
       }
     } catch (error: any) {
@@ -143,9 +137,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       }
       
       console.log('Password updated successfully for user:', user?.id);
-      
-      // Send notification email about password change (would need edge function)
-      toast.success('Password updated successfully! You will receive a confirmation email shortly.');
+      toast.success('Password updated successfully!');
     } catch (error: any) {
       console.error('Password update process error:', error);
       throw error;
@@ -160,7 +152,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
 
       console.log('Attempting profile update for user:', user.id);
 
-      // Update auth metadata
       const { error: authError } = await supabase.auth.updateUser({
         data: {
           full_name: profile.name,
@@ -174,7 +165,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         throw authError;
       }
 
-      // Update profile in database
       if (profile.name) {
         const nameParts = profile.name.split(' ');
         const firstName = nameParts[0] || '';
@@ -192,7 +182,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         });
       }
 
-      // Update local user state
       setUser({
         ...user,
         ...profile,

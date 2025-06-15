@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Home, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface AuthErrorBoundaryProps {
@@ -36,17 +36,22 @@ export const AuthErrorBoundary: React.FC<AuthErrorBoundaryProps> = ({
     if (error.includes('network') || error.includes('fetch')) {
       return 'network';
     }
+    if (error.includes('reset')) {
+      return 'reset';
+    }
     return 'general';
   };
 
   const getErrorSuggestion = (errorType: string) => {
     switch (errorType) {
       case 'token':
-        return 'The link may have expired. Please request a new password reset email.';
+        return 'The link may have expired or been used already. Please request a new password reset email.';
       case 'session':
         return 'Your session has expired. Please log in again.';
       case 'network':
         return 'Please check your internet connection and try again.';
+      case 'reset':
+        return 'There was an issue with the password reset process. Please request a new reset link.';
       default:
         return 'Please try again or contact support if the problem persists.';
     }
@@ -62,7 +67,7 @@ export const AuthErrorBoundary: React.FC<AuthErrorBoundaryProps> = ({
       <AlertDescription className="mt-2 space-y-3">
         <p>{error}</p>
         <p className="text-sm text-muted-foreground">{suggestion}</p>
-        <div className="flex gap-2 mt-4">
+        <div className="flex gap-2 mt-4 flex-wrap">
           {onRetry && (
             <Button 
               variant="outline" 
@@ -85,12 +90,14 @@ export const AuthErrorBoundary: React.FC<AuthErrorBoundaryProps> = ({
               Go Home
             </Button>
           )}
-          {errorType === 'token' && (
+          {(errorType === 'token' || errorType === 'reset') && (
             <Button 
               variant="outline" 
               size="sm" 
               onClick={() => navigate('/forgot-password')}
+              className="flex items-center gap-2"
             >
+              <Mail className="h-4 w-4" />
               Request New Link
             </Button>
           )}

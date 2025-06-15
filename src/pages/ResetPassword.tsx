@@ -52,40 +52,101 @@ export default function ResetPassword() {
   useEffect(() => {
     const validateSession = async () => {
       try {
-        // Check if we have the required URL parameters for password reset
-        const token_hash = searchParams.get('token_hash');
-        const type = searchParams.get('type');
+        console.log('ResetPassword: Starting session validation...');
         
-        if (!token_hash || type !== 'recovery') {
-          setError('Invalid password reset link. Please request a new password reset email.');
-          setIsValidSession(false);
-          return;
-        }
-
-        // Verify the token with Supabase
-        const { data, error } = await supabase.auth.verifyOtp({
-          token_hash,
-          type: 'recovery',
+        // Check URL parameters and fragments for token data
+        const urlParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        
+        // Log all available parameters for debugging
+        console.log('URL search params:', Object.fromEntries(urlParams.entries()));
+        console.log('URL hash params:', Object.fromEntries(hashParams.entries()));
+        
+        // Get token from either search params or hash params
+        let access_token = searchParams.get('access_token') || hashParams.get('access_token');
+        let refresh_token = searchParams.get('refresh_token') || hashParams.get('refresh_token');
+        let token_hash = searchParams.get('token_hash') || hashParams.get('token_hash');
+        let type = searchParams.get('type') || hashParams.get('type');
+        
+        console.log('Extracted tokens:', { 
+          access_token: access_token ? access_token.substring(0, 20) + '...' : null,
+          refresh_token: refresh_token ? refresh_token.substring(0, 20) + '...' : null,
+          token_hash: token_hash ? token_hash.substring(0, 20) + '...' : null,
+          type 
         });
 
-        if (error) {
-          console.error('Token verification failed:', error);
-          setError('This password reset link is invalid or has expired. Please request a new one.');
-          setIsValidSession(false);
+        // Method 1: Try using access_token and refresh_token if available
+        if (access_token && refresh_token) {
+          console.log('Attempting to set session with tokens...');
+          
+          const { data, error } = await supabase.auth.setSession({
+            access_token,
+            refresh_token,
+          });
+
+          if (error) {
+            console.error('Session setup error:', error);
+            throw error;
+          }
+
+          if (data.session) {
+            console.log('Session established successfully with tokens');
+            setIsValidSession(true);
+            return;
+          }
+        }
+
+        // Method 2: Try using token_hash if available
+        if (token_hash && type === 'recovery') {
+          console.log('Attempting OTP verification with token_hash...');
+          
+          const { data, error } = await supabase.auth.verifyOtp({
+            token_hash,
+            type: 'recovery',
+          });
+
+          if (error) {
+            console.error('OTP verification error:', error);
+            throw error;
+          }
+
+          if (data.session) {
+            console.log('Session established successfully with OTP');
+            setIsValidSession(true);
+            return;
+          }
+        }
+
+        // Method 3: Check if there's already a valid session
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          console.error('Session check error:', sessionError);
+          throw sessionError;
+        }
+
+        if (sessionData.session) {
+          console.log('Found existing valid session');
+          setIsValidSession(true);
           return;
         }
 
-        if (!data.session) {
-          setError('Unable to establish a valid session. Please request a new password reset email.');
-          setIsValidSession(false);
-          return;
-        }
+        // If we get here, no valid session could be established
+        console.log('No valid session found');
+        setError('Invalid or expired password reset link. Please request a new password reset email.');
+        setIsValidSession(false);
 
-        setIsValidSession(true);
-        console.log('Password reset session validated successfully');
-      } catch (err) {
+      } catch (err: any) {
         console.error('Session validation error:', err);
-        setError('An error occurred while validating your reset link. Please try again.');
+        
+        if (err.message?.includes('expired')) {
+          setError('This password reset link has expired. Please request a new one.');
+        } else if (err.message?.includes('invalid')) {
+          setError('This password reset link is invalid. Please request a new one.');
+        } else {
+          setError('Unable to validate password reset link. Please request a new one.');
+        }
+        
         setIsValidSession(false);
       }
     };
@@ -109,8 +170,7 @@ export default function ResetPassword() {
     try {
       await updatePassword(data.password);
       
-      // Log the password change event
-      console.log('Password reset successful for user');
+      console.log('Password reset successful');
       
       setIsSuccess(true);
       toast.success('Password has been reset successfully!');
