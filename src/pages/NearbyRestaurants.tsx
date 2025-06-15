@@ -3,9 +3,6 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import restaurantApi from "@/api/restaurant";
-import { Restaurant } from "@/api/types";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
@@ -79,101 +76,89 @@ export default function NearbyRestaurants() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">
-          <div className="container mx-auto px-4 py-12">
-            <EnhancedLoadingSpinner 
-              size="lg" 
-              text="Finding nearby restaurants..." 
-              variant="default"
-            />
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <main className="flex-1">
+        <div className="container mx-auto px-4 py-12">
+          <EnhancedLoadingSpinner 
+            size="lg" 
+            text="Finding nearby restaurants..." 
+            variant="default"
+          />
+        </div>
+      </main>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">
-          <div className="container mx-auto px-4 py-12">
-            <ErrorDisplay 
-              message={error instanceof Error ? error.message : "Unable to load nearby restaurants"}
-              onRetry={handleRetry}
-            />
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <main className="flex-1">
+        <div className="container mx-auto px-4 py-12">
+          <ErrorDisplay 
+            message={error instanceof Error ? error.message : "Unable to load nearby restaurants"}
+            onRetry={handleRetry}
+          />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="flex-1">
-        <section className="bg-muted/30 py-8 md:py-12">
-          <div className="container mx-auto px-4">
-            <div className="text-center max-w-3xl mx-auto mb-8 md:mb-12">
-              <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-                Nearby Restaurants
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground">
-                Discover great dining options near you
-              </p>
-              
-              {locationError && (
-                <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <p className="text-yellow-800 text-sm mb-2">{locationError}</p>
-                  <Button 
-                    onClick={requestLocation}
-                    variant="outline"
-                    size="sm"
-                    className="text-yellow-800 border-yellow-300"
-                  >
-                    <MapPin className="h-4 w-4 mr-2" />
-                    Enable Location
-                  </Button>
-                </div>
-              )}
-              
-              {userLocation && (
-                <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-green-800 text-sm">
-                    <MapPin className="h-4 w-4 inline mr-1" />
-                    Location detected - showing restaurants near you
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {restaurants && restaurants.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {restaurants.map((restaurant) => (
-                  <RestaurantCard 
-                    key={restaurant.id}
-                    restaurant={restaurant} 
-                    viewMode="grid"
-                    onClick={() => handleRestaurantClick(restaurant.id, restaurant.name)}
-                  />
-                ))}
+    <main className="flex-1">
+      <section className="bg-muted/30 py-8 md:py-12">
+        <div className="container mx-auto px-4">
+          <div className="text-center max-w-3xl mx-auto mb-8 md:mb-12">
+            <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
+              Nearby Restaurants
+            </h1>
+            <p className="text-lg md:text-xl text-muted-foreground">
+              Discover great dining options near you
+            </p>
+            
+            {locationError && (
+              <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-yellow-800 text-sm mb-2">{locationError}</p>
+                <Button 
+                  onClick={requestLocation}
+                  variant="outline"
+                  size="sm"
+                  className="text-yellow-800 border-yellow-300"
+                >
+                  <MapPin className="h-4 w-4 mr-2" />
+                  Enable Location
+                </Button>
               </div>
-            ) : (
-              <div className="text-center py-12">
-                <h3 className="text-xl font-semibold mb-2">No restaurants found</h3>
-                <p className="text-muted-foreground mb-4">
-                  We couldn't find any restaurants in your area. Try expanding your search.
+            )}
+            
+            {userLocation && (
+              <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-green-800 text-sm">
+                  <MapPin className="h-4 w-4 inline mr-1" />
+                  Location detected - showing restaurants near you
                 </p>
               </div>
             )}
           </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+
+          {restaurants && restaurants.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {restaurants.map((restaurant) => (
+                <RestaurantCard 
+                  key={restaurant.id}
+                  restaurant={restaurant} 
+                  viewMode="grid"
+                  onClick={() => handleRestaurantClick(restaurant.id, restaurant.name)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <h3 className="text-xl font-semibold mb-2">No restaurants found</h3>
+              <p className="text-muted-foreground mb-4">
+                We couldn't find any restaurants in your area. Try expanding your search.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }
