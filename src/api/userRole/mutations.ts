@@ -1,0 +1,94 @@
+
+import { supabase } from "@/integrations/supabase/client";
+import { handleApiError } from "../utils";
+import { UserRole } from "../types";
+import { UserRoleResponse } from "./types";
+
+export const updateUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | { error: string }> => {
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    const currentUserId = authData?.user?.id;
+
+    if (currentUserId === userId) {
+      const { data: currentRoleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", currentUserId)
+        .single();
+
+      if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
+        throw new Error("Superadmins cannot downgrade their own role");
+      }
+    }
+
+    const { data: existingRole } = await supabase
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", userId)
+      .single();
+
+    let data: any = null;
+    let error: Error | null = null;
+
+    if (existingRole) {
+      const response = await supabase
+        .from("user_roles")
+        .update({ role })
+        .eq("user_id", userId)
+        .select()
+        .single();
+
+      data = response.data;
+      error = response.error;
+    } else {
+      const response = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role })
+        .select()
+        .single();
+
+      data = response.data;
+      error = response.error;
+    }
+
+    if (error) throw error;
+
+    return {
+      id: data?.id,
+      role: data?.role as UserRole
+    };
+  } catch (error) {
+    console.error("Error updating user role:", error);
+    return handleApiError(error);
+  }
+};
+
+export const createUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | { error: string }> => {
+  try {
+    const { data: existingRole } = await supabase
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", userId)
+      .single();
+
+    if (existingRole) {
+      return await updateUserRole(userId, role);
+    }
+
+    const { data, error } = await supabase
+      .from("user_roles")
+      .insert({ user_id: userId, role })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      id: data?.id,
+      role: data?.role as UserRole
+    };
+  } catch (error) {
+    console.error("Error creating user role:", error);
+    return handleApiError(error);
+  }
+};
