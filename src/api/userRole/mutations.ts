@@ -1,10 +1,10 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { UserRole } from "../types";
+import { UserRole, ApiErrorResponse } from "../types";
 import { UserRoleResponse } from "./types";
 
-export const updateUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | { error: string }> => {
+export const updateUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
     const { data: authData } = await supabase.auth.getUser();
     const currentUserId = authData?.user?.id;
@@ -63,7 +63,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
   }
 };
 
-export const createUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | { error: string }> => {
+export const createUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
     const { data: existingRole } = await supabase
       .from("user_roles")

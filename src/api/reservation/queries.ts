@@ -1,6 +1,7 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { Reservation, ReservationInput } from "./types";
+import { Reservation, ApiErrorResponse } from "../types";
 
 // Helper function to transform reservation data with proper restaurant details
 const transformReservationData = (data: any) => {
@@ -11,7 +12,7 @@ const transformReservationData = (data: any) => {
   };
 };
 
-export const getReservationsByUserId = async (userId: string) => {
+export const getReservationsByUserId = async (userId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -53,7 +54,7 @@ export const getReservationsByUserId = async (userId: string) => {
   }
 };
 
-export const getReservationsByLocationId = async (locationId: string) => {
+export const getReservationsByLocationId = async (locationId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -95,7 +96,7 @@ export const getReservationsByLocationId = async (locationId: string) => {
   }
 };
 
-export const getReservationById = async (id: string) => {
+export const getReservationById = async (id: string): Promise<Reservation | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -137,7 +138,7 @@ export const getReservationById = async (id: string) => {
   }
 };
 
-export const getAllReservations = async () => {
+export const getAllReservations = async (): Promise<any[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -190,6 +191,6 @@ export const getAllReservations = async () => {
     return formattedData;
   } catch (error) {
     console.error("Error getting all reservations:", error);
- return handleApiError(error);
+    return handleApiError(error);
   }
 };

@@ -1,10 +1,10 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { UserRole } from "../types";
+import { UserRole, ApiErrorResponse } from "../types";
 import { UserWithRoleProfile } from "./types";
 
-export const getUserRoleById = async (userId: string) => {
+export const getUserRoleById = async (userId: string): Promise<any | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("user_roles")
@@ -21,7 +21,7 @@ export const getUserRoleById = async (userId: string) => {
   }
 };
 
-export const getAllUserRoles = async (): Promise<UserWithRoleProfile[]> => {
+export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
   try {
     console.log("Fetching all user roles...");
     
@@ -79,12 +79,11 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[]> => {
     return transformedData;
   } catch (error) {
     console.error("Error fetching all roles:", error);
-    // Return empty array instead of error object to match return type
-    return [];
+    return handleApiError(error);
   }
 };
 
-export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: UserRole) => {
+export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: UserRole): Promise<boolean | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase.rpc("user_has_role", {
       user_id: userId,

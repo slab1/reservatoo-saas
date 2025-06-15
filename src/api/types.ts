@@ -1,4 +1,3 @@
-
 // Type definitions for our models
 export type Json =
   | string
@@ -10,6 +9,14 @@ export type Json =
 
 export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 export type User = 'customer' | 'partner';
+
+// Standardized API error response type
+export interface ApiErrorResponse {
+  error: string;
+}
+
+// Updated to return proper error type instead of void
+export type HandleApiErrorReturnType<T = null> = ApiErrorResponse;
 
 export interface Profile {
   /**
@@ -185,8 +192,6 @@ export interface LoyaltyReward {
   created_at: string;
   updated_at: string;
 }
-
-export type HandleApiErrorReturnType<T = null> = void;
 
 export interface LoyaltyRedemption {
   id: string;
