@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -12,13 +13,14 @@ import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowLeft, Calendar, ChefHat, Clock, DollarSign, MapPin, User, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { isApiError } from '@/api/utils';
 
 export default function ChefBookingDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   
-  const { data: booking, isLoading, refetch } = useQuery({
+  const { data: bookingResponse, isLoading, refetch } = useQuery({
     queryKey: ['chef-booking', id],
     queryFn: () => chefBookingApi.getById(parseInt(id || '0')),
     enabled: !!id,
@@ -26,12 +28,41 @@ export default function ChefBookingDetails() {
 
   const [isCancelling, setIsCancelling] = useState(false);
 
+  // Check if the response is an error
+  if (bookingResponse && isApiError(bookingResponse)) {
+    return (
+      <div className="container py-10 px-4 max-w-4xl">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {bookingResponse.error || 'Failed to load booking details'}
+          </AlertDescription>
+        </Alert>
+        <div className="mt-6">
+          <Link to="/chef-bookings">
+            <Button variant="outline">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Bookings
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const booking = bookingResponse as ChefBooking;
+
   const handleCancelBooking = async () => {
     if (!booking?.id) return;
     
     try {
       setIsCancelling(true);
-      await chefBookingApi.updateStatus(booking.id, 'cancelled');
+      const result = await chefBookingApi.updateStatus(booking.id, 'cancelled');
+      if (isApiError(result)) {
+        toast.error(result.error || 'Failed to cancel booking');
+        return;
+      }
       toast.success('Booking cancelled successfully');
       refetch(); // Refresh the booking data
     } catch (error) {

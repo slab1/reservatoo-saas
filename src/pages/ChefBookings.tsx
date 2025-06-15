@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { CalendarIcon, ChefHat, Clock, MapPin, Users } from 'lucide-react';
+import { isApiError } from '@/api/utils';
 
 export default function ChefBookings() {
   const { user } = useAuth();
@@ -26,10 +27,18 @@ export default function ChefBookings() {
       try {
         setIsLoading(true);
         const data = await chefBookingApi.getByUserId(user.id);
+        
+        if (isApiError(data)) {
+          toast.error(data.error || 'Failed to load your bookings');
+          setBookings([]);
+          return;
+        }
+        
         setBookings(data);
       } catch (error) {
         console.error('Error fetching bookings:', error);
         toast.error('Failed to load your bookings');
+        setBookings([]);
       } finally {
         setIsLoading(false);
       }
