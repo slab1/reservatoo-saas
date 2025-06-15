@@ -19,19 +19,25 @@ export function RestaurantsMap({
   const map = useRef<any>(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [mapboxLoaded, setMapboxLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     // Dynamically import mapbox-gl to avoid SSR issues
     const loadMapbox = async () => {
       try {
-        const mapboxgl = await import('mapbox-gl');
-        await import('mapbox-gl/dist/mapbox-gl.css');
+        const [mapboxgl] = await Promise.all([
+          import('mapbox-gl'),
+          import('mapbox-gl/dist/mapbox-gl.css')
+        ]);
         
         if (!mapContainer.current) return;
 
         // Get token from localStorage
         const token = localStorage.getItem('mapbox_token');
-        if (!token) return;
+        if (!token) {
+          setLoadError('Mapbox token not found');
+          return;
+        }
 
         // Set access token
         mapboxgl.accessToken = token;
@@ -108,6 +114,7 @@ export function RestaurantsMap({
         setMapboxLoaded(true);
       } catch (error) {
         console.error('Error loading mapbox:', error);
+        setLoadError('Failed to load map');
       }
     };
 
@@ -120,6 +127,17 @@ export function RestaurantsMap({
       }
     };
   }, [restaurants, onRestaurantClick]);
+
+  if (loadError) {
+    return (
+      <div 
+        style={{ height }} 
+        className="w-full rounded-lg border flex items-center justify-center bg-muted"
+      >
+        <p className="text-muted-foreground">{loadError}</p>
+      </div>
+    );
+  }
 
   if (!mapboxLoaded) {
     return (
