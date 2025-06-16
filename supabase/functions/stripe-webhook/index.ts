@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Stripe } from "https://esm.sh/stripe@14.9.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -18,7 +17,7 @@ const supabaseAdmin = createClient(
 );
 
 // Helper to extract restaurant ID from metadata
-const getRestaurantIdFromMetadata = (metadata: Record<string, any>) => {
+const getRestaurantIdFromMetadata = (metadata: Record<string, unknown>) => {
   if (metadata?.restaurant_id) return metadata.restaurant_id;
   if (metadata?.reservation_id) {
     // In a real implementation, you would look up the restaurant ID from the reservation ID
@@ -49,7 +48,7 @@ serve(async (req) => {
       // Handle different event types
       switch (event.type) {
         case "payment_intent.succeeded": {
-          const paymentIntent = event.data.object;
+          const paymentIntent = event.data.object as Stripe.PaymentIntent;
           console.log(`PaymentIntent succeeded: ${paymentIntent.id}`);
           
           // Record the successful payment in the database
@@ -58,8 +57,8 @@ serve(async (req) => {
           const reservationId = metadata.reservation_id;
           const amount = paymentIntent.amount;
           const currency = paymentIntent.currency;
-          
-          // Record transaction in the transactions table
+
+          // Record payment in the payments table
           if (restaurantId) {
             await supabaseAdmin.from("transactions").insert({
               payment_intent_id: paymentIntent.id,
@@ -93,9 +92,9 @@ serve(async (req) => {
           const restaurantId = getRestaurantIdFromMetadata(metadata);
           const reservationId = metadata.reservation_id;
           
-          // Record failed transaction
+          // Record failed payment
           if (restaurantId) {
-            await supabaseAdmin.from("transactions").insert({
+            await supabaseAdmin.from("payments").insert({
               payment_intent_id: failedPayment.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
