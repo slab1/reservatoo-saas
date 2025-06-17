@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Trash2, Plus, Image } from "lucide-react";
 import restaurantApi from "@/api/restaurant";
 import { RestaurantGalleryImage } from "@/api/types";
+import { isApiError } from "@/api/utils";
 
 interface RestaurantGalleryProps {
   restaurantId: string;
@@ -27,10 +27,17 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
     const fetchGallery = async () => {
       try {
         const images = await restaurantApi.getGallery(restaurantId);
-        setGalleryImages(images || []);
+        if (isApiError(images)) {
+          console.error("Error fetching gallery:", images.error);
+          toast.error("Failed to load gallery images");
+          setGalleryImages([]);
+        } else {
+          setGalleryImages(images || []);
+        }
       } catch (error) {
         console.error("Error fetching gallery:", error);
         toast.error("Failed to load gallery images");
+        setGalleryImages([]);
       } finally {
         setLoading(false);
       }
@@ -54,7 +61,10 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
         caption: newImageCaption
       });
 
-      if (newImage) {
+      if (isApiError(newImage)) {
+        console.error("Error adding image:", newImage.error);
+        toast.error("Failed to add image");
+      } else if (newImage) {
         setGalleryImages([...galleryImages, newImage]);
         setNewImageUrl("");
         setNewImageCaption("");
@@ -75,9 +85,14 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
     }
 
     try {
-      await restaurantApi.deleteGalleryImage(id);
-      setGalleryImages(galleryImages.filter(img => img.id !== id));
-      toast.success("Image deleted from gallery");
+      const result = await restaurantApi.deleteGalleryImage(id);
+      if (isApiError(result)) {
+        console.error("Error deleting image:", result.error);
+        toast.error("Failed to delete image");
+      } else {
+        setGalleryImages(galleryImages.filter(img => img.id !== id));
+        toast.success("Image deleted from gallery");
+      }
     } catch (error) {
       console.error("Error deleting image:", error);
       toast.error("Failed to delete image");

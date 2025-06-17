@@ -1,10 +1,11 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
 import { RestaurantFilters, PaginatedRestaurantsResponse } from './enhanced';
 import { restaurantCache, cacheUtils } from '@/utils/advanced-cache';
 import { errorTracker } from '@/utils/error-tracking';
 import { performanceUtils } from '@/utils/performance';
+import { tableApi } from '@/api/table';
+import { format } from 'date-fns';
 
 // Transform Supabase data to Restaurant type
 function transformRestaurantData(rawData: any[]): Restaurant[] {
@@ -88,6 +89,20 @@ export const optimizedRestaurantApi = {
       `, { count: 'exact' });
 
     // Apply filters with optimized indexing
+    if (filters.favoriteIds) {
+      if (filters.favoriteIds.length === 0) {
+        // User wants to filter by favorites, but has none. Return empty.
+        return {
+          restaurants: [],
+          totalCount: 0,
+          totalPages: 1,
+          currentPage: page,
+          hasNextPage: false,
+        };
+      }
+      query = query.in('id', filters.favoriteIds);
+    }
+
     if (filters.search) {
       query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
     }
@@ -115,9 +130,24 @@ export const optimizedRestaurantApi = {
     // Optimized pagination
     const offset = (page - 1) * limit;
     query = query
-      .range(offset, offset + limit - 1)
-      .order('rating', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false });
+      .range(offset, offset + limit - 1);
+      
+    // Sorting
+    switch (filters.sortBy) {
+      case 'price_asc':
+        query = query.order('price', { ascending: true, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'price_desc':
+        query = query.order('price', { ascending: false, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'newest':
+        query = query.order('created_at', { ascending: false });
+        break;
+      case 'rating':
+      default:
+        query = query.order('rating', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+        break;
+    }
 
     const { data, error, count } = await query;
 
@@ -136,6 +166,96 @@ export const optimizedRestaurantApi = {
       currentPage: page,
       hasNextPage: page < Math.ceil((count || 0) / limit)
     };
+  },
+
+  async getByIds(restaurantIds: string[]): Promise<Restaurant[]> {
+    if (!restaurantIds || restaurantIds.length === 0) {
+      return [];
+    }
+
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select(`
+        id,
+        name,
+        description,
+        cuisine,
+        rating,
+        price,
+        image_url,
+        features,
+        opening_hours,
+        created_at,
+        updated_at,
+        admin_id,
+        locations:restaurant_locations!inner (
+          id,
+          address,
+          city,
+          state,
+          zip,
+          phone,
+          operating_hours
+        )
+      `)
+      .in('id', restaurantIds);
+
+    if (error) {
+      console.error('Error fetching restaurants by IDs:', error);
+      throw error;
+    }
+
+    return transformRestaurantData(data || []);
+  },
+
+  async checkAvailability(locationId: string, partySize: number = 2): Promise<{ availableNow: boolean, nextAvailableSlot: string | null }> {
+    try {
+        const now = new Date();
+        
+        // Check for now
+        const dateNow = format(now, 'yyyy-MM-dd');
+        const timeNow = format(now, 'HH:mm:ss');
+        const availableTablesNow = await tableApi.getAvailableTables(locationId, dateNow, timeNow, partySize);
+
+        if (availableTablesNow.length > 0) {
+            return { availableNow: true, nextAvailableSlot: null };
+        }
+
+        // If not available now, find the next available slot
+        let nextAvailableSlot: string | null = null;
+        
+        // Start checking from the next half-hour mark
+        const startCheckTime = new Date(now.getTime());
+        const currentMinutes = startCheckTime.getMinutes();
+        if (currentMinutes < 30) {
+            startCheckTime.setMinutes(30, 0, 0);
+        } else {
+            startCheckTime.setHours(startCheckTime.getHours() + 1, 0, 0, 0);
+        }
+
+        for (let i = 0; i < 8; i++) { // Check 8 half-hour slots (4 hours)
+            const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
+            
+            const date = format(timeToCheckDate, 'yyyy-MM-dd');
+            const time = format(timeToCheckDate, 'HH:mm:ss');
+            
+            const availableTables = await tableApi.getAvailableTables(locationId, date, time, partySize);
+            
+            if (availableTables.length > 0) {
+                nextAvailableSlot = format(timeToCheckDate, 'p');
+                break;
+            }
+        }
+
+        return { availableNow: false, nextAvailableSlot };
+    } catch (error) {
+        errorTracker.captureError(
+            error instanceof Error ? error : new Error('Failed to check availability'),
+            'warning',
+            { locationId, partySize }
+        );
+        return { availableNow: false, nextAvailableSlot: null };
+    }
   },
 
   async getCuisineOptionsWithCache(): Promise<string[]> {

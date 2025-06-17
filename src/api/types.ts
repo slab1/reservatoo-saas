@@ -10,6 +10,14 @@ export type Json =
 export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
 export type User = 'customer' | 'partner';
 
+// Standardized API error response type
+export interface ApiErrorResponse {
+  error: string;
+}
+
+// Updated to return proper error type instead of void
+export type HandleApiErrorReturnType<T = null> = ApiErrorResponse;
+
 export interface Profile {
   /**
    * @deprecated The source of this address field is unclear and may need to be reviewed
@@ -34,7 +42,7 @@ export interface Restaurant {
   price: string;
   image_url?: string;
   rating?: number;
-  features?: string | Json;
+  features?: string;
   opening_hours: Json;
   created_at?: string;
   updated_at: string;
@@ -61,7 +69,7 @@ export interface RestaurantLocation {
   zip: string;
   phone: string;
   email?: string;
-  operating_hours?: Record<string, string>;
+  operating_hours?: Json;
   created_at: string;
   updated_at: string;
   deleted_at?: string;
@@ -73,7 +81,7 @@ export interface RestaurantLocation {
 export interface Table {
   id: string;
   restaurant_location_id: string;
-  table_number: string; // This is a string to match the database
+  table_number: string;
   capacity: number;
   is_available: boolean;
   section?: string;
@@ -104,7 +112,7 @@ export interface MenuCategory {
   created_at: string;
   updated_at: string;
   items?: MenuItem[];
-  menu_items?: MenuItem[]; // Add this alias for backward compatibility
+  menu_items?: MenuItem[];
 }
 
 export interface Reservation {
@@ -123,6 +131,7 @@ export interface Reservation {
   user?: Profile;
   location?: RestaurantLocation;
   table?: Table;
+  restaurant?: Restaurant;
 }
 
 export interface ReservationInput {
@@ -184,9 +193,6 @@ export interface LoyaltyReward {
   updated_at: string;
 }
 
-export type HandleApiErrorReturnType<T = null> = void;
-
-
 export interface LoyaltyRedemption {
   id: string;
   user_id: string;
@@ -204,7 +210,7 @@ export interface LoyaltyTransaction {
   created_at: string;
 }
 
-// Waitlist types
+// Waitlist types - Updated to match database
 export interface WaitlistEntry {
   id?: string;
   restaurant_id: string;
@@ -220,9 +226,9 @@ export interface WaitlistEntry {
   user_id?: string;
 }
 
-// Chef Booking types
+// Chef Booking types - Updated to match database schema
 export interface ChefBooking {
-  id: string;
+  id: number;
   chef_id: string;
   user_id: string;
   booking_date: string;
@@ -270,4 +276,45 @@ export interface Chef {
   languages: string[] | null;
   created_at: string;
   updated_at: string;
+  user_id: string;
 }
+
+// Review types
+export interface Review {
+  id: string;
+  restaurant_id: string;
+  user_id: string;
+  rating: number;
+  comment?: string;
+  created_at: string;
+  updated_at: string;
+  helpful_count: number;
+  owner_response?: string;
+  owner_response_at?: string;
+}
+
+export interface ReviewWithUser extends Review {
+  user: {
+    first_name: string;
+    last_name: string;
+    avatar_url?: string;
+  };
+  user_has_liked?: boolean;
+}
+
+export type UserType = {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  phone?: string;
+  address?: string;
+  reservations?: any[];
+  createdAt?: string;
+  user_metadata?: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    [key: string]: any;
+  };
+} | null;

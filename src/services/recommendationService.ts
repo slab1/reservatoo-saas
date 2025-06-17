@@ -1,6 +1,7 @@
 
 import { Restaurant, Chef } from '@/api/types';
 import { supabase } from '@/integrations/supabase/client';
+import { errorTracker } from '@/utils/error-tracking';
 
 type RecommendationType = 'restaurant' | 'chef' | 'cuisine';
 
@@ -119,7 +120,11 @@ export const recommendationService = {
       // Sort by score and limit results
       return recommendations.sort((a, b) => b.score - a.score).slice(0, limit);
     } catch (error) {
-      console.error("Error getting user recommendations:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_recommendations',
+        userId,
+        limit
+      });
       return [];
     }
   },
@@ -165,7 +170,10 @@ export const recommendationService = {
       
       return recommendations.sort((a, b) => b.score - a.score).slice(0, limit);
     } catch (error) {
-      console.error("Error getting popular items:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_popular_items',
+        limit
+      });
       return [];
     }
   }

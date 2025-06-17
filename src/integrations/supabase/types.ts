@@ -1132,6 +1132,35 @@ export type Database = {
           },
         ]
       }
+      user_favorites: {
+        Row: {
+          created_at: string
+          id: string
+          restaurant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          restaurant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          restaurant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_favorites_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1236,10 +1265,23 @@ export type Database = {
     }
     Functions: {
       can_manage_role: {
-        Args:
-          | Record<PropertyKey, never>
-          | { manager_role: string; target_role: string }
+        Args: { manager_role: string; target_role: string }
         Returns: boolean
+      }
+      get_available_tables: {
+        Args: {
+          p_location_id: string
+          p_date: string
+          p_time: string
+          p_party_size: number
+        }
+        Returns: {
+          id: string
+          table_number: string
+          capacity: number
+          section: string
+          restaurant_location_id: string
+        }[]
       }
       get_user_role: {
         Args: { user_id: string }

@@ -2,6 +2,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
+import { errorTracker } from '@/utils/error-tracking';
 
 // Export the Table type for use in other files
 export type Table = TableType;
@@ -23,7 +24,9 @@ export const tableApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
-      console.error("Error fetching all tables:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_tables'
+      });
       handleApiError(error);
       return [];
     }
@@ -32,7 +35,11 @@ export const tableApi = {
   getById: async (id: string): Promise<Table | null> => {
     try {
       if (!id) {
-        console.warn("getById called with empty id");
+        errorTracker.captureError(
+          new Error("getById called with empty id"),
+          'warning',
+          { context: 'get_table_by_id_validation' }
+        );
         return null;
       }
       
@@ -52,7 +59,10 @@ export const tableApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error(`Error fetching table by id ${id}:`, error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_table_by_id',
+        tableId: id
+      });
       handleApiError(error);
       return null;
     }
@@ -61,7 +71,11 @@ export const tableApi = {
   getByLocationId: async (locationId: string): Promise<Table[]> => {
     try {
       if (!locationId) {
-        console.warn("getByLocationId called with empty locationId");
+        errorTracker.captureError(
+          new Error("getByLocationId called with empty locationId"),
+          'warning',
+          { context: 'get_tables_by_location_validation' }
+        );
         return [];
       }
       
@@ -80,7 +94,10 @@ export const tableApi = {
       if (error) throw error;
       return data || [];
     } catch (error) {
-      console.error(`Error fetching tables by location id ${locationId}:`, error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_tables_by_location_id',
+        locationId
+      });
       handleApiError(error);
       return [];
     }
@@ -89,31 +106,57 @@ export const tableApi = {
   getAvailableTables: async (locationId: string, date: string, time: string, partySize: number): Promise<Table[]> => {
     try {
       if (!locationId || !date || !time || !partySize) {
-        console.warn("Missing parameters in getAvailableTables:", { locationId, date, time, partySize });
+        errorTracker.captureError(
+          new Error("Missing parameters in getAvailableTables"),
+          'warning',
+          {
+            context: 'get_available_tables_validation',
+            locationId,
+            date,
+            time,
+            partySize
+          }
+        );
         return [];
       }
       
-      // This endpoint would typically call a server function to check availability
-      // For demonstration, we'll simulate by returning all tables at the location 
-      // that have capacity >= party size
+      // Use the new database function to get available tables
       const { data, error } = await supabase
-        .from('tables')
-        .select(`
-          *,
-          restaurant_location:restaurant_location_id (
-            id,
-            name,
-            address
-          )
-        `)
-        .eq('restaurant_location_id', locationId)
-        .gte('capacity', partySize)
-        .eq('is_available', true);
+        .rpc('get_available_tables', {
+          p_location_id: locationId,
+          p_date: date,
+          p_time: time,
+          p_party_size: partySize
+        });
 
-      if (error) throw error;
-      return data || [];
+      if (error) {
+        errorTracker.captureError(error, 'error', {
+          context: 'get_available_tables_rpc',
+          locationId,
+          date,
+          time,
+          partySize
+        });
+        throw error;
+      }
+      
+      // Transform the partial data to include missing properties
+      const transformedData = (data || []).map((table: any) => ({
+        ...table,
+        is_available: true, // These are available by definition from the function
+        created_at: new Date().toISOString(), // Default values for missing properties
+        updated_at: new Date().toISOString()
+      })) as Table[];
+      
+      return transformedData;
     } catch (error) {
-      console.error("Error fetching available tables:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_available_tables',
+        locationId,
+        date,
+        time,
+        partySize
+      });
       handleApiError(error);
       return [];
     }
@@ -130,7 +173,10 @@ export const tableApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error("Error creating table:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_table',
+        table
+      });
       handleApiError(error);
       return null;
     }
@@ -139,7 +185,11 @@ export const tableApi = {
   update: async (id: string, table: Partial<Table>): Promise<Table | null> => {
     try {
       if (!id) {
-        console.warn("update called with empty id");
+        errorTracker.captureError(
+          new Error("update called with empty id"),
+          'warning',
+          { context: 'update_table_validation' }
+        );
         return null;
       }
       
@@ -153,7 +203,10 @@ export const tableApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error(`Error updating table ${id}:`, error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_table',
+        tableId: id
+      });
       handleApiError(error);
       return null;
     }
@@ -162,7 +215,11 @@ export const tableApi = {
   delete: async (id: string): Promise<boolean> => {
     try {
       if (!id) {
-        console.warn("delete called with empty id");
+        errorTracker.captureError(
+          new Error("delete called with empty id"),
+          'warning',
+          { context: 'delete_table_validation' }
+        );
         return false;
       }
       
@@ -174,7 +231,10 @@ export const tableApi = {
       if (error) throw error;
       return true;
     } catch (error) {
-      console.error(`Error deleting table ${id}:`, error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'delete_table',
+        tableId: id
+      });
       handleApiError(error);
       return false;
     }

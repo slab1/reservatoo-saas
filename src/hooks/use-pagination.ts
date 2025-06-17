@@ -1,5 +1,5 @@
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 
 interface UsePaginationProps {
   totalItems: number;
@@ -14,6 +14,13 @@ export function usePagination({
 }: UsePaginationProps) {
   const [currentPage, setCurrentPage] = useState(initialPage);
 
+  useEffect(() => {
+    // Sync currentPage with initialPage if it's provided and different
+    if (initialPage !== currentPage) {
+      setCurrentPage(initialPage);
+    }
+  }, [initialPage]);
+
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const paginatedData = useMemo(() => {
@@ -23,7 +30,11 @@ export function usePagination({
   }, [currentPage, itemsPerPage]);
 
   const goToPage = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
+    const newTotalPages = Math.ceil(totalItems / itemsPerPage);
+    if (page >= 1 && page <= newTotalPages) {
+      setCurrentPage(page);
+    } else if (page >= 1 && newTotalPages === 0) {
+      // Allow setting page even if total is not known yet
       setCurrentPage(page);
     }
   };

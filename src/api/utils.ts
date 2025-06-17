@@ -13,15 +13,26 @@ export const convertToJson = (input: unknown): Json => {
     }
     return input as Json;
   } catch (error) {
-    console.error("Error converting to JSON:", error);
     return {} as Json // Return empty object on error
   }
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown, customMessage?: string): void => {
-  console.error("API Error:", error); // Log the error object directly
-  toast.error(customMessage || "An error occurred while connecting to the server.");
+export const handleApiError = (error: unknown, customMessage?: string): { error: string } => {
+  let errorMessage = customMessage || "An error occurred while connecting to the server.";
+  
+  // Extract more specific error information
+  if (error && typeof error === 'object') {
+    if ('message' in error && typeof error.message === 'string') {
+      errorMessage = customMessage || error.message;
+    } else if ('error' in error && typeof error.error === 'string') {
+      errorMessage = customMessage || error.error;
+    }
+  }
+  
+  toast.error(errorMessage);
+  
+  return { error: errorMessage };
 };
 
 /**

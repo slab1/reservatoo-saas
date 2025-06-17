@@ -2,6 +2,7 @@
 import { supabase } from "../../integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { RestaurantGalleryImage } from "../types";
+import { errorTracker } from "@/utils/error-tracking";
 
 /**
  * Restaurant gallery operations
@@ -15,13 +16,19 @@ export const restaurantGalleryApi = {
         .eq("restaurant_id", restaurantId);
         
       if (error) {
-        console.error("Supabase error in getGallery:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'get_gallery',
+          restaurantId
+        });
         return handleApiError(error);
       }
       
       return data as RestaurantGalleryImage[];
     } catch (error) {
-      console.error("Caught error in getGallery:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_gallery_catch',
+        restaurantId
+      });
       return handleApiError(error);
     }
   },
@@ -39,13 +46,19 @@ export const restaurantGalleryApi = {
         .single();
         
       if (error) {
-        console.error("Supabase error in addGalleryImage:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'add_gallery_image',
+          restaurantId: image.restaurant_id
+        });
         return handleApiError(error);
       }
       
       return data as RestaurantGalleryImage;
     } catch (error) {
-      console.error("Caught error in addGalleryImage:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'add_gallery_image_catch',
+        restaurantId: image.restaurant_id
+      });
       return handleApiError(error);
     }
   },
@@ -58,13 +71,19 @@ export const restaurantGalleryApi = {
         .eq("id", id);
         
       if (error) {
-        console.error("Supabase error in deleteGalleryImage:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'delete_gallery_image',
+          imageId: id
+        });
         return handleApiError(error);
       }
       
       return true;
     } catch (error) {
-      console.error("Caught error in deleteGalleryImage:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'delete_gallery_image_catch',
+        imageId: id
+      });
       return handleApiError(error);
     }
   },
@@ -82,13 +101,19 @@ export const restaurantGalleryApi = {
         .single();
         
       if (error) {
-        console.error("Supabase error in updateGalleryImage:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'update_gallery_image',
+          imageId: id
+        });
         return handleApiError(error);
       }
       
       return data as RestaurantGalleryImage;
     } catch (error) {
-      console.error("Caught error in updateGalleryImage:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_gallery_image_catch',
+        imageId: id
+      });
       return handleApiError(error);
     }
   }

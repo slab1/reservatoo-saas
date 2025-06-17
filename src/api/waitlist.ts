@@ -13,7 +13,10 @@ export const waitlistApi = {
       const { data, error } = await supabase.from("waitlist").select("*");
 
       if (error) throw error;
-      return data || [];
+      return (data || []).map(item => ({
+        ...item,
+        status: item.status as WaitlistEntry['status']
+      }));
     } catch (error) {
       handleApiError(error);
       return [];
@@ -30,7 +33,10 @@ export const waitlistApi = {
         .order("created_at", { ascending: true });
 
       if (error) throw error;
-      return data || [];
+      return (data || []).map(item => ({
+        ...item,
+        status: item.status as WaitlistEntry['status']
+      }));
     } catch (error) {
       handleApiError(error);
       return [];
@@ -47,7 +53,10 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data ? {
+        ...data,
+        status: data.status as WaitlistEntry['status']
+      } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -64,7 +73,10 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data ? {
+        ...data,
+        status: data.status as WaitlistEntry['status']
+      } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -82,7 +94,10 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data ? {
+        ...data,
+        status: data.status as WaitlistEntry['status']
+      } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -103,7 +118,10 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data ? {
+        ...data,
+        status: data.status as WaitlistEntry['status']
+      } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -124,7 +142,10 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data;
+      return data ? {
+        ...data,
+        status: data.status as WaitlistEntry['status']
+      } : null;
     } catch (error) {
       handleApiError(error);
       return null;

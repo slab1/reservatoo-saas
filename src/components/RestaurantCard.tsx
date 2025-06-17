@@ -1,10 +1,14 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Clock, DollarSign } from "lucide-react";
+import { Star, MapPin, Clock, DollarSign, Heart } from "lucide-react";
 import { Restaurant } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
 import { FocusOutline } from "@/components/accessibility/FocusOutline";
+import { useQuery } from "@tanstack/react-query";
+import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
+import { useFavorites } from "@/hooks/useFavorites";
+import { Button } from "@/components/ui/button";
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -26,23 +30,31 @@ export function RestaurantCard({
     onSpace: onClick,
   });
 
-  // Parse features: support string, array, or fallback to empty array
-  let featuresArray: string[] = [];
-  if (Array.isArray(restaurant.features)) {
-    featuresArray = restaurant.features
-      .map((f) => (typeof f === "string" ? f.trim() : ""))
-      .filter(Boolean);
-  } else if (typeof restaurant.features === "string") {
-    featuresArray = restaurant.features
-      .split(",")
-      .map((f) => f.trim())
-      .filter(Boolean);
-  }
+  const { isFavorite, toggleFavorite, isLoading: isLoadingFavorite, isToggling: isTogglingFavorite } = useFavorites(restaurant.id);
 
-  // Defensive: locations
-  const hasLocation =
-    Array.isArray(restaurant.locations) && restaurant.locations.length > 0;
-  const location = hasLocation ? restaurant.locations[0] : null;
+  const firstLocationId = restaurant.locations?.[0]?.id;
+
+  const { data: availability, isLoading: isLoadingAvailability } = useQuery({
+    queryKey: ['availability', firstLocationId],
+    queryFn: () => optimizedRestaurantApi.checkAvailability(firstLocationId!, 2), // assume party of 2
+    enabled: !!firstLocationId,
+    staleTime: 5 * 60 * 1000, // 5 min
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+
+  // Format features for better accessibility with fallback for null/undefined
+  const featuresArray = restaurant.features 
+    ? (typeof restaurant.features === 'string' 
+        ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
+        : [])
+    : [];
+
+  // Provide fallback values for missing data
+  const displayCuisine = restaurant.cuisine || "Restaurant";
+  const displayPrice = restaurant.price || "$$";
+  const displayRating = restaurant.rating || 4.0;
+  const displayDescription = restaurant.description || "Great dining experience awaits you";
 
   return (
     <FocusOutline>
@@ -62,7 +74,7 @@ export function RestaurantCard({
         }}
         tabIndex={0}
         role="button"
-        aria-label={`View details for ${restaurant.name}${restaurant.cuisine ? `, ${restaurant.cuisine} cuisine` : ""}${restaurant.rating ? `, rated ${restaurant.rating} stars` : ""}`}
+        aria-label={`View details for ${restaurant.name}, ${displayCuisine} cuisine, rated ${displayRating} stars`}
       >
         <div
           className={cn(
@@ -76,16 +88,30 @@ export function RestaurantCard({
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />
-          {restaurant.price && (
-            <Badge
-              variant="secondary"
-              className="absolute top-2 left-2 flex items-center gap-1"
-              aria-label={`Price range: ${restaurant.price}`}
-            >
-              <DollarSign className="h-3 w-3" aria-hidden="true" />
-              <span>{restaurant.price}</span>
-            </Badge>
-          )}
+          <Badge 
+            variant="secondary" 
+            className="absolute top-2 left-2 flex items-center gap-1"
+            aria-label={`Price range: ${displayPrice}`}
+          >
+            <DollarSign className="h-3 w-3" aria-hidden="true" />
+            <span>{displayPrice}</span>
+          </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-2 right-2 rounded-full h-8 w-8 bg-black/50 hover:bg-black/70 text-white z-10"
+            onClick={(e) => {
+                e.stopPropagation(); // prevent card click
+                toggleFavorite();
+            }}
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            disabled={isLoadingFavorite || isTogglingFavorite}
+          >
+            <Heart className={cn(
+                "h-4 w-4",
+                isFavorite ? "fill-red-500 text-red-500" : "text-white"
+            )} />
+          </Button>
         </div>
 
         <CardContent
@@ -104,34 +130,26 @@ export function RestaurantCard({
               >
                 {restaurant.name}
               </h3>
-              {restaurant.rating !== undefined && restaurant.rating !== null && (
-                <div
-                  className="flex items-center gap-1 text-sm flex-shrink-0"
-                  aria-label={`Rating: ${restaurant.rating} out of 5 stars`}
-                >
-                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-                  <span className="font-medium">{restaurant.rating}</span>
-                </div>
-              )}
-            </div>
-
-            {restaurant.description && (
-              <p
-                className={cn(
-                  "text-muted-foreground line-clamp-2",
-                  isListView ? "text-sm" : ""
-                )}
+              <div 
+                className="flex items-center gap-1 text-sm flex-shrink-0"
+                aria-label={`Rating: ${displayRating} out of 5 stars`}
               >
-                {restaurant.description}
-              </p>
-            )}
-
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                <span className="font-medium">{displayRating}</span>
+              </div>
+            </div>
+            
+            <p className={cn(
+              "text-muted-foreground line-clamp-2",
+              isListView ? "text-sm" : ""
+            )}>
+              {displayDescription}
+            </p>
+            
             <div className="flex flex-wrap gap-2">
-              {restaurant.cuisine && (
-                <Badge variant="outline" className="text-xs">
-                  {restaurant.cuisine}
-                </Badge>
-              )}
+              <Badge variant="outline" className="text-xs">
+                {displayCuisine}
+              </Badge>
             </div>
           </div>
 
@@ -145,17 +163,22 @@ export function RestaurantCard({
               <div className="flex items-center gap-1">
                 <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <span>
-                  {location.city}
-                  {location.state ? `, ${location.state}` : ""}
+                  {restaurant.locations[0].city || "City"}, {restaurant.locations[0].state || "State"}
                 </span>
               </div>
-
-              {location.operating_hours && (
-                <div className="flex items-center gap-1">
-                  <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                  <span>Open now</span>
-                </div>
-              )}
+              
+              <div className="flex items-center gap-1">
+                <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                {isLoadingAvailability ? (
+                    <span className="text-xs animate-pulse">Checking...</span>
+                ) : availability?.availableNow ? (
+                    <span className="text-green-600 font-semibold">Available Now</span>
+                ) : availability?.nextAvailableSlot ? (
+                    <span className="text-sm">Next: {availability.nextAvailableSlot}</span>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Not available soon</span>
+                )}
+              </div>
             </div>
           )}
 

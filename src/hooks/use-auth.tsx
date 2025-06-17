@@ -1,10 +1,9 @@
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { userRoleApi } from '@/api/userRole';
-import { reservationApi } from '@/api/reservation';
-import { profileApi } from '@/api/profile';
-import { isApiError } from '@/api/utils';
+
+import { createContext, useContext, ReactNode, useEffect } from 'react';
+import { useAuthSession } from './auth/useAuthSession';
+import { useUserData } from './auth/useUserData';
+import { useAuthActions } from './auth/useAuthActions';
+import { AuthLoadingSpinner } from '@/components/auth/AuthLoadingSpinner';
 
 // Define user type
 export type UserType = {
@@ -34,6 +33,7 @@ interface AuthContextType {
   updatePassword: (password: string) => Promise<void>;
   updateUserProfile: (profile: Partial<UserType>) => Promise<void>;
   isLoading: boolean;
+  isUserDataLoading: boolean;
 }
 
 // Create auth context
@@ -48,226 +48,52 @@ const AuthContext = createContext<AuthContextType>({
   resetPassword: async () => {},
   updatePassword: async () => {},
   updateUserProfile: async () => {},
-  isLoading: true
+  isLoading: true,
+  isUserDataLoading: false
 });
 
 // Auth provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<UserType>(null);
-  const [session, setSession] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { session, setSession, loading: sessionLoading } = useAuthSession();
+  const { user, setUser, setupUserData, isUserDataLoading } = useUserData();
+  const authActions = useAuthActions(user, setUser);
 
-  // Helper function to get user role
-  const getUserRole = async (userId: string) => {
-    try {
-      const profileData = await profileApi.getById(userId);
-      const reservations = await reservationApi.getByUserId(userId);
+  console.log('AuthProvider state:', { 
+    user: !!user, 
+    session: !!session, 
+    sessionLoading,
+    isUserDataLoading
+  });
 
-      if (isApiError(profileData)) {
-        console.error('Error fetching profile data:', profileData.error);
-        return; // Stop execution if profile data fetching failed
-      }
-
-      // Since profileData is not an API error, it's of type Profile
-      const userRoleData = await userRoleApi.getByUserId(userId); // Assuming this also returns a specific type or HandleApiErrorReturnType
-      const role = userRoleData && !isApiError(userRoleData) ? userRoleData.role : 'user'; // Check if userRoleData is not an error
-
-      // Construct userData based on UserType, handling potential nulls
-      const userData: UserType = {
-        id: userId,
-        email: profileData.email || '', // Access properties directly now that type is narrowed
-        // Combine first_name and last_name to create the name property
-        name: profileData.first_name || profileData.last_name
-          ? `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
-          : '',
-        role: role, // Add the role property
-        // Include optional fields if they exist in profileData
-        phone: profileData.phone || undefined, // Access and handle potential null/undefined
-        address: profileData.address || undefined, // Access and handle potential null/undefined
-        // Ensure reservations is an array, defaulting to empty if not found
-        reservations: Array.isArray(reservations) ? reservations : [], // Ensure reservations is an array
-      };
-
-
-      setUser(userData);
-    } catch (error) {
-      console.error('Error fetching user data:', error); // Log the error object directly
-    }
-  };
-
-  // Helper function to set up user data
-  const setupUserData = async (authUser: any) => {
-    if (authUser) {
-      try {
-        // Fetch and set the complete user details including role and profile data
-        await getUserRole(authUser.id);
-        // Also update the user state with basic auth details from Supabase
-        setUser(prevUser => ({
-          ...(prevUser || {}), // Preserve existing user data if any
-          id: authUser.id,
-          email: authUser.email || '',
-          name: authUser.user_metadata?.full_name || authUser.email || '',
-          phone: authUser.user_metadata?.phone || '',
-          address: authUser.user_metadata?.address || '',
-        }) as UserType); // Cast to UserType
-      } catch (error) {
-        console.error("Error setting up user data:", error);
-      }
-    } else {
-      setUser(null);
-    }
-  };
-
+  // Set up user data when session changes
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData.session?.user) {
-          await setupUserData(sessionData.session.user);
-          setSession(sessionData.session);
-        } else {
-          setUser(null);
-          setSession(null);
-        }
-      } catch (error) {
-        console.error("Error during initial auth check:", error);
-        setUser(null);
-        setSession(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          await setupUserData(session.user);
-          setSession(session);
-        } else {
-          setUser(null);
-          setSession(null);
-        }
-      }
-    );
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  // Login function
-  const login = async (email: string, password: string) => {
-    try {
-      const { error, data } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-
-      // Update user with role after login
-      if (data.user) {
-        await setupUserData(data.user);
-      }
-    } catch (error: any) {
-      throw new Error(error.message || 'Error logging in');
-    }
-  };
-
-  // Signup function
-  const signup = async (name: string, email: string, password: string) => {
-    try {
-      const { error, data } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: name,
-          },
-          emailRedirectTo: `${window.location.origin}/verify-email`,
-        },
-      });
-
-      if (error) throw error;
-
-      // If signup was successful, create a user role
-      if (data.user) {
-        try {
-          await userRoleApi.createRole(data.user.id, 'user');
-        } catch (roleError) {
-          console.error("Error creating user role:", roleError);
-        }
-      }
-    } catch (error: any) {
-      throw new Error(error.message || 'Error signing up');
-    }
-  };
-
-  // Logout function
-  const logout = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+    if (session?.user) {
+      console.log('Session user available, setting up user data');
+      setupUserData(session.user);
+    } else if (!session) {
+      console.log('No session, clearing user data');
       setUser(null);
-    } catch (error: any) {
-      toast.error('Error logging out');
-      console.error('Logout error:', error.message);
     }
-  };
+  }, [session, setupUserData, setUser]);
 
-  // Reset password function
-  const resetPassword = async (email: string) => {
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) throw error;
-    } catch (error: any) {
-      throw new Error(error.message || 'Error sending password reset email');
-    }
-  };
+  // Only consider session loading for main app loading state
+  // User data loading is handled separately and doesn't block navigation
+  const isLoading = sessionLoading;
 
-  // Update password function
-  const updatePassword = async (password: string) => {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password,
-      });
-      if (error) throw error;
-    } catch (error: any) {
-      throw new Error(error.message || 'Error updating password');
-    }
-  };
+  console.log('AuthProvider loading state:', { 
+    sessionLoading, 
+    isUserDataLoading,
+    hasSession: !!session, 
+    hasUser: !!user, 
+    isLoading 
+  });
 
-  // Update user profile function
-  const updateUserProfile = async (profile: Partial<UserType>) => {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        data: {
-          full_name: profile.name,
-          phone: profile.phone || null, // Allow null for phone if not provided
-          address: profile.address,
-        },
-      });
-      if (error) throw error;
+  // Show loading state only during initial session check
+  if (sessionLoading) {
+    return <AuthLoadingSpinner />;
+  }
 
-      if (user) {
-        setUser({
-          ...user,
-          ...profile,
-        });
-      }
-
-      toast.success('Profile updated successfully!');
-    } catch (error: any) {
-      toast.error('Error updating profile');
-      console.error('Update profile error:', error.message);
-      throw error;
-    }
-  };
-
+  console.log('AuthProvider: Rendering children');
   return (
     <AuthContext.Provider
       value={{
@@ -275,16 +101,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser,
         session,
         setSession,
-        login,
-        signup,
-        logout,
-        resetPassword,
-        updatePassword,
-        updateUserProfile,
-        isLoading: loading
+        ...authActions,
+        isLoading,
+        isUserDataLoading
       }}
     >
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };

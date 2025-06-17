@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -12,45 +11,66 @@ import { Separator } from '@/components/ui/separator';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowLeft, Calendar, ChefHat, Clock, DollarSign, MapPin, User, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { isApiError } from '@/api/utils';
+import { errorTracker } from '@/utils/error-tracking';
 
 export default function ChefBookingDetails() {
-  const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [booking, setBooking] = useState<ChefBooking | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  
+  const { data: bookingResponse, isLoading, refetch } = useQuery({
+    queryKey: ['chef-booking', id],
+    queryFn: () => chefBookingApi.getById(parseInt(id || '0')),
+    enabled: !!id,
+  });
+
   const [isCancelling, setIsCancelling] = useState(false);
 
-  useEffect(() => {
-    const fetchBookingDetails = async () => {
-      if (!id) return;
-      
-      try {
-        setIsLoading(true);
-        const data = await chefBookingApi.getById(id);
-        setBooking(data);
-      } catch (error) {
-        console.error('Error fetching booking details:', error);
-        toast.error('Failed to load booking details');
-        navigate('/chef-bookings');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    fetchBookingDetails();
-  }, [id, navigate]);
+  // Check if the response is an error
+  if (bookingResponse && isApiError(bookingResponse)) {
+    return (
+      <div className="container py-10 px-4 max-w-4xl">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {bookingResponse.error || 'Failed to load booking details'}
+          </AlertDescription>
+        </Alert>
+        <div className="mt-6">
+          <Link to="/chef-bookings">
+            <Button variant="outline">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Bookings
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const booking = bookingResponse as ChefBooking;
 
   const handleCancelBooking = async () => {
     if (!booking?.id) return;
     
     try {
       setIsCancelling(true);
-      await chefBookingApi.updateStatus(booking.id, 'cancelled');
+      const result = await chefBookingApi.updateStatus(booking.id, 'cancelled');
+      if (isApiError(result)) {
+        toast.error(result.error || 'Failed to cancel booking');
+        return;
+      }
       toast.success('Booking cancelled successfully');
-      setBooking(prev => prev ? { ...prev, status: 'cancelled' } : null);
+      refetch(); // Refresh the booking data
     } catch (error) {
-      console.error('Error cancelling booking:', error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'chef_booking_cancel',
+        bookingId: booking.id,
+        userId: user?.id
+      });
       toast.error('Failed to cancel booking');
     } finally {
       setIsCancelling(false);
@@ -205,7 +225,7 @@ export default function ChefBookingDetails() {
                   <p className="text-sm text-muted-foreground">Requested by</p>
                   <div className="flex items-center">
                     <User className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span>{user?.name}</span>
+                    <span>{user?.name || user?.email || 'User'}</span>
                   </div>
                 </div>
               </div>

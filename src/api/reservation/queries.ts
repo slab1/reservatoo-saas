@@ -1,6 +1,8 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { Reservation, ReservationInput } from "./types";
+import { Reservation, ApiErrorResponse } from "../types";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Helper function to transform reservation data with proper restaurant details
 const transformReservationData = (data: any) => {
@@ -11,7 +13,7 @@ const transformReservationData = (data: any) => {
   };
 };
 
-export const getReservationsByUserId = async (userId: string) => {
+export const getReservationsByUserId = async (userId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -49,11 +51,15 @@ export const getReservationsByUserId = async (userId: string) => {
     
     return transformedData as Reservation[];
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservations_by_user_id',
+      userId
+    });
     return handleApiError(error);
   }
 };
 
-export const getReservationsByLocationId = async (locationId: string) => {
+export const getReservationsByLocationId = async (locationId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -91,11 +97,15 @@ export const getReservationsByLocationId = async (locationId: string) => {
     
     return transformedData as Reservation[];
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservations_by_location_id',
+      locationId
+    });
     return handleApiError(error);
   }
 };
 
-export const getReservationById = async (id: string) => {
+export const getReservationById = async (id: string): Promise<Reservation | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -133,11 +143,15 @@ export const getReservationById = async (id: string) => {
     
     return transformedData as Reservation;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_reservation_by_id_queries',
+      reservationId: id
+    });
     return handleApiError(error);
   }
 };
 
-export const getAllReservations = async () => {
+export const getAllReservations = async (): Promise<any[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -189,7 +203,9 @@ export const getAllReservations = async () => {
 
     return formattedData;
   } catch (error) {
-    console.error("Error getting all reservations:", error);
- return handleApiError(error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'get_all_reservations_queries'
+    });
+    return handleApiError(error);
   }
 };

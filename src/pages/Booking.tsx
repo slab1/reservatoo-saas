@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { MultistepBookingForm } from "@/components/booking/MultistepBookingForm";
+import MultistepBookingForm from "@/components/booking/MultistepBookingForm";
 import { SpecialEventBooking } from "@/components/booking/SpecialEventBooking";
 import { CalendarDays, Users, CalendarClock } from "lucide-react";
 

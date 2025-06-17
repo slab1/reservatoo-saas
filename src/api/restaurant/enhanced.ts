@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { Restaurant } from '@/api/types';
+import { Restaurant, RestaurantLocation } from '@/api/types';
+import { errorTracker } from '@/utils/error-tracking';
 
 export interface RestaurantFilters {
   search?: string;
@@ -9,6 +10,9 @@ export interface RestaurantFilters {
   priceRange?: string[];
   city?: string;
   state?: string;
+  sortBy?: 'rating' | 'price_asc' | 'price_desc' | 'newest';
+  favoritesOnly?: boolean;
+  favoriteIds?: string[];
 }
 
 export interface PaginatedRestaurantsResponse {
@@ -31,12 +35,17 @@ export const enhancedRestaurantApi = {
         *,
         locations:restaurant_locations!inner (
           id,
+          restaurant_id,
           address,
           city,
           state,
           zip,
           phone,
-          operating_hours
+          email,
+          operating_hours,
+          created_at,
+          updated_at,
+          deleted_at
         )
       `, { count: 'exact' });
 
@@ -69,23 +78,50 @@ export const enhancedRestaurantApi = {
     const offset = (page - 1) * limit;
     query = query.range(offset, offset + limit - 1);
 
-    // Order by rating and created date (fixed nullsLast to nullsFirst)
-    query = query.order('rating', { ascending: false, nullsFirst: false })
-                 .order('created_at', { ascending: false });
+    // Sorting
+    switch (filters.sortBy) {
+      case 'price_asc':
+        query = query.order('price', { ascending: true, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'price_desc':
+        query = query.order('price', { ascending: false, nullsFirst: true }).order('rating', { ascending: false, nullsFirst: false });
+        break;
+      case 'newest':
+        query = query.order('created_at', { ascending: false });
+        break;
+      case 'rating':
+      default:
+        query = query.order('rating', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+        break;
+    }
 
     const { data, error, count } = await query;
 
     if (error) {
-      console.error('Error fetching paginated restaurants:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_paginated_restaurants',
+        page,
+        limit,
+        filters
+      });
       throw error;
     }
+
+    // Transform the data to ensure correct typing
+    const transformedData: Restaurant[] = (data || []).map(item => ({
+      ...item,
+      locations: (item.locations as any[]).map(loc => ({
+        ...loc,
+        operating_hours: loc.operating_hours,
+      } as RestaurantLocation))
+    }));
 
     const totalCount = count || 0;
     const totalPages = Math.ceil(totalCount / limit);
     const hasNextPage = page < totalPages;
 
     return {
-      restaurants: data || [],
+      restaurants: transformedData,
       totalCount,
       totalPages,
       currentPage: page,
@@ -103,7 +139,10 @@ export const enhancedRestaurantApi = {
       .limit(limit);
 
     if (error) {
-      console.error('Error in search autocomplete:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'search_autocomplete',
+        query
+      });
       return [];
     }
 
@@ -117,7 +156,9 @@ export const enhancedRestaurantApi = {
       .not('cuisine', 'is', null);
 
     if (error) {
-      console.error('Error fetching cuisine options:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_cuisine_options'
+      });
       return [];
     }
 
@@ -132,7 +173,9 @@ export const enhancedRestaurantApi = {
       .not('city', 'is', null);
 
     if (error) {
-      console.error('Error fetching city options:', error);
+      errorTracker.captureError(error, 'error', {
+        context: 'get_city_options'
+      });
       return [];
     }
 

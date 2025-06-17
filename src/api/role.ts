@@ -1,6 +1,7 @@
 
 import { UserRole } from "./types";
 import { supabase } from "@/integrations/supabase/client";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Role hierarchy - higher roles have all the permissions of lower roles
 const ROLE_HIERARCHY: Record<UserRole, number> = {
@@ -20,64 +21,73 @@ export const roleApi = {
   
   // Get all roles that this role can manage
   getManageableRoles: (userRole: UserRole): UserRole[] => {
-    // Superadmins can manage all roles except their own
+    // Superadmins can manage ALL roles including other superadmins
     if (userRole === 'superadmin') {
-      return ['admin', 'manager', 'staff', 'user'];
+      const roles: UserRole[] = ['superadmin', 'admin', 'manager', 'staff', 'user'];
+      return roles;
     }
     
-    // Special case for admin - can manage managers, staff, and users
+    // Admins can manage managers, staff, and users (but not superadmins or other admins)
     if (userRole === 'admin') {
-      return ['manager', 'staff', 'user'];
+      const roles: UserRole[] = ['manager', 'staff', 'user'];
+      return roles;
     }
     
-    // Special case for managers - can manage staff and users
+    // Managers can manage staff and users
     if (userRole === 'manager') {
-      return ['staff', 'user'];
+      const roles: UserRole[] = ['staff', 'user'];
+      return roles;
     }
     
-    // Default case - can manage roles below their level
-    return Object.entries(ROLE_HIERARCHY)
-      .filter(([_, level]) => level < ROLE_HIERARCHY[userRole])
-      .map(([role]) => role as UserRole);
+    // Staff and users cannot manage any roles
+    return [];
   },
   
   // Check if user can manage another user with the given role
   canManageRole: async (userRole: UserRole, targetRole: UserRole): Promise<boolean> => {
     try {
-      // Try to use the database function first
+      // Use the updated database function
       const { data, error } = await supabase.rpc('can_manage_role', { 
         manager_role: userRole, 
         target_role: targetRole 
       });
 
-      // If there's an error with the RPC call, fall back to client-side logic
       if (error) {
-        console.warn('Database function call failed, using client-side role checking:', error);
+        errorTracker.captureError(error, 'error', {
+          context: 'can_manage_role_rpc',
+          userRole,
+          targetRole
+        });
         throw error;
       }
       
       return !!data;
     } catch (error) {
-      console.error('Error checking role management permission:', error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'can_manage_role_fallback',
+        userRole,
+        targetRole
+      });
       
       // Fallback to client-side logic if the RPC fails
-      // Superadmin can manage all roles except other superadmins
+      
+      // Superadmin can manage ALL roles (including other superadmins)
       if (userRole === 'superadmin') {
-        return targetRole !== 'superadmin';
+        return true;
       }
       
-      // Special case for admin - can manage managers, staff, and users
+      // Admins can manage managers, staff, and users (but not superadmins or other admins)
       if (userRole === 'admin') {
-        return targetRole === 'manager' || targetRole === 'staff' || targetRole === 'user';
+        return ['manager', 'staff', 'user'].includes(targetRole);
       }
       
-      // Special case for managers - can manage staff and users
+      // Managers can manage staff and users
       if (userRole === 'manager') {
-        return targetRole === 'staff' || targetRole === 'user';
+        return ['staff', 'user'].includes(targetRole);
       }
       
-      // User can't manage their own role level or higher
-      return ROLE_HIERARCHY[userRole] > ROLE_HIERARCHY[targetRole];
+      // Staff and users can't manage any roles
+      return false;
     }
   },
 

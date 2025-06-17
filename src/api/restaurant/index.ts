@@ -1,91 +1,160 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, testDatabaseConnection } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 import { restaurantGalleryApi } from "./gallery";
+import { errorTracker } from "@/utils/error-tracking";
 
 export const restaurantApi = {
   getAll: async (): Promise<Restaurant[]> => {
     try {
-      console.log("Fetching restaurants with locations...");
+      // Test database connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        console.warn('Database connection failed, returning empty results');
+        return [];
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*)
+          locations:restaurant_locations(
+            id,
+            restaurant_id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            email,
+            operating_hours,
+            created_at,
+            updated_at,
+            deleted_at
+          )
         `);
 
       if (error) {
-        console.error("Database error:", error);
+        errorTracker.captureError(error, 'error', {
+          context: 'get_all_restaurants_api'
+        });
         throw error;
       }
       
-      console.log("Raw restaurant data:", data);
-      
       if (!data) {
-        console.log("No data returned from query");
         return [];
       }
 
       // Filter out any null entries and ensure we have valid data
       const validRestaurants = data.filter(restaurant => restaurant && restaurant.id);
-      console.log("Valid restaurants after filtering:", validRestaurants.length);
       
-      return validRestaurants;
+      return validRestaurants as Restaurant[];
     } catch (error) {
-      console.error("Error in restaurantApi.getAll:", error);
-      handleApiError(error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_restaurants_api_catch'
+      });
+      console.warn('Failed to fetch restaurants:', error);
+      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   },
 
   getById: async (id: string): Promise<Restaurant | null> => {
     try {
+      // Test database connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        console.warn('Database connection failed, returning null');
+        return null;
+      }
+
       const { data, error } = await supabase
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*),
-          menuCategories:menu_categories(*),
+          locations:restaurant_locations(
+            id,
+            restaurant_id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            email,
+            operating_hours,
+            created_at,
+            updated_at,
+            deleted_at
+          ),
           gallery:restaurant_gallery(*)
         `)
         .eq("id", id)
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
-      handleApiError(error);
+      console.warn('Failed to fetch restaurant by ID:', error);
       return null;
     }
   },
 
-  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at">): Promise<Restaurant | null> => {
+  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">): Promise<Restaurant | null> => {
     try {
+      const restaurantData = {
+        name: restaurant.name,
+        cuisine: restaurant.cuisine,
+        description: restaurant.description,
+        price: restaurant.price,
+        image_url: restaurant.image_url,
+        rating: restaurant.rating,
+        features: restaurant.features,
+        opening_hours: restaurant.opening_hours,
+        admin_id: restaurant.admin_id
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert(restaurant)
+        .insert(restaurantData)
         .select()
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;
     }
   },
 
-  update: async (id: string, updates: Partial<Restaurant>): Promise<Restaurant | null> => {
+  update: async (id: string, updates: Partial<Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">>): Promise<Restaurant | null> => {
     try {
+      const updateData = {
+        name: updates.name,
+        cuisine: updates.cuisine,
+        description: updates.description,
+        price: updates.price,
+        image_url: updates.image_url,
+        rating: updates.rating,
+        features: updates.features,
+        opening_hours: updates.opening_hours,
+        admin_id: updates.admin_id
+      };
+
+      // Remove undefined values
+      Object.keys(updateData).forEach(key => 
+        updateData[key as keyof typeof updateData] === undefined && delete updateData[key as keyof typeof updateData]
+      );
+
       const { data, error } = await supabase
         .from("restaurants")
-        .update(updates)
+        .update(updateData)
         .eq("id", id)
         .select()
         .single();
 
       if (error) throw error;
-      return data;
+      return data as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;

@@ -1,10 +1,10 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
-import { Reservation, ReservationInput } from "./types";
-import { HandleApiErrorReturnType } from "../types";
+import { Reservation, ReservationInput, ApiErrorResponse } from "../types";
+import { errorTracker } from "@/utils/error-tracking";
 
-export const createReservation = async (reservation: ReservationInput) => {
+export const createReservation = async (reservation: ReservationInput): Promise<Reservation | ApiErrorResponse | null> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -17,11 +17,15 @@ export const createReservation = async (reservation: ReservationInput) => {
     if (error) throw error;
     return data as Reservation;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'create_reservation_mutations',
+      reservation
+    });
     return handleApiError(error);
   }
 };
 
-export const updateReservation = async (id: string, updates: Partial<ReservationInput>): Promise<Reservation | null | HandleApiErrorReturnType> => {
+export const updateReservation = async (id: string, updates: Partial<ReservationInput>): Promise<Reservation | ApiErrorResponse | null> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -35,11 +39,15 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
     if (error) throw error;
     return data as Reservation | null;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'update_reservation_mutations',
+      reservationId: id
+    });
     return handleApiError(error);
   }
 };
 
-export const cancelReservation = async (id: string) => {
+export const cancelReservation = async (id: string): Promise<Reservation | ApiErrorResponse | null> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -51,11 +59,15 @@ export const cancelReservation = async (id: string) => {
     if (error) throw error;
     return data as Reservation;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'cancel_reservation',
+      reservationId: id
+    });
     return handleApiError(error);
   }
 };
 
-export const deleteReservation = async (id: string) => {
+export const deleteReservation = async (id: string): Promise<boolean | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -66,11 +78,15 @@ export const deleteReservation = async (id: string) => {
     if (error) throw error;
     return !!data;
   } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'delete_reservation',
+      reservationId: id
+    });
     return handleApiError(error);
   }
 };
 
-export const updateReservationStatus = async (id: string, status: string) => {
+export const updateReservationStatus = async (id: string, status: string): Promise<any | ApiErrorResponse | null> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -82,7 +98,11 @@ export const updateReservationStatus = async (id: string, status: string) => {
     if (error) throw error;
     return data;
   } catch (error) {
-    console.error("Error updating reservation status:", error);
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'update_reservation_status_mutations',
+      reservationId: id,
+      status
+    });
     return handleApiError(error);
   }
 };

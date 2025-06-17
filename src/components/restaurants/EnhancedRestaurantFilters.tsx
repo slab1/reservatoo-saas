@@ -7,10 +7,14 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
-import { Search, Filter, X, MapPin, Star, DollarSign } from "lucide-react";
+import { Search, Filter, X, MapPin, Star, DollarSign, ArrowDownUp, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { enhancedRestaurantApi, RestaurantFilters } from "@/api/restaurant/enhanced";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useAuth } from "@/hooks/use-auth";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface EnhancedRestaurantFiltersProps {
   filters: RestaurantFilters;
@@ -27,6 +31,7 @@ export function EnhancedRestaurantFilters({
   const [searchValue, setSearchValue] = useState(filters.search || "");
   const [autocompleteResults, setAutocompleteResults] = useState<string[]>([]);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const { user } = useAuth();
 
   const debouncedSearch = useDebounce(searchValue, 300);
 
@@ -89,6 +94,7 @@ export function EnhancedRestaurantFilters({
     if (filters.minRating && filters.minRating > 0) count++;
     if (filters.city) count++;
     if (filters.state) count++;
+    if (filters.favoritesOnly) count++;
     return count;
   }, [filters]);
 
@@ -139,7 +145,7 @@ export function EnhancedRestaurantFilters({
         </div>
 
         {/* Quick Filters Row */}
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex flex-wrap gap-4 items-center">
           <Button
             variant="outline"
             size="sm"
@@ -154,43 +160,87 @@ export function EnhancedRestaurantFilters({
               </Badge>
             )}
           </Button>
-
-          {/* Active Filter Badges */}
-          {filters.cuisine?.map(cuisine => (
-            <Badge key={cuisine} variant="secondary" className="flex items-center gap-1">
-              {cuisine}
-              <X 
-                className="h-3 w-3 cursor-pointer" 
-                onClick={() => handleCuisineToggle(cuisine)}
+          
+          {/* Favorites Toggle */}
+          {user ? (
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="favorites-only"
+                checked={!!filters.favoritesOnly}
+                onCheckedChange={(checked) => onFiltersChange({ ...filters, favoritesOnly: checked })}
               />
-            </Badge>
-          ))}
-
-          {filters.priceRange?.map(price => (
-            <Badge key={price} variant="secondary" className="flex items-center gap-1">
-              {price}
-              <X 
-                className="h-3 w-3 cursor-pointer" 
-                onClick={() => handlePriceRangeToggle(price)}
-              />
-            </Badge>
-          ))}
-
-          {activeFiltersCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClearFilters}
-              className="text-muted-foreground"
-            >
-              Clear all
-            </Button>
+              <Label htmlFor="favorites-only" className="text-sm font-medium cursor-pointer flex items-center gap-2">
+                <Heart className="h-4 w-4 text-pink-500" />
+                My Favorites
+              </Label>
+            </div>
+          ) : (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center space-x-2 opacity-50 cursor-not-allowed">
+                    <Switch id="favorites-only-disabled" disabled />
+                    <Label htmlFor="favorites-only-disabled" className="text-sm font-medium flex items-center gap-2">
+                      <Heart className="h-4 w-4" />
+                      My Favorites
+                    </Label>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Log in to filter by your favorites</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
+
+          <div className="flex-grow flex flex-wrap gap-2 items-center">
+            {/* Active Filter Badges */}
+            {filters.favoritesOnly && (
+              <Badge variant="secondary" className="flex items-center gap-1 border border-pink-200 bg-pink-50 text-pink-700">
+                <Heart className="h-3 w-3" />
+                Favorites
+                <X 
+                  className="h-3 w-3 cursor-pointer" 
+                  onClick={() => onFiltersChange({ ...filters, favoritesOnly: false })}
+                />
+              </Badge>
+            )}
+            {filters.cuisine?.map(cuisine => (
+              <Badge key={cuisine} variant="secondary" className="flex items-center gap-1">
+                {cuisine}
+                <X 
+                  className="h-3 w-3 cursor-pointer" 
+                  onClick={() => handleCuisineToggle(cuisine)}
+                />
+              </Badge>
+            ))}
+
+            {filters.priceRange?.map(price => (
+              <Badge key={price} variant="secondary" className="flex items-center gap-1">
+                {price}
+                <X 
+                  className="h-3 w-3 cursor-pointer" 
+                  onClick={() => handlePriceRangeToggle(price)}
+                />
+              </Badge>
+            ))}
+
+            {activeFiltersCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onClearFilters}
+                className="text-muted-foreground ml-auto"
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Advanced Filters */}
         {showAdvanced && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t">
             {/* Cuisine Filter */}
             <div className="space-y-2">
               <label className="text-sm font-medium flex items-center gap-2">
@@ -271,6 +321,28 @@ export function EnhancedRestaurantFilters({
                       {city}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Sort By Filter */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium flex items-center gap-2">
+                <ArrowDownUp className="h-4 w-4" />
+                Sort By
+              </label>
+              <Select
+                value={filters.sortBy || "rating"}
+                onValueChange={(value) => onFiltersChange({ ...filters, sortBy: value as RestaurantFilters['sortBy'] })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Default" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rating">Best Rating</SelectItem>
+                  <SelectItem value="price_asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                  <SelectItem value="newest">Newest</SelectItem>
                 </SelectContent>
               </Select>
             </div>

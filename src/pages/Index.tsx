@@ -1,238 +1,186 @@
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ChefHat, Clock, MapPin, Star, ArrowRight, Rocket, Shield, CreditCard } from "lucide-react";
+import { ChefHat, Clock, MapPin, Star, ArrowRight, Search, Users, Award, TrendingUp } from "lucide-react";
 import { useAuth } from '@/hooks/use-auth';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Hero } from '@/components/Hero';
+import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
+import { Link } from 'react-router-dom';
 
 export default function Index() {
-  const { user } = useAuth();
+  console.log('Index component rendering...');
+  
+  let user = null;
+  try {
+    const authContext = useAuth();
+    user = authContext.user;
+    console.log('Index: user state:', !!user);
+  } catch (error) {
+    console.error('Index: Error getting auth context:', error);
+  }
   
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* Hero Section */}
-      <section className="relative py-20 px-4 bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5">
-        <div className="container mx-auto text-center">
-          <Badge variant="secondary" className="mb-4">
-            Phase 6: Production Ready
-          </Badge>
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Restaurant Booking System
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto">
-            A complete production-ready restaurant reservation platform with real-time booking, 
-            payment processing, and comprehensive management tools.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button size="lg" asChild>
-              <a href="/restaurants" className="flex items-center gap-2">
-                Browse Restaurants
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <a href="/production-ready">View System Status</a>
-            </Button>
-          </div>
-        </div>
-      </section>
+    <ErrorBoundary>
+      <div className="flex flex-col min-h-screen">
+        {/* Hero Section */}
+        <Hero />
 
-      {/* Setup Progress Section */}
-      <section className="py-16 px-4">
-        <div className="container mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-4">System Setup Progress</h2>
-            <p className="text-muted-foreground">Complete these steps to launch your restaurant booking platform</p>
+        {/* Personalized Recommendations */}
+        {user && (
+          <section className="py-16 px-4">
+            <div className="container mx-auto">
+              <PersonalizedRecommendations />
+            </div>
+          </section>
+        )}
+
+        {/* Popular Cuisines */}
+        <section className="py-16 px-4 bg-muted/30">
+          <div className="container mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold mb-4">Explore Popular Cuisines</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Discover amazing flavors from around the world
+              </p>
+            </div>
+            
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {[
+                { name: "Italian", image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=300&fit=crop", restaurants: "150+" },
+                { name: "Japanese", image: "https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=400&h=300&fit=crop", restaurants: "80+" },
+                { name: "Mexican", image: "https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=400&h=300&fit=crop", restaurants: "120+" },
+                { name: "French", image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=300&fit=crop", restaurants: "60+" }
+              ].map((cuisine) => (
+                <Link 
+                  key={cuisine.name}
+                  to={`/restaurants?cuisine=${cuisine.name.toLowerCase()}`}
+                  className="group relative overflow-hidden rounded-xl aspect-[4/3] card-hover"
+                >
+                  <img 
+                    src={cuisine.image} 
+                    alt={cuisine.name} 
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" 
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                  <div className="absolute bottom-4 left-4 text-white">
+                    <h3 className="text-xl font-semibold mb-1">{cuisine.name}</h3>
+                    <p className="text-sm opacity-90">{cuisine.restaurants} restaurants</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-          
-          <div className="grid gap-6 md:grid-cols-3">
-            <Card className="relative">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-6 w-6" />
-                  Authentication
-                  <Badge variant={user ? "default" : "secondary"}>
-                    {user ? "Complete" : "Setup Required"}
-                  </Badge>
-                </CardTitle>
-                <CardDescription>
-                  Configure user login, signup, and role management
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>User Authentication</span>
-                    <span className={user ? "text-green-600" : "text-gray-400"}>
-                      {user ? "✓" : "○"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Admin Role Setup</span>
-                    <span className={user?.role === 'admin' ? "text-green-600" : "text-gray-400"}>
-                      {user?.role === 'admin' ? "✓" : "○"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Profile Management</span>
-                    <span className={user ? "text-green-600" : "text-gray-400"}>
-                      {user ? "✓" : "○"}
-                    </span>
-                  </div>
+        </section>
+
+        {/* Features Section */}
+        <section className="py-16 px-4">
+          <div className="container mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold mb-4">Why Choose Reservatoo?</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                The easiest way to discover and book amazing dining experiences
+              </p>
+            </div>
+            
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              <div className="text-center group">
+                <div className="w-16 h-16 mx-auto mb-6 bg-primary/10 rounded-2xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                  <Clock className="h-8 w-8 text-primary" />
                 </div>
-                <Button asChild variant="outline" className="w-full">
-                  <a href="/auth-setup">Configure Auth</a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-6 w-6" />
-                  Payment System
-                  <Badge variant="secondary">Ready</Badge>
-                </CardTitle>
-                <CardDescription>
-                  Set up Stripe for reservation deposits and payments
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Stripe Integration</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Deposit Processing</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Refund Management</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
+                <h3 className="text-xl font-semibold mb-3">Instant Booking</h3>
+                <p className="text-muted-foreground">
+                  Skip the phone calls. Book your table instantly with real-time availability
+                </p>
+              </div>
+              
+              <div className="text-center group">
+                <div className="w-16 h-16 mx-auto mb-6 bg-primary/10 rounded-2xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                  <Search className="h-8 w-8 text-primary" />
                 </div>
-                <Button asChild variant="outline" className="w-full">
-                  <a href="/payment-setup">Setup Payments</a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Rocket className="h-6 w-6" />
-                  Production Launch
-                  <Badge variant="default">Ready</Badge>
-                </CardTitle>
-                <CardDescription>
-                  Deploy your system and monitor performance
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Health Monitoring</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Performance Tracking</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>SEO Ready</span>
-                    <span className="text-green-600">✓</span>
-                  </div>
+                <h3 className="text-xl font-semibold mb-3">Smart Discovery</h3>
+                <p className="text-muted-foreground">
+                  Find restaurants that match your taste with our intelligent recommendation system
+                </p>
+              </div>
+              
+              <div className="text-center group">
+                <div className="w-16 h-16 mx-auto mb-6 bg-primary/10 rounded-2xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                  <Award className="h-8 w-8 text-primary" />
                 </div>
-                <Button asChild className="w-full">
-                  <a href="/production-ready">Launch System</a>
+                <h3 className="text-xl font-semibold mb-3">Quality Guaranteed</h3>
+                <p className="text-muted-foreground">
+                  Curated selection of the best restaurants with verified reviews and ratings
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Social Proof */}
+        <section className="py-16 px-4 bg-primary text-primary-foreground">
+          <div className="container mx-auto text-center">
+            <h2 className="text-3xl font-bold mb-12">Trusted by Food Lovers Everywhere</h2>
+            
+            <div className="grid gap-8 md:grid-cols-3 mb-12">
+              <div>
+                <div className="text-4xl font-bold mb-2">10K+</div>
+                <p className="opacity-90">Happy Customers</p>
+              </div>
+              <div>
+                <div className="text-4xl font-bold mb-2">500+</div>
+                <p className="opacity-90">Partner Restaurants</p>
+              </div>
+              <div>
+                <div className="text-4xl font-bold mb-2">50K+</div>
+                <p className="opacity-90">Reservations Made</p>
+              </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto">
+              <blockquote className="text-xl italic mb-6">
+                "Reservatoo made it so easy to find and book the perfect restaurant for our anniversary. 
+                The recommendations were spot-on and the booking process was seamless!"
+              </blockquote>
+              <div className="flex items-center justify-center gap-2">
+                <div className="flex text-yellow-400">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-5 h-5 fill-current" />
+                  ))}
+                </div>
+                <span className="ml-2 opacity-90">- Sarah M., Verified Customer</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-16 px-4">
+          <div className="container mx-auto text-center">
+            <h2 className="text-3xl font-bold mb-4">Ready to Find Your Next Great Meal?</h2>
+            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+              Join thousands of food lovers who trust Reservatoo for their dining experiences
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button size="lg" asChild className="text-lg px-8">
+                <Link to="/restaurants">
+                  Browse Restaurants
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
+              
+              {!user && (
+                <Button size="lg" variant="outline" asChild className="text-lg px-8">
+                  <Link to="/signup">
+                    Sign Up Free
+                  </Link>
                 </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-16 px-4 bg-muted/30">
-        <div className="container mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-4">Complete Feature Set</h2>
-            <p className="text-muted-foreground">Everything you need for a successful restaurant booking platform</p>
-          </div>
-          
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-            <div className="text-center">
-              <div className="w-12 h-12 mx-auto mb-4 bg-primary/10 rounded-lg flex items-center justify-center">
-                <ChefHat className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold mb-2">Restaurant Management</h3>
-              <p className="text-sm text-muted-foreground">Comprehensive admin dashboard for restaurant owners</p>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-12 h-12 mx-auto mb-4 bg-primary/10 rounded-lg flex items-center justify-center">
-                <Clock className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold mb-2">Real-time Booking</h3>
-              <p className="text-sm text-muted-foreground">Live table availability and instant reservations</p>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-12 h-12 mx-auto mb-4 bg-primary/10 rounded-lg flex items-center justify-center">
-                <MapPin className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold mb-2">Multi-location Support</h3>
-              <p className="text-sm text-muted-foreground">Manage multiple restaurant locations seamlessly</p>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-12 h-12 mx-auto mb-4 bg-primary/10 rounded-lg flex items-center justify-center">
-                <Star className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold mb-2">Customer Experience</h3>
-              <p className="text-sm text-muted-foreground">Reviews, loyalty programs, and personalized service</p>
+              )}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Quick Actions */}
-      <section className="py-16 px-4">
-        <div className="container mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-8">Quick Start</h2>
-          <div className="grid gap-4 md:grid-cols-4 max-w-4xl mx-auto">
-            <Button asChild variant="outline" className="h-auto p-4">
-              <a href="/restaurants" className="flex flex-col items-center gap-2">
-                <span className="font-medium">Browse Restaurants</span>
-                <span className="text-xs text-muted-foreground">View sample data</span>
-              </a>
-            </Button>
-            
-            <Button asChild variant="outline" className="h-auto p-4">
-              <a href="/admin" className="flex flex-col items-center gap-2">
-                <span className="font-medium">Admin Dashboard</span>
-                <span className="text-xs text-muted-foreground">Manage system</span>
-              </a>
-            </Button>
-            
-            <Button asChild variant="outline" className="h-auto p-4">
-              <a href="/database-setup" className="flex flex-col items-center gap-2">
-                <span className="font-medium">Database Setup</span>
-                <span className="text-xs text-muted-foreground">Seed data</span>
-              </a>
-            </Button>
-            
-            <Button asChild className="h-auto p-4">
-              <a href="/production-ready" className="flex flex-col items-center gap-2">
-                <span className="font-medium">Launch System</span>
-                <span className="text-xs text-muted-foreground">Go live</span>
-              </a>
-            </Button>
-          </div>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </ErrorBoundary>
   );
 }

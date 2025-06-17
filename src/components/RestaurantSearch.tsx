@@ -37,7 +37,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-export function RestaurantSearch() {
+interface RestaurantSearchProps {
+  onSearch?: (query: string) => void;
+}
+
+export function RestaurantSearch({ onSearch }: RestaurantSearchProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
@@ -65,7 +69,11 @@ export function RestaurantSearch() {
     if (price.length) params.set("price", price.join(","));
     if (features.length) params.set("features", features.join(","));
     
-    navigate(`/restaurants?${params.toString()}`);
+    if (onSearch) {
+      onSearch(searchTerm);
+    } else {
+      navigate(`/restaurants?${params.toString()}`);
+    }
   };
   
   const clearFilters = () => {

@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { Profile } from "./types";
+import { errorTracker } from "@/utils/error-tracking";
 
 // Define the expected structure of Supabase response for profiles
 interface ProfileFromDb {
@@ -43,7 +44,10 @@ export const profileApi = {
 
       return mapProfileData(data as ProfileFromDb);
     } catch (error) {
-      console.error("Error in getById:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_profile_by_id',
+        userId
+      });
       handleApiError(error);
       return null;
     }
@@ -74,6 +78,10 @@ export const profileApi = {
 
       return mapProfileData(data as ProfileFromDb);
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_profile',
+        userId
+      });
       handleApiError(error);
       return null;
     }
@@ -92,6 +100,9 @@ export const profileApi = {
 
       return (data as ProfileFromDb[]).map(mapProfileData);
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_profiles'
+      });
       handleApiError(error);
       return [];
     }

@@ -7,7 +7,7 @@ import { Star, ThumbsUp, Flag, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewForm } from "@/components/ReviewForm";
 import { useAuth } from "@/hooks/use-auth";
-import { reviewsApi, Review } from "@/api/reviews";
+import { reviewsApi, ReviewWithUser } from "@/api/reviews";
 
 interface ReviewsListProps {
   restaurantId: string;
@@ -17,7 +17,7 @@ interface ReviewsListProps {
 
 export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: ReviewsListProps) {
   const { user } = useAuth();
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviews, setReviews] = useState<ReviewWithUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [hasUserReviewed, setHasUserReviewed] = useState(false);

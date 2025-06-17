@@ -1,24 +1,34 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { handleApiError } from "./utils";
+import { handleApiError, isApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
 import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
-
+import { errorTracker } from "@/utils/error-tracking";
 
 export const reservationApi = {
   getByUserId: async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .select(
-          `
+        .select(`
           *,
           location:restaurant_location_id (
-            *,
-            restaurant:restaurant_id (*)
+            id,
+            address,
+            city,
+            state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
+            restaurant:restaurant_id (
+              id,
+              name,
+              image_url
+            )
           )
-        `
-        )
+        `)
         .eq("user_id", userId)
         .order("reservation_date", { ascending: false });
 
@@ -26,18 +36,18 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = reservation.restaurant_locations as any;
+        const location = reservation.location as any;
         
         return {
           ...reservation,
-          restaurant: restaurantLocation?.restaurant || null
+          restaurant: location?.restaurant || null
         };
       });
       
       return transformedData as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -57,11 +67,16 @@ export const reservationApi = {
           special_requests, 
           created_at, 
           updated_at,
-          restaurant_locations(
+          location:restaurant_location_id(
             id,
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id(
               id,
               name,
@@ -76,18 +91,18 @@ export const reservationApi = {
       
       // Transform data to include restaurant details
       const transformedData = data.map(reservation => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = reservation.restaurant_locations as any;
+        const location = reservation.location as any;
         
         return {
           ...reservation,
-          restaurant: restaurantLocation?.restaurant || null
+          restaurant: location?.restaurant || null
         };
       });
       
       return transformedData as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -107,52 +122,88 @@ export const reservationApi = {
           special_requests, 
           created_at, 
           updated_at,
-          restaurant_locations(
+          location:restaurant_location_id(
             id,
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id(
               id,
               name,
               image_url
             )
+          ),
+          table:table_id(
+            id,
+            table_number,
+            capacity,
+            section
           )
         `)
         .eq("id", id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       
+      if (!data) {
+        return null;
+      }
+      
       // Transform to include restaurant details
-      // Explicitly handle the nested restaurant object inside restaurant_locations
-      const restaurantLocation = data.restaurant_locations as any;
+      const location = data.location as any;
       
       const transformedData = {
         ...data,
-        restaurant: restaurantLocation?.restaurant || null
+        restaurant: location?.restaurant || null
       };
       
       return transformedData as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_reservation_by_id',
+        reservationId: id
+      });
+      const result = handleApiError(error);
+      return null;
     }
   },
 
   create: async (reservation: ReservationInput) => {
     try {
+      // Validate required fields
+      if (!reservation.user_id || !reservation.restaurant_location_id || !reservation.table_id) {
+        throw new Error("Missing required fields for reservation");
+      }
+      
       const { data, error } = await supabase
         .from("reservations")
         .insert(reservation)
         .select(
-          "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+          `id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at`
         )
         .single();
 
-      if (error) throw error;
+      if (error) {
+        errorTracker.captureError(error, 'error', {
+          context: 'create_reservation',
+          reservation
+        });
+        throw error;
+      }
+      
       return data as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_reservation_catch',
+        reservation
+      });
+      const result = handleApiError(error);
+      return null;
     }
   },
 
@@ -169,7 +220,8 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation[];
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return [];
     }
   },
 
@@ -185,7 +237,8 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return null;
     }
   },
 
@@ -198,9 +251,10 @@ export const reservationApi = {
         .select()
         .single();
       if (error) throw error;
-      return !!data; // Return `true` if deletion was successful
+      return !!data;
     } catch (error) {
-      return handleApiError(error);
+      const result = handleApiError(error);
+      return false;
     }
   },
 
@@ -230,6 +284,11 @@ export const reservationApi = {
             address,
             city,
             state,
+            zip,
+            phone,
+            restaurant_id,
+            created_at,
+            updated_at,
             restaurant:restaurant_id (
               id,
               name,
@@ -245,13 +304,10 @@ export const reservationApi = {
 
       // Transform the data to match the Reservation type
       const formattedData = data.map((item) => {
-        // Explicitly handle the nested restaurant object inside restaurant_locations
-        const restaurantLocation = item.restaurant_locations as any;
-        
         return {
           ...item,
           user: item.profiles || null,
-          restaurant: restaurantLocation?.restaurant || null,
+          restaurant: (item.restaurant_locations as any)?.restaurant || null,
           location: item.restaurant_locations || null,
           table: item.tables || null,
         };
@@ -259,7 +315,9 @@ export const reservationApi = {
 
       return formattedData;
     } catch (error) {
-      console.error("Error getting all reservations:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_all_reservations'
+      });
       return [];
     }
   },
@@ -276,7 +334,11 @@ export const reservationApi = {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error("Error updating reservation status:", error);
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_reservation_status',
+        reservationId: id,
+        status
+      });
       throw error;
     }
   },

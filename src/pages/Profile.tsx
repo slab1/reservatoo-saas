@@ -51,11 +51,16 @@ const ProfileSkeleton = () => (
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { user, logout, updateUserProfile } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, session, logout, updateUserProfile, isLoading: authLoading, isUserDataLoading } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  console.log("Profile page - Auth state:", { user, isAuthLoading: isLoading });
+  console.log("Profile page - Auth state:", { 
+    user: !!user, 
+    session: !!session, 
+    authLoading,
+    isUserDataLoading
+  });
   
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -68,29 +73,36 @@ export default function Profile() {
   });
   
   useEffect(() => {
-    // Add a small delay to allow auth to initialize
-    const timer = setTimeout(() => {
-      console.log("Profile useEffect - Checking auth:", { user });
-      
-      if (!user) {
-        console.log("No user found, redirecting to login");
-        navigate('/login');
-        return;
-      }
-      
-      // Reset form with user values
+    console.log("Profile useEffect - Checking auth:", { 
+      user: !!user, 
+      session: !!session, 
+      authLoading,
+      isUserDataLoading
+    });
+    
+    // Wait for auth to finish loading
+    if (authLoading) {
+      return;
+    }
+    
+    // If no session at all, redirect to login
+    if (!session) {
+      console.log("No session found, redirecting to login");
+      navigate('/login');
+      return;
+    }
+    
+    // If we have user data, set up the form
+    if (user) {
+      console.log("User data available, setting up form");
       form.reset({
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
       });
-      
-      setIsLoading(false);
-    }, 500);
-    
-    return () => clearTimeout(timer);
-  }, [user, navigate, form]);
+    }
+  }, [user, session, authLoading, isUserDataLoading, navigate, form]);
 
   const onSubmit = async (data: ProfileValues) => {
     setIsLoading(true);
@@ -114,8 +126,8 @@ export default function Profile() {
     navigate('/');
   };
 
-  // Show skeleton while loading
-  if (isLoading) {
+  // Show loading while auth is still loading
+  if (authLoading) {
     return (
       <div className="container max-w-4xl mx-auto py-10 px-4">
         <ProfileSkeleton />
@@ -123,8 +135,8 @@ export default function Profile() {
     );
   }
 
-  // If no user after loading, show a more informative message
-  if (!user) {
+  // If no session after loading, show authentication required
+  if (!session) {
     return (
       <div className="container max-w-4xl mx-auto py-10 px-4">
         <Card>
@@ -138,6 +150,48 @@ export default function Profile() {
             <div className="flex justify-center">
               <Button onClick={() => navigate('/login')}>
                 Go to Login
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show user data loading state if still fetching profile
+  if (isUserDataLoading) {
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">My Profile</h1>
+          <Button variant="outline" onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
+        </div>
+        <ProfileSkeleton />
+      </div>
+    );
+  }
+
+  // If no user data but we have a session, something went wrong
+  if (!user) {
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Profile Loading Error</CardTitle>
+            <CardDescription>
+              There was an issue loading your profile data
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-center space-x-2">
+              <Button onClick={() => window.location.reload()}>
+                Retry
+              </Button>
+              <Button variant="outline" onClick={handleLogout}>
+                Logout
               </Button>
             </div>
           </CardContent>
