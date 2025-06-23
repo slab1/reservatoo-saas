@@ -1,27 +1,4 @@
 
-<<<<<<< HEAD
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'sonner';
-import { AuthProvider } from '@/hooks/use-auth';
-import { UserNav } from '@/components/UserNav';
-import Index from '@/pages/Index';
-import Restaurants from '@/pages/Restaurants';
-import RestaurantDetail from '@/pages/RestaurantDetails';
-import Login from '@/pages/Login';
-import SignUp from '@/pages/SignUp';
-import ResetPassword from '@/pages/ResetPassword';
-import Profile from '@/pages/Profile';
-import Reservations from '@/pages/Reservations';
-import Admin from '@/pages/Admin';
-import RestaurantOwner from '@/pages/RestaurantOwner';
-import ChefBookings from '@/pages/ChefBookings';
-import ChefsWarehouse from '@/pages/ChefsWarehouse';
-import DatabaseSetup from '@/pages/DatabaseSetup';
-import AuthSetup from '@/pages/AuthSetup';
-import PaymentSetup from '@/pages/PaymentSetup';
-import ProductionReady from '@/pages/ProductionReady';
-=======
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
@@ -32,7 +9,6 @@ import { NotificationCenter } from '@/components/notifications/NotificationCente
 import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
->>>>>>> 265251d7dbb5fed87bfd0fad9267c82b247cbb90
 
 // Import pages
 import Index from "@/pages/Index";
@@ -104,60 +80,46 @@ function App() {
   }));
 
   function getNotificationType(realtimeType: string): 'success' | 'warning' | 'info' | 'error' {
-    switch (realtimeType) {
-      case 'reservation_confirmed':
-        return 'success';
-      case 'reservation_cancelled':
-        return 'warning';
-      case 'table_ready':
-        return 'success';
-      case 'special_offer':
-        return 'info';
-      case 'review_response':
-        return 'info';
-      default:
-        return 'info';
-    }
+    const typeMap: Record<string, 'success' | 'warning' | 'info' | 'error'> = {
+      reservation_confirmed: 'success',
+      reservation_cancelled: 'warning',
+      table_ready: 'success',
+      special_offer: 'info',
+      review_response: 'info',
+    };
+    return typeMap[realtimeType] || 'info';
   }
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Router>
-<<<<<<< HEAD
-          <div className="min-h-screen bg-background">
-            <UserNav />
-            <main>
-=======
-          <div className="min-h-screen flex flex-col">
-            <Header
-              notificationCenter={
-                <NotificationCenter
-                  notifications={mappedNotifications}
-                  onMarkAsRead={markAsRead}
-                  onMarkAllAsRead={markAllAsRead}
-                  onDismiss={handleDismissNotification}
-                />
-              }
-            />
-            <main className="flex-1">
->>>>>>> 265251d7dbb5fed87bfd0fad9267c82b247cbb90
+          <div className="flex flex-col min-h-screen bg-background">
+            <Header />
+            <main className="flex-grow">
               <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/contact" element={<Contact />} />
+                {/* Authentication Routes */}
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+
+                {/* Main Routes */}
+                <Route path="/" element={<Index />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/contact" element={<Contact />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/favorites" element={<Favorites />} />
+
+                {/* Restaurant Routes */}
                 <Route path="/restaurants" element={<Restaurants />} />
                 <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
                 <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
                 <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
                 <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+
+                {/* Booking Routes */}
                 <Route path="/booking/:restaurantId" element={<Booking />} />
                 <Route path="/booking-confirmed" element={<BookingConfirmed />} />
                 <Route path="/reservations" element={<Reservations />} />
@@ -165,21 +127,37 @@ function App() {
                 <Route path="/chef-bookings" element={<ChefBookings />} />
                 <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
                 <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+
+                {/* Admin Routes */}
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/restaurant-owner" element={<RestaurantOwner />} />
                 <Route path="/database-setup" element={<DatabaseSetup />} />
+
+                {/* Info Pages */}
                 <Route path="/help" element={<Help />} />
                 <Route path="/partner" element={<Partner />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/case-studies" element={<CaseStudies />} />
+
+                {/* Legal Routes */}
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/cookies" element={<CookiePolicy />} />
                 <Route path="/accessibility" element={<Accessibility />} />
+
+                {/* 404 Route */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </main>
             <Footer />
+            <NotificationCenter 
+              notifications={mappedNotifications}
+              onDismiss={handleDismissNotification}
+              onClearAll={markAllAsRead} onMarkAsRead={function (id: string): void {
+                throw new Error("Function not implemented.");
+              } } onMarkAllAsRead={function (): void {
+                throw new Error("Function not implemented.");
+              } }            />
             <PWAInstallPrompt />
             <OfflineIndicator />
           </div>

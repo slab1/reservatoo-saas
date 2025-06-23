@@ -24,6 +24,7 @@ interface NotificationCenterProps {
   onMarkAsRead: (id: string) => void;
   onMarkAllAsRead: () => void;
   onDismiss: (id: string) => void;
+  onClearAll: () => void;
 }
 
 export function NotificationCenter({

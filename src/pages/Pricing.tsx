@@ -1,13 +1,9 @@
-
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
 export default function Pricing() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
       <main className="flex-1">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
           <div className="container mx-auto px-4">
@@ -130,7 +126,6 @@ export default function Pricing() {
           </div>
         </section>
       </main>
-      <Footer />
     </div>
   );
 }

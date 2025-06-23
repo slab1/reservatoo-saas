@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -138,3 +137,5 @@ export function Header({ notificationCenter }: HeaderProps) {
     </header>
   );
 }
+// This component serves as the main header for the application, providing navigation links, a search bar, and user authentication options.
+// It is responsive, adapting to different screen sizes with a mobile menu toggle.

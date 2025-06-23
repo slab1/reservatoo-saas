@@ -120,12 +120,12 @@ export function UsersTable() {
       console.log("Update role result:", result);
       
       // Type guard to check if the result is an error
-      const isErrorResult = (res: any): res is { error: string } => {
+      const isErrorResult = (res: unknown): res is { error: string } => {
         return res && typeof res === 'object' && 'error' in res && typeof res.error === 'string';
       };
 
       // Type guard to check if the result is a success response
-      const isSuccessResult = (res: any): res is { id: any; role: UserRole } => {
+      const isSuccessResult = (res: unknown): res is { id: unknown; role: UserRole } => {
         return res && typeof res === 'object' && 'id' in res && 'role' in res && !('error' in res);
       };
 
