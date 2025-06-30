@@ -40,6 +40,7 @@ interface AdminSidebarProps {
   canManageUsers: boolean;
   canCreateDemoPayments: boolean;
   canManageDatabase: boolean;
+  canManageStaff: boolean;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -48,7 +49,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onTabChange,
   canManageUsers,
   canCreateDemoPayments,
-  canManageDatabase
+  canManageDatabase,
+  canManageStaff
 }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -164,6 +166,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <span>Database</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+          )}
+          
+          {canManageStaff && (
+            <>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  className={activeTab === "staff-dashboard" ? "bg-accent text-accent-foreground" : ""}
+                  onClick={() => onTabChange("staff-dashboard")}
+                >
+                  <Users className="mr-2 h-4 w-4" />
+                  <span>Staff Dashboard</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  className={activeTab === "staff" ? "bg-accent text-accent-foreground" : ""}
+                  onClick={() => onTabChange("staff")}
+                >
+                  <Users className="mr-2 h-4 w-4" />
+                  <span>Staff Management</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </>
           )}
         </SidebarMenu>
         

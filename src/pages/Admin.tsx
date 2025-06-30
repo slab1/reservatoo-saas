@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,6 +20,8 @@ import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { DatabaseSeeder } from "@/components/admin/DatabaseSeeder";
+import StaffDashboard from "@/pages/StaffDashboard";
+import StaffPage from "@/pages/StaffPage";
 
 export default function Admin() {
   // Get tab from URL query param
@@ -101,6 +102,7 @@ export default function Admin() {
   const canManageUsers = user.role === 'admin' || user.role === 'superadmin';
   const canCreateDemoPayments = user.role === 'superadmin';
   const canManageDatabase = user.role === 'superadmin';
+  const canManageStaff = user.role === 'admin' || user.role === 'superadmin';
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -116,6 +118,7 @@ export default function Admin() {
           canManageUsers={canManageUsers}
           canCreateDemoPayments={canCreateDemoPayments}
           canManageDatabase={canManageDatabase}
+          canManageStaff={canManageStaff}
         />
 
         <SidebarInset className="flex-1 overflow-auto">
@@ -145,6 +148,7 @@ export default function Admin() {
                 onTabChange={handleTabChange}
                 canManageUsers={canManageUsers}
                 canCreateDemoPayments={canCreateDemoPayments}
+                canManageStaff={canManageStaff}
               />
             )}
 
@@ -154,6 +158,8 @@ export default function Admin() {
             {canManageUsers && activeTab === "users" && <UsersTable />}
             {canCreateDemoPayments && activeTab === "payments" && <DemoPaymentForm />}
             {canManageDatabase && activeTab === "database" && <DatabaseSeeder />}
+            {canManageStaff && activeTab === "staff-dashboard" && <StaffDashboard />}
+            {canManageStaff && activeTab === "staff" && <StaffPage />}
           </div>
         </SidebarInset>
       </div>

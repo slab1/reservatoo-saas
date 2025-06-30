@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,12 +9,14 @@ interface AdminOverviewProps {
   onTabChange: (tab: string) => void;
   canManageUsers: boolean;
   canCreateDemoPayments: boolean;
+  canManageStaff: boolean;
 }
 
 export const AdminOverview: React.FC<AdminOverviewProps> = ({ 
   onTabChange, 
   canManageUsers, 
-  canCreateDemoPayments 
+  canCreateDemoPayments, 
+  canManageStaff 
 }) => {
   return (
     <div className="space-y-4">
@@ -24,6 +25,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
         onTabChange={onTabChange}
         canManageUsers={canManageUsers}
         canCreateDemoPayments={canCreateDemoPayments}
+        canManageStaff={canManageStaff}
       />
     </div>
   );
