@@ -309,12 +309,55 @@ export type UserType = {
   role: string;
   phone?: string;
   address?: string;
-  reservations?: any[];
+  reservations?: unknown[];
   createdAt?: string;
   user_metadata?: {
     first_name?: string;
     last_name?: string;
     phone?: string;
-    [key: string]: any;
+    [key: string]: Json;
   };
 } | null;
+
+export type StaffRole = 'waiter' | 'chef' | 'manager' | 'host' | 'bartender' | 'cleaner' | 'other';
+
+export interface StaffProfile extends Profile {
+  staff_role: StaffRole;
+  employment_status: 'active' | 'inactive' | 'terminated';
+  hire_date: string;
+  termination_date?: string;
+  schedule?: StaffSchedule[];
+  preferences?: StaffSchedulePreference[];
+  time_off_requests?: StaffTimeOffRequest[];
+}
+
+export interface StaffSchedule {
+  id: string;
+  staff_id: string;
+  schedule_date: string;
+  shift_type_id?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffSchedulePreference {
+  id: string;
+  staff_id: string;
+  day_of_week: string;
+  preferred_shift_type_id?: string;
+  availability?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffTimeOffRequest {
+  id: string;
+  staff_id: string;
+  start_date: string;
+  end_date: string;
+  reason?: string;
+  status: 'pending' | 'approved' | 'denied';
+  created_at: string;
+  updated_at: string;
+}
