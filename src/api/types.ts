@@ -29,6 +29,11 @@ export interface Profile {
   last_name: string;
   email: string;
   phone?: string;
+  staff_role?: string;
+  employment_status?: 'active' | 'inactive' | 'terminated';
+  hire_date?: string;
+  termination_date?: string;
+  role: UserRole;
   created_at: string;
   updated_at: string;
   reservations?: Reservation[];
@@ -322,6 +327,7 @@ export type UserType = {
 export type StaffRole = 'waiter' | 'chef' | 'manager' | 'host' | 'bartender' | 'cleaner' | 'other';
 
 export interface StaffProfile extends Profile {
+  id: string;
   staff_role: StaffRole;
   employment_status: 'active' | 'inactive' | 'terminated';
   hire_date: string;

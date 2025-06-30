@@ -6,8 +6,7 @@ import { StaffProfile } from "@/api/types";
 async function fetchStaff(): Promise<StaffProfile[]> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, staff_role, employment_status, hire_date, termination_date")
-    .eq("staff_role", "staff");
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date")
   if (error) throw error;
   // You may need to map/transform data to match StaffProfile if your schema differs
   return data as unknown as StaffProfile[];
