@@ -33,7 +33,7 @@ export interface Profile {
   employment_status?: 'active' | 'inactive' | 'terminated';
   hire_date?: string;
   termination_date?: string;
-  role: UserRole;
+  role?: string; // Make role optional to fix the Profile error
   created_at: string;
   updated_at: string;
   reservations?: Reservation[];

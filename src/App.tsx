@@ -46,6 +46,7 @@ import ChefBookingDetails from "@/pages/ChefBookingDetails";
 import ChefsWarehouse from "@/pages/ChefsWarehouse";
 import StaffPage from "@/pages/StaffPage";
 import StaffDashboard from "@/pages/StaffDashboard";
+import Inventory from "@/pages/Inventory";
 
 // Create a client
 const queryClient = new QueryClient({
@@ -132,6 +133,9 @@ function App() {
                 {/* Staff Management */}
                 <Route path="/staff" element={<StaffPage />} />
                 <Route path="/staff-dashboard" element={<StaffDashboard />} />
+
+                {/* Inventory Management */}
+                <Route path="/inventory" element={<Inventory />} />
 
                 {/* Admin Routes */}
                 <Route path="/admin" element={<Admin />} />

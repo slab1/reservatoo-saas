@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Table as TableType } from '@/api/types';
@@ -103,60 +102,23 @@ export const tableApi = {
     }
   },
   
-  getAvailableTables: async (locationId: string, date: string, time: string, partySize: number): Promise<Table[]> => {
+  getAvailableTables: async (params: {
+    location_id: string;
+    reservation_date: string;
+    reservation_time: string;
+    party_size: number;
+  }) => {
     try {
-      if (!locationId || !date || !time || !partySize) {
-        errorTracker.captureError(
-          new Error("Missing parameters in getAvailableTables"),
-          'warning',
-          {
-            context: 'get_available_tables_validation',
-            locationId,
-            date,
-            time,
-            partySize
-          }
-        );
-        return [];
-      }
-      
-      // Use the new database function to get available tables
-      const { data, error } = await supabase
-        .rpc('get_available_tables', {
-          p_location_id: locationId,
-          p_date: date,
-          p_time: time,
-          p_party_size: partySize
-        });
-
-      if (error) {
-        errorTracker.captureError(error, 'error', {
-          context: 'get_available_tables_rpc',
-          locationId,
-          date,
-          time,
-          partySize
-        });
-        throw error;
-      }
-      
-      // Transform the partial data to include missing properties
-      const transformedData = (data || []).map((table: any) => ({
-        ...table,
-        is_available: true, // These are available by definition from the function
-        created_at: new Date().toISOString(), // Default values for missing properties
-        updated_at: new Date().toISOString()
-      })) as Table[];
-      
-      return transformedData;
-    } catch (error) {
-      errorTracker.captureError(error as Error, 'error', {
-        context: 'get_available_tables',
-        locationId,
-        date,
-        time,
-        partySize
+      const { data, error } = await supabase.rpc('get_available_tables', {
+        location_id: params.location_id,
+        reservation_date: params.reservation_date,
+        reservation_time: params.reservation_time,
+        party_size: params.party_size,
       });
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
       handleApiError(error);
       return [];
     }
