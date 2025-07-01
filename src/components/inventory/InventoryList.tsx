@@ -29,13 +29,15 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
             id,
             name,
             category,
-            unit,
-            description
+            unit_of_measure,
+            description,
+            minimum_stock_level,
+            cost_per_unit
           )
         `);
 
       if (showLowStockOnly) {
-        query = query.lte('current_quantity', supabase.raw('minimum_quantity'));
+        query = query.lte('current_quantity', 10); // Simple threshold instead of comparing to minimum_quantity
       }
 
       const { data, error } = await query.order('current_quantity', { ascending: true });
@@ -46,7 +48,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
       let filteredData = data || [];
       if (searchTerm) {
         filteredData = filteredData.filter((item) =>
-          item.ingredients?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.ingredients?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           item.ingredients?.category?.toLowerCase().includes(searchTerm.toLowerCase())
         );
       }
@@ -96,12 +98,13 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
   return (
     <div className="space-y-4">
       {inventoryItems.map((item) => {
-        const stockPercentage = item.minimum_quantity > 0 
-          ? Math.min((item.current_quantity / item.minimum_quantity) * 100, 100)
+        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
+        const stockPercentage = minimumLevel > 0 
+          ? Math.min((item.current_quantity / minimumLevel) * 100, 100)
           : 100;
         
-        const isLowStock = item.current_quantity <= (item.minimum_quantity || 0);
-        const isCritical = item.current_quantity <= (item.minimum_quantity || 0) * 0.5;
+        const isLowStock = item.current_quantity <= minimumLevel;
+        const isCritical = item.current_quantity <= minimumLevel * 0.5;
 
         return (
           <Card key={item.id} className={isCritical ? 'border-destructive' : ''}>
@@ -109,9 +112,9 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <div>
-                    <CardTitle className="text-lg">{item.ingredients?.name}</CardTitle>
+                    <CardTitle className="text-lg">{item.ingredients?.name || 'Unknown Ingredient'}</CardTitle>
                     <p className="text-sm text-muted-foreground">
-                      {item.ingredients?.category} • {item.ingredients?.unit}
+                      {item.ingredients?.category || 'No Category'} • {item.ingredients?.unit_of_measure || 'units'}
                     </p>
                   </div>
                   {isLowStock && (
@@ -140,20 +143,20 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div>
                   <p className="text-sm font-medium">Current Stock</p>
-                  <p className="text-2xl font-bold">{item.current_quantity}</p>
+                  <p className="text-2xl font-bold">{item.current_quantity || 0}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Minimum Level</p>
-                  <p className="text-lg">{item.minimum_quantity || 0}</p>
+                  <p className="text-lg">{minimumLevel}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Unit Cost</p>
-                  <p className="text-lg">${(item.unit_cost || 0).toFixed(2)}</p>
+                  <p className="text-lg">${(item.ingredients?.cost_per_unit || 0).toFixed(2)}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Total Value</p>
                   <p className="text-lg font-semibold">
-                    ${((item.current_quantity || 0) * (item.unit_cost || 0)).toFixed(2)}
+                    ${((item.current_quantity || 0) * (item.ingredients?.cost_per_unit || 0)).toFixed(2)}
                   </p>
                 </div>
               </div>

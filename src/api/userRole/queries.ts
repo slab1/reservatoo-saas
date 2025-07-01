@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { UserRole, ApiErrorResponse } from "../types";
@@ -106,8 +107,9 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
       if (roleError) throw roleError;
 
       const ROLE_HIERARCHY: Record<UserRole, number> = {
-        superadmin: 4,
-        admin: 3,
+        superadmin: 5,
+        admin: 4,
+        restaurant_owner: 3,
         manager: 2,
         staff: 1,
         user: 0,
@@ -136,14 +138,13 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
 
     if (error) throw error;
 
-    // Fix: Include restaurant_owner in the stats
     const stats: Record<UserRole, number> = {
       user: 0,
       staff: 0,
       manager: 0,
       admin: 0,
       superadmin: 0,
-      restaurant_owner: 0, // Fix: Add missing restaurant_owner
+      restaurant_owner: 0,
     };
 
     data?.forEach((item) => {
@@ -161,7 +162,7 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
       manager: 0,
       admin: 0,
       superadmin: 0,
-      restaurant_owner: 0, // Fix: Add missing restaurant_owner
+      restaurant_owner: 0,
     };
   }
 };

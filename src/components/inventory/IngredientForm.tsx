@@ -15,9 +15,11 @@ import { useToast } from '@/hooks/use-toast';
 const ingredientSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   category: z.string().min(1, 'Category is required'),
-  unit: z.string().min(1, 'Unit is required'),
+  unit_of_measure: z.string().min(1, 'Unit is required'),
   description: z.string().optional(),
-  allergens: z.string().optional(),
+  minimum_stock_level: z.number().min(0).optional(),
+  maximum_stock_level: z.number().min(0).optional(),
+  cost_per_unit: z.number().min(0).optional(),
 });
 
 type IngredientFormData = z.infer<typeof ingredientSchema>;
@@ -59,9 +61,11 @@ export function IngredientForm() {
     defaultValues: {
       name: '',
       category: '',
-      unit: '',
+      unit_of_measure: '',
       description: '',
-      allergens: '',
+      minimum_stock_level: 0,
+      maximum_stock_level: 0,
+      cost_per_unit: 0,
     },
   });
 
@@ -72,9 +76,11 @@ export function IngredientForm() {
         .insert([{
           name: data.name,
           category: data.category,
-          unit: data.unit,
+          unit_of_measure: data.unit_of_measure,
           description: data.description || null,
-          allergens: data.allergens ? data.allergens.split(',').map(a => a.trim()) : null,
+          minimum_stock_level: data.minimum_stock_level || 0,
+          maximum_stock_level: data.maximum_stock_level || 0,
+          cost_per_unit: data.cost_per_unit || 0,
         }]);
 
       if (error) throw error;
@@ -141,7 +147,7 @@ export function IngredientForm() {
 
         <FormField
           control={form.control}
-          name="unit"
+          name="unit_of_measure"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Unit of Measurement</FormLabel>
@@ -181,22 +187,46 @@ export function IngredientForm() {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="allergens"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Allergens (Optional)</FormLabel>
-              <FormControl>
-                <Input 
-                  placeholder="e.g., nuts, dairy, gluten (comma separated)"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="minimum_stock_level"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Minimum Stock Level</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number"
+                    placeholder="0"
+                    {...field}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="cost_per_unit"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cost per Unit</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    {...field}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <Button 
           type="submit" 

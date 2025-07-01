@@ -1,263 +1,266 @@
 
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle, Package, TrendingUp, Download } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Search, Package, AlertTriangle, TrendingDown, Plus } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { InventoryList } from './InventoryList';
 import { IngredientForm } from './IngredientForm';
 import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
 
-interface InventoryStats {
-  totalIngredients: number;
-  lowStockItems: number;
-  totalValue: number;
-  recentTransactions: number;
-}
-
 export function InventoryDashboard() {
-  const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  // Get inventory statistics
+  const { data: stats } = useQuery({
     queryKey: ['inventory-stats'],
-    queryFn: async (): Promise<InventoryStats> => {
-      const { data: ingredients } = await supabase.from('ingredients').select('*');
-      const { data: stockLevels } = await supabase.from('stock_levels').select('*');
-      const { data: transactions } = await supabase
-        .from('stock_transactions')
-        .select('*')
-        .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
-
-      const lowStockCount = stockLevels?.filter(
-        (item) => item.current_quantity <= (item.minimum_quantity || 0)
-      ).length || 0;
-
-      return {
-        totalIngredients: ingredients?.length || 0,
-        lowStockItems: lowStockCount,
-        totalValue: stockLevels?.reduce((sum, item) => sum + (item.current_quantity * (item.unit_cost || 0)), 0) || 0,
-        recentTransactions: transactions?.length || 0,
-      };
-    },
-  });
-
-  const { data: lowStockItems, isLoading: lowStockLoading } = useQuery({
-    queryKey: ['low-stock-items'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: stockData, error: stockError } = await supabase
         .from('stock_levels')
         .select(`
           *,
           ingredients:ingredient_id (
-            name,
-            unit
+            minimum_stock_level,
+            cost_per_unit
+          )
+        `);
+
+      if (stockError) throw stockError;
+
+      const totalItems = stockData?.length || 0;
+      const lowStockItems = stockData?.filter(item => {
+        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
+        return item.current_quantity <= minimumLevel;
+      }).length || 0;
+
+      const totalValue = stockData?.reduce((sum, item) => {
+        const cost = item.ingredients?.cost_per_unit || 0;
+        return sum + (item.current_quantity * cost);
+      }, 0) || 0;
+
+      const criticalItems = stockData?.filter(item => {
+        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
+        return item.current_quantity <= minimumLevel * 0.5;
+      }).length || 0;
+
+      return {
+        totalItems,
+        lowStockItems,
+        criticalItems,
+        totalValue,
+      };
+    },
+  });
+
+  const { data: recentTransactions } = useQuery({
+    queryKey: ['recent-transactions'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('stock_transactions')
+        .select(`
+          *,
+          ingredients:ingredient_id (
+            name
+          ),
+          profiles:created_by (
+            first_name,
+            last_name
           )
         `)
-        .lte('current_quantity', supabase.raw('minimum_quantity'));
+        .order('created_at', { ascending: false })
+        .limit(5);
 
       if (error) throw error;
       return data || [];
     },
   });
 
-  if (statsLoading) {
-    return <div className="flex items-center justify-center h-64">Loading inventory data...</div>;
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Inventory Management</h1>
-          <p className="text-muted-foreground">Manage ingredients, track stock levels, and monitor usage</p>
+          <h1 className="text-3xl font-bold tracking-tight">Inventory Management</h1>
+          <p className="text-muted-foreground">
+            Track ingredients, manage stock levels, and monitor inventory health
+          </p>
         </div>
-        <Button>
-          <Download className="mr-2 h-4 w-4" />
-          Export Report
+        <Button onClick={() => setActiveTab('add-ingredient')}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Ingredient
         </Button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* Statistics Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Ingredients</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Items</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalIngredients || 0}</div>
+            <div className="text-2xl font-bold">{stats?.totalItems || 0}</div>
+            <p className="text-xs text-muted-foreground">Unique ingredients tracked</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Low Stock Items</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-destructive" />
+            <AlertTriangle className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{stats?.lowStockItems || 0}</div>
+            <div className="text-2xl font-bold text-yellow-600">{stats?.lowStockItems || 0}</div>
+            <p className="text-xs text-muted-foreground">Need restocking soon</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Inventory Value</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Critical Items</CardTitle>
+            <TrendingDown className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${stats?.totalValue?.toFixed(2) || '0.00'}</div>
+            <div className="text-2xl font-bold text-red-600">{stats?.criticalItems || 0}</div>
+            <p className="text-xs text-muted-foreground">Immediate attention required</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recent Transactions</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Value</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.recentTransactions || 0}</div>
-            <p className="text-xs text-muted-foreground">Last 7 days</p>
+            <div className="text-2xl font-bold">${(stats?.totalValue || 0).toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground">Current inventory worth</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Low Stock Alert */}
-      {!lowStockLoading && lowStockItems && lowStockItems.length > 0 && (
-        <Alert className="border-destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>{lowStockItems.length} items</strong> are running low on stock and need attention.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {/* Search */}
-      <div className="flex items-center space-x-2">
-        <Input
-          placeholder="Search ingredients..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-sm"
-        />
-      </div>
-
-      {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="ingredients">Ingredients</TabsTrigger>
+          <TabsTrigger value="add-ingredient">Add Ingredient</TabsTrigger>
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
-          <InventoryList searchTerm={searchTerm} showLowStockOnly />
+          {/* Search and Filter Controls */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Inventory Items</CardTitle>
+              <CardDescription>Manage your ingredient inventory and stock levels</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center space-x-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search ingredients..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="low-stock"
+                    checked={showLowStockOnly}
+                    onCheckedChange={setShowLowStockOnly}
+                  />
+                  <Label htmlFor="low-stock">Low stock only</Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <InventoryList searchTerm={searchTerm} showLowStockOnly={showLowStockOnly} />
+
+          {/* Recent Transactions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Transactions</CardTitle>
+              <CardDescription>Latest inventory movements and updates</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {recentTransactions && recentTransactions.length > 0 ? (
+                <div className="space-y-2">
+                  {recentTransactions.map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
+                      <div>
+                        <p className="font-medium">{transaction.ingredients?.name || 'Unknown Ingredient'}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {transaction.transaction_type} • {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium">
+                          {transaction.profiles?.first_name} {transaction.profiles?.last_name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(transaction.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-4">No recent transactions</p>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="ingredients" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <InventoryList searchTerm={searchTerm} />
-            </div>
-            <div>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Add New Ingredient</CardTitle>
-                  <CardDescription>Register a new ingredient in your inventory</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <IngredientForm />
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+        <TabsContent value="add-ingredient">
+          <Card>
+            <CardHeader>
+              <CardTitle>Add New Ingredient</CardTitle>
+              <CardDescription>Add a new ingredient to your inventory system</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <IngredientForm />
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="transactions" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <StockTransactionList />
-            </div>
-            <div>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Record Transaction</CardTitle>
-                  <CardDescription>Add or remove stock from inventory</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <StockTransactionForm />
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+        <TabsContent value="transactions">
+          <Card>
+            <CardHeader>
+              <CardTitle>Record Stock Transaction</CardTitle>
+              <CardDescription>Add or remove stock quantities</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StockTransactionForm />
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="reports" className="space-y-4">
+        <TabsContent value="reports">
           <InventoryReports />
+        </TabsContent>
+
+        <TabsContent value="settings">
+          <Card>
+            <CardHeader>
+              <CardTitle>Inventory Settings</CardTitle>
+              <CardDescription>Configure inventory management preferences</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">Settings coming soon...</p>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
-  );
-}
-
-function StockTransactionList() {
-  const { data: transactions, isLoading } = useQuery({
-    queryKey: ['stock-transactions'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('stock_transactions')
-        .select(`
-          *,
-          ingredients:ingredient_id (name, unit),
-          profiles:created_by (first_name, last_name)
-        `)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  if (isLoading) return <div>Loading transactions...</div>;
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recent Transactions</CardTitle>
-        <CardDescription>Latest stock movements and adjustments</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {transactions?.map((transaction) => (
-            <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Badge variant={transaction.transaction_type === 'in' ? 'default' : 'destructive'}>
-                  {transaction.transaction_type === 'in' ? '+' : '-'}{Math.abs(transaction.quantity_change)}
-                </Badge>
-                <div>
-                  <p className="font-medium">{transaction.ingredients?.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {transaction.reason} • {new Date(transaction.created_at).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">
-                  By {transaction.profiles?.first_name} {transaction.profiles?.last_name}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
   );
 }
