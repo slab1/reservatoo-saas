@@ -122,6 +122,59 @@ export type Database = {
         }
         Relationships: []
       }
+      ingredients: {
+        Row: {
+          category: string | null
+          cost_per_unit: number | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          maximum_stock_level: number | null
+          minimum_stock_level: number | null
+          name: string
+          supplier_id: string | null
+          unit_of_measure: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          cost_per_unit?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          maximum_stock_level?: number | null
+          minimum_stock_level?: number | null
+          name: string
+          supplier_id?: string | null
+          unit_of_measure: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          cost_per_unit?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          maximum_stock_level?: number | null
+          minimum_stock_level?: number | null
+          name?: string
+          supplier_id?: string | null
+          unit_of_measure?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingredients_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loyalty_points: {
         Row: {
           created_at: string
@@ -313,31 +366,91 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          employment_status: string | null
           first_name: string
+          hire_date: string | null
           id: string
           last_name: string
           phone: string | null
+          role: string | null
+          staff_role: string | null
+          termination_date: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           email: string
+          employment_status?: string | null
           first_name: string
-          id: string
+          hire_date?: string | null
+          id?: string
           last_name: string
           phone?: string | null
+          role?: string | null
+          staff_role?: string | null
+          termination_date?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           email?: string
+          employment_status?: string | null
           first_name?: string
+          hire_date?: string | null
           id?: string
           last_name?: string
           phone?: string | null
+          role?: string | null
+          staff_role?: string | null
+          termination_date?: string | null
           updated_at?: string
         }
         Relationships: []
+      }
+      recipes: {
+        Row: {
+          created_at: string
+          id: string
+          ingredient_id: string | null
+          menu_item_id: string | null
+          notes: string | null
+          quantity_needed: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string | null
+          menu_item_id?: string | null
+          notes?: string | null
+          quantity_needed: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string | null
+          menu_item_id?: string | null
+          notes?: string | null
+          quantity_needed?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipes_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reservations: {
         Row: {
@@ -913,6 +1026,36 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_profiles: {
+        Row: {
+          created_at: string
+          employment_status: string
+          hire_date: string
+          id: string
+          staff_role: string
+          termination_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          employment_status: string
+          hire_date: string
+          id?: string
+          staff_role: string
+          termination_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employment_status?: string
+          hire_date?: string
+          id?: string
+          staff_role?: string
+          termination_date?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       staff_schedules: {
         Row: {
           created_at: string
@@ -957,6 +1100,161 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      stock_levels: {
+        Row: {
+          current_quantity: number | null
+          id: string
+          ingredient_id: string | null
+          last_updated: string
+          last_updated_by: string | null
+          reserved_quantity: number | null
+          restaurant_location_id: string | null
+        }
+        Insert: {
+          current_quantity?: number | null
+          id?: string
+          ingredient_id?: string | null
+          last_updated?: string
+          last_updated_by?: string | null
+          reserved_quantity?: number | null
+          restaurant_location_id?: string | null
+        }
+        Update: {
+          current_quantity?: number | null
+          id?: string
+          ingredient_id?: string | null
+          last_updated?: string
+          last_updated_by?: string | null
+          reserved_quantity?: number | null
+          restaurant_location_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_levels_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_levels_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_levels_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transactions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          ingredient_id: string | null
+          notes: string | null
+          quantity_change: number
+          reference_id: string | null
+          restaurant_location_id: string | null
+          total_cost: number | null
+          transaction_type: string
+          unit_cost: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ingredient_id?: string | null
+          notes?: string | null
+          quantity_change: number
+          reference_id?: string | null
+          restaurant_location_id?: string | null
+          total_cost?: number | null
+          transaction_type: string
+          unit_cost?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ingredient_id?: string | null
+          notes?: string | null
+          quantity_change?: number
+          reference_id?: string | null
+          restaurant_location_id?: string | null
+          total_cost?: number | null
+          transaction_type?: string
+          unit_cost?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transactions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transactions_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transactions_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          address: string | null
+          contact_person: string | null
+          created_at: string
+          email: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       table_layouts: {
         Row: {
@@ -1265,15 +1563,22 @@ export type Database = {
     }
     Functions: {
       can_manage_role: {
-        Args: { manager_role: string; target_role: string }
+        Args:
+          | Record<PropertyKey, never>
+          | { manager_role: string; target_role: string }
+          | { target_role: string }
+        Returns: boolean
+      }
+      can_view_all_reservations: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       get_available_tables: {
         Args: {
-          p_location_id: string
-          p_date: string
-          p_time: string
-          p_party_size: number
+          location_id: string
+          reservation_date: string
+          reservation_time: string
+          party_size: number
         }
         Returns: {
           id: string
@@ -1284,40 +1589,16 @@ export type Database = {
         }[]
       }
       get_user_role: {
-        Args: { user_id: string }
+        Args: Record<PropertyKey, never> | { user_id: string }
         Returns: string
       }
-      gtrgm_compress: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_decompress: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_in: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_options: {
-        Args: { "": unknown }
-        Returns: undefined
-      }
-      gtrgm_out: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      set_limit: {
-        Args: { "": number }
-        Returns: number
-      }
-      show_limit: {
+      has_menu_category_permission: {
         Args: Record<PropertyKey, never>
-        Returns: number
+        Returns: boolean
       }
-      show_trgm: {
-        Args: { "": string }
-        Returns: string[]
+      is_staff: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       user_has_role: {
         Args:
@@ -1326,7 +1607,9 @@ export type Database = {
         Returns: boolean
       }
       user_roles: {
-        Args: { user_id: string; required_role: string }
+        Args:
+          | Record<PropertyKey, never>
+          | { user_id: string; required_role: string }
         Returns: boolean
       }
     }
