@@ -41,6 +41,7 @@ interface AdminSidebarProps {
   canCreateDemoPayments: boolean;
   canManageDatabase: boolean;
   canManageStaff: boolean;
+  isRestaurantOwner?: boolean;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -50,7 +51,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   canManageUsers,
   canCreateDemoPayments,
   canManageDatabase,
-  canManageStaff
+  canManageStaff,
+  isRestaurantOwner
 }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -189,6 +191,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </>
+          )}
+          
+          {isRestaurantOwner && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className={activeTab === "restaurant-owner" ? "bg-accent text-accent-foreground" : ""}
+                onClick={() => onTabChange("restaurant-owner")}
+              >
+                <Utensils className="mr-2 h-4 w-4" />
+                <span>Restaurant Owner</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           )}
         </SidebarMenu>
         

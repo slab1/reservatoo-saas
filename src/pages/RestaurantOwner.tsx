@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,6 +12,10 @@ import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
 import { Utensils, CalendarDays, Menu, CreditCard, Settings, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { reservationApi } from "@/api/reservation";
+import { menuItemApi } from "@/api/menuItem";
+import { paymentApi } from "@/api/payment";
+import { reviewsApi } from "@/api/reviews";
 
 export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
@@ -20,6 +23,12 @@ export default function RestaurantOwnerDashboard() {
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [overviewStats, setOverviewStats] = useState({
+    reservations: 0,
+    menuItems: 0,
+    revenue: 0,
+    rating: null as number | null,
+  });
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -43,6 +52,37 @@ export default function RestaurantOwnerDashboard() {
 
     fetchRestaurants();
   }, [user]);
+
+  useEffect(() => {
+    async function fetchOverviewStats() {
+      if (!selectedRestaurant) return;
+      try {
+        // Fetch reservations count
+        const reservations = await reservationApi.getByLocationId(selectedRestaurant.id);
+        // Fetch menu items count
+        const menuItems = await menuItemApi.getByRestaurantId(selectedRestaurant.id);
+        // Fetch revenue (sum of payments)
+        const revenueMetrics = await paymentApi.getRevenueMetrics(selectedRestaurant.id, "all");
+        // Fetch average rating
+        const reviews = await reviewsApi.getByRestaurantId(selectedRestaurant.id);
+        setOverviewStats({
+          reservations: reservations.length,
+          menuItems: menuItems.length,
+          revenue: revenueMetrics?.totalRevenue || 0,
+          rating: reviews.length > 0 ? (reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length) : null,
+        });
+      } catch (err) {
+        setOverviewStats({ reservations: 0, menuItems: 0, revenue: 0, rating: null });
+      }
+    }
+
+    fetchOverviewStats();
+  }, [selectedRestaurant]);
+
+  // Quick action handlers
+  const handleAddMenuItems = () => setActiveTab("menu");
+  const handleSetAvailability = () => setActiveTab("settings");
+  const handleRestaurantSettings = () => setActiveTab("settings");
 
   if (!user) {
     return (
@@ -167,8 +207,9 @@ export default function RestaurantOwnerDashboard() {
                   <CalendarDays className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">0</div>
-                  <p className="text-xs text-muted-foreground">No reservations yet</p>
+                  <div className="text-2xl font-bold">{overviewStats.reservations}</div>
+                  <p className="text-xs text-muted-foreground">{overviewStats.reservations === 0 ? "No reservations yet" : ""}</p>
+                  <div className="mt-2 text-xs text-muted-foreground">Last 30 days: {/* TODO: show last 30 days count */}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -177,8 +218,9 @@ export default function RestaurantOwnerDashboard() {
                   <Menu className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">0</div>
-                  <p className="text-xs text-muted-foreground">No menu items yet</p>
+                  <div className="text-2xl font-bold">{overviewStats.menuItems}</div>
+                  <p className="text-xs text-muted-foreground">{overviewStats.menuItems === 0 ? "No menu items yet" : ""}</p>
+                  <div className="mt-2 text-xs text-muted-foreground">Most popular: {/* TODO: show most popular item */}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -187,8 +229,9 @@ export default function RestaurantOwnerDashboard() {
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">$0</div>
-                  <p className="text-xs text-muted-foreground">No revenue yet</p>
+                  <div className="text-2xl font-bold">${overviewStats.revenue.toLocaleString()}</div>
+                  <p className="text-xs text-muted-foreground">{overviewStats.revenue === 0 ? "No revenue yet" : ""}</p>
+                  <div className="mt-2 text-xs text-muted-foreground">Last 30 days: {/* TODO: show last 30 days revenue */}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -197,8 +240,9 @@ export default function RestaurantOwnerDashboard() {
                   <Utensils className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">-</div>
-                  <p className="text-xs text-muted-foreground">No reviews yet</p>
+                  <div className="text-2xl font-bold">{overviewStats.rating !== null ? overviewStats.rating.toFixed(1) : '-'}</div>
+                  <p className="text-xs text-muted-foreground">{overviewStats.rating === null ? "No reviews yet" : ""}</p>
+                  <div className="mt-2 text-xs text-muted-foreground">Recent review: {/* TODO: show recent review */}</div>
                 </CardContent>
               </Card>
             </div>
@@ -209,15 +253,15 @@ export default function RestaurantOwnerDashboard() {
                 <CardDescription>Common tasks to get your restaurant up and running</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleAddMenuItems}>
                   <Menu className="h-6 w-6" />
                   <span>Add Menu Items</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleSetAvailability}>
                   <CalendarDays className="h-6 w-6" />
                   <span>Set Availability</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleRestaurantSettings}>
                   <Settings className="h-6 w-6" />
                   <span>Restaurant Settings</span>
                 </Button>

@@ -7,7 +7,7 @@ export type Json =
   | { [key: string]: Json }
   | Json[];
 
-export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin';
+export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin' | 'restaurant_owner';
 export type User = 'customer' | 'partner';
 
 // Standardized API error response type

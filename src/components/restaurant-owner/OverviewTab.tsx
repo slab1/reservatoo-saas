@@ -11,7 +11,15 @@ import { WaitlistManagement } from "./WaitlistManagement";
 interface Restaurant {
   id: string;
   name: string;
-  locations?: any[];
+  locations?: unknown[];
+}
+
+interface Reservation {
+  id: string;
+  party_size: number;
+  reservation_date: string;
+  reservation_time: string;
+  status: string;
 }
 
 interface OverviewTabProps {
@@ -19,7 +27,7 @@ interface OverviewTabProps {
   totalLocations: number;
   totalReservations: number;
   pendingReservations: number;
-  reservations?: any[];
+  reservations?: Reservation[];
   onTabChange: (tab: string) => void;
 }
 

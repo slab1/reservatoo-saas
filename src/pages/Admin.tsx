@@ -103,6 +103,8 @@ export default function Admin() {
   const canCreateDemoPayments = user.role === 'superadmin';
   const canManageDatabase = user.role === 'superadmin';
   const canManageStaff = user.role === 'admin' || user.role === 'superadmin';
+  // Remove this line if "restaurant_owner" is not a valid role for admin page access
+  const isRestaurantOwner = false;
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -119,6 +121,7 @@ export default function Admin() {
           canCreateDemoPayments={canCreateDemoPayments}
           canManageDatabase={canManageDatabase}
           canManageStaff={canManageStaff}
+          isRestaurantOwner={isRestaurantOwner}
         />
 
         <SidebarInset className="flex-1 overflow-auto">
@@ -160,6 +163,19 @@ export default function Admin() {
             {canManageDatabase && activeTab === "database" && <DatabaseSeeder />}
             {canManageStaff && activeTab === "staff-dashboard" && <StaffDashboard />}
             {canManageStaff && activeTab === "staff" && <StaffPage />}
+            
+            {isRestaurantOwner && activeTab === "restaurant-owner" && (
+              <div className="p-8 bg-white rounded shadow">
+                <h2 className="text-2xl font-bold mb-4">Restaurant Owner Dashboard</h2>
+                <p className="mb-4">Welcome! Here you can manage your restaurant profile, view analytics, and access owner resources.</p>
+                <Button asChild className="mb-2">
+                  <a href="/owner/profile">Manage Restaurant Profile</a>
+                </Button>
+                <Button asChild variant="outline">
+                  <a href="/owner/analytics">View Analytics</a>
+                </Button>
+              </div>
+            )}
           </div>
         </SidebarInset>
       </div>

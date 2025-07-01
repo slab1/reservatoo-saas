@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { CalendarIcon, Plus, Settings, Users, Calendar as CalendarIcon2, Clock, X, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { recurringReservationApi, RecurringReservation } from "@/api/recurringReservation";
+import { recurringReservationApi, RecurringReservation, RecurringReservationInput } from "@/api/recurringReservation";
 import { useAuth } from "@/hooks/use-auth";
 import { isApiError } from "@/api/utils";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -42,13 +42,7 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   
-  useEffect(() => {
-    if (restaurantId) {
-      fetchRecurringReservations();
-    }
-  }, [restaurantId]);
-
-  const fetchRecurringReservations = async () => {
+  const fetchRecurringReservations = React.useCallback(async () => {
     try {
       setLoading(true);
       const data = await recurringReservationApi.getByRestaurantId(restaurantId);
@@ -64,7 +58,13 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     } finally {
       setLoading(false);
     }
-  };
+  }, [restaurantId]);
+
+  useEffect(() => {
+    if (restaurantId) {
+      fetchRecurringReservations();
+    }
+  }, [restaurantId, fetchRecurringReservations]);
   
   const handleAddRecurringReservation = async () => {
     if (!user) {
@@ -81,8 +81,8 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       
-      const reservationData: any = {
-        ...newReservation,
+      const reservationData: RecurringReservationInput = {
+        ...(newReservation as RecurringReservationInput),
         startDate: startDate.toISOString().split('T')[0],
         endDate: endDate ? endDate.toISOString().split('T')[0] : null,
         restaurantId,
@@ -142,7 +142,7 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       
-      const updateData: any = {
+      const updateData: unknown = {
         ...newReservation,
         startDate: startDate.toISOString().split('T')[0],
         endDate: endDate ? endDate.toISOString().split('T')[0] : null,
