@@ -74,20 +74,20 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     queryKey: ["promotions", restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("promotions" as any)
+        .from("promotions")
         .select("*")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as Promotion[];
+      return data || [];
     },
   });
 
   const createPromotionMutation = useMutation({
     mutationFn: async (promotionData: typeof formData) => {
       const { data, error } = await supabase
-        .from("promotions" as any)
+        .from("promotions")
         .insert({
           restaurant_id: restaurantId,
           title: promotionData.title,
@@ -126,7 +126,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const updatePromotionMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Promotion> }) => {
       const { data, error } = await supabase
-        .from("promotions" as any)
+        .from("promotions")
         .update(updates)
         .eq("id", id)
         .select()
@@ -144,7 +144,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const deletePromotionMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("promotions" as any)
+        .from("promotions")
         .delete()
         .eq("id", id);
 

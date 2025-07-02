@@ -36,15 +36,15 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
       // Fetch marketing statistics
       const [campaignsResult, promotionsResult, subscribersResult] = await Promise.all([
         supabase
-          .from("marketing_campaigns" as any)
+          .from("marketing_campaigns")
           .select("*")
           .eq("restaurant_id", restaurantId),
         supabase
-          .from("promotions" as any)
+          .from("promotions")
           .select("*")
           .eq("restaurant_id", restaurantId),
         supabase
-          .from("marketing_subscribers" as any)
+          .from("marketing_subscribers")
           .select("*")
           .eq("restaurant_id", restaurantId)
       ]);

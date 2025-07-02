@@ -62,7 +62,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    campaign_type: "email" as 'email' | 'social' | 'promotion' | 'event',
+    campaign_type: "email" as const,
     target_audience: "",
     budget: 0,
     start_date: new Date(),
@@ -77,20 +77,20 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
     queryKey: ["marketing-campaigns", restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("marketing_campaigns" as any)
+        .from("marketing_campaigns")
         .select("*")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as MarketingCampaign[];
+      return data || [];
     },
   });
 
   const createCampaignMutation = useMutation({
     mutationFn: async (campaignData: typeof formData) => {
       const { data, error } = await supabase
-        .from("marketing_campaigns" as any)
+        .from("marketing_campaigns")
         .insert({
           restaurant_id: restaurantId,
           title: campaignData.title,
@@ -126,7 +126,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const updateCampaignMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<MarketingCampaign> }) => {
       const { data, error } = await supabase
-        .from("marketing_campaigns" as any)
+        .from("marketing_campaigns")
         .update(updates)
         .eq("id", id)
         .select()
@@ -144,7 +144,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const deleteCampaignMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("marketing_campaigns" as any)
+        .from("marketing_campaigns")
         .delete()
         .eq("id", id);
 
@@ -260,7 +260,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                   <Label htmlFor="campaign_type">Campaign Type</Label>
                   <Select
                     value={formData.campaign_type}
-                    onValueChange={(value: 'email' | 'social' | 'promotion' | 'event') => setFormData(prev => ({ ...prev, campaign_type: value }))}
+                    onValueChange={(value: "email" | "social" | "promotion" | "event") => setFormData(prev => ({ ...prev, campaign_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
