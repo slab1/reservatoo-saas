@@ -1,178 +1,40 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/sonner";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { AuthProvider } from "@/hooks/use-auth";
-import { NotificationCenter } from '@/components/notifications/NotificationCenter';
-import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
-import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
-import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
+import { landingConfig } from "@/config/landing"
+import { MarketingPage } from "@/pages/marketing"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Toaster } from "@/components/ui/toaster"
+import { AuthProvider } from './hooks/use-auth';
+import { Dashboard } from './pages/dashboard';
+import { RequireAuth } from './components/auth/RequireAuth';
+import { Profile } from './pages/profile';
+import { RestaurantAdmin } from './pages/restaurant-admin';
+import { Restaurant } from './pages/restaurant';
+import { Pricing } from './pages/pricing';
+import { Reservations } from './pages/reservations';
+import { Settings } from './pages/settings';
+import Partnership from "@/pages/Partnership";
 
-// Import pages
-import Index from "@/pages/Index";
-import About from "@/pages/About";
-import Contact from "@/pages/Contact";
-import Login from "@/pages/Login";
-import SignUp from "@/pages/SignUp";
-import VerifyEmail from "@/pages/VerifyEmail";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import Profile from "@/pages/Profile";
-import Restaurants from "@/pages/Restaurants";
-import RestaurantDetails from "@/pages/RestaurantDetails";
-import Booking from "@/pages/Booking";
-import BookingConfirmed from "@/pages/BookingConfirmed";
-import Reservations from "@/pages/Reservations";
-import ReservationDetails from "@/pages/ReservationDetails";
-import Admin from "@/pages/Admin";
-import RestaurantOwner from "@/pages/RestaurantOwner";
-import NotFound from "@/pages/NotFound";
-import DatabaseSetup from "@/pages/DatabaseSetup";
-import FeaturedRestaurants from "@/pages/FeaturedRestaurants";
-import NearbyRestaurants from "@/pages/NearbyRestaurants";
-import EnhancedRestaurants from "@/pages/EnhancedRestaurants";
-import Help from "@/pages/Help";
-import Partner from "@/pages/Partner";
-import Pricing from "@/pages/Pricing";
-import CaseStudies from "@/pages/CaseStudies";
-import TermsOfService from "@/pages/TermsOfService";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import CookiePolicy from "@/pages/CookiePolicy";
-import Accessibility from "@/pages/Accessibility";
-import Favorites from "@/pages/Favorites";
-import ChefBookings from "@/pages/ChefBookings";
-import ChefBookingDetails from "@/pages/ChefBookingDetails";
-import ChefsWarehouse from "@/pages/ChefsWarehouse";
-import StaffPage from "@/pages/StaffPage";
-import StaffDashboard from "@/pages/StaffDashboard";
-import Inventory from "@/pages/Inventory";
-
-// Create a client
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      gcTime: 10 * 60 * 1000,   // 10 minutes
-      retry: 2,
-      retryDelay: 1000,
-    },
-  },
-});
+const queryClient = new QueryClient()
 
 function App() {
-  const {
-    notifications,
-    markAsRead,
-    markAllAsRead,
-  } = useRealtimeNotifications();
-
-  const handleDismissNotification = (id: string) => {
-    markAsRead(id);
-  };
-
-  // Map RealtimeNotification to the expected Notification type
-  const mappedNotifications = notifications.map(notification => ({
-    id: notification.id,
-    type: getNotificationType(notification.type),
-    title: notification.title,
-    message: notification.message,
-    timestamp: notification.timestamp,
-    read: notification.read
-  }));
-
-  function getNotificationType(realtimeType: string): 'success' | 'warning' | 'info' | 'error' {
-    const typeMap: Record<string, 'success' | 'warning' | 'info' | 'error'> = {
-      reservation_confirmed: 'success',
-      reservation_cancelled: 'warning',
-      table_ready: 'success',
-      special_offer: 'info',
-      review_response: 'info',
-    };
-    return typeMap[realtimeType] || 'info';
-  }
-
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Router>
-          <div className="flex flex-col min-h-screen bg-background">
-            <Header />
-            <main className="flex-grow">
-              <Routes>
-                {/* Authentication Routes */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<SignUp />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-
-                {/* Main Routes */}
-                <Route path="/" element={<Index />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/favorites" element={<Favorites />} />
-
-                {/* Restaurant Routes */}
-                <Route path="/restaurants" element={<Restaurants />} />
-                <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
-                <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
-                <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
-                <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-
-                {/* Booking Routes */}
-                <Route path="/booking/:restaurantId" element={<Booking />} />
-                <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-                <Route path="/reservations" element={<Reservations />} />
-                <Route path="/reservation/:id" element={<ReservationDetails />} />
-                <Route path="/chef-bookings" element={<ChefBookings />} />
-                <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
-                <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
-
-                {/* Staff Management */}
-                <Route path="/staff" element={<StaffPage />} />
-                <Route path="/staff-dashboard" element={<StaffDashboard />} />
-
-                {/* Inventory Management */}
-                <Route path="/inventory" element={<Inventory />} />
-
-                {/* Admin Routes */}
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-                <Route path="/database-setup" element={<DatabaseSetup />} />
-
-                {/* Info Pages */}
-                <Route path="/help" element={<Help />} />
-                <Route path="/partner" element={<Partner />} />
-                <Route path="/pricing" element={<Pricing />} />
-                <Route path="/case-studies" element={<CaseStudies />} />
-
-                {/* Legal Routes */}
-                <Route path="/terms" element={<TermsOfService />} />
-                <Route path="/privacy" element={<PrivacyPolicy />} />
-                <Route path="/cookies" element={<CookiePolicy />} />
-                <Route path="/accessibility" element={<Accessibility />} />
-
-                {/* 404 Route */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-            <Footer />
-            <NotificationCenter 
-              notifications={mappedNotifications}
-              onDismiss={handleDismissNotification}
-              onClearAll={markAllAsRead} onMarkAsRead={function (id: string): void {
-                throw new Error("Function not implemented.");
-              } } onMarkAllAsRead={function (): void {
-                throw new Error("Function not implemented.");
-              } }            />
-            <PWAInstallPrompt />
-            <OfflineIndicator />
-          </div>
-          <Toaster />
-        </Router>
-      </AuthProvider>
+      <Toaster />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MarketingPage config={landingConfig} />} />
+          <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="/restaurant-admin" element={<RequireAuth><RestaurantAdmin /></RequireAuth>} />
+          <Route path="/restaurant/:restaurantId" element={<RequireAuth><Restaurant /></RequireAuth>} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/reservations" element={<RequireAuth><Reservations /></RequireAuth>} />
+          <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+          <Route path="/partnership" element={<Partnership />} />
+        </Routes>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }
