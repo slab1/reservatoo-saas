@@ -1,9 +1,15 @@
 
+import { useState } from "react";
 import { Database, Gauge, Monitor, Zap, Server, Globe, Shield, BarChart } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PerformanceDashboard } from "./PerformanceDashboard";
 
 export function PerformanceScalability() {
+  const [activeTab, setActiveTab] = useState("overview");
+
   const performanceMetrics = [
     { label: "API Response Time", value: "< 100ms", progress: 95 },
     { label: "Database Query Speed", value: "< 50ms", progress: 98 },
@@ -71,77 +77,90 @@ export function PerformanceScalability() {
           </p>
         </div>
 
-        {/* Performance Metrics */}
-        <div className="mb-20">
-          <h3 className="text-2xl font-bold text-center mb-12">Performance Metrics</h3>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {performanceMetrics.map((metric, index) => (
-              <Card key={index} className="text-center p-6 shadow-lg border-0">
-                <div className="mb-4">
-                  <div className="text-3xl font-bold text-blue-600 mb-1">{metric.value}</div>
-                  <div className="text-sm text-gray-600 font-medium">{metric.label}</div>
-                </div>
-                <Progress value={metric.progress} className="h-2" />
-              </Card>
-            ))}
-          </div>
-        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="dashboard">Live Dashboard</TabsTrigger>
+          </TabsList>
 
-        {/* Scalability Features */}
-        <div className="grid lg:grid-cols-2 gap-8 mb-16">
-          {scalabilityFeatures.map((feature, index) => (
-            <Card key={index} className="p-6 shadow-lg border-0 hover:shadow-xl transition-shadow">
-              <CardHeader className="pb-4">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="p-3 rounded-lg bg-blue-50 text-blue-600">
-                    <feature.icon className="h-6 w-6" />
-                  </div>
-                  <CardTitle className="text-xl">{feature.title}</CardTitle>
-                </div>
-                <CardDescription className="text-gray-600 leading-relaxed">
-                  {feature.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {feature.features.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                      <span className="text-sm text-gray-700">{item}</span>
+          <TabsContent value="overview" className="space-y-16">
+            {/* Performance Metrics */}
+            <div>
+              <h3 className="text-2xl font-bold text-center mb-12">Performance Metrics</h3>
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                {performanceMetrics.map((metric, index) => (
+                  <Card key={index} className="text-center p-6 shadow-lg border-0">
+                    <div className="mb-4">
+                      <div className="text-3xl font-bold text-blue-600 mb-1">{metric.value}</div>
+                      <div className="text-sm text-gray-600 font-medium">{metric.label}</div>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                    <Progress value={metric.progress} className="h-2" />
+                  </Card>
+                ))}
+              </div>
+            </div>
 
-        {/* Infrastructure Stats */}
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl p-8">
-          <h3 className="text-2xl font-bold text-center mb-8">Infrastructure at Scale</h3>
-          <div className="grid md:grid-cols-4 gap-8 text-center">
-            <div>
-              <Server className="h-8 w-8 mx-auto mb-2 opacity-80" />
-              <div className="text-2xl font-bold mb-1">99.9%</div>
-              <div className="text-sm opacity-90">Uptime SLA</div>
+            {/* Scalability Features */}
+            <div className="grid lg:grid-cols-2 gap-8 mb-16">
+              {scalabilityFeatures.map((feature, index) => (
+                <Card key={index} className="p-6 shadow-lg border-0 hover:shadow-xl transition-shadow">
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="p-3 rounded-lg bg-blue-50 text-blue-600">
+                        <feature.icon className="h-6 w-6" />
+                      </div>
+                      <CardTitle className="text-xl">{feature.title}</CardTitle>
+                    </div>
+                    <CardDescription className="text-gray-600 leading-relaxed">
+                      {feature.description}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {feature.features.map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                          <span className="text-sm text-gray-700">{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
-            <div>
-              <Globe className="h-8 w-8 mx-auto mb-2 opacity-80" />
-              <div className="text-2xl font-bold mb-1">15+</div>
-              <div className="text-sm opacity-90">Global Regions</div>
+
+            {/* Infrastructure Stats */}
+            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl p-8">
+              <h3 className="text-2xl font-bold text-center mb-8">Infrastructure at Scale</h3>
+              <div className="grid md:grid-cols-4 gap-8 text-center">
+                <div>
+                  <Server className="h-8 w-8 mx-auto mb-2 opacity-80" />
+                  <div className="text-2xl font-bold mb-1">99.9%</div>
+                  <div className="text-sm opacity-90">Uptime SLA</div>
+                </div>
+                <div>
+                  <Globe className="h-8 w-8 mx-auto mb-2 opacity-80" />
+                  <div className="text-2xl font-bold mb-1">15+</div>
+                  <div className="text-sm opacity-90">Global Regions</div>
+                </div>
+                <div>
+                  <Shield className="h-8 w-8 mx-auto mb-2 opacity-80" />
+                  <div className="text-2xl font-bold mb-1">SOC 2</div>
+                  <div className="text-sm opacity-90">Type II Certified</div>
+                </div>
+                <div>
+                  <BarChart className="h-8 w-8 mx-auto mb-2 opacity-80" />
+                  <div className="text-2xl font-bold mb-1">10M+</div>
+                  <div className="text-sm opacity-90">API Calls/Day</div>
+                </div>
+              </div>
             </div>
-            <div>
-              <Shield className="h-8 w-8 mx-auto mb-2 opacity-80" />
-              <div className="text-2xl font-bold mb-1">SOC 2</div>
-              <div className="text-sm opacity-90">Type II Certified</div>
-            </div>
-            <div>
-              <BarChart className="h-8 w-8 mx-auto mb-2 opacity-80" />
-              <div className="text-2xl font-bold mb-1">10M+</div>
-              <div className="text-sm opacity-90">API Calls/Day</div>
-            </div>
-          </div>
-        </div>
+          </TabsContent>
+
+          <TabsContent value="dashboard">
+            <PerformanceDashboard />
+          </TabsContent>
+        </Tabs>
       </div>
     </section>
   );
