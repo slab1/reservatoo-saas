@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,13 +35,16 @@ import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import { format } from "date-fns";
 
+type CampaignType = 'email' | 'social' | 'promotion' | 'event';
+type CampaignStatus = 'draft' | 'active' | 'paused' | 'completed';
+
 interface MarketingCampaign {
   id: string;
   restaurant_id: string;
   title: string;
   description: string | null;
-  campaign_type: 'email' | 'social' | 'promotion' | 'event';
-  status: 'draft' | 'active' | 'paused' | 'completed';
+  campaign_type: CampaignType;
+  status: CampaignStatus;
   start_date: string;
   end_date: string;
   target_audience: string | null;
@@ -62,7 +64,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    campaign_type: "email" as const,
+    campaign_type: "email" as CampaignType,
     target_audience: "",
     budget: 0,
     start_date: new Date(),
@@ -83,7 +85,14 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data || [];
+      return (data || []).map(campaign => ({
+        ...campaign,
+        metrics: {
+          impressions: 0,
+          clicks: 0,
+          conversions: 0
+        }
+      })) as MarketingCampaign[];
     },
   });
 
@@ -260,7 +269,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                   <Label htmlFor="campaign_type">Campaign Type</Label>
                   <Select
                     value={formData.campaign_type}
-                    onValueChange={(value: "email" | "social" | "promotion" | "event") => setFormData(prev => ({ ...prev, campaign_type: value }))}
+                    onValueChange={(value: CampaignType) => setFormData(prev => ({ ...prev, campaign_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -383,11 +392,21 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setEditingCampaign(campaign);
+                        const campaignToEdit: MarketingCampaign = {
+                          ...campaign,
+                          campaign_type: campaign.campaign_type as CampaignType,
+                          status: campaign.status as CampaignStatus,
+                          metrics: campaign.metrics || {
+                            impressions: 0,
+                            clicks: 0,
+                            conversions: 0
+                          }
+                        };
+                        setEditingCampaign(campaignToEdit);
                         setFormData({
                           title: campaign.title,
                           description: campaign.description || "",
-                          campaign_type: campaign.campaign_type,
+                          campaign_type: campaign.campaign_type as CampaignType,
                           target_audience: campaign.target_audience || "",
                           budget: campaign.budget,
                           start_date: new Date(campaign.start_date),

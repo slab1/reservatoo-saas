@@ -33,12 +33,15 @@ import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import { format } from "date-fns";
 
+type DiscountType = 'percentage' | 'fixed_amount';
+type PromotionStatus = 'active' | 'inactive' | 'expired';
+
 interface Promotion {
   id: string;
   restaurant_id: string;
   title: string;
   description: string | null;
-  discount_type: 'percentage' | 'fixed_amount';
+  discount_type: DiscountType;
   discount_value: number;
   promo_code: string | null;
   min_order_value: number;
@@ -47,7 +50,7 @@ interface Promotion {
   usage_count: number;
   start_date: string;
   end_date: string;
-  status: 'active' | 'inactive' | 'expired';
+  status: PromotionStatus;
   created_at: string;
   updated_at: string;
 }
@@ -58,7 +61,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    discount_type: "percentage" as 'percentage' | 'fixed_amount',
+    discount_type: "percentage" as DiscountType,
     discount_value: 0,
     promo_code: "",
     min_order_value: 0,
@@ -80,7 +83,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as Promotion[];
     },
   });
 
@@ -267,7 +270,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                   <Label htmlFor="discount_type">Discount Type</Label>
                   <Select
                     value={formData.discount_type}
-                    onValueChange={(value: 'percentage' | 'fixed_amount') => setFormData(prev => ({ ...prev, discount_type: value }))}
+                    onValueChange={(value: DiscountType) => setFormData(prev => ({ ...prev, discount_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -426,11 +429,16 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setEditingPromotion(promotion);
+                        const promotionToEdit: Promotion = {
+                          ...promotion,
+                          discount_type: promotion.discount_type as DiscountType,
+                          status: promotion.status as PromotionStatus
+                        };
+                        setEditingPromotion(promotionToEdit);
                         setFormData({
                           title: promotion.title,
                           description: promotion.description || "",
-                          discount_type: promotion.discount_type,
+                          discount_type: promotion.discount_type as DiscountType,
                           discount_value: promotion.discount_value,
                           promo_code: promotion.promo_code || "",
                           min_order_value: promotion.min_order_value,
