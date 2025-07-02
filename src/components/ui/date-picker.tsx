@@ -14,9 +14,15 @@ import {
 export interface DatePickerProps {
   date: Date | undefined
   onSelect: (date: Date | undefined) => void
+  onDateChange?: (date: Date | undefined) => void
 }
 
-export function DatePicker({ date, onSelect }: DatePickerProps) {
+export function DatePicker({ date, onSelect, onDateChange }: DatePickerProps) {
+  const handleSelect = (selectedDate: Date | undefined) => {
+    onSelect(selectedDate);
+    onDateChange?.(selectedDate);
+  };
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -35,7 +41,7 @@ export function DatePicker({ date, onSelect }: DatePickerProps) {
         <Calendar
           mode="single"
           selected={date}
-          onSelect={onSelect}
+          onSelect={handleSelect}
           initialFocus
         />
       </PopoverContent>

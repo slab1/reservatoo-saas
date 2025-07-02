@@ -103,18 +103,18 @@ export const tableApi = {
     }
   },
   
-  getAvailableTables: async (params: {
-    location_id: string;
-    reservation_date: string;
-    reservation_time: string;
-    party_size: number;
-  }) => {
+  getAvailableTables: async (
+    location_id: string,
+    reservation_date: string,
+    reservation_time: string,
+    party_size: number
+  ) => {
     try {
       const { data, error } = await supabase.rpc('get_available_tables', {
-        location_id: params.location_id,
-        reservation_date: params.reservation_date,
-        reservation_time: params.reservation_time,
-        party_size: params.party_size,
+        location_id,
+        reservation_date,
+        reservation_time,
+        party_size,
       });
 
       if (error) throw error;

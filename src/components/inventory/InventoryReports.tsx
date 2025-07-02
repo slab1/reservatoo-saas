@@ -93,14 +93,14 @@ export function InventoryReports() {
               <label className="text-sm font-medium mb-2 block">From Date</label>
               <DatePicker
                 date={dateRange.from}
-                onDateChange={(date) => setDateRange(prev => ({ ...prev, from: date }))}
+                onSelect={(date) => setDateRange(prev => ({ ...prev, from: date }))}
               />
             </div>
             <div>
               <label className="text-sm font-medium mb-2 block">To Date</label>
               <DatePicker
                 date={dateRange.to}
-                onDateChange={(date) => setDateRange(prev => ({ ...prev, to: date }))}
+                onSelect={(date) => setDateRange(prev => ({ ...prev, to: date }))}
               />
             </div>
           </div>
@@ -302,7 +302,7 @@ async function getUsageReport(from: Date, to: Date) {
     .from('stock_transactions')
     .select(`
       *,
-      ingredients:ingredient_id (name, category, unit)
+      ingredients:ingredient_id (name, category, unit_of_measure)
     `)
     .eq('transaction_type', 'out')
     .gte('created_at', from.toISOString())
@@ -320,7 +320,7 @@ async function getUsageReport(from: Date, to: Date) {
           id: transaction.ingredient_id,
           name: transaction.ingredients?.name,
           category: transaction.ingredients?.category,
-          unit: transaction.ingredients?.unit,
+          unit: transaction.ingredients?.unit_of_measure,
           totalUsed: Math.abs(transaction.quantity_change),
           totalValue: Math.abs(transaction.quantity_change) * (transaction.unit_cost || 0),
         });
@@ -338,16 +338,16 @@ async function getValuationReport() {
     .from('stock_levels')
     .select(`
       *,
-      ingredients:ingredient_id (name, category, unit)
+      ingredients:ingredient_id (name, category, unit_of_measure, cost_per_unit)
     `);
 
   const totalValue = data?.reduce((sum, item) => 
-    sum + (item.current_quantity * (item.unit_cost || 0)), 0) || 0;
+    sum + (item.current_quantity * (item.ingredients?.cost_per_unit || 0)), 0) || 0;
 
   const categoryValue = data
     ?.reduce((acc: any[], item) => {
       const category = item.ingredients?.category || 'Other';
-      const value = item.current_quantity * (item.unit_cost || 0);
+      const value = item.current_quantity * (item.ingredients?.cost_per_unit || 0);
       
       const existing = acc.find(cat => cat.name === category);
       if (existing) {
@@ -363,9 +363,9 @@ async function getValuationReport() {
     ?.map(item => ({
       name: item.ingredients?.name,
       quantity: item.current_quantity,
-      unit: item.ingredients?.unit,
-      unitCost: item.unit_cost || 0,
-      totalValue: item.current_quantity * (item.unit_cost || 0),
+      unit: item.ingredients?.unit_of_measure,
+      unitCost: item.ingredients?.cost_per_unit || 0,
+      totalValue: item.current_quantity * (item.ingredients?.cost_per_unit || 0),
     }))
     .sort((a: any, b: any) => b.totalValue - a.totalValue)
     .slice(0, 10);

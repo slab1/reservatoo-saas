@@ -46,7 +46,7 @@ export function StockTransactionForm() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ingredients')
-        .select('id, name, unit')
+        .select('id, name, unit_of_measure')
         .order('name');
 
       if (error) throw error;
@@ -112,7 +112,7 @@ export function StockTransactionForm() {
                 <SelectContent>
                   {ingredients?.map((ingredient) => (
                     <SelectItem key={ingredient.id} value={ingredient.id}>
-                      {ingredient.name} ({ingredient.unit})
+                      {ingredient.name} ({ingredient.unit_of_measure})
                     </SelectItem>
                   ))}
                 </SelectContent>
