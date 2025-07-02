@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider } from './hooks/use-auth';
 import Partnership from "@/pages/Partnership";
-import { Index } from './pages/Index';
+import Index from './pages/Index';
 
 const queryClient = new QueryClient()
 
