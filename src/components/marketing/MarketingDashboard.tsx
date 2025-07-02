@@ -36,15 +36,15 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
       // Fetch marketing statistics
       const [campaignsResult, promotionsResult, subscribersResult] = await Promise.all([
         supabase
-          .from("marketing_campaigns")
+          .from("marketing_campaigns" as any)
           .select("*")
           .eq("restaurant_id", restaurantId),
         supabase
-          .from("promotions")
+          .from("promotions" as any)
           .select("*")
           .eq("restaurant_id", restaurantId),
         supabase
-          .from("marketing_subscribers")
+          .from("marketing_subscribers" as any)
           .select("*")
           .eq("restaurant_id", restaurantId)
       ]);
@@ -60,7 +60,7 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
   const stats = [
     {
       title: "Active Campaigns",
-      value: marketingStats?.campaigns.filter(c => c.status === "active").length || 0,
+      value: marketingStats?.campaigns.filter((c: any) => c.status === "active").length || 0,
       icon: Megaphone,
       color: "text-blue-600",
       bg: "bg-blue-100",
@@ -74,7 +74,7 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
     },
     {
       title: "Active Promotions",
-      value: marketingStats?.promotions.filter(p => p.status === "active").length || 0,
+      value: marketingStats?.promotions.filter((p: any) => p.status === "active").length || 0,
       icon: Gift,
       color: "text-purple-600",
       bg: "bg-purple-100",
@@ -139,7 +139,7 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {marketingStats?.campaigns.slice(0, 3).map((campaign) => (
+                  {marketingStats?.campaigns.slice(0, 3).map((campaign: any) => (
                     <div key={campaign.id} className="flex justify-between items-center">
                       <div>
                         <p className="font-medium">{campaign.title}</p>
@@ -173,9 +173,9 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
               <CardContent>
                 <div className="space-y-4">
                   {marketingStats?.promotions
-                    .filter(p => p.status === "active")
+                    .filter((p: any) => p.status === "active")
                     .slice(0, 3)
-                    .map((promotion) => (
+                    .map((promotion: any) => (
                       <div key={promotion.id} className="flex justify-between items-center">
                         <div>
                           <p className="font-medium">{promotion.title}</p>
@@ -190,7 +190,7 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
                       </div>
                     ))}
                   {(!marketingStats?.promotions || 
-                    marketingStats.promotions.filter(p => p.status === "active").length === 0) && (
+                    marketingStats.promotions.filter((p: any) => p.status === "active").length === 0) && (
                     <p className="text-muted-foreground text-center py-4">
                       No active promotions
                     </p>

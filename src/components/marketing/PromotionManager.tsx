@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,17 +37,19 @@ interface Promotion {
   id: string;
   restaurant_id: string;
   title: string;
-  description: string;
-  discount_type: 'percentage' | 'fixed_amount' | 'buy_one_get_one';
+  description: string | null;
+  discount_type: 'percentage' | 'fixed_amount';
   discount_value: number;
-  promo_code: string;
-  min_order_amount: number;
-  max_uses: number;
-  current_uses: number;
+  promo_code: string | null;
+  min_order_value: number;
+  max_discount_amount: number | null;
+  usage_limit: number | null;
+  usage_count: number;
   start_date: string;
   end_date: string;
-  status: 'draft' | 'active' | 'paused' | 'expired';
+  status: 'active' | 'inactive' | 'expired';
   created_at: string;
+  updated_at: string;
 }
 
 export function PromotionManager({ restaurantId }: { restaurantId: string }) {
@@ -57,11 +58,11 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    discount_type: "percentage" as const,
+    discount_type: "percentage" as 'percentage' | 'fixed_amount',
     discount_value: 0,
     promo_code: "",
-    min_order_amount: 0,
-    max_uses: 100,
+    min_order_value: 0,
+    usage_limit: 100,
     start_date: new Date(),
     end_date: new Date(),
   });
@@ -73,7 +74,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     queryKey: ["promotions", restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("promotions")
+        .from("promotions" as any)
         .select("*")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: false });
@@ -86,7 +87,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const createPromotionMutation = useMutation({
     mutationFn: async (promotionData: typeof formData) => {
       const { data, error } = await supabase
-        .from("promotions")
+        .from("promotions" as any)
         .insert({
           restaurant_id: restaurantId,
           title: promotionData.title,
@@ -94,12 +95,12 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
           discount_type: promotionData.discount_type,
           discount_value: promotionData.discount_value,
           promo_code: promotionData.promo_code,
-          min_order_amount: promotionData.min_order_amount,
-          max_uses: promotionData.max_uses,
-          current_uses: 0,
+          min_order_value: promotionData.min_order_value,
+          usage_limit: promotionData.usage_limit,
+          usage_count: 0,
           start_date: promotionData.start_date.toISOString(),
           end_date: promotionData.end_date.toISOString(),
-          status: "draft",
+          status: "active",
         })
         .select()
         .single();
@@ -125,7 +126,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const updatePromotionMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Promotion> }) => {
       const { data, error } = await supabase
-        .from("promotions")
+        .from("promotions" as any)
         .update(updates)
         .eq("id", id)
         .select()
@@ -143,7 +144,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const deletePromotionMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("promotions")
+        .from("promotions" as any)
         .delete()
         .eq("id", id);
 
@@ -171,8 +172,8 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
       discount_type: "percentage",
       discount_value: 0,
       promo_code: "",
-      min_order_amount: 0,
-      max_uses: 100,
+      min_order_value: 0,
+      usage_limit: 100,
       start_date: new Date(),
       end_date: new Date(),
     });
@@ -190,8 +191,8 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
           discount_type: formData.discount_type,
           discount_value: formData.discount_value,
           promo_code: formData.promo_code,
-          min_order_amount: formData.min_order_amount,
-          max_uses: formData.max_uses,
+          min_order_value: formData.min_order_value,
+          usage_limit: formData.usage_limit,
           start_date: formData.start_date.toISOString(),
           end_date: formData.end_date.toISOString(),
         },
@@ -209,8 +210,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active": return "bg-green-100 text-green-800";
-      case "draft": return "bg-gray-100 text-gray-800";
-      case "paused": return "bg-yellow-100 text-yellow-800";
+      case "inactive": return "bg-gray-100 text-gray-800";
       case "expired": return "bg-red-100 text-red-800";
       default: return "bg-gray-100 text-gray-800";
     }
@@ -267,7 +267,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                   <Label htmlFor="discount_type">Discount Type</Label>
                   <Select
                     value={formData.discount_type}
-                    onValueChange={(value: any) => setFormData(prev => ({ ...prev, discount_type: value }))}
+                    onValueChange={(value: 'percentage' | 'fixed_amount') => setFormData(prev => ({ ...prev, discount_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -275,7 +275,6 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                     <SelectContent>
                       <SelectItem value="percentage">Percentage Off</SelectItem>
                       <SelectItem value="fixed_amount">Fixed Amount Off</SelectItem>
-                      <SelectItem value="buy_one_get_one">Buy One Get One</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -326,12 +325,12 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="min_order_amount">Minimum Order ($)</Label>
+                  <Label htmlFor="min_order_value">Minimum Order ($)</Label>
                   <Input
-                    id="min_order_amount"
+                    id="min_order_value"
                     type="number"
-                    value={formData.min_order_amount}
-                    onChange={(e) => setFormData(prev => ({ ...prev, min_order_amount: parseFloat(e.target.value) || 0 }))}
+                    value={formData.min_order_value}
+                    onChange={(e) => setFormData(prev => ({ ...prev, min_order_value: parseFloat(e.target.value) || 0 }))}
                     placeholder="25.00"
                     min="0"
                     step="0.01"
@@ -339,12 +338,12 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="max_uses">Maximum Uses</Label>
+                  <Label htmlFor="usage_limit">Maximum Uses</Label>
                   <Input
-                    id="max_uses"
+                    id="usage_limit"
                     type="number"
-                    value={formData.max_uses}
-                    onChange={(e) => setFormData(prev => ({ ...prev, max_uses: parseInt(e.target.value) || 0 }))}
+                    value={formData.usage_limit}
+                    onChange={(e) => setFormData(prev => ({ ...prev, usage_limit: parseInt(e.target.value) || 0 }))}
                     placeholder="100"
                     min="1"
                   />
@@ -430,12 +429,12 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                         setEditingPromotion(promotion);
                         setFormData({
                           title: promotion.title,
-                          description: promotion.description,
+                          description: promotion.description || "",
                           discount_type: promotion.discount_type,
                           discount_value: promotion.discount_value,
-                          promo_code: promotion.promo_code,
-                          min_order_amount: promotion.min_order_amount,
-                          max_uses: promotion.max_uses,
+                          promo_code: promotion.promo_code || "",
+                          min_order_value: promotion.min_order_value,
+                          usage_limit: promotion.usage_limit || 100,
                           start_date: new Date(promotion.start_date),
                           end_date: new Date(promotion.end_date),
                         });
@@ -469,21 +468,21 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                   
                   <div className="text-center">
                     <div className="text-2xl font-bold text-blue-600">
-                      {promotion.current_uses || 0}
+                      {promotion.usage_count || 0}
                     </div>
                     <div className="text-sm text-muted-foreground">Used</div>
                   </div>
                   
                   <div className="text-center">
                     <div className="text-2xl font-bold text-purple-600">
-                      {promotion.max_uses}
+                      {promotion.usage_limit || 0}
                     </div>
                     <div className="text-sm text-muted-foreground">Max Uses</div>
                   </div>
                   
                   <div className="text-center">
                     <div className="text-2xl font-bold text-orange-600">
-                      ${promotion.min_order_amount}
+                      ${promotion.min_order_value}
                     </div>
                     <div className="text-sm text-muted-foreground">Min Order</div>
                   </div>
@@ -491,16 +490,20 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                 
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <code className="bg-muted px-2 py-1 rounded text-sm font-mono">
-                      {promotion.promo_code}
-                    </code>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => copyPromoCode(promotion.promo_code)}
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
+                    {promotion.promo_code && (
+                      <>
+                        <code className="bg-muted px-2 py-1 rounded text-sm font-mono">
+                          {promotion.promo_code}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => copyPromoCode(promotion.promo_code!)}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                   
                   <div className="text-sm text-muted-foreground flex items-center gap-1">
@@ -515,10 +518,10 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                     variant={promotion.status === "active" ? "outline" : "default"}
                     onClick={() => updatePromotionMutation.mutate({
                       id: promotion.id,
-                      updates: { status: promotion.status === "active" ? "paused" : "active" }
+                      updates: { status: promotion.status === "active" ? "inactive" : "active" }
                     })}
                   >
-                    {promotion.status === "active" ? "Pause" : "Activate"}
+                    {promotion.status === "active" ? "Deactivate" : "Activate"}
                   </Button>
                   
                   <Button size="sm" variant="outline">

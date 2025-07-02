@@ -11,18 +11,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-export interface DatePickerProps {
-  date: Date | undefined
-  onSelect: (date: Date | undefined) => void
-  onDateChange?: (date: Date | undefined) => void
+interface DatePickerProps {
+  date?: Date
+  onSelect?: (date: Date | undefined) => void
+  placeholder?: string
 }
 
-export function DatePicker({ date, onSelect, onDateChange }: DatePickerProps) {
-  const handleSelect = (selectedDate: Date | undefined) => {
-    onSelect(selectedDate);
-    onDateChange?.(selectedDate);
-  };
-
+export function DatePicker({ date, onSelect, placeholder = "Pick a date" }: DatePickerProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -34,14 +29,14 @@ export function DatePicker({ date, onSelect, onDateChange }: DatePickerProps) {
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, "PPP") : <span>Pick a date</span>}
+          {date ? format(date, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0">
         <Calendar
           mode="single"
           selected={date}
-          onSelect={handleSelect}
+          onSelect={onSelect}
           initialFocus
         />
       </PopoverContent>

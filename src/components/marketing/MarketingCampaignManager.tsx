@@ -40,12 +40,12 @@ interface MarketingCampaign {
   id: string;
   restaurant_id: string;
   title: string;
-  description: string;
+  description: string | null;
   campaign_type: 'email' | 'social' | 'promotion' | 'event';
   status: 'draft' | 'active' | 'paused' | 'completed';
   start_date: string;
   end_date: string;
-  target_audience: string;
+  target_audience: string | null;
   budget: number;
   created_at: string;
   updated_at: string;
@@ -62,7 +62,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    campaign_type: "email" as const,
+    campaign_type: "email" as 'email' | 'social' | 'promotion' | 'event',
     target_audience: "",
     budget: 0,
     start_date: new Date(),
@@ -77,7 +77,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
     queryKey: ["marketing-campaigns", restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("marketing_campaigns")
+        .from("marketing_campaigns" as any)
         .select("*")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: false });
@@ -90,7 +90,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const createCampaignMutation = useMutation({
     mutationFn: async (campaignData: typeof formData) => {
       const { data, error } = await supabase
-        .from("marketing_campaigns")
+        .from("marketing_campaigns" as any)
         .insert({
           restaurant_id: restaurantId,
           title: campaignData.title,
@@ -126,7 +126,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const updateCampaignMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<MarketingCampaign> }) => {
       const { data, error } = await supabase
-        .from("marketing_campaigns")
+        .from("marketing_campaigns" as any)
         .update(updates)
         .eq("id", id)
         .select()
@@ -144,7 +144,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const deleteCampaignMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("marketing_campaigns")
+        .from("marketing_campaigns" as any)
         .delete()
         .eq("id", id);
 
@@ -260,7 +260,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                   <Label htmlFor="campaign_type">Campaign Type</Label>
                   <Select
                     value={formData.campaign_type}
-                    onValueChange={(value: any) => setFormData(prev => ({ ...prev, campaign_type: value }))}
+                    onValueChange={(value: 'email' | 'social' | 'promotion' | 'event') => setFormData(prev => ({ ...prev, campaign_type: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -386,9 +386,9 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                         setEditingCampaign(campaign);
                         setFormData({
                           title: campaign.title,
-                          description: campaign.description,
+                          description: campaign.description || "",
                           campaign_type: campaign.campaign_type,
-                          target_audience: campaign.target_audience,
+                          target_audience: campaign.target_audience || "",
                           budget: campaign.budget,
                           start_date: new Date(campaign.start_date),
                           end_date: new Date(campaign.end_date),
