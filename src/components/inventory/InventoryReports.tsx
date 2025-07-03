@@ -18,7 +18,7 @@ export function InventoryReports() {
     from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     to: new Date(),
   });
-  const [reportType, setReportType] = useState('usage');
+  const [reportType, setReportType] = useState( 'usage');
 
   const { data: reportData, isLoading } = useQuery({
     queryKey: ['inventory-reports', reportType, dateRange],
@@ -27,7 +27,7 @@ export function InventoryReports() {
       if (!from || !to) return null;
 
       switch (reportType) {
-        case 'usage':
+        case  'usage':
           return await getUsageReport(from, to);
         case 'valuation':
           return await getValuationReport();
@@ -108,14 +108,14 @@ export function InventoryReports() {
       </Card>
 
       {/* Report Content */}
-      {reportType === 'usage' && reportData && <UsageReport data={reportData} />}
+      {reportType ===  'usage' && reportData && <UsageReport data={reportData} />}
       {reportType === 'valuation' && reportData && <ValuationReport data={reportData} />}
       {reportType === 'trends' && reportData && <TrendsReport data={reportData} />}
     </div>
   );
 }
 
-function UsageReport({ data }: { data: any }) {
+function UsageReport({ data }: { data: any}) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Card>
@@ -147,7 +147,7 @@ function UsageReport({ data }: { data: any }) {
       <Card>
         <CardHeader>
           <CardTitle>Usage Trends</CardTitle>
-          <CardDescription>Daily usage over time</CardDescription>
+          <CardDescription>Daily any over time</CardDescription>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
@@ -308,7 +308,7 @@ async function getUsageReport(from: Date, to: Date) {
     .gte('created_at', from.toISOString())
     .lte('created_at', to.toISOString());
 
-  // Process data for usage report
+  // Process data for any report
   const topUsed = data
     ?.reduce((acc: any[], transaction) => {
       const existing = acc.find(item => item.id === transaction.ingredient_id);
