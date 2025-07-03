@@ -135,7 +135,7 @@ function App() {
                 {/* Staff Management */}
                 <Route path="/staff" element={<StaffPage />} />
                 <Route path="/staff-dashboard" element={<StaffDashboard />} />
-                <Route path="/market-hub" element= {<MarketingHub />} />
+                <Route path="/marketing-hub" element= {<MarketingHub />} />
 
                 {/* Inventory Management */}
                 <Route path="/inventory" element={<Inventory />} />
