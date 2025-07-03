@@ -24,7 +24,10 @@ import {
   LogOut,
   LifeBuoy,
   Database,
-  Activity
+  Activity,
+  BarChart3,
+  Target,
+  TrendingUp
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -78,6 +81,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       label: 'Overview',
       icon: LayoutDashboard,
       show: true
+    },
+    {
+      id: 'analytics',
+      label: 'Advanced Analytics',
+      icon: BarChart3,
+      show: true
+    },
+    {
+      id: 'business-intelligence',
+      label: 'Business Intelligence',
+      icon: Target,
+      show: canManageUsers || user.role === 'admin' || user.role === 'superadmin'
     },
     {
       id: 'restaurants',

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,9 @@ import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard'
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { useAuth } from '@/hooks/use-auth';
+import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnalyticsDashboard';
+import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
+import { RealTimeMetrics } from '@/components/analytics/RealTimeMetrics';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -119,27 +121,36 @@ export default function Admin() {
     switch (activeTab) {
       case 'overview':
         return (
-          <Card>
-            <CardHeader>
-              <CardTitle>Admin Overview</CardTitle>
-              <CardDescription>Quick statistics and summary</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <div className="p-4 border rounded-md">
-                <div className="text-lg font-semibold">Total Restaurants</div>
-                <div className="text-2xl font-bold">{restaurants.length}</div>
-              </div>
-              <div className="p-4 border rounded-md">
-                <div className="text-lg font-semibold">Total Reservations</div>
-                <div className="text-2xl font-bold">{reservations.length}</div>
-              </div>
-              <div className="p-4 border rounded-md">
-                <div className="text-lg font-semibold">Total Users</div>
-                <div className="text-2xl font-bold">{profiles.length}</div>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Admin Overview</CardTitle>
+                <CardDescription>Quick statistics and summary</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Restaurants</div>
+                  <div className="text-2xl font-bold">{restaurants.length}</div>
+                </div>
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Reservations</div>
+                  <div className="text-2xl font-bold">{reservations.length}</div>
+                </div>
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Users</div>
+                  <div className="text-2xl font-bold">{profiles.length}</div>
+                </div>
+              </CardContent>
+            </Card>
+            <RealTimeMetrics />
+          </div>
         );
+
+      case 'analytics':
+        return <AdvancedAnalyticsDashboard />;
+
+      case 'business-intelligence':
+        return <BusinessAnalyticsDashboard />;
 
       case 'restaurants':
         return (
