@@ -1,6 +1,5 @@
 
 import { useState, useEffect } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,8 +8,12 @@ import { toast } from "sonner";
 import { supabase } from '@/integrations/supabase/client';
 import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
 import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard';
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { useAuth } from '@/hooks/use-auth';
 
 export default function Admin() {
+  const { user } = useAuth();
   const [restaurants, setRestaurants] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [profiles, setProfiles] = useState([]);
@@ -25,6 +28,14 @@ export default function Admin() {
     zip: ''
   });
   const [isDatabaseConfigured, setIsDatabaseConfigured] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // Permission checks
+  const canManageUsers = user?.role === 'admin' || user?.role === 'superadmin';
+  const canCreateDemoPayments = user?.role === 'admin' || user?.role === 'superadmin';
+  const canManageDatabase = user?.role === 'admin' || user?.role === 'superadmin';
+  const canManageStaff = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
+  const isRestaurantOwner = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
 
   useEffect(() => {
     const fetchAdminData = async () => {
@@ -45,7 +56,6 @@ export default function Admin() {
         if (locationsError) throw locationsError;
         setLocations(locationsData || []);
 
-        // Check if the database is configured by querying the restaurants table
         const { data, error } = await supabase
           .from('restaurants')
           .select('id')
@@ -104,239 +114,291 @@ export default function Admin() {
       toast.error("Failed to add location. Please check the console for details.");
     }
   };
-  
-  return (
-    <div className="container mx-auto py-10 px-4">
-      <div className="max-w-7xl mx-auto">
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="restaurants">Restaurants</TabsTrigger>
-            <TabsTrigger value="reservations">Reservations</TabsTrigger>
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="locations">Locations</TabsTrigger>
-            <TabsTrigger value="database">Database</TabsTrigger>
-            <TabsTrigger value="health">System Health</TabsTrigger>
-          </TabsList>
 
-          <TabsContent value="overview">
-            <Card>
-              <CardHeader>
-                <CardTitle>Admin Overview</CardTitle>
-                <CardDescription>Quick statistics and summary</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <div className="p-4 border rounded-md">
-                  <div className="text-lg font-semibold">Total Restaurants</div>
-                  <div className="text-2xl font-bold">{restaurants.length}</div>
-                </div>
-                <div className="p-4 border rounded-md">
-                  <div className="text-lg font-semibold">Total Reservations</div>
-                  <div className="text-2xl font-bold">{reservations.length}</div>
-                </div>
-                <div className="p-4 border rounded-md">
-                  <div className="text-lg font-semibold">Total Users</div>
-                  <div className="text-2xl font-bold">{profiles.length}</div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Admin Overview</CardTitle>
+              <CardDescription>Quick statistics and summary</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="p-4 border rounded-md">
+                <div className="text-lg font-semibold">Total Restaurants</div>
+                <div className="text-2xl font-bold">{restaurants.length}</div>
+              </div>
+              <div className="p-4 border rounded-md">
+                <div className="text-lg font-semibold">Total Reservations</div>
+                <div className="text-2xl font-bold">{reservations.length}</div>
+              </div>
+              <div className="p-4 border rounded-md">
+                <div className="text-lg font-semibold">Total Users</div>
+                <div className="text-2xl font-bold">{profiles.length}</div>
+              </div>
+            </CardContent>
+          </Card>
+        );
 
-          <TabsContent value="restaurants">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Restaurants</CardTitle>
-                <CardDescription>Add, edit, or remove restaurants</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleRestaurantSubmit} className="space-y-4">
-                  <div>
-                    <Label htmlFor="name">Restaurant Name</Label>
-                    <Input
-                      type="text"
-                      id="name"
-                      value={newRestaurant.name}
-                      onChange={(e) => setNewRestaurant({ ...newRestaurant, name: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="cuisine">Cuisine</Label>
-                    <Input
-                      type="text"
-                      id="cuisine"
-                      value={newRestaurant.cuisine}
-                      onChange={(e) => setNewRestaurant({ ...newRestaurant, cuisine: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="location_id">Location ID</Label>
-                    <Input
-                      type="text"
-                      id="location_id"
-                      value={newRestaurant.location_id}
-                      onChange={(e) => setNewRestaurant({ ...newRestaurant, location_id: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <Button type="submit">Add Restaurant</Button>
-                </form>
-                <div className="mt-4">
-                  <h3 className="text-xl font-semibold mb-2">Current Restaurants</h3>
-                  <ul>
-                    {restaurants.map((restaurant: any) => (
-                      <li key={restaurant.id} className="py-2 border-b">
-                        {restaurant.name} ({restaurant.cuisine})
-                      </li>
-                    ))}
-                  </ul>
+      case 'restaurants':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Restaurants</CardTitle>
+              <CardDescription>Add, edit, or remove restaurants</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleRestaurantSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="name">Restaurant Name</Label>
+                  <Input
+                    type="text"
+                    id="name"
+                    value={newRestaurant.name}
+                    onChange={(e) => setNewRestaurant({ ...newRestaurant, name: e.target.value })}
+                    required
+                  />
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="reservations">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Reservations</CardTitle>
-                <CardDescription>View, edit, or cancel reservations</CardDescription>
-              </CardHeader>
-              <CardContent>
+                <div>
+                  <Label htmlFor="cuisine">Cuisine</Label>
+                  <Input
+                    type="text"
+                    id="cuisine"
+                    value={newRestaurant.cuisine}
+                    onChange={(e) => setNewRestaurant({ ...newRestaurant, cuisine: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="location_id">Location ID</Label>
+                  <Input
+                    type="text"
+                    id="location_id"
+                    value={newRestaurant.location_id}
+                    onChange={(e) => setNewRestaurant({ ...newRestaurant, location_id: e.target.value })}
+                    required
+                  />
+                </div>
+                <Button type="submit">Add Restaurant</Button>
+              </form>
+              <div className="mt-4">
+                <h3 className="text-xl font-semibold mb-2">Current Restaurants</h3>
                 <ul>
-                  {reservations.map((reservation: any) => (
-                    <li key={reservation.id} className="py-2 border-b">
-                      Reservation ID: {reservation.id} - Date: {reservation.reservation_date}
+                  {restaurants.map((restaurant: any) => (
+                    <li key={restaurant.id} className="py-2 border-b">
+                      {restaurant.name} ({restaurant.cuisine})
                     </li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </CardContent>
+          </Card>
+        );
 
-          <TabsContent value="users">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Users</CardTitle>
-                <CardDescription>View, edit, or disable users</CardDescription>
-              </CardHeader>
-              <CardContent>
+      case 'reservations':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Reservations</CardTitle>
+              <CardDescription>View, edit, or cancel reservations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul>
+                {reservations.map((reservation: any) => (
+                  <li key={reservation.id} className="py-2 border-b">
+                    Reservation ID: {reservation.id} - Date: {reservation.reservation_date}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        );
+
+      case 'users':
+        return canManageUsers ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Users</CardTitle>
+              <CardDescription>View, edit, or disable users</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul>
+                {profiles.map((profile: any) => (
+                  <li key={profile.id} className="py-2 border-b">
+                    {profile.email} - {profile.role}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to manage users</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+      case 'locations':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Locations</CardTitle>
+              <CardDescription>Add, edit, or remove restaurant locations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleLocationSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="address">Address</Label>
+                  <Input
+                    type="text"
+                    id="address"
+                    value={newLocation.address}
+                    onChange={(e) => setNewLocation({ ...newLocation, address: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="city">City</Label>
+                  <Input
+                    type="text"
+                    id="city"
+                    value={newLocation.city}
+                    onChange={(e) => setNewLocation({ ...newLocation, city: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="state">State</Label>
+                  <Input
+                    type="text"
+                    id="state"
+                    value={newLocation.state}
+                    onChange={(e) => setNewLocation({ ...newLocation, state: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    type="text"
+                    id="phone"
+                    value={newLocation.phone}
+                    onChange={(e) => setNewLocation({ ...newLocation, phone: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="restaurant_id">Restaurant ID</Label>
+                  <Input
+                    type="text"
+                    id="restaurant_id"
+                    value={newLocation.restaurant_id}
+                    onChange={(e) => setNewLocation({ ...newLocation, restaurant_id: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="zip">ZIP Code</Label>
+                  <Input
+                    type="text"
+                    id="zip"
+                    value={newLocation.zip}
+                    onChange={(e) => setNewLocation({ ...newLocation, zip: e.target.value })}
+                    required
+                  />
+                </div>
+                <Button type="submit">Add Location</Button>
+              </form>
+              <div className="mt-4">
+                <h3 className="text-xl font-semibold mb-2">Current Locations</h3>
                 <ul>
-                  {profiles.map((profile: any) => (
-                    <li key={profile.id} className="py-2 border-b">
-                      {profile.email} - {profile.role}
+                  {locations.map((location: any) => (
+                    <li key={location.id} className="py-2 border-b">
+                      {location.address}, {location.city}, {location.state}
                     </li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </CardContent>
+          </Card>
+        );
 
-          <TabsContent value="locations">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Locations</CardTitle>
-                <CardDescription>Add, edit, or remove restaurant locations</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleLocationSubmit} className="space-y-4">
-                  <div>
-                    <Label htmlFor="address">Address</Label>
-                    <Input
-                      type="text"
-                      id="address"
-                      value={newLocation.address}
-                      onChange={(e) => setNewLocation({ ...newLocation, address: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="city">City</Label>
-                    <Input
-                      type="text"
-                      id="city"
-                      value={newLocation.city}
-                      onChange={(e) => setNewLocation({ ...newLocation, city: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="state">State</Label>
-                    <Input
-                      type="text"
-                      id="state"
-                      value={newLocation.state}
-                      onChange={(e) => setNewLocation({ ...newLocation, state: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      type="text"
-                      id="phone"
-                      value={newLocation.phone}
-                      onChange={(e) => setNewLocation({ ...newLocation, phone: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="restaurant_id">Restaurant ID</Label>
-                    <Input
-                      type="text"
-                      id="restaurant_id"
-                      value={newLocation.restaurant_id}
-                      onChange={(e) => setNewLocation({ ...newLocation, restaurant_id: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="zip">ZIP Code</Label>
-                    <Input
-                      type="text"
-                      id="zip"
-                      value={newLocation.zip}
-                      onChange={(e) => setNewLocation({ ...newLocation, zip: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <Button type="submit">Add Location</Button>
-                </form>
-                <div className="mt-4">
-                  <h3 className="text-xl font-semibold mb-2">Current Locations</h3>
-                  <ul>
-                    {locations.map((location: any) => (
-                      <li key={location.id} className="py-2 border-b">
-                        {location.address}, {location.city}, {location.state}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+      case 'database':
+        return canManageDatabase ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Database Setup</CardTitle>
+              <CardDescription>Initialize database with sample data</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isDatabaseConfigured ? (
+                <div className="text-green-500">Database is already configured.</div>
+              ) : (
+                <DatabaseSeeder />
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to manage the database</CardDescription>
+            </CardHeader>
+          </Card>
+        );
 
-          <TabsContent value="database">
-            <Card>
-              <CardHeader>
-                <CardTitle>Database Setup</CardTitle>
-                <CardDescription>Initialize database with sample data</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isDatabaseConfigured ? (
-                  <div className="text-green-500">Database is already configured.</div>
-                ) : (
-                  <DatabaseSeeder />
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+      case 'health':
+        return <SystemHealthDashboard />;
 
-          <TabsContent value="health">
-            <SystemHealthDashboard />
-          </TabsContent>
-        </Tabs>
+      default:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Welcome to Admin Dashboard</CardTitle>
+              <CardDescription>Select a section from the sidebar to get started</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card>
+          <CardHeader>
+            <CardTitle>Authentication Required</CardTitle>
+            <CardDescription>Please log in to access the admin dashboard</CardDescription>
+          </CardHeader>
+        </Card>
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <AdminSidebar
+          user={user}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          canManageUsers={canManageUsers}
+          canCreateDemoPayments={canCreateDemoPayments}
+          canManageDatabase={canManageDatabase}
+          canManageStaff={canManageStaff}
+          isRestaurantOwner={isRestaurantOwner}
+        />
+        <SidebarInset>
+          <div className="container mx-auto py-10 px-4">
+            <div className="max-w-7xl mx-auto">
+              {renderTabContent()}
+            </div>
+          </div>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
   );
 }
