@@ -1,4 +1,5 @@
 
+import React from 'react';
 import { errorMonitor } from './error-monitoring';
 
 interface PerformanceMetric {

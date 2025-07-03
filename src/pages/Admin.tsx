@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -12,10 +13,17 @@ import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard'
 export default function Admin() {
   const [restaurants, setRestaurants] = useState([]);
   const [reservations, setReservations] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [profiles, setProfiles] = useState([]);
   const [locations, setLocations] = useState([]);
   const [newRestaurant, setNewRestaurant] = useState({ name: '', cuisine: '', location_id: '' });
-  const [newLocation, setNewLocation] = useState({ address: '', city: '', state: '' });
+  const [newLocation, setNewLocation] = useState({ 
+    address: '', 
+    city: '', 
+    state: '', 
+    phone: '', 
+    restaurant_id: '',
+    zip: ''
+  });
   const [isDatabaseConfigured, setIsDatabaseConfigured] = useState(false);
 
   useEffect(() => {
@@ -29,9 +37,9 @@ export default function Admin() {
         if (reservationsError) throw reservationsError;
         setReservations(reservationsData || []);
 
-        const { data: usersData, error: usersError } = await supabase.from('users').select('*');
-        if (usersError) throw usersError;
-        setUsers(usersData || []);
+        const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
+        if (profilesError) throw profilesError;
+        setProfiles(profilesData || []);
 
         const { data: locationsData, error: locationsError } = await supabase.from('restaurant_locations').select('*');
         if (locationsError) throw locationsError;
@@ -82,7 +90,14 @@ export default function Admin() {
       if (error) throw error;
 
       setLocations([...locations, newLocation]);
-      setNewLocation({ address: '', city: '', state: '' });
+      setNewLocation({ 
+        address: '', 
+        city: '', 
+        state: '', 
+        phone: '', 
+        restaurant_id: '',
+        zip: ''
+      });
       toast.success("Location added successfully!");
     } catch (error) {
       console.error("Error adding location:", error);
@@ -121,7 +136,7 @@ export default function Admin() {
                 </div>
                 <div className="p-4 border rounded-md">
                   <div className="text-lg font-semibold">Total Users</div>
-                  <div className="text-2xl font-bold">{users.length}</div>
+                  <div className="text-2xl font-bold">{profiles.length}</div>
                 </div>
               </CardContent>
             </Card>
@@ -207,9 +222,9 @@ export default function Admin() {
               </CardHeader>
               <CardContent>
                 <ul>
-                  {users.map((user: any) => (
-                    <li key={user.id} className="py-2 border-b">
-                      {user.email} - {user.role}
+                  {profiles.map((profile: any) => (
+                    <li key={profile.id} className="py-2 border-b">
+                      {profile.email} - {profile.role}
                     </li>
                   ))}
                 </ul>
@@ -252,6 +267,36 @@ export default function Admin() {
                       id="state"
                       value={newLocation.state}
                       onChange={(e) => setNewLocation({ ...newLocation, state: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      type="text"
+                      id="phone"
+                      value={newLocation.phone}
+                      onChange={(e) => setNewLocation({ ...newLocation, phone: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="restaurant_id">Restaurant ID</Label>
+                    <Input
+                      type="text"
+                      id="restaurant_id"
+                      value={newLocation.restaurant_id}
+                      onChange={(e) => setNewLocation({ ...newLocation, restaurant_id: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="zip">ZIP Code</Label>
+                    <Input
+                      type="text"
+                      id="zip"
+                      value={newLocation.zip}
+                      onChange={(e) => setNewLocation({ ...newLocation, zip: e.target.value })}
                       required
                     />
                   </div>
