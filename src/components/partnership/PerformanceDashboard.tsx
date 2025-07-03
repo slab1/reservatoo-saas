@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -153,7 +152,7 @@ export function PerformanceDashboard() {
             <div className="text-2xl font-bold">{metrics.cacheHitRate.toFixed(1)}%</div>
             <div className="flex items-center justify-between mt-2">
               {getStatusBadge(100 - metrics.cacheHitRate, 5, 15)}
-              <Progress value={metrics.cacheHitRange} className="w-24" />
+              <Progress value={metrics.cacheHitRate} className="w-24" />
             </div>
           </CardContent>
         </Card>
