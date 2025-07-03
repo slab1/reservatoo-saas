@@ -1,184 +1,297 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbPage
-} from "@/components/ui/breadcrumb";
+import { useState, useEffect } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Home } from "lucide-react";
-import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
-import { ReservationsTable } from "@/components/admin/ReservationsTable";
-import { LocationsTable } from "@/components/admin/LocationsTable";
-import { UsersTable } from "@/components/admin/UsersTable";
-import { DemoPaymentForm } from "@/components/admin/DemoPaymentForm";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { AdminOverview } from "@/components/admin/AdminOverview";
-import { DatabaseSeeder } from "@/components/admin/DatabaseSeeder";
-import StaffDashboard from "@/pages/StaffDashboard";
-import StaffPage from "@/pages/StaffPage";
+import { toast } from "sonner";
+import { supabase } from '@/integrations/supabase/client';
+import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
+import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard';
 
 export default function Admin() {
-  // Get tab from URL query param
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || "overview";
-  const { user, isLoading } = useAuth();
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(initialTab);
-
-  // Update URL when tab changes
-  useEffect(() => {
-    if (activeTab !== "overview") {
-      setSearchParams({ tab: activeTab });
-    } else {
-      setSearchParams({});
-    }
-  }, [activeTab, setSearchParams]);
-
-  // Update active tab when URL changes
-  useEffect(() => {
-    const tabFromUrl = searchParams.get('tab');
-    if (tabFromUrl) {
-      setActiveTab(tabFromUrl);
-    } else {
-      setActiveTab("overview");
-    }
-  }, [searchParams]);
+  const [restaurants, setRestaurants] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [locations, setLocations] = useState([]);
+  const [newRestaurant, setNewRestaurant] = useState({ name: '', cuisine: '', location_id: '' });
+  const [newLocation, setNewLocation] = useState({ address: '', city: '', state: '' });
+  const [isDatabaseConfigured, setIsDatabaseConfigured] = useState(false);
 
   useEffect(() => {
-    // Redirect if not admin, manager, or superadmin
-    if (!isLoading && user) {
-      if (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin') {
-        toast.error("You don't have permission to access this page");
-        navigate("/");
+    const fetchAdminData = async () => {
+      try {
+        const { data: restaurantsData, error: restaurantsError } = await supabase.from('restaurants').select('*');
+        if (restaurantsError) throw restaurantsError;
+        setRestaurants(restaurantsData || []);
+
+        const { data: reservationsData, error: reservationsError } = await supabase.from('reservations').select('*');
+        if (reservationsError) throw reservationsError;
+        setReservations(reservationsData || []);
+
+        const { data: usersData, error: usersError } = await supabase.from('users').select('*');
+        if (usersError) throw usersError;
+        setUsers(usersData || []);
+
+        const { data: locationsData, error: locationsError } = await supabase.from('restaurant_locations').select('*');
+        if (locationsError) throw locationsError;
+        setLocations(locationsData || []);
+
+        // Check if the database is configured by querying the restaurants table
+        const { data, error } = await supabase
+          .from('restaurants')
+          .select('id')
+          .limit(1);
+
+        setIsDatabaseConfigured(!error && data && data.length > 0);
+
+      } catch (error) {
+        console.error("Error fetching admin data:", error);
+        toast.error("Failed to fetch admin data. Please check the console for details.");
       }
-    } else if (!isLoading && !user) {
-      toast.error("Please login to access this page");
-      navigate("/login");
+    };
+
+    fetchAdminData();
+  }, []);
+
+  const handleRestaurantSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const { error } = await supabase
+        .from('restaurants')
+        .insert(newRestaurant);
+
+      if (error) throw error;
+
+      setRestaurants([...restaurants, newRestaurant]);
+      setNewRestaurant({ name: '', cuisine: '', location_id: '' });
+      toast.success("Restaurant added successfully!");
+    } catch (error) {
+      console.error("Error adding restaurant:", error);
+      toast.error("Failed to add restaurant. Please check the console for details.");
     }
-  }, [user, isLoading, navigate]);
-
-  if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-  }
-
-  if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'superadmin')) {
-    return (
-      <div className="container mx-auto py-10">
-        <Card>
-          <CardHeader>
-            <CardTitle>Admin Dashboard</CardTitle>
-            <CardDescription>
-              You need proper permissions to access this page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center py-8 space-y-4">
-            <AlertCircle className="h-12 w-12 text-muted-foreground" />
-            <div className="text-center">
-              <h3 className="text-lg font-semibold">Access Denied</h3>
-              <p className="text-muted-foreground mt-1">You don't have permission to view this page.</p>
-            </div>
-            <div className="flex gap-3 mt-4">
-              <Button variant="outline" onClick={() => navigate('/')}>
-                <Home className="mr-2 h-4 w-4" />
-                Go to Homepage
-              </Button>
-              <Button onClick={() => navigate('/login')}>
-                Sign In with Different Account
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // Check if user can access different tabs
-  const canManageUsers = user.role === 'admin' || user.role === 'superadmin';
-  const canCreateDemoPayments = user.role === 'superadmin';
-  const canManageDatabase = user.role === 'superadmin';
-  const canManageStaff = user.role === 'admin' || user.role === 'superadmin';
-  // Remove this line if "restaurant_owner" is not a valid role for admin page access
-  const isRestaurantOwner = false;
-
-  const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
   };
 
+  const handleLocationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const { error } = await supabase
+        .from('restaurant_locations')
+        .insert(newLocation);
+
+      if (error) throw error;
+
+      setLocations([...locations, newLocation]);
+      setNewLocation({ address: '', city: '', state: '' });
+      toast.success("Location added successfully!");
+    } catch (error) {
+      console.error("Error adding location:", error);
+      toast.error("Failed to add location. Please check the console for details.");
+    }
+  };
+  
   return (
-    <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full">
-        <AdminSidebar 
-          user={user} 
-          activeTab={activeTab} 
-          onTabChange={handleTabChange}
-          canManageUsers={canManageUsers}
-          canCreateDemoPayments={canCreateDemoPayments}
-          canManageDatabase={canManageDatabase}
-          canManageStaff={canManageStaff}
-          isRestaurantOwner={isRestaurantOwner}
-        />
+    <div className="container mx-auto py-10 px-4">
+      <div className="max-w-7xl mx-auto">
+        <Tabs defaultValue="overview" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-7">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="restaurants">Restaurants</TabsTrigger>
+            <TabsTrigger value="reservations">Reservations</TabsTrigger>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="locations">Locations</TabsTrigger>
+            <TabsTrigger value="database">Database</TabsTrigger>
+            <TabsTrigger value="health">System Health</TabsTrigger>
+          </TabsList>
 
-        <SidebarInset className="flex-1 overflow-auto">
-          <div className="container py-6 md:py-10">
-            {/* Breadcrumb navigation */}
-            <Breadcrumb className="mb-6">
-              <BreadcrumbItem>
-                <BreadcrumbLink to="/">Home</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbItem>
-                <BreadcrumbLink to="/admin">Admin Dashboard</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbItem>
-                <BreadcrumbPage>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </Breadcrumb>
-            
-            <div className="mb-10">
-              <h1 className="text-3xl font-bold tracking-tight">Restaurant Management Dashboard</h1>
-              <p className="text-muted-foreground">
-                Manage your restaurants, reservations, and users.
-              </p>
-            </div>
+          <TabsContent value="overview">
+            <Card>
+              <CardHeader>
+                <CardTitle>Admin Overview</CardTitle>
+                <CardDescription>Quick statistics and summary</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Restaurants</div>
+                  <div className="text-2xl font-bold">{restaurants.length}</div>
+                </div>
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Reservations</div>
+                  <div className="text-2xl font-bold">{reservations.length}</div>
+                </div>
+                <div className="p-4 border rounded-md">
+                  <div className="text-lg font-semibold">Total Users</div>
+                  <div className="text-2xl font-bold">{users.length}</div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-            {activeTab === "overview" && (
-              <AdminOverview 
-                onTabChange={handleTabChange}
-                canManageUsers={canManageUsers}
-                canCreateDemoPayments={canCreateDemoPayments}
-                canManageStaff={canManageStaff}
-              />
-            )}
+          <TabsContent value="restaurants">
+            <Card>
+              <CardHeader>
+                <CardTitle>Manage Restaurants</CardTitle>
+                <CardDescription>Add, edit, or remove restaurants</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleRestaurantSubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Restaurant Name</Label>
+                    <Input
+                      type="text"
+                      id="name"
+                      value={newRestaurant.name}
+                      onChange={(e) => setNewRestaurant({ ...newRestaurant, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cuisine">Cuisine</Label>
+                    <Input
+                      type="text"
+                      id="cuisine"
+                      value={newRestaurant.cuisine}
+                      onChange={(e) => setNewRestaurant({ ...newRestaurant, cuisine: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="location_id">Location ID</Label>
+                    <Input
+                      type="text"
+                      id="location_id"
+                      value={newRestaurant.location_id}
+                      onChange={(e) => setNewRestaurant({ ...newRestaurant, location_id: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <Button type="submit">Add Restaurant</Button>
+                </form>
+                <div className="mt-4">
+                  <h3 className="text-xl font-semibold mb-2">Current Restaurants</h3>
+                  <ul>
+                    {restaurants.map((restaurant: any) => (
+                      <li key={restaurant.id} className="py-2 border-b">
+                        {restaurant.name} ({restaurant.cuisine})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-            {activeTab === "restaurants" && <RestaurantsTable />}
-            {activeTab === "locations" && <LocationsTable />}
-            {activeTab === "reservations" && <ReservationsTable />}
-            {canManageUsers && activeTab === "users" && <UsersTable />}
-            {canCreateDemoPayments && activeTab === "payments" && <DemoPaymentForm />}
-            {canManageDatabase && activeTab === "database" && <DatabaseSeeder />}
-            {canManageStaff && activeTab === "staff-dashboard" && <StaffDashboard />}
-            {canManageStaff && activeTab === "staff" && <StaffPage />}
-            
-            {isRestaurantOwner && activeTab === "restaurant-owner" && (
-              <div className="p-8 bg-white rounded shadow">
-                <h2 className="text-2xl font-bold mb-4">Restaurant Owner Dashboard</h2>
-                <p className="mb-4">Welcome! Here you can manage your restaurant profile, view analytics, and access owner resources.</p>
-                <Button asChild className="mb-2">
-                  <a href="/owner/profile">Manage Restaurant Profile</a>
-                </Button>
-                <Button asChild variant="outline">
-                  <a href="/owner/analytics">View Analytics</a>
-                </Button>
-              </div>
-            )}
-          </div>
-        </SidebarInset>
+          <TabsContent value="reservations">
+            <Card>
+              <CardHeader>
+                <CardTitle>Manage Reservations</CardTitle>
+                <CardDescription>View, edit, or cancel reservations</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul>
+                  {reservations.map((reservation: any) => (
+                    <li key={reservation.id} className="py-2 border-b">
+                      Reservation ID: {reservation.id} - Date: {reservation.reservation_date}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="users">
+            <Card>
+              <CardHeader>
+                <CardTitle>Manage Users</CardTitle>
+                <CardDescription>View, edit, or disable users</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul>
+                  {users.map((user: any) => (
+                    <li key={user.id} className="py-2 border-b">
+                      {user.email} - {user.role}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="locations">
+            <Card>
+              <CardHeader>
+                <CardTitle>Manage Locations</CardTitle>
+                <CardDescription>Add, edit, or remove restaurant locations</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleLocationSubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="address">Address</Label>
+                    <Input
+                      type="text"
+                      id="address"
+                      value={newLocation.address}
+                      onChange={(e) => setNewLocation({ ...newLocation, address: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="city">City</Label>
+                    <Input
+                      type="text"
+                      id="city"
+                      value={newLocation.city}
+                      onChange={(e) => setNewLocation({ ...newLocation, city: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="state">State</Label>
+                    <Input
+                      type="text"
+                      id="state"
+                      value={newLocation.state}
+                      onChange={(e) => setNewLocation({ ...newLocation, state: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <Button type="submit">Add Location</Button>
+                </form>
+                <div className="mt-4">
+                  <h3 className="text-xl font-semibold mb-2">Current Locations</h3>
+                  <ul>
+                    {locations.map((location: any) => (
+                      <li key={location.id} className="py-2 border-b">
+                        {location.address}, {location.city}, {location.state}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="database">
+            <Card>
+              <CardHeader>
+                <CardTitle>Database Setup</CardTitle>
+                <CardDescription>Initialize database with sample data</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isDatabaseConfigured ? (
+                  <div className="text-green-500">Database is already configured.</div>
+                ) : (
+                  <DatabaseSeeder />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="health">
+            <SystemHealthDashboard />
+          </TabsContent>
+        </Tabs>
       </div>
-    </SidebarProvider>
+    </div>
   );
 }
