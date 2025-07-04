@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,6 +27,7 @@ import {
   BarChart,
   Bar,
   PieChart as RechartsPieChart,
+  Pie,
   Cell,
   Area,
   AreaChart
@@ -309,7 +309,7 @@ export const AdvancedAnalyticsDashboard: React.FC = () => {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <RechartsPieChart>
-                    <PieChart
+                    <Pie
                       data={analytics.customers.segments}
                       cx="50%"
                       cy="50%"
@@ -321,7 +321,7 @@ export const AdvancedAnalyticsDashboard: React.FC = () => {
                       {analytics.customers.segments.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
-                    </PieChart>
+                    </Pie>
                     <Tooltip />
                     <Legend />
                   </RechartsPieChart>
