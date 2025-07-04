@@ -1,8 +1,5 @@
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from '@/integrations/supabase/client';
 import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
@@ -23,16 +20,6 @@ export default function Admin() {
   const [restaurants, setRestaurants] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [profiles, setProfiles] = useState([]);
-  const [locations, setLocations] = useState([]);
-  const [newRestaurant, setNewRestaurant] = useState({ name: '', cuisine: '', location_id: '' });
-  const [newLocation, setNewLocation] = useState({ 
-    address: '', 
-    city: '', 
-    state: '', 
-    phone: '', 
-    restaurant_id: '',
-    zip: ''
-  });
   const [isDatabaseConfigured, setIsDatabaseConfigured] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -57,10 +44,9 @@ export default function Admin() {
         const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
         if (profilesError) throw profilesError;
         setProfiles(profilesData || []);
-
-        const { data: locationsData, error: locationsError } = await supabase.from('restaurant_locations').select('*');
-        if (locationsError) throw locationsError;
-        setLocations(locationsData || []);
+        
+        // Check if the database is configured by checking if there are any restaurants
+        // This is a simple check; you can enhance it based on your requirements
 
         const { data, error } = await supabase
           .from('restaurants')
@@ -77,49 +63,6 @@ export default function Admin() {
 
     fetchAdminData();
   }, []);
-
-  const handleRestaurantSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const { error } = await supabase
-        .from('restaurants')
-        .insert(newRestaurant);
-
-      if (error) throw error;
-
-      setRestaurants([...restaurants, newRestaurant]);
-      setNewRestaurant({ name: '', cuisine: '', location_id: '' });
-      toast.success("Restaurant added successfully!");
-    } catch (error) {
-      console.error("Error adding restaurant:", error);
-      toast.error("Failed to add restaurant. Please check the console for details.");
-    }
-  };
-
-  const handleLocationSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const { error } = await supabase
-        .from('restaurant_locations')
-        .insert(newLocation);
-
-      if (error) throw error;
-
-      setLocations([...locations, newLocation]);
-      setNewLocation({ 
-        address: '', 
-        city: '', 
-        state: '', 
-        phone: '', 
-        restaurant_id: '',
-        zip: ''
-      });
-      toast.success("Location added successfully!");
-    } catch (error) {
-      console.error("Error adding location:", error);
-      toast.error("Failed to add location. Please check the console for details.");
-    }
-  };
 
   const renderTabContent = () => {
     switch (activeTab) {

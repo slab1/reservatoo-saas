@@ -309,7 +309,7 @@ export const AdvancedAnalyticsDashboard: React.FC = () => {
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <RechartsPieChart>
-                    <Pie
+                    <PieChart
                       data={analytics.customers.segments}
                       cx="50%"
                       cy="50%"
@@ -321,7 +321,7 @@ export const AdvancedAnalyticsDashboard: React.FC = () => {
                       {analytics.customers.segments.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
-                    </Pie>
+                    </PieChart>
                     <Tooltip />
                     <Legend />
                   </RechartsPieChart>
