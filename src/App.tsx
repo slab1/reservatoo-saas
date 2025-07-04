@@ -163,7 +163,7 @@ function App() {
               </Routes>
             </main>
             <Footer />
-            <NotificationCenter 
+            <NotificationCenter
               notifications={mappedNotifications}
               onDismiss={handleDismissNotification}
               onClearAll={markAllAsRead} onMarkAsRead={function (id: string): void {

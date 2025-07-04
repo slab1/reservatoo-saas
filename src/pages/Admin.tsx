@@ -13,6 +13,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnalyticsDashboard';
 import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
 import { RealTimeMetrics } from '@/components/analytics/RealTimeMetrics';
+import { UsersTable } from '@/components/admin/UsersTable';
+import { RestaurantsTable } from '@/components/admin/RestaurantsTable';
+import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
+import { LocationsTable } from '@/components/admin/LocationsTable';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -160,49 +164,7 @@ export default function Admin() {
               <CardDescription>Add, edit, or remove restaurants</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleRestaurantSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="name">Restaurant Name</Label>
-                  <Input
-                    type="text"
-                    id="name"
-                    value={newRestaurant.name}
-                    onChange={(e) => setNewRestaurant({ ...newRestaurant, name: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="cuisine">Cuisine</Label>
-                  <Input
-                    type="text"
-                    id="cuisine"
-                    value={newRestaurant.cuisine}
-                    onChange={(e) => setNewRestaurant({ ...newRestaurant, cuisine: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="location_id">Location ID</Label>
-                  <Input
-                    type="text"
-                    id="location_id"
-                    value={newRestaurant.location_id}
-                    onChange={(e) => setNewRestaurant({ ...newRestaurant, location_id: e.target.value })}
-                    required
-                  />
-                </div>
-                <Button type="submit">Add Restaurant</Button>
-              </form>
-              <div className="mt-4">
-                <h3 className="text-xl font-semibold mb-2">Current Restaurants</h3>
-                <ul>
-                  {restaurants.map((restaurant: any) => (
-                    <li key={restaurant.id} className="py-2 border-b">
-                      {restaurant.name} ({restaurant.cuisine})
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <RestaurantsTable />
             </CardContent>
           </Card>
         );
@@ -215,13 +177,7 @@ export default function Admin() {
               <CardDescription>View, edit, or cancel reservations</CardDescription>
             </CardHeader>
             <CardContent>
-              <ul>
-                {reservations.map((reservation: any) => (
-                  <li key={reservation.id} className="py-2 border-b">
-                    Reservation ID: {reservation.id} - Date: {reservation.reservation_date}
-                  </li>
-                ))}
-              </ul>
+             <ReservationsTab />
             </CardContent>
           </Card>
         );
@@ -234,13 +190,7 @@ export default function Admin() {
               <CardDescription>View, edit, or disable users</CardDescription>
             </CardHeader>
             <CardContent>
-              <ul>
-                {profiles.map((profile: any) => (
-                  <li key={profile.id} className="py-2 border-b">
-                    {profile.email} - {profile.role}
-                  </li>
-                ))}
-              </ul>
+              <UsersTable />
             </CardContent>
           </Card>
         ) : (
@@ -260,79 +210,7 @@ export default function Admin() {
               <CardDescription>Add, edit, or remove restaurant locations</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleLocationSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="address">Address</Label>
-                  <Input
-                    type="text"
-                    id="address"
-                    value={newLocation.address}
-                    onChange={(e) => setNewLocation({ ...newLocation, address: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="city">City</Label>
-                  <Input
-                    type="text"
-                    id="city"
-                    value={newLocation.city}
-                    onChange={(e) => setNewLocation({ ...newLocation, city: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="state">State</Label>
-                  <Input
-                    type="text"
-                    id="state"
-                    value={newLocation.state}
-                    onChange={(e) => setNewLocation({ ...newLocation, state: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    type="text"
-                    id="phone"
-                    value={newLocation.phone}
-                    onChange={(e) => setNewLocation({ ...newLocation, phone: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="restaurant_id">Restaurant ID</Label>
-                  <Input
-                    type="text"
-                    id="restaurant_id"
-                    value={newLocation.restaurant_id}
-                    onChange={(e) => setNewLocation({ ...newLocation, restaurant_id: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="zip">ZIP Code</Label>
-                  <Input
-                    type="text"
-                    id="zip"
-                    value={newLocation.zip}
-                    onChange={(e) => setNewLocation({ ...newLocation, zip: e.target.value })}
-                    required
-                  />
-                </div>
-                <Button type="submit">Add Location</Button>
-              </form>
-              <div className="mt-4">
-                <h3 className="text-xl font-semibold mb-2">Current Locations</h3>
-                <ul>
-                  {locations.map((location: any) => (
-                    <li key={location.id} className="py-2 border-b">
-                      {location.address}, {location.city}, {location.state}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+             <LocationsTable />
             </CardContent>
           </Card>
         );
