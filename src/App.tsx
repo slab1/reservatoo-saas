@@ -145,10 +145,12 @@ function App() {
                 <Route path="/restaurant-owner" element={<RestaurantOwner />} />
                 <Route path="/database-setup" element={<DatabaseSetup />} />
 
+                {/* Partnership Routes */}
+                <Route path="/partnership" element={<Partnership />} />
+
                 {/* Info Pages */}
                 <Route path="/help" element={<Help />} />
                 <Route path="/partner" element={<Partner />} />
-                <Route path="/partnership" element={<Partnership />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/case-studies" element={<CaseStudies />} />
 

@@ -16,9 +16,13 @@ import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
 import { paymentApi } from "@/api/payment";
 import { reviewsApi } from "@/api/reviews";
+import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
+import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
+import { useNavigate } from 'react-router-dom';
 
 export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +33,8 @@ export default function RestaurantOwnerDashboard() {
     revenue: 0,
     rating: null as number | null,
   });
+
+  const { subscription, loading: subscriptionLoading, refreshSubscription } = usePartnerSubscription();
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -79,6 +85,15 @@ export default function RestaurantOwnerDashboard() {
     fetchOverviewStats();
   }, [selectedRestaurant]);
 
+  const handleUpgradeSubscription = () => {
+    navigate('/partnership');
+  };
+
+  const handleManageSubscription = () => {
+    // TODO: Implement Stripe Customer Portal integration
+    console.log('Manage subscription');
+  };
+
   // Quick action handlers
   const handleAddMenuItems = () => setActiveTab("menu");
   const handleSetAvailability = () => setActiveTab("settings");
@@ -101,7 +116,7 @@ export default function RestaurantOwnerDashboard() {
     );
   }
 
-  if (loading) {
+  if (loading || subscriptionLoading) {
     return (
       <Container>
         <div className="space-y-6">
@@ -124,25 +139,72 @@ export default function RestaurantOwnerDashboard() {
     );
   }
 
-  if (restaurants.length === 0) {
+  // Check subscription access
+  if (!subscription.hasActiveSubscription) {
     return (
       <Container>
         <div className="flex items-center justify-center min-h-screen">
           <Card className="w-full max-w-lg">
             <CardHeader className="text-center">
-              <Utensils className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-              <CardTitle>No Restaurants Found</CardTitle>
+              <AlertTriangle className="h-16 w-16 mx-auto text-yellow-500 mb-4" />
+              <CardTitle>Subscription Required</CardTitle>
               <CardDescription>
-                You don't have any restaurants yet. Create your first restaurant to get started with the owner dashboard.
+                You need an active subscription to access the restaurant owner dashboard.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
-              <Button size="lg">
+            <CardContent className="text-center space-y-4">
+              <SubscriptionStatusCard
+                subscription={subscription}
+                onUpgrade={handleUpgradeSubscription}
+                onManage={handleManageSubscription}
+              />
+              <Button onClick={handleUpgradeSubscription} size="lg">
                 <Plus className="mr-2 h-4 w-4" />
-                Create Restaurant
+                Start Subscription
               </Button>
             </CardContent>
           </Card>
+        </div>
+      </Container>
+    );
+  }
+
+  if (restaurants.length === 0) {
+    return (
+      <Container>
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Restaurant Dashboard</h1>
+              <p className="text-muted-foreground">
+                Manage your restaurant operations and settings
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <SubscriptionStatusCard
+              subscription={subscription}
+              onUpgrade={handleUpgradeSubscription}
+              onManage={handleManageSubscription}
+            />
+            
+            <Card>
+              <CardHeader className="text-center">
+                <Utensils className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <CardTitle>No Restaurants Found</CardTitle>
+                <CardDescription>
+                  Create your first restaurant to get started with the owner dashboard.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="text-center">
+                <Button size="lg">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Restaurant
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </Container>
     );
@@ -200,7 +262,13 @@ export default function RestaurantOwnerDashboard() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <SubscriptionStatusCard
+                subscription={subscription}
+                onUpgrade={handleUpgradeSubscription}
+                onManage={handleManageSubscription}
+              />
+              
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Reservations</CardTitle>

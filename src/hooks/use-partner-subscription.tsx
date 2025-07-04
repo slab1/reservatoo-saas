@@ -1,0 +1,105 @@
+
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/use-auth';
+
+interface PartnerSubscription {
+  hasActiveSubscription: boolean;
+  subscriptionStatus: string | null;
+  planName: string | null;
+  features: string[] | null;
+  trialEndDate: string | null;
+  subscriptionEndDate: string | null;
+}
+
+export const usePartnerSubscription = () => {
+  const { user } = useAuth();
+  const [subscription, setSubscription] = useState<PartnerSubscription>({
+    hasActiveSubscription: false,
+    subscriptionStatus: null,
+    planName: null,
+    features: null,
+    trialEndDate: null,
+    subscriptionEndDate: null
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchSubscriptionStatus = async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Get partner data with subscription plan
+      const { data: partnerData, error: partnerError } = await supabase
+        .from('restaurant_partners')
+        .select(`
+          *,
+          subscription_plans (
+            name,
+            features
+          )
+        `)
+        .eq('user_id', user.id)
+        .single();
+
+      if (partnerError && partnerError.code !== 'PGRST116') {
+        throw partnerError;
+      }
+
+      if (!partnerData) {
+        setSubscription({
+          hasActiveSubscription: false,
+          subscriptionStatus: null,
+          planName: null,
+          features: null,
+          trialEndDate: null,
+          subscriptionEndDate: null
+        });
+        return;
+      }
+
+      const now = new Date();
+      const trialEnd = partnerData.trial_end_date ? new Date(partnerData.trial_end_date) : null;
+      const subscriptionEnd = partnerData.subscription_end_date ? new Date(partnerData.subscription_end_date) : null;
+
+      const hasActiveTrial = trialEnd && now < trialEnd && partnerData.subscription_status === 'trial';
+      const hasActiveSubscription = subscriptionEnd && now < subscriptionEnd && partnerData.subscription_status === 'active';
+
+      setSubscription({
+        hasActiveSubscription: hasActiveTrial || hasActiveSubscription,
+        subscriptionStatus: partnerData.subscription_status,
+        planName: partnerData.subscription_plans?.name || null,
+        features: partnerData.subscription_plans?.features || null,
+        trialEndDate: partnerData.trial_end_date,
+        subscriptionEndDate: partnerData.subscription_end_date
+      });
+
+    } catch (err) {
+      console.error('Error fetching subscription status:', err);
+      setError(err instanceof Error ? err.message : 'Failed to fetch subscription status');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSubscriptionStatus();
+  }, [user]);
+
+  const refreshSubscription = () => {
+    fetchSubscriptionStatus();
+  };
+
+  return {
+    subscription,
+    loading,
+    error,
+    refreshSubscription
+  };
+};
