@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,12 +26,13 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
 
   useEffect(() => {
     fetchReviews();
-  }, [restaurantId]);
+  }, [fetchReviews, restaurantId]);
 
   useEffect(() => {
     if (user) {
       checkUserReview();
     }
+   
   }, [user, restaurantId]);
 
   async function fetchReviews() {

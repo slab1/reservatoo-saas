@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   LayoutDashboard,
   Users,
+  StarOff,
   Utensils,
   CalendarDays,
   MapPin,
@@ -45,7 +46,7 @@ interface AdminSidebarProps {
   canCreateDemoPayments: boolean;
   canManageDatabase: boolean;
   canManageStaff: boolean;
-  isRestaurantOwner?: boolean;
+  isRestaurantOwner?: boolean; // Optional prop for restaurant owner check
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -56,7 +57,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   canCreateDemoPayments,
   canManageDatabase,
   canManageStaff,
-  isRestaurantOwner
 }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -117,6 +117,42 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       label: 'Users',
       icon: Users,
       show: canManageUsers
+    },
+    {
+      id: 'staff',
+      label: 'Staff',
+      icon: StarOff,
+      show: canManageStaff
+    },
+    {
+      id: 'restaurant-owners',
+      label: 'Restaurant Owners',
+      icon: Utensils,
+      show: user.role === 'admin' || user.role === 'superadmin'
+    },
+    {
+      id: 'reviews',
+      label: 'Reviews',
+      icon: TrendingUp,
+      show: user.role === 'admin' || user.role === 'superadmin'
+    },
+    {
+      id: 'reports',
+      label: 'Reports',
+      icon: BarChart3,
+      show: user.role === 'admin' || user.role === 'superadmin'
+    },
+    {
+      id: 'marketing',
+      label: 'Marketing',
+      icon: TrendingUp,
+      show: user.role === 'admin' || user.role === 'superadmin'
+    },
+    {
+      id: 'promotions',
+      label: 'Promotions',
+      icon: StarOff,
+      show: user.role === 'admin' || user.role === 'superadmin'
     },
     {
       id: 'payments',

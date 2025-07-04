@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import { supabase } from '@/integrations/supabase/client';
 import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
 import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard';
+import StaffDashboard from '@/pages/StaffDashboard';
+import RestaurantOwner from '@/pages/RestaurantOwner';
+import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { useAuth } from '@/hooks/use-auth';
@@ -14,6 +17,8 @@ import { UsersTable } from '@/components/admin/UsersTable';
 import { RestaurantsTable } from '@/components/admin/RestaurantsTable';
 import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
 import { LocationsTable } from '@/components/admin/LocationsTable';
+import MarketingHub from '@/pages/MarketingHub';
+import { ReviewsList } from '@/components/reviews/ReviewsList';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -145,6 +150,70 @@ export default function Admin() {
           </Card>
         );
 
+      case 'staff':
+        return canManageStaff ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Staff Management</CardTitle>
+              <CardDescription>View and manage staff members</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StaffDashboard />
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to manage staff</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+        case 'restaurant-owner':
+          return isRestaurantOwner ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Restaurant Owner Management</CardTitle>
+                <CardDescription>View and manage restaurant owners</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RestaurantOwner />
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Access Denied</CardTitle>
+                <CardDescription>You don't have permission to manage restaurant owners</CardDescription>
+              </CardHeader>
+            </Card>
+          );
+      case 'reviews':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Reviews</CardTitle>
+              <CardDescription>View and moderate user reviews</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ReviewsList restaurantId={''} />
+            </CardContent>
+          </Card>
+        );
+
+      case 'marketing':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Marketing Hub</CardTitle>
+              <CardDescription>Manage marketing campaigns and promotions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MarketingHub />
+            </CardContent>
+          </Card>
+        );
       case 'locations':
         return (
           <Card>
@@ -155,6 +224,26 @@ export default function Admin() {
             <CardContent>
              <LocationsTable />
             </CardContent>
+          </Card>
+        );
+
+      case 'demo-payments':
+        return canCreateDemoPayments ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Demo Payments</CardTitle>
+              <CardDescription>Create demo payments for testing</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DemoPaymentForm />
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to create demo payments</CardDescription>
+            </CardHeader>
           </Card>
         );
 
