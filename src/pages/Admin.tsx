@@ -19,6 +19,7 @@ import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
 import { LocationsTable } from '@/components/admin/LocationsTable';
 import MarketingHub from '@/pages/MarketingHub';
 import { ReviewsList } from '@/components/reviews/ReviewsList';
+import { ErrorHandler } from '@/utils/error-handling';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -27,6 +28,7 @@ export default function Admin() {
   const [profiles, setProfiles] = useState([]);
   const [isDatabaseConfigured, setIsDatabaseConfigured] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [loading, setLoading] = useState(true);
 
   // Permission checks
   const canManageUsers = user?.role === 'admin' || user?.role === 'superadmin';
@@ -37,37 +39,37 @@ export default function Admin() {
 
   useEffect(() => {
     const fetchAdminData = async () => {
+      setLoading(true);
+      
       try {
-        const { data: restaurantsData, error: restaurantsError } = await supabase.from('restaurants').select('*');
-        if (restaurantsError) throw restaurantsError;
-        setRestaurants(restaurantsData || []);
+        const [restaurantsData, reservationsData, profilesData] = await Promise.all([
+          supabase.from('restaurants').select('*'),
+          supabase.from('reservations').select('*'),
+          supabase.from('profiles').select('*')
+        ]);
 
-        const { data: reservationsData, error: reservationsError } = await supabase.from('reservations').select('*');
-        if (reservationsError) throw reservationsError;
-        setReservations(reservationsData || []);
+        if (restaurantsData.error) throw restaurantsData.error;
+        if (reservationsData.error) throw reservationsData.error;
+        if (profilesData.error) throw profilesData.error;
 
-        const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
-        if (profilesError) throw profilesError;
-        setProfiles(profilesData || []);
+        setRestaurants(restaurantsData.data || []);
+        setReservations(reservationsData.data || []);
+        setProfiles(profilesData.data || []);
         
-        // Check if the database is configured by checking if there are any restaurants
-        // This is a simple check; you can enhance it based on your requirements
-
-        const { data, error } = await supabase
-          .from('restaurants')
-          .select('id')
-          .limit(1);
-
-        setIsDatabaseConfigured(!error && data && data.length > 0);
+        // Check if database is configured
+        setIsDatabaseConfigured(restaurantsData.data && restaurantsData.data.length > 0);
 
       } catch (error) {
-        console.error("Error fetching admin data:", error);
-        toast.error("Failed to fetch admin data. Please check the console for details.");
+        ErrorHandler.handle(error, { context: 'fetchAdminData' });
+      } finally {
+        setLoading(false);
       }
     };
 
-    fetchAdminData();
-  }, []);
+    if (user) {
+      fetchAdminData();
+    }
+  }, [user]);
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -315,7 +317,13 @@ export default function Admin() {
         <SidebarInset>
           <div className="container mx-auto py-10 px-4">
             <div className="max-w-7xl mx-auto">
-              {renderTabContent()}
+              {loading ? (
+                <div className="flex items-center justify-center p-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                </div>
+              ) : (
+                renderTabContent()
+              )}
             </div>
           </div>
         </SidebarInset>
