@@ -10,7 +10,7 @@ import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCu
 import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
-import { Utensils, CalendarDays, Menu, CreditCard, Settings, Plus } from "lucide-react";
+import { Utensils, CalendarDays, Menu, CreditCard, Settings, Plus, AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
