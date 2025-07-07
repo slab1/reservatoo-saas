@@ -91,7 +91,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
         .order('category_id', { ascending: true });
       
       if (error) throw error;
-      return data as (MenuItem & { menu_categories?: { name: string } })[];
+      return data as unknown as (MenuItem & { menu_categories?: { name: string } })[];
     },
     enabled: !!selectedRestaurant
   });
