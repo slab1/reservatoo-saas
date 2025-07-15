@@ -11,7 +11,7 @@ export const sendReservationConfirmationEmail = async (reservationId: string) =>
     }
 
     return data;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Email sending error:', error);
     throw error;
   }
