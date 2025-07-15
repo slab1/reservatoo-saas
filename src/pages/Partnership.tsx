@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -45,8 +44,17 @@ export default function Partnership() {
 
       if (error) throw error;
 
+      // Transform database data to match our interface
       const plansWithPopular = data.map((plan, index) => ({
-        ...plan,
+        id: plan.id,
+        name: plan.name,
+        description: plan.description || '',
+        price_monthly: plan.price_monthly,
+        price_yearly: plan.price_yearly || 0,
+        features: Array.isArray(plan.features) ? plan.features as string[] : [],
+        max_locations: plan.max_locations || 1,
+        max_staff: plan.max_staff || 10,
+        analytics_level: plan.analytics_level || 'basic',
         isPopular: index === 1 // Mark the middle plan as popular
       }));
 

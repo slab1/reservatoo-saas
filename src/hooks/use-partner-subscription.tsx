@@ -71,11 +71,22 @@ export const usePartnerSubscription = () => {
       const hasActiveTrial = trialEnd && now < trialEnd && partnerData.subscription_status === 'trial';
       const hasActiveSubscription = subscriptionEnd && now < subscriptionEnd && partnerData.subscription_status === 'active';
 
+      // Safely handle features from database
+      let features: string[] | null = null;
+      if (partnerData.subscription_plans?.features) {
+        if (Array.isArray(partnerData.subscription_plans.features)) {
+          features = partnerData.subscription_plans.features as string[];
+        } else {
+          // Handle case where features might be stored as a different format
+          features = [];
+        }
+      }
+
       setSubscription({
         hasActiveSubscription: hasActiveTrial || hasActiveSubscription,
         subscriptionStatus: partnerData.subscription_status,
         planName: partnerData.subscription_plans?.name || null,
-        features: partnerData.subscription_plans?.features || null,
+        features,
         trialEndDate: partnerData.trial_end_date,
         subscriptionEndDate: partnerData.subscription_end_date
       });

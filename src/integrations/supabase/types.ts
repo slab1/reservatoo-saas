@@ -457,6 +457,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_menu_items_category"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "menu_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_menu_items_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "menu_items_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
@@ -737,6 +751,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_reservations_location"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reservations_restaurant_location_id_fkey"
             columns: ["restaurant_location_id"]
             isOneToOne: false
@@ -862,6 +883,13 @@ export type Database = {
           zip?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_restaurant_locations_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "restaurant_locations_restaurant_id_fkey"
             columns: ["restaurant_id"]

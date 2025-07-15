@@ -44,7 +44,7 @@ export const reservationApi = {
         };
       });
       
-      return transformedData as Reservation[];
+      return transformedData as unknown as Reservation[];
     } catch (error) {
       const result = handleApiError(error);
       return [];
@@ -99,7 +99,7 @@ export const reservationApi = {
         };
       });
       
-      return transformedData as Reservation[];
+      return transformedData as unknown as Reservation[];
     } catch (error) {
       const result = handleApiError(error);
       return [];
@@ -162,7 +162,7 @@ export const reservationApi = {
         restaurant: location?.restaurant || null
       };
       
-      return transformedData as Reservation;
+      return transformedData as unknown as Reservation;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_reservation_by_id',
@@ -218,7 +218,7 @@ export const reservationApi = {
         );
 
       if (error) throw error;
-      return data as Reservation[];
+      return data as unknown as Reservation[];
     } catch (error) {
       const result = handleApiError(error);
       return [];

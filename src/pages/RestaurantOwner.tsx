@@ -1,7 +1,7 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { useAuth } from "@/hooks/use-auth";
 import { Restaurant } from "@/api/types";
@@ -10,7 +10,7 @@ import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCu
 import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
-import { Utensils, CalendarDays, Menu, CreditCard, Settings, Plus } from "lucide-react";
+import { CalendarDays, Menu, CreditCard, Settings } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
@@ -19,6 +19,13 @@ import { reviewsApi } from "@/api/reviews";
 import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
 import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
 import { useNavigate } from 'react-router-dom';
+
+// Import the new smaller components
+import { OverviewCards } from "@/components/restaurant-owner/OverviewCards";
+import { QuickActions } from "@/components/restaurant-owner/QuickActions";
+import { RestaurantSelector } from "@/components/restaurant-owner/RestaurantSelector";
+import { NoRestaurantsState } from "@/components/restaurant-owner/NoRestaurantsState";
+import { NoSubscriptionState } from "@/components/restaurant-owner/NoSubscriptionState";
 
 export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
@@ -63,14 +70,11 @@ export default function RestaurantOwnerDashboard() {
     async function fetchOverviewStats() {
       if (!selectedRestaurant) return;
       try {
-        // Fetch reservations count
         const reservations = await reservationApi.getByLocationId(selectedRestaurant.id);
-        // Fetch menu items count
         const menuItems = await menuItemApi.getByRestaurantId(selectedRestaurant.id);
-        // Fetch revenue (sum of payments)
         const revenueMetrics = await paymentApi.getRevenueMetrics(selectedRestaurant.id, "all");
-        // Fetch average rating
         const reviews = await reviewsApi.getByRestaurantId(selectedRestaurant.id);
+        
         setOverviewStats({
           reservations: reservations.length,
           menuItems: menuItems.length,
@@ -90,11 +94,9 @@ export default function RestaurantOwnerDashboard() {
   };
 
   const handleManageSubscription = () => {
-    // TODO: Implement Stripe Customer Portal integration
     console.log('Manage subscription');
   };
 
-  // Quick action handlers
   const handleAddMenuItems = () => setActiveTab("menu");
   const handleSetAvailability = () => setActiveTab("settings");
   const handleRestaurantSettings = () => setActiveTab("settings");
@@ -139,32 +141,14 @@ export default function RestaurantOwnerDashboard() {
     );
   }
 
-  // Check subscription access
   if (!subscription.hasActiveSubscription) {
     return (
       <Container>
-        <div className="flex items-center justify-center min-h-screen">
-          <Card className="w-full max-w-lg">
-            <CardHeader className="text-center">
-              <AlertTriangle className="h-16 w-16 mx-auto text-yellow-500 mb-4" />
-              <CardTitle>Subscription Required</CardTitle>
-              <CardDescription>
-                You need an active subscription to access the restaurant owner dashboard.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-center space-y-4">
-              <SubscriptionStatusCard
-                subscription={subscription}
-                onUpgrade={handleUpgradeSubscription}
-                onManage={handleManageSubscription}
-              />
-              <Button onClick={handleUpgradeSubscription} size="lg">
-                <Plus className="mr-2 h-4 w-4" />
-                Start Subscription
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+        <NoSubscriptionState
+          subscription={subscription}
+          onUpgrade={handleUpgradeSubscription}
+          onManage={handleManageSubscription}
+        />
       </Container>
     );
   }
@@ -172,40 +156,11 @@ export default function RestaurantOwnerDashboard() {
   if (restaurants.length === 0) {
     return (
       <Container>
-        <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">Restaurant Dashboard</h1>
-              <p className="text-muted-foreground">
-                Manage your restaurant operations and settings
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <SubscriptionStatusCard
-              subscription={subscription}
-              onUpgrade={handleUpgradeSubscription}
-              onManage={handleManageSubscription}
-            />
-            
-            <Card>
-              <CardHeader className="text-center">
-                <Utensils className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                <CardTitle>No Restaurants Found</CardTitle>
-                <CardDescription>
-                  Create your first restaurant to get started with the owner dashboard.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <Button size="lg">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Restaurant
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        <NoRestaurantsState
+          subscription={subscription}
+          onUpgrade={handleUpgradeSubscription}
+          onManage={handleManageSubscription}
+        />
       </Container>
     );
   }
@@ -221,20 +176,11 @@ export default function RestaurantOwnerDashboard() {
             </p>
           </div>
           
-          {restaurants.length > 1 && (
-            <div className="flex gap-2">
-              {restaurants.map((restaurant) => (
-                <Button
-                  key={restaurant.id}
-                  variant={selectedRestaurant?.id === restaurant.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSelectedRestaurant(restaurant)}
-                >
-                  {restaurant.name}
-                </Button>
-              ))}
-            </div>
-          )}
+          <RestaurantSelector
+            restaurants={restaurants}
+            selectedRestaurant={selectedRestaurant}
+            onSelect={setSelectedRestaurant}
+          />
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
@@ -268,73 +214,15 @@ export default function RestaurantOwnerDashboard() {
                 onUpgrade={handleUpgradeSubscription}
                 onManage={handleManageSubscription}
               />
-              
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Reservations</CardTitle>
-                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{overviewStats.reservations}</div>
-                  <p className="text-xs text-muted-foreground">{overviewStats.reservations === 0 ? "No reservations yet" : ""}</p>
-                  <div className="mt-2 text-xs text-muted-foreground">Last 30 days: {/* TODO: show last 30 days count */}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Menu Items</CardTitle>
-                  <Menu className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{overviewStats.menuItems}</div>
-                  <p className="text-xs text-muted-foreground">{overviewStats.menuItems === 0 ? "No menu items yet" : ""}</p>
-                  <div className="mt-2 text-xs text-muted-foreground">Most popular: {/* TODO: show most popular item */}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Revenue</CardTitle>
-                  <CreditCard className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">${overviewStats.revenue.toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">{overviewStats.revenue === 0 ? "No revenue yet" : ""}</p>
-                  <div className="mt-2 text-xs text-muted-foreground">Last 30 days: {/* TODO: show last 30 days revenue */}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Rating</CardTitle>
-                  <Utensils className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{overviewStats.rating !== null ? overviewStats.rating.toFixed(1) : '-'}</div>
-                  <p className="text-xs text-muted-foreground">{overviewStats.rating === null ? "No reviews yet" : ""}</p>
-                  <div className="mt-2 text-xs text-muted-foreground">Recent review: {/* TODO: show recent review */}</div>
-                </CardContent>
-              </Card>
             </div>
             
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Common tasks to get your restaurant up and running</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleAddMenuItems}>
-                  <Menu className="h-6 w-6" />
-                  <span>Add Menu Items</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleSetAvailability}>
-                  <CalendarDays className="h-6 w-6" />
-                  <span>Set Availability</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={handleRestaurantSettings}>
-                  <Settings className="h-6 w-6" />
-                  <span>Restaurant Settings</span>
-                </Button>
-              </CardContent>
-            </Card>
+            <OverviewCards stats={overviewStats} />
+            
+            <QuickActions
+              onAddMenuItems={handleAddMenuItems}
+              onSetAvailability={handleSetAvailability}
+              onRestaurantSettings={handleRestaurantSettings}
+            />
           </TabsContent>
 
           <TabsContent value="reservations">
