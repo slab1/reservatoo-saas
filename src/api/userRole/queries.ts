@@ -5,17 +5,18 @@ import { UserRole, ApiErrorResponse } from "../types";
 import { UserWithRoleProfile } from "./types";
 import { errorTracker } from "@/utils/error-tracking";
 
-export const getUserRoleById = async (userId: string): Promise<any | ApiErrorResponse> => {
+export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase
-      .from("user_roles")
-      .select("*")
-      .eq("user_id", userId)
-      .single();
-
+    const { data, error } = await supabase.from("user_roles").select(`
+        id,
+        user_id,
+        role,
+        created_at,
+        updated_at
+      `);
     if (error) throw error;
 
-    return data;
+    return data as unknown as UserRole;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'get_user_role_by_id',

@@ -18,7 +18,7 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(
+          locations:restaurant_locations!fk_restaurant_locations_restaurant(
             id,
             restaurant_id,
             address,
@@ -48,7 +48,7 @@ export const restaurantApi = {
       // Filter out any null entries and ensure we have valid data
       const validRestaurants = data.filter(restaurant => restaurant && restaurant.id);
       
-      return validRestaurants as Restaurant[];
+      return validRestaurants as unknown as Restaurant[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_restaurants_api_catch'
@@ -72,7 +72,7 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(
+          locations:restaurant_locations!fk_restaurant_locations_restaurant(
             id,
             restaurant_id,
             address,
@@ -92,7 +92,7 @@ export const restaurantApi = {
         .single();
 
       if (error) throw error;
-      return data as Restaurant;
+      return data as unknown as Restaurant;
     } catch (error) {
       console.warn('Failed to fetch restaurant by ID:', error);
       return null;
