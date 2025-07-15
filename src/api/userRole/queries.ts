@@ -13,7 +13,9 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
         role,
         created_at,
         updated_at
-      `);
+      `)
+      .eq("user_id", userId)
+      .single();
     if (error) throw error;
 
     return data as unknown as UserRole;
