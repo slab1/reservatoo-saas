@@ -151,7 +151,7 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
   }
 };
 
-export const getAllReservations = async (): Promise<any[] | ApiErrorResponse> => {
+export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -201,7 +201,7 @@ export const getAllReservations = async (): Promise<any[] | ApiErrorResponse> =>
       };
     });
 
-    return formattedData;
+    return formattedData as unknown as Reservation[];
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'get_all_reservations_queries'

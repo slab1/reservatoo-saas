@@ -86,7 +86,7 @@ export const deleteReservation = async (id: string): Promise<boolean | ApiErrorR
   }
 };
 
-export const updateReservationStatus = async (id: string, status: string): Promise<any | ApiErrorResponse | null> => {
+export const updateReservationStatus = async (id: string, status: string): Promise<Reservation | ApiErrorResponse | null> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
