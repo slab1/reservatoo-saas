@@ -39,7 +39,7 @@ export function Footer() {
             <h3 className="font-medium text-sm mb-4">For Restaurants</h3>
             <ul className="space-y-3">
               <FooterLink href="/admin">Restaurant Dashboard</FooterLink>
-              <FooterLink href="/partner">Partner With Us</FooterLink>
+              <FooterLink href="/partnership">Partner With Us</FooterLink>
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/case-studies">Success Stories</FooterLink>
             </ul>
