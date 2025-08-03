@@ -49,6 +49,13 @@ import StaffDashboard from "@/pages/StaffDashboard";
 import Inventory from "@/pages/Inventory";
 import Partnership from "./pages/Partnership";
 import MarketingHub from "./pages/MarketingHub";
+import PaymentSetup from "@/pages/PaymentSetup";
+import PaymentSuccess from "@/pages/PaymentSuccess";
+import ProductionReady from "@/pages/ProductionReady";
+import Features from "@/pages/Features";
+import RestaurantRegistration from "@/pages/RestaurantRegistration";
+import AuthSetup from "@/pages/AuthSetup";
+import EnhancedDashboard from "@/pages/EnhancedDashboard";
 
 // Create a client
 const queryClient = new QueryClient({
@@ -148,10 +155,23 @@ function App() {
                 {/* Partnership Routes */}
                 <Route path="/partnership" element={<Partnership />} />
 
+                {/* Payment Routes */}
+                <Route path="/payment-setup" element={<PaymentSetup />} />
+                <Route path="/payment-success" element={<PaymentSuccess />} />
+
+                {/* Setup Routes */}
+                <Route path="/auth-setup" element={<AuthSetup />} />
+                <Route path="/production-ready" element={<ProductionReady />} />
+                <Route path="/restaurant-registration" element={<RestaurantRegistration />} />
+
+                {/* Enhanced Features */}
+                <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
+
                 {/* Info Pages */}
                 <Route path="/help" element={<Help />} />
                 <Route path="/partner" element={<Partner />} />
                 <Route path="/pricing" element={<Pricing />} />
+                <Route path="/features" element={<Features />} />
                 <Route path="/case-studies" element={<CaseStudies />} />
 
                 {/* Legal Routes */}
@@ -168,11 +188,10 @@ function App() {
             <NotificationCenter
               notifications={mappedNotifications}
               onDismiss={handleDismissNotification}
-              onClearAll={markAllAsRead} onMarkAsRead={function (id: string): void {
-                throw new Error("Function not implemented.");
-              } } onMarkAllAsRead={function (): void {
-                throw new Error("Function not implemented.");
-              } }            />
+              onMarkAsRead={markAsRead}
+              onMarkAllAsRead={markAllAsRead}
+              onClearAll={markAllAsRead}
+            />
             <PWAInstallPrompt />
             <OfflineIndicator />
           </div>

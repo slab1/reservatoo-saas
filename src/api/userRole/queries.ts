@@ -18,7 +18,7 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
       .single();
     if (error) throw error;
 
-    return data as unknown as UserRole;
+    return data?.role as UserRole;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'get_user_role_by_id',

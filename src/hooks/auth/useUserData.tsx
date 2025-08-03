@@ -34,8 +34,8 @@ export const useUserData = () => {
       
       // Extract role data with fallback
       let userRole = 'user'; // Default role
-      if (roleData.status === 'fulfilled' && roleData.value && !('error' in roleData.value)) {
-        userRole = roleData.value.role || 'user';
+      if (roleData.status === 'fulfilled' && roleData.value && typeof roleData.value === 'string') {
+        userRole = typeof roleData.value === 'string' ? roleData.value : 'user';
       } else if (roleData.status === 'rejected') {
         console.warn('Role lookup failed, using default role:', roleData.reason);
       }
