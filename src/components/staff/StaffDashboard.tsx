@@ -227,24 +227,27 @@ export default function StaffDashboard() {
             <CardTitle>Department Distribution</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {Object.entries(performanceMetrics.departmentDistribution).map(([role, count]) => (
-              <div key={role} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Badge variant={getRoleBadgeVariant(role as StaffRole)}>
-                    {role.charAt(0).toUpperCase() + role.slice(1)}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{count}</span>
-                  <div className="w-20">
-                    <Progress 
-                      value={(count / performanceMetrics.totalStaff) * 100} 
-                      className="h-2"
-                    />
+            {Object.entries(performanceMetrics.departmentDistribution).map(([role, count]) => {
+              const numCount = count as number;
+              return (
+                <div key={role} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge variant={getRoleBadgeVariant(role as StaffRole)}>
+                      {role.charAt(0).toUpperCase() + role.slice(1)}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">{numCount}</span>
+                    <div className="w-20">
+                      <Progress 
+                        value={(numCount / performanceMetrics.totalStaff) * 100} 
+                        className="h-2"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 
