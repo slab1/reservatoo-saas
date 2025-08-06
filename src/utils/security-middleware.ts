@@ -203,8 +203,8 @@ export class SecurityMiddleware {
       method: options.method || 'GET',
       identifier,
       timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      origin: window.location.origin,
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
+      origin: typeof window !== 'undefined' ? window.location.origin : 'Unknown',
     };
 
     // In development, log to console
@@ -246,11 +246,11 @@ export class SecurityMiddleware {
   private getClientIdentifier(): string {
     // Generate a client identifier based on various factors
     const factors = [
-      navigator.userAgent,
-      window.screen.width,
-      window.screen.height,
-      navigator.language,
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
+      typeof window !== 'undefined' && window.screen ? window.screen.width : 0,
+      typeof window !== 'undefined' && window.screen ? window.screen.height : 0,
+      typeof navigator !== 'undefined' ? navigator.language : 'en-US',
+      typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
     ];
 
     // Create a simple hash

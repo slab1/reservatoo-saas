@@ -81,7 +81,14 @@ export const escapeHtml = (unsafe: string): string => {
 // CSRF token generation
 export const generateCSRFToken = (): string => {
   const array = new Uint8Array(32);
-  crypto.getRandomValues(array);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(array);
+  } else {
+    // Fallback for environments without crypto
+    for (let i = 0; i < array.length; i++) {
+      array[i] = Math.floor(Math.random() * 256);
+    }
+  }
   return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
 };
 

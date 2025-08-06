@@ -17,12 +17,12 @@ import { useToast } from "@/hooks/use-toast";
 async function fetchStaff(): Promise<StaffProfile[]> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email")
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role")
     .eq("role", "staff")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return data as StaffProfile[] || [];
+  return (data || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[];
 }
 
 function getRoleBadgeVariant(role: StaffRole): "default" | "secondary" | "destructive" | "outline" {

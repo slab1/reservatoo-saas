@@ -49,8 +49,8 @@ class ErrorTracker {
       context: {
         ...this.context,
         timestamp: Date.now(),
-        route: window.location.pathname,
-        userAgent: navigator.userAgent,
+        route: typeof window !== 'undefined' ? window.location.pathname : 'Unknown',
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
         additionalData: additionalContext,
       },
       fingerprint: this.generateFingerprint(error),
@@ -149,27 +149,31 @@ class ErrorTracker {
   }
 
   private setupGlobalErrorHandling(): void {
-    window.addEventListener('error', (event) => {
-      this.captureError(event.error || event.message, 'error', {
-        filename: event.filename,
-        lineno: event.lineno,
-        colno: event.colno,
-        type: 'javascript_error',
+    if (typeof window !== 'undefined') {
+      window.addEventListener('error', (event) => {
+        this.captureError(event.error || event.message, 'error', {
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+          type: 'javascript_error',
+        });
       });
-    });
+    }
   }
 
   private setupUnhandledRejectionHandling(): void {
-    window.addEventListener('unhandledrejection', (event) => {
-      this.captureError(
-        event.reason || 'Unhandled Promise Rejection',
-        'error',
-        {
-          type: 'unhandled_rejection',
-          reason: event.reason,
-        }
-      );
-    });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('unhandledrejection', (event) => {
+        this.captureError(
+          event.reason || 'Unhandled Promise Rejection',
+          'error',
+          {
+            type: 'unhandled_rejection',
+            reason: event.reason,
+          }
+        );
+      });
+    }
   }
 
   private generateFingerprint(error: Error | string): string {

@@ -327,5 +327,8 @@ export const productionMonitoring = new ProductionMonitoring();
 
 // Auto-start monitoring in production
 if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
-  productionMonitoring.startMonitoring();
+  // Delay startup to ensure all dependencies are loaded
+  setTimeout(() => {
+    productionMonitoring.startMonitoring();
+  }, 1000);
 }

@@ -116,22 +116,24 @@ class ErrorMonitor {
 
 export const errorMonitor = new ErrorMonitor();
 
-// Global error handler
-window.addEventListener('error', (event) => {
-  errorMonitor.logError(event.error, {
-    component: 'Global',
-    action: 'unhandled_error'
-  }, 'high');
-});
-
-// Unhandled promise rejection handler
-window.addEventListener('unhandledrejection', (event) => {
-  errorMonitor.logError(
-    new Error(event.reason?.message || 'Unhandled promise rejection'),
-    {
+// Global error handler - check if window exists first
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', (event) => {
+    errorMonitor.logError(event.error || new Error(event.message), {
       component: 'Global',
-      action: 'unhandled_promise_rejection'
-    },
-    'high'
-  );
-});
+      action: 'unhandled_error'
+    }, 'high');
+  });
+
+  // Unhandled promise rejection handler
+  window.addEventListener('unhandledrejection', (event) => {
+    errorMonitor.logError(
+      new Error(event.reason?.message || 'Unhandled promise rejection'),
+      {
+        component: 'Global',
+        action: 'unhandled_promise_rejection'
+      },
+      'high'
+    );
+  });
+}

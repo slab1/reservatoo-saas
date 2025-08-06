@@ -17,7 +17,7 @@ async function fetchStaffMetrics(): Promise<{
 }> {
   const { data: staff, error } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email")
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role")
     .eq("role", "staff");
 
   if (error) throw error;
