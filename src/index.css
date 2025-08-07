@@ -1,5 +1,5 @@
 
- /* Import Inter font */
+ /* Preload critical font for LCP optimization */
  @import url('https://rsms.me/inter/inter.css');
 
 @tailwind base;
