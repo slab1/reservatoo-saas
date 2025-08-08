@@ -59,8 +59,18 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
       setIsSubmitting(true);
       console.log('Checking availability for:', { locationId, formattedDate, time, guests });
       
-      const tables = await tableApi.getAvailableTables(locationId, formattedDate, time, parseInt(guests));
+      // Validate inputs before making API call
+      const guestCount = parseInt(guests);
+      if (isNaN(guestCount) || guestCount < 1) {
+        throw new Error('Invalid number of guests');
+      }
+      
+      const tables = await tableApi.getAvailableTables(locationId, formattedDate, time, guestCount);
       console.log('Available tables:', tables);
+      
+      if (!Array.isArray(tables)) {
+        throw new Error('Invalid response from server');
+      }
       
       setAvailableTables(tables);
       
@@ -73,7 +83,8 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
       }
     } catch (error) {
       console.error('Error checking availability:', error);
-      toast.error('Failed to check table availability. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to check table availability';
+      toast.error(errorMessage + '. Please try again.');
       setAvailableTables([]);
       setSelectedTable(null);
     } finally {
@@ -116,17 +127,20 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
 
       const reservation = await reservationApi.create(reservationData);
       
-      if (reservation) {
+      if (reservation && typeof reservation === 'object' && 'id' in reservation) {
         console.log('Reservation created successfully:', reservation);
-        setReservationId(reservation.id);
+        setReservationId(reservation.id as string);
         setStep(5); // Move to confirmation step
         toast.success('Reservation created successfully!');
+      } else if (reservation && typeof reservation === 'object' && 'error' in reservation) {
+        throw new Error(typeof reservation.error === 'string' ? reservation.error : 'Failed to create reservation');
       } else {
-        throw new Error('Failed to create reservation');
+        throw new Error('Invalid response from server');
       }
     } catch (error) {
       console.error('Error creating reservation:', error);
-      toast.error('Failed to create reservation. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create reservation';
+      toast.error(errorMessage + '. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
