@@ -125,17 +125,21 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
 
       console.log('Reservation data:', reservationData);
 
-      const reservation = await reservationApi.create(reservationData);
+      const result = await reservationApi.create(reservationData);
       
-      if (reservation && typeof reservation === 'object' && 'id' in reservation) {
-        console.log('Reservation created successfully:', reservation);
-        setReservationId(reservation.id as string);
+      // Check if result is an error response
+      if (result && typeof result === 'object' && 'error' in result) {
+        throw new Error(String(result.error));
+      }
+      
+      // Check if result is a valid reservation
+      if (result && typeof result === 'object' && 'id' in result) {
+        console.log('Reservation created successfully:', result);
+        setReservationId(String(result.id));
         setStep(5); // Move to confirmation step
         toast.success('Reservation created successfully!');
-      } else if (reservation && typeof reservation === 'object' && 'error' in reservation) {
-        throw new Error(typeof reservation.error === 'string' ? reservation.error : 'Failed to create reservation');
       } else {
-        throw new Error('Invalid response from server');
+        throw new Error('Failed to create reservation - invalid response');
       }
     } catch (error) {
       console.error('Error creating reservation:', error);

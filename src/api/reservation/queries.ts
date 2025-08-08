@@ -9,7 +9,9 @@ const transformReservationData = (data: any) => {
   const restaurantLocation = data.restaurant_locations as any;
   return {
     ...data,
-    restaurant: restaurantLocation?.restaurant || null
+    location: restaurantLocation || null,
+    restaurant: restaurantLocation?.restaurants || null,
+    table: data.tables || null
   };
 };
 
@@ -29,16 +31,21 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
         special_requests, 
         created_at, 
         updated_at,
-        restaurant_locations(
+        restaurant_locations!inner(
           id,
           address,
           city,
           state,
-          restaurant:restaurant_id(
+          restaurants!inner(
             id,
             name,
             image_url
           )
+        ),
+        tables(
+          id,
+          table_number,
+          section
         )
       `)
       .eq("user_id", userId)
@@ -75,16 +82,21 @@ export const getReservationsByLocationId = async (locationId: string): Promise<R
         special_requests, 
         created_at, 
         updated_at,
-        restaurant_locations(
+        restaurant_locations!inner(
           id,
           address,
           city,
           state,
-          restaurant:restaurant_id(
+          restaurants!inner(
             id,
             name,
             image_url
           )
+        ),
+        tables(
+          id,
+          table_number,
+          section
         )
       `)
       .eq("restaurant_location_id", locationId)
@@ -121,16 +133,21 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
         special_requests, 
         created_at, 
         updated_at,
-        restaurant_locations(
+        restaurant_locations!inner(
           id,
           address,
           city,
           state,
-          restaurant:restaurant_id(
+          restaurants!inner(
             id,
             name,
             image_url
           )
+        ),
+        tables(
+          id,
+          table_number,
+          section
         )
       `)
       .eq("id", id)
@@ -172,12 +189,12 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
           last_name,
           email
         ),
-        restaurant_locations:restaurant_location_id (
+        restaurant_locations:restaurant_location_id!inner (
           id,
           address,
           city,
           state,
-          restaurant:restaurant_id (
+          restaurants!inner (
             id,
             name,
             image_url,
@@ -195,7 +212,7 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
       return {
         ...item,
         user: item.profiles || null,
-        restaurant: (item.restaurant_locations as any)?.restaurant || null,
+        restaurant: (item.restaurant_locations as any)?.restaurants || null,
         location: item.restaurant_locations || null,
         table: item.tables || null,
       };
