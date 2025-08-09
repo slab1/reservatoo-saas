@@ -234,14 +234,21 @@ class PerformanceMonitor {
   }
 }
 
-// Memory monitoring utilities
+// Memory monitoring utilities with enhanced tracking
 export const memoryMonitor = {
+  private: {
+    intervalId: null as NodeJS.Timeout | null,
+    observers: new Set<PerformanceObserver>(),
+    memoryHistory: [] as Array<{ timestamp: number; usage: number }>,
+  },
+
   getMemoryUsage(): any {
     if (typeof performance !== 'undefined' && 'memory' in performance) {
       return {
         usedJSHeapSize: (performance as any).memory.usedJSHeapSize,
         totalJSHeapSize: (performance as any).memory.totalJSHeapSize,
         jsHeapSizeLimit: (performance as any).memory.jsHeapSizeLimit,
+        percentUsed: ((performance as any).memory.usedJSHeapSize / (performance as any).memory.jsHeapSizeLimit) * 100,
       };
     }
     return null;
@@ -251,19 +258,99 @@ export const memoryMonitor = {
     if (typeof performance !== 'undefined' && 'memory' in performance) {
       const initialMemory = (performance as any).memory.usedJSHeapSize;
       
-      setInterval(() => {
-        const currentMemory = (performance as any).memory.usedJSHeapSize;
+      // Clear existing interval if any
+      if (this.private.intervalId) {
+        clearInterval(this.private.intervalId);
+      }
+      
+      this.private.intervalId = setInterval(() => {
+        const memInfo = this.getMemoryUsage();
+        if (!memInfo) return;
+        
+        const currentMemory = memInfo.usedJSHeapSize;
         const growth = currentMemory - initialMemory;
         
-        if (growth > 50 * 1024 * 1024) { // 50MB growth
+        // Store memory history
+        this.private.memoryHistory.push({
+          timestamp: Date.now(),
+          usage: currentMemory
+        });
+        
+        // Keep only last 20 entries
+        if (this.private.memoryHistory.length > 20) {
+          this.private.memoryHistory = this.private.memoryHistory.slice(-20);
+        }
+        
+        // Check for critical memory usage
+        if (memInfo.percentUsed > 85) {
           errorTracker.captureError(
-            `Potential memory leak detected: ${growth / 1024 / 1024}MB growth`,
+            `Critical memory usage: ${memInfo.percentUsed.toFixed(2)}%`,
+            'error',
+            { memoryUsage: memInfo, type: 'critical_memory' }
+          );
+          this.optimizeMemory();
+        } else if (growth > 30 * 1024 * 1024) { // 30MB growth
+          errorTracker.captureError(
+            `Potential memory leak detected: ${(growth / 1024 / 1024).toFixed(2)}MB growth`,
             'warning',
-            { memoryGrowth: growth }
+            { memoryGrowth: growth, memoryUsage: memInfo, type: 'memory_leak' }
           );
         }
-      }, 30000); // Check every 30 seconds
+      }, 15000); // Check every 15 seconds
     }
+  },
+
+  optimizeMemory(): void {
+    try {
+      // Force garbage collection if available
+      if ('gc' in window && typeof (window as any).gc === 'function') {
+        (window as any).gc();
+      }
+      
+      // Clear component caches if available
+      if (typeof window !== 'undefined' && 'componentCache' in window) {
+        (window as any).componentCache?.clear?.();
+      }
+      
+      // Disconnect old observers
+      this.private.observers.forEach(observer => observer.disconnect());
+      this.private.observers.clear();
+      
+      console.log('Memory optimization performed');
+    } catch (error) {
+      console.warn('Memory optimization failed:', error);
+    }
+  },
+
+  getMemoryTrend(): { trend: 'increasing' | 'stable' | 'decreasing'; rate: number } {
+    if (this.private.memoryHistory.length < 3) {
+      return { trend: 'stable', rate: 0 };
+    }
+    
+    const recent = this.private.memoryHistory.slice(-3);
+    const diff = recent[recent.length - 1].usage - recent[0].usage;
+    const timeDiff = recent[recent.length - 1].timestamp - recent[0].timestamp;
+    
+    const rate = diff / (timeDiff / 1000); // bytes per second
+    
+    if (Math.abs(rate) < 1024) { // Less than 1KB/s change
+      return { trend: 'stable', rate };
+    }
+    
+    return {
+      trend: rate > 0 ? 'increasing' : 'decreasing',
+      rate
+    };
+  },
+
+  cleanup(): void {
+    if (this.private.intervalId) {
+      clearInterval(this.private.intervalId);
+      this.private.intervalId = null;
+    }
+    this.private.observers.forEach(observer => observer.disconnect());
+    this.private.observers.clear();
+    this.private.memoryHistory = [];
   },
 };
 
