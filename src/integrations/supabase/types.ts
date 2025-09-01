@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      chef_access_logs: {
+        Row: {
+          access_type: string
+          accessed_by: string | null
+          chef_id: string | null
+          created_at: string | null
+          id: string
+          ip_address: unknown | null
+          user_agent: string | null
+        }
+        Insert: {
+          access_type: string
+          accessed_by?: string | null
+          chef_id?: string | null
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+        }
+        Update: {
+          access_type?: string
+          accessed_by?: string | null
+          chef_id?: string | null
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chef_access_logs_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chef_access_logs_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chef_bookings: {
         Row: {
           booking_date: string
@@ -72,6 +117,13 @@ export type Database = {
             columns: ["chef_id"]
             isOneToOne: false
             referencedRelation: "chefs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chef_bookings_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2069,7 +2121,48 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      chefs_public: {
+        Row: {
+          bio: string | null
+          created_at: string | null
+          general_location: string | null
+          id: string | null
+          image: string | null
+          languages: string[] | null
+          name: string | null
+          signature_dishes: string[] | null
+          specialty: string | null
+          updated_at: string | null
+          years_experience: number | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string | null
+          general_location?: never
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string | null
+          general_location?: never
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_user_role: {
