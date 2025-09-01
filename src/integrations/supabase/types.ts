@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -519,6 +519,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      permissions: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          id: number
+          name: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: never
+          name: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: never
+          name?: string
+        }
+        Relationships: []
       }
       plan_features: {
         Row: {
@@ -1262,6 +1286,36 @@ export type Database = {
             columns: ["review_id"]
             isOneToOne: false
             referencedRelation: "restaurant_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          permission_id: number
+          role_id: number
+        }
+        Insert: {
+          permission_id: number
+          role_id: number
+        }
+        Update: {
+          permission_id?: number
+          role_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_id_fkey"
+            columns: ["permission_id"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
             referencedColumns: ["id"]
           },
         ]
@@ -2018,6 +2072,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_user_role: {
+        Args: { p_assigned_by?: string; p_role_name: string; p_user_id: string }
+        Returns: undefined
+      }
+      authorize: {
+        Args: { requested_permission: string }
+        Returns: boolean
+      }
       can_manage_role: {
         Args:
           | Record<PropertyKey, never>
@@ -2029,28 +2091,35 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      get_available_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          role: string
+        }[]
+      }
       get_available_tables: {
         Args: {
           location_id: string
+          party_size: number
           reservation_date: string
           reservation_time: string
-          party_size: number
         }
         Returns: {
-          id: string
-          table_number: string
           capacity: number
-          section: string
+          id: string
           restaurant_location_id: string
+          section: string
+          table_number: string
         }[]
       }
       get_partner_subscription_status: {
         Args: { partner_user_id: string }
         Returns: {
-          has_active_subscription: boolean
-          subscription_status: string
-          plan_name: string
           features: Json
+          has_active_subscription: boolean
+          plan_name: string
+          subscription_status: string
         }[]
       }
       get_user_role: {
@@ -2065,16 +2134,24 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      remove_user_role: {
+        Args: { p_role_name: string; p_user_id: string }
+        Returns: undefined
+      }
+      sync_user_roles: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       user_has_role: {
         Args:
-          | { user_id: number; role_name: string }
-          | { user_id: string; required_role: string }
+          | { required_role: string; user_id: string }
+          | { role_name: string; user_id: number }
         Returns: boolean
       }
       user_roles: {
         Args:
           | Record<PropertyKey, never>
-          | { user_id: string; required_role: string }
+          | { required_role: string; user_id: string }
         Returns: boolean
       }
     }
