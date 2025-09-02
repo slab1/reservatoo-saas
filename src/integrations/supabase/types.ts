@@ -2227,6 +2227,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      refresh_public_views: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       remove_user_role: {
         Args: { p_role_name: string; p_user_id: string }
         Returns: undefined
