@@ -2138,7 +2138,7 @@ export type Database = {
         Insert: {
           bio?: string | null
           created_at?: string | null
-          general_location?: never
+          general_location?: string | null
           id?: string | null
           image?: string | null
           languages?: string[] | null
@@ -2151,7 +2151,7 @@ export type Database = {
         Update: {
           bio?: string | null
           created_at?: string | null
-          general_location?: never
+          general_location?: string | null
           id?: string | null
           image?: string | null
           languages?: string[] | null
