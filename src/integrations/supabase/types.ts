@@ -2135,32 +2135,6 @@ export type Database = {
           updated_at: string | null
           years_experience: number | null
         }
-        Insert: {
-          bio?: string | null
-          created_at?: string | null
-          general_location?: string | null
-          id?: string | null
-          image?: string | null
-          languages?: string[] | null
-          name?: string | null
-          signature_dishes?: string[] | null
-          specialty?: string | null
-          updated_at?: string | null
-          years_experience?: number | null
-        }
-        Update: {
-          bio?: string | null
-          created_at?: string | null
-          general_location?: string | null
-          id?: string | null
-          image?: string | null
-          languages?: string[] | null
-          name?: string | null
-          signature_dishes?: string[] | null
-          specialty?: string | null
-          updated_at?: string | null
-          years_experience?: number | null
-        }
         Relationships: []
       }
     }
