@@ -53,6 +53,7 @@ export interface Restaurant {
   updated_at: string;
   admin_id: string;
   locations?: RestaurantLocation[];
+  restaurant_locations?: RestaurantLocation[];
   menuCategories?: MenuCategory[];
   gallery?: RestaurantGalleryImage[];
 }

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { errorMonitor } from '@/utils/error-monitoring';
 import { dbOptimizer } from '@/utils/database-optimizer';
-import { advancedCache } from '@/utils/advanced-cache-manager';
+import { restaurantCache } from '@/utils/advanced-cache-manager';
 import { performanceTracker } from '@/utils/performance-tracker';
 
 export function SystemHealthDashboard() {
@@ -31,7 +31,7 @@ export function SystemHealthDashboard() {
       try {
         setErrorStats(errorMonitor.getErrorStats());
         setDbStats(dbOptimizer.getPerformanceStats());
-        setCacheStats(advancedCache.getStats());
+        setCacheStats(restaurantCache.getStats());
         setPerformanceStats(performanceTracker.getPerformanceStats());
         setDbHealth(await dbOptimizer.testDatabaseHealth());
       } catch (error) {

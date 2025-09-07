@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorHandler } from "@/utils/error-handling";
+import { AdvancedCacheManager } from "@/utils/advanced-cache-manager";
 import type { Restaurant } from "@/api/types";
 
 export interface RecommendationFilters {
@@ -17,15 +18,14 @@ export interface RecommendationResult {
 }
 
 class OptimizedRecommendationService {
-  private cache = new Map<string, { data: RecommendationResult; timestamp: number }>();
-  private readonly cacheTimeout = 5 * 60 * 1000; // 5 minutes
+  private cache = new AdvancedCacheManager<RecommendationResult>({
+    ttl: 5 * 60 * 1000, // 5 minutes
+    maxSize: 100,
+    enablePersistence: true,
+  });
 
   private getCacheKey(filters: RecommendationFilters, limit: number, offset: number): string {
     return JSON.stringify({ filters, limit, offset });
-  }
-
-  private isValidCache(timestamp: number): boolean {
-    return Date.now() - timestamp < this.cacheTimeout;
   }
 
   async getPersonalizedRecommendations(
@@ -36,8 +36,8 @@ class OptimizedRecommendationService {
     const cacheKey = this.getCacheKey(filters, limit, offset);
     const cached = this.cache.get(cacheKey);
 
-    if (cached && this.isValidCache(cached.timestamp)) {
-      return cached.data;
+    if (cached) {
+      return cached;
     }
 
     try {
@@ -98,7 +98,7 @@ class OptimizedRecommendationService {
       };
 
       // Cache the result
-      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
+      this.cache.set(cacheKey, result);
 
       return result;
     } catch (error) {
@@ -113,8 +113,8 @@ class OptimizedRecommendationService {
     const cacheKey = `popular_restaurants_${limit}`;
     const cached = this.cache.get(cacheKey);
 
-    if (cached && this.isValidCache(cached.timestamp)) {
-      return cached.data.restaurants;
+    if (cached) {
+      return cached.restaurants;
     }
 
     try {
@@ -154,7 +154,7 @@ class OptimizedRecommendationService {
       };
 
       // Cache the result
-      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
+      this.cache.set(cacheKey, result);
 
       return (restaurants as unknown as Restaurant[]) || [];
     } catch (error) {
@@ -172,8 +172,8 @@ class OptimizedRecommendationService {
     const cacheKey = `nearby_${userLocation.lat}_${userLocation.lng}_${radiusKm}_${limit}`;
     const cached = this.cache.get(cacheKey);
 
-    if (cached && this.isValidCache(cached.timestamp)) {
-      return cached.data.restaurants;
+    if (cached) {
+      return cached.restaurants;
     }
 
     try {
@@ -213,7 +213,7 @@ class OptimizedRecommendationService {
       };
 
       // Cache the result
-      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
+      this.cache.set(cacheKey, result);
 
       return (restaurants as unknown as Restaurant[]) || [];
     } catch (error) {
@@ -230,7 +230,11 @@ class OptimizedRecommendationService {
   }
 
   getCacheSize(): number {
-    return this.cache.size;
+    return this.cache.getStats().size;
+  }
+
+  getCacheStats() {
+    return this.cache.getStats();
   }
 }
 
