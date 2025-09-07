@@ -1,377 +1,207 @@
-import { supabase } from '@/integrations/supabase/client';
-import { systemHealthMonitor } from './system-health';
-import { errorTracker } from './error-tracking';
-import { securityMiddleware } from './security-middleware';
-import { performanceUtils } from './performance-utils';
+import { ErrorHandler } from './error-handling';
 
-export interface SystemDiagnostics {
-  timestamp: Date;
-  status: 'healthy' | 'warning' | 'critical';
-  components: {
-    database: ComponentStatus;
-    authentication: ComponentStatus;
-    api: ComponentStatus;
-    security: ComponentStatus;
-    performance: ComponentStatus;
-    errorTracking: ComponentStatus;
+export interface SystemHealth {
+  memory: {
+    used: number;
+    limit: number;
+    percentage: number;
   };
-  recommendations: string[];
-  criticalIssues: string[];
+  performance: {
+    navigationStart: number;
+    loadComplete: number;
+    totalLoadTime: number;
+  };
+  storage: {
+    localStorage: {
+      used: number;
+      available: number;
+      percentage: number;
+    };
+    sessionStorage: {
+      used: number;
+      available: number;
+      percentage: number;
+    };
+  };
+  network: {
+    online: boolean;
+    effectiveType?: string;
+    downlink?: number;
+    rtt?: number;
+  };
+  errors: {
+    count: number;
+    recent: string[];
+  };
 }
 
-export interface ComponentStatus {
-  status: 'healthy' | 'warning' | 'critical';
-  message: string;
-  details?: any;
-  lastChecked: Date;
-}
+class SystemDiagnostics {
+  private errorLog: string[] = [];
+  private maxErrorLog = 50;
 
-class SystemDiagnosticsManager {
-  
-  async runFullDiagnostics(): Promise<SystemDiagnostics> {
-    const timestamp = new Date();
-    console.log('🔍 Running comprehensive system diagnostics...');
-    
-    const components = {
-      database: await this.checkDatabase(),
-      authentication: await this.checkAuthentication(),
-      api: await this.checkAPI(),
-      security: this.checkSecurity(),
-      performance: this.checkPerformance(),
-      errorTracking: this.checkErrorTracking()
-    };
-
-    const { status, recommendations, criticalIssues } = this.analyzeResults(components);
-
-    const diagnostics: SystemDiagnostics = {
-      timestamp,
-      status,
-      components,
-      recommendations,
-      criticalIssues
-    };
-
-    this.logDiagnostics(diagnostics);
-    return diagnostics;
-  }
-
-  private async checkDatabase(): Promise<ComponentStatus> {
+  getSystemHealth(): SystemHealth {
     try {
-      const startTime = performance.now();
-      
-      // Test basic connectivity
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id')
-        .limit(1);
-
-      if (error) {
-        return {
-          status: 'critical',
-          message: `Database error: ${error.message}`,
-          lastChecked: new Date()
-        };
-      }
-
-      const responseTime = performance.now() - startTime;
-      
-      if (responseTime > 2000) {
-        return {
-          status: 'warning',
-          message: `Database responding slowly (${responseTime.toFixed(0)}ms)`,
-          details: { responseTime },
-          lastChecked: new Date()
-        };
-      }
-
       return {
-        status: 'healthy',
-        message: `Database healthy (${responseTime.toFixed(0)}ms)`,
-        details: { responseTime },
-        lastChecked: new Date()
+        memory: this.getMemoryInfo(),
+        performance: this.getPerformanceInfo(),
+        storage: this.getStorageInfo(),
+        network: this.getNetworkInfo(),
+        errors: this.getErrorInfo(),
       };
     } catch (error) {
-      return {
-        status: 'critical',
-        message: `Database connection failed: ${error}`,
-        lastChecked: new Date()
-      };
+      ErrorHandler.handle(error, { context: 'SystemDiagnostics.getSystemHealth' });
+      return this.getDefaultHealth();
     }
   }
 
-  private async checkAuthentication(): Promise<ComponentStatus> {
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
-      if (error) {
-        return {
-          status: 'warning',
-          message: `Auth service error: ${error.message}`,
-          lastChecked: new Date()
-        };
-      }
-
+  private getMemoryInfo() {
+    if ('memory' in performance) {
+      const memory = (performance as any).memory;
       return {
-        status: 'healthy',
-        message: 'Authentication service operational',
-        details: { hasSession: !!session },
-        lastChecked: new Date()
-      };
-    } catch (error) {
-      return {
-        status: 'critical',
-        message: `Auth service unavailable: ${error}`,
-        lastChecked: new Date()
+        used: memory.usedJSHeapSize,
+        limit: memory.jsHeapSizeLimit,
+        percentage: (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100,
       };
     }
+    return { used: 0, limit: 0, percentage: 0 };
   }
 
-  private async checkAPI(): Promise<ComponentStatus> {
-    try {
-      // Test API responsiveness
-      const startTime = performance.now();
-      const { data, error } = await supabase
-        .from('restaurants')
-        .select('id')
-        .limit(1);
-
-      const responseTime = performance.now() - startTime;
-
-      if (error) {
-        return {
-          status: 'warning',
-          message: `API responding with errors: ${error.message}`,
-          details: { responseTime },
-          lastChecked: new Date()
-        };
-      }
-
-      if (responseTime > 3000) {
-        return {
-          status: 'warning',
-          message: `API responding slowly (${responseTime.toFixed(0)}ms)`,
-          details: { responseTime },
-          lastChecked: new Date()
-        };
-      }
-
+  private getPerformanceInfo() {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+    if (navigation) {
       return {
-        status: 'healthy',
-        message: `API healthy (${responseTime.toFixed(0)}ms)`,
-        details: { responseTime },
-        lastChecked: new Date()
-      };
-    } catch (error) {
-      return {
-        status: 'critical',
-        message: `API unavailable: ${error}`,
-        lastChecked: new Date()
+        navigationStart: navigation.startTime || 0,
+        loadComplete: navigation.loadEventEnd || 0,
+        totalLoadTime: (navigation.loadEventEnd || 0) - (navigation.startTime || 0),
       };
     }
+    return { navigationStart: 0, loadComplete: 0, totalLoadTime: 0 };
   }
 
-  private checkSecurity(): ComponentStatus {
-    try {
-      const securityReport = securityMiddleware.getSecurityReport();
-      
-      if (securityReport.activeCSRFTokens === 0) {
-        return {
-          status: 'warning',
-          message: 'No active CSRF tokens - security middleware may not be initialized',
-          details: securityReport,
-          lastChecked: new Date()
-        };
-      }
-
-      return {
-        status: 'healthy',
-        message: 'Security middleware operational',
-        details: securityReport,
-        lastChecked: new Date()
-      };
-    } catch (error) {
-      return {
-        status: 'critical',
-        message: `Security system error: ${error}`,
-        lastChecked: new Date()
-      };
-    }
-  }
-
-  private checkPerformance(): ComponentStatus {
-    try {
-      const vitals = performanceUtils.getMetrics();
-      const memoryInfo = (performance as any).memory;
-      
-      const issues: string[] = [];
-      
-      if (memoryInfo && memoryInfo.usedJSHeapSize > memoryInfo.jsHeapSizeLimit * 0.9) {
-        issues.push('High memory usage');
-      }
-      
-      // Check if vitals is an array and has navigation timing data
-      if (Array.isArray(vitals) && vitals.length > 0) {
-        const navigationMetric = vitals.find(v => v.name === 'navigation');
-        if (navigationMetric && navigationMetric.value > 5000) {
-          issues.push('Slow page load');
+  private getStorageInfo() {
+    const getStorageSize = (storage: Storage) => {
+      let total = 0;
+      for (const key in storage) {
+        if (storage.hasOwnProperty(key)) {
+          total += storage[key].length + key.length;
         }
       }
-
-      const status = issues.length > 0 ? 'warning' : 'healthy';
-      const message = issues.length > 0 
-        ? `Performance issues: ${issues.join(', ')}`
-        : 'Performance metrics healthy';
-
-      return {
-        status,
-        message,
-        details: { vitals, memoryInfo },
-        lastChecked: new Date()
-      };
-    } catch (error) {
-      return {
-        status: 'warning',
-        message: `Performance monitoring error: ${error}`,
-        lastChecked: new Date()
-      };
-    }
-  }
-
-  private checkErrorTracking(): ComponentStatus {
-    try {
-      const errorStats = errorTracker.getErrorStats();
-      
-      if (errorStats.totalErrors > 50) {
-        return {
-          status: 'warning',
-          message: `High error count: ${errorStats.totalErrors} errors`,
-          details: errorStats,
-          lastChecked: new Date()
-        };
-      }
-
-      const criticalCount = errorStats.errorsByLevel?.['error'] || 0;
-      if (criticalCount > 0) {
-        return {
-          status: 'critical',
-          message: `${criticalCount} critical errors detected`,
-          details: errorStats,
-          lastChecked: new Date()
-        };
-      }
-
-      return {
-        status: 'healthy',
-        message: 'Error tracking operational',
-        details: errorStats,
-        lastChecked: new Date()
-      };
-    } catch (error) {
-      return {
-        status: 'warning',
-        message: `Error tracking system issue: ${error}`,
-        lastChecked: new Date()
-      };
-    }
-  }
-
-  private analyzeResults(components: SystemDiagnostics['components']): {
-    status: SystemDiagnostics['status'];
-    recommendations: string[];
-    criticalIssues: string[];
-  } {
-    const criticalComponents = Object.entries(components)
-      .filter(([_, component]) => component.status === 'critical');
-    
-    const warningComponents = Object.entries(components)
-      .filter(([_, component]) => component.status === 'warning');
-
-    const criticalIssues = criticalComponents.map(([name, component]) => 
-      `${name}: ${component.message}`
-    );
-
-    const recommendations: string[] = [];
-    
-    // Database recommendations
-    if (components.database.status === 'warning') {
-      recommendations.push('Optimize database queries and consider indexing');
-    }
-    
-    // Performance recommendations
-    if (components.performance.status === 'warning') {
-      recommendations.push('Optimize bundle size and implement lazy loading');
-    }
-    
-    // Security recommendations
-    if (components.security.status === 'warning') {
-      recommendations.push('Review and strengthen security middleware configuration');
-    }
-    
-    // Error tracking recommendations
-    if (components.errorTracking.status === 'warning') {
-      recommendations.push('Review and resolve recurring errors');
-    }
-
-    let status: SystemDiagnostics['status'] = 'healthy';
-    if (criticalComponents.length > 0) {
-      status = 'critical';
-    } else if (warningComponents.length > 1) {
-      status = 'warning';
-    }
-
-    return { status, recommendations, criticalIssues };
-  }
-
-  private logDiagnostics(diagnostics: SystemDiagnostics): void {
-    const statusEmoji = {
-      healthy: '✅',
-      warning: '⚠️',
-      critical: '🚨'
+      return total;
     };
 
-    console.group(`${statusEmoji[diagnostics.status]} System Diagnostics - ${diagnostics.status.toUpperCase()}`);
+    const localStorageUsed = getStorageSize(localStorage);
+    const sessionStorageUsed = getStorageSize(sessionStorage);
+    const estimatedLimit = 5 * 1024 * 1024; // 5MB typical limit
+
+    return {
+      localStorage: {
+        used: localStorageUsed,
+        available: estimatedLimit - localStorageUsed,
+        percentage: (localStorageUsed / estimatedLimit) * 100,
+      },
+      sessionStorage: {
+        used: sessionStorageUsed,
+        available: estimatedLimit - sessionStorageUsed,
+        percentage: (sessionStorageUsed / estimatedLimit) * 100,
+      },
+    };
+  }
+
+  private getNetworkInfo() {
+    const connection = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
     
-    Object.entries(diagnostics.components).forEach(([name, component]) => {
-      const emoji = statusEmoji[component.status];
-      console.log(`${emoji} ${name}: ${component.message}`);
-    });
-
-    if (diagnostics.criticalIssues.length > 0) {
-      console.group('🚨 Critical Issues:');
-      diagnostics.criticalIssues.forEach(issue => console.error(issue));
-      console.groupEnd();
-    }
-
-    if (diagnostics.recommendations.length > 0) {
-      console.group('💡 Recommendations:');
-      diagnostics.recommendations.forEach(rec => console.info(rec));
-      console.groupEnd();
-    }
-
-    console.groupEnd();
+    return {
+      online: navigator.onLine,
+      effectiveType: connection?.effectiveType,
+      downlink: connection?.downlink,
+      rtt: connection?.rtt,
+    };
   }
 
-  // Quick health check for regular monitoring
-  async quickHealthCheck(): Promise<boolean> {
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .select('id')
-        .limit(1);
+  private getErrorInfo() {
+    return {
+      count: this.errorLog.length,
+      recent: this.errorLog.slice(-10),
+    };
+  }
+
+  logError(error: string) {
+    this.errorLog.push(`${new Date().toISOString()}: ${error}`);
+    if (this.errorLog.length > this.maxErrorLog) {
+      this.errorLog = this.errorLog.slice(-this.maxErrorLog);
+    }
+  }
+
+  private getDefaultHealth(): SystemHealth {
+    return {
+      memory: { used: 0, limit: 0, percentage: 0 },
+      performance: { navigationStart: 0, loadComplete: 0, totalLoadTime: 0 },
+      storage: {
+        localStorage: { used: 0, available: 0, percentage: 0 },
+        sessionStorage: { used: 0, available: 0, percentage: 0 },
+      },
+      network: { online: navigator.onLine },
+      errors: { count: 0, recent: [] },
+    };
+  }
+
+  generateReport(): string {
+    const health = this.getSystemHealth();
+    
+    return `
+System Health Report - ${new Date().toISOString()}
+=================================================
+
+Memory Usage:
+- Used: ${(health.memory.used / 1024 / 1024).toFixed(2)} MB
+- Limit: ${(health.memory.limit / 1024 / 1024).toFixed(2)} MB
+- Percentage: ${health.memory.percentage.toFixed(2)}%
+
+Performance:
+- Total Load Time: ${health.performance.totalLoadTime.toFixed(0)}ms
+
+Storage:
+- LocalStorage: ${health.storage.localStorage.percentage.toFixed(2)}% used
+- SessionStorage: ${health.storage.sessionStorage.percentage.toFixed(2)}% used
+
+Network:
+- Online: ${health.network.online}
+- Connection Type: ${health.network.effectiveType || 'Unknown'}
+- Downlink: ${health.network.downlink || 'Unknown'} Mbps
+- RTT: ${health.network.rtt || 'Unknown'}ms
+
+Errors:
+- Total Count: ${health.errors.count}
+- Recent Errors: ${health.errors.recent.length}
+    `;
+  }
+
+  startMonitoring(intervalMs = 30000) {
+    const monitor = () => {
+      const health = this.getSystemHealth();
       
-      return !error;
-    } catch {
-      return false;
-    }
+      // Alert on high memory usage
+      if (health.memory.percentage > 90) {
+        console.warn('High memory usage detected:', health.memory.percentage.toFixed(2) + '%');
+      }
+      
+      // Alert on storage issues
+      if (health.storage.localStorage.percentage > 80) {
+        console.warn('LocalStorage almost full:', health.storage.localStorage.percentage.toFixed(2) + '%');
+      }
+      
+      // Alert on network issues
+      if (!health.network.online) {
+        console.warn('Network offline detected');
+      }
+    };
+
+    // Initial check
+    monitor();
+    
+    // Set up periodic monitoring
+    return setInterval(monitor, intervalMs);
   }
 }
 
-export const systemDiagnostics = new SystemDiagnosticsManager();
-
-// Auto-run diagnostics in development
-if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-  // Run initial diagnostics after a delay
-  setTimeout(() => {
-    systemDiagnostics.runFullDiagnostics();
-  }, 3000);
-}
+export const systemDiagnostics = new SystemDiagnostics();

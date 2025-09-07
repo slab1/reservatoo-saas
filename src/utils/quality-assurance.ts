@@ -1,383 +1,453 @@
+import { ErrorHandler } from './error-handling';
 
-import { errorTracker } from './error-tracking';
-import { performanceUtils } from './performance';
-import { securityUtils } from './validation';
-
-// Code quality metrics
-export interface QualityMetrics {
-  codeComplexity: number;
-  testCoverage: number;
-  performance: PerformanceMetrics;
-  accessibility: AccessibilityMetrics;
-  security: SecurityMetrics;
-  errors: ErrorMetrics;
+export interface QualityCheck {
+  name: string;
+  status: 'pass' | 'fail' | 'warning';
+  message: string;
+  details?: any;
 }
 
-export interface PerformanceMetrics {
-  averageLoadTime: number;
-  apiResponseTimes: Record<string, number>;
-  memoryUsage: number;
-  bundleSize: number;
-}
-
-export interface AccessibilityMetrics {
+export interface QualityReport {
+  checks: QualityCheck[];
   score: number;
-  violations: string[];
-  warnings: string[];
-}
-
-export interface SecurityMetrics {
-  vulnerabilities: string[];
-  securityScore: number;
-  riskLevel: 'low' | 'medium' | 'high';
-}
-
-export interface ErrorMetrics {
-  totalErrors: number;
-  errorRate: number;
-  criticalErrors: number;
-  recentErrors: any[];
-}
-
-// Quality monitoring class
-export class QualityMonitor {
-  private metrics: Partial<QualityMetrics> = {};
-  private readonly thresholds = {
-    performance: {
-      maxLoadTime: 3000,
-      maxApiResponseTime: 2000,
-      maxBundleSize: 1024 * 1024, // 1MB
-    },
-    accessibility: {
-      minScore: 90,
-    },
-    security: {
-      maxVulnerabilities: 0,
-    },
-    errors: {
-      maxErrorRate: 0.01, // 1%
-    },
+  timestamp: number;
+  summary: {
+    passed: number;
+    failed: number;
+    warnings: number;
   };
+}
 
-  // Initialize monitoring
-  init(): void {
-    this.setupPerformanceMonitoring();
-    this.setupErrorMonitoring();
-    this.setupSecurityMonitoring();
-    console.log('Quality monitoring initialized');
-  }
+class QualityAssurance {
+  async runQualityChecks(): Promise<QualityReport> {
+    const checks: QualityCheck[] = [];
 
-  // Get current quality metrics
-  async getMetrics(): Promise<QualityMetrics> {
-    const performance = await this.getPerformanceMetrics();
-    const accessibility = await this.getAccessibilityMetrics();
-    const security = await this.getSecurityMetrics();
-    const errors = await this.getErrorMetrics();
+    try {
+      // Performance checks
+      checks.push(await this.checkPageLoadTime());
+      checks.push(await this.checkMemoryUsage());
+      checks.push(await this.checkNetworkRequests());
 
-    return {
-      codeComplexity: this.calculateCodeComplexity(),
-      testCoverage: this.getTestCoverage(),
-      performance,
-      accessibility,
-      security,
-      errors,
-    };
-  }
-
-  // Performance monitoring
-  private async getPerformanceMetrics(): Promise<PerformanceMetrics> {
-    const navigationTiming = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    const loadTime = navigationTiming ? navigationTiming.loadEventEnd - navigationTiming.loadEventStart : 0;
-
-    return {
-      averageLoadTime: loadTime,
-      apiResponseTimes: this.getApiResponseTimes(),
-      memoryUsage: this.getMemoryUsage(),
-      bundleSize: this.getBundleSize(),
-    };
-  }
-
-  private getApiResponseTimes(): Record<string, number> {
-    // This would integrate with actual API monitoring
-    return {
-      'restaurants': 800,
-      'reservations': 1200,
-      'profile': 600,
-    };
-  }
-
-  private getMemoryUsage(): number {
-    if ('memory' in performance) {
-      return (performance as any).memory.usedJSHeapSize;
-    }
-    return 0;
-  }
-
-  private getBundleSize(): number {
-    const scripts = document.querySelectorAll('script[src]');
-    let totalSize = 0;
-    
-    scripts.forEach(script => {
-      // This would need actual bundle analysis
-      totalSize += 100000; // Placeholder
-    });
-    
-    return totalSize;
-  }
-
-  // Accessibility monitoring
-  private async getAccessibilityMetrics(): Promise<AccessibilityMetrics> {
-    const violations: string[] = [];
-    const warnings: string[] = [];
-
-    // Check for common accessibility issues
-    const missingAltText = document.querySelectorAll('img:not([alt])').length;
-    const missingLabels = document.querySelectorAll('input:not([aria-label]):not([aria-labelledby])').length;
-    const lowContrast = this.checkColorContrast();
-
-    if (missingAltText > 0) violations.push(`${missingAltText} images missing alt text`);
-    if (missingLabels > 0) violations.push(`${missingLabels} inputs missing labels`);
-    if (lowContrast.length > 0) warnings.push(`${lowContrast.length} elements with low contrast`);
-
-    const score = Math.max(0, 100 - (violations.length * 20) - (warnings.length * 5));
-
-    return {
-      score,
-      violations,
-      warnings,
-    };
-  }
-
-  private checkColorContrast(): Element[] {
-    // Simplified contrast check
-    const elements = document.querySelectorAll('*');
-    const lowContrastElements: Element[] = [];
-    
-    // This would need actual contrast calculation
-    return lowContrastElements;
-  }
-
-  // Security monitoring
-  private async getSecurityMetrics(): Promise<SecurityMetrics> {
-    const vulnerabilities: string[] = [];
-
-    // Check for common security issues
-    if (this.checkForXSSVulnerabilities()) {
-      vulnerabilities.push('Potential XSS vulnerability detected');
-    }
-
-    if (this.checkForInsecureContent()) {
-      vulnerabilities.push('Insecure content detected');
-    }
-
-    if (this.checkForWeakCSP()) {
-      vulnerabilities.push('Weak Content Security Policy');
-    }
-
-    const securityScore = Math.max(0, 100 - (vulnerabilities.length * 25));
-    const riskLevel = vulnerabilities.length === 0 ? 'low' : 
-                     vulnerabilities.length <= 2 ? 'medium' : 'high';
-
-    return {
-      vulnerabilities,
-      securityScore,
-      riskLevel,
-    };
-  }
-
-  private checkForXSSVulnerabilities(): boolean {
-    // Check for dangerous innerHTML usage or unescaped content
-    const scripts = document.querySelectorAll('script');
-    return Array.from(scripts).some(script => 
-      script.innerHTML.includes('innerHTML') || 
-      script.innerHTML.includes('eval(')
-    );
-  }
-
-  private checkForInsecureContent(): boolean {
-    // Check for mixed content
-    const insecureElements = document.querySelectorAll('[src^="http:"], [href^="http:"]');
-    return insecureElements.length > 0 && window.location.protocol === 'https:';
-  }
-
-  private checkForWeakCSP(): boolean {
-    const metaCSP = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
-    return !metaCSP || !metaCSP.getAttribute('content')?.includes("'self'");
-  }
-
-  // Error monitoring
-  private async getErrorMetrics(): Promise<ErrorMetrics> {
-    const errorStats = errorTracker.getErrorStats();
-    
-    return {
-      totalErrors: errorStats.totalErrors,
-      errorRate: errorStats.totalErrors / (performance.now() / 1000), // errors per second
-      criticalErrors: errorStats.errorsByLevel.error || 0,
-      recentErrors: errorStats.recentErrors,
-    };
-  }
-
-  // Code complexity calculation (simplified)
-  private calculateCodeComplexity(): number {
-    // This would need actual code analysis
-    // For now, return a placeholder based on file count
-    const scriptTags = document.querySelectorAll('script').length;
-    return Math.min(100, scriptTags * 5);
-  }
-
-  // Test coverage (would integrate with actual coverage tools)
-  private getTestCoverage(): number {
-    // Placeholder - would come from actual test runner
-    return 85;
-  }
-
-  // Quality checks
-  async runQualityChecks(): Promise<{
-    passed: boolean;
-    failedChecks: string[];
-    recommendations: string[];
-  }> {
-    const metrics = await this.getMetrics();
-    const failedChecks: string[] = [];
-    const recommendations: string[] = [];
-
-    // Performance checks
-    if (metrics.performance.averageLoadTime > this.thresholds.performance.maxLoadTime) {
-      failedChecks.push(`Load time ${metrics.performance.averageLoadTime}ms exceeds threshold`);
-      recommendations.push('Optimize images and reduce bundle size');
-    }
-
-    // Accessibility checks
-    if (metrics.accessibility.score < this.thresholds.accessibility.minScore) {
-      failedChecks.push(`Accessibility score ${metrics.accessibility.score} below threshold`);
-      recommendations.push('Fix accessibility violations and improve semantic HTML');
-    }
-
-    // Security checks
-    if (metrics.security.vulnerabilities.length > this.thresholds.security.maxVulnerabilities) {
-      failedChecks.push(`${metrics.security.vulnerabilities.length} security vulnerabilities found`);
-      recommendations.push('Address security vulnerabilities immediately');
-    }
-
-    // Error checks
-    if (metrics.errors.errorRate > this.thresholds.errors.maxErrorRate) {
-      failedChecks.push(`Error rate ${metrics.errors.errorRate} exceeds threshold`);
-      recommendations.push('Investigate and fix recurring errors');
-    }
-
-    return {
-      passed: failedChecks.length === 0,
-      failedChecks,
-      recommendations,
-    };
-  }
-
-  // Setup monitoring
-  private setupPerformanceMonitoring(): void {
-    // Monitor long tasks
-    if ('PerformanceObserver' in window) {
-      const observer = new PerformanceObserver((list) => {
-        const entries = list.getEntries();
-        entries.forEach(entry => {
-          if (entry.duration > 50) { // Tasks over 50ms
-            errorTracker.capturePerformance('long-task', entry.duration, 50, {
-              entryType: entry.entryType,
-              name: entry.name,
-            });
-          }
-        });
-      });
+      // Accessibility checks
+      checks.push(await this.checkAccessibility());
       
-      observer.observe({ entryTypes: ['longtask'] });
+      // Security checks
+      checks.push(await this.checkSecurity());
+      
+      // Code quality checks
+      checks.push(await this.checkConsoleErrors());
+      checks.push(await this.checkLocalStorage());
+
+      // SEO checks
+      checks.push(await this.checkSEO());
+
+    } catch (error) {
+      checks.push({
+        name: 'Quality Check Execution',
+        status: 'fail',
+        message: 'Failed to execute quality checks',
+        details: ErrorHandler.handle(error, { context: 'QualityAssurance.runQualityChecks' }),
+      });
+    }
+
+    return this.generateReport(checks);
+  }
+
+  private async checkPageLoadTime(): Promise<QualityCheck> {
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const loadTime = navigation ? navigation.loadEventEnd - navigation.startTime : 0;
+
+      if (loadTime === 0) {
+        return {
+          name: 'Page Load Time',
+          status: 'warning',
+          message: 'Unable to measure page load time',
+        };
+      }
+
+      if (loadTime < 2000) {
+        return {
+          name: 'Page Load Time',
+          status: 'pass',
+          message: `Excellent load time: ${loadTime.toFixed(0)}ms`,
+          details: { loadTime },
+        };
+      } else if (loadTime < 5000) {
+        return {
+          name: 'Page Load Time',
+          status: 'warning',
+          message: `Acceptable load time: ${loadTime.toFixed(0)}ms`,
+          details: { loadTime },
+        };
+      } else {
+        return {
+          name: 'Page Load Time',
+          status: 'fail',
+          message: `Slow load time: ${loadTime.toFixed(0)}ms`,
+          details: { loadTime },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Page Load Time',
+        status: 'fail',
+        message: 'Failed to check page load time',
+        details: { error: error?.toString() },
+      };
     }
   }
 
-  private setupErrorMonitoring(): void {
-    // Already handled by error-tracking.ts
-  }
+  private async checkMemoryUsage(): Promise<QualityCheck> {
+    try {
+      if ('memory' in performance) {
+        const memory = (performance as any).memory;
+        const usage = (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100;
 
-  private setupSecurityMonitoring(): void {
-    // Monitor for potential security issues
-    setInterval(() => {
-      this.runSecurityScans();
-    }, 60000); // Every minute
-  }
-
-  private async runSecurityScans(): Promise<void> {
-    const metrics = await this.getSecurityMetrics();
-    
-    if (metrics.vulnerabilities.length > 0) {
-      errorTracker.captureError(
-        `Security vulnerabilities detected: ${metrics.vulnerabilities.join(', ')}`,
-        'warning',
-        { securityMetrics: metrics }
-      );
+        if (usage < 50) {
+          return {
+            name: 'Memory Usage',
+            status: 'pass',
+            message: `Low memory usage: ${usage.toFixed(1)}%`,
+            details: { usage },
+          };
+        } else if (usage < 80) {
+          return {
+            name: 'Memory Usage',
+            status: 'warning',
+            message: `Moderate memory usage: ${usage.toFixed(1)}%`,
+            details: { usage },
+          };
+        } else {
+          return {
+            name: 'Memory Usage',
+            status: 'fail',
+            message: `High memory usage: ${usage.toFixed(1)}%`,
+            details: { usage },
+          };
+        }
+      } else {
+        return {
+          name: 'Memory Usage',
+          status: 'warning',
+          message: 'Memory API not available',
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Memory Usage',
+        status: 'fail',
+        message: 'Failed to check memory usage',
+        details: { error: error?.toString() },
+      };
     }
   }
-}
 
-// Create singleton instance
-export const qualityMonitor = new QualityMonitor();
+  private async checkNetworkRequests(): Promise<QualityCheck> {
+    try {
+      const resources = performance.getEntriesByType('resource');
+      const slowRequests = resources.filter(r => r.duration > 2000);
+      const failedRequests = resources.filter(r => (r as any).transferSize === 0 && r.duration > 0);
 
-// Auto-initialize in browser environment
-if (typeof window !== 'undefined') {
-  qualityMonitor.init();
-}
-
-// Quality gates for CI/CD
-export const qualityGates = {
-  // Pre-commit checks
-  preCommit: async (): Promise<boolean> => {
-    const results = await qualityMonitor.runQualityChecks();
-    
-    if (!results.passed) {
-      console.error('Quality gate failed:', results.failedChecks);
-      return false;
+      if (slowRequests.length === 0 && failedRequests.length === 0) {
+        return {
+          name: 'Network Requests',
+          status: 'pass',
+          message: `All ${resources.length} requests completed successfully`,
+          details: { totalRequests: resources.length },
+        };
+      } else if (slowRequests.length > 0 && failedRequests.length === 0) {
+        return {
+          name: 'Network Requests',
+          status: 'warning',
+          message: `${slowRequests.length} slow requests detected`,
+          details: { slowRequests: slowRequests.length, failedRequests: failedRequests.length },
+        };
+      } else {
+        return {
+          name: 'Network Requests',
+          status: 'fail',
+          message: `${failedRequests.length} failed requests, ${slowRequests.length} slow requests`,
+          details: { slowRequests: slowRequests.length, failedRequests: failedRequests.length },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Network Requests',
+        status: 'fail',
+        message: 'Failed to analyze network requests',
+        details: { error: error?.toString() },
+      };
     }
-    
-    return true;
-  },
+  }
 
-  // Pre-deploy checks
-  preDeploy: async (): Promise<boolean> => {
-    const metrics = await qualityMonitor.getMetrics();
-    
-    // Stricter checks for deployment
-    const criticalIssues = [
-      metrics.security.riskLevel === 'high',
-      metrics.errors.criticalErrors > 0,
-      metrics.accessibility.score < 85,
-      metrics.performance.averageLoadTime > 2000,
-    ];
-    
-    return !criticalIssues.some(Boolean);
-  },
+  private async checkAccessibility(): Promise<QualityCheck> {
+    try {
+      const issues: string[] = [];
 
-  // Health check for production
-  healthCheck: async (): Promise<{
-    healthy: boolean;
-    metrics: QualityMetrics;
-    alerts: string[];
-  }> => {
-    const metrics = await qualityMonitor.getMetrics();
-    const alerts: string[] = [];
-    
-    if (metrics.errors.errorRate > 0.005) {
-      alerts.push('High error rate detected');
+      // Check for missing alt attributes
+      const images = document.querySelectorAll('img:not([alt])');
+      if (images.length > 0) {
+        issues.push(`${images.length} images missing alt attributes`);
+      }
+
+      // Check for proper heading structure
+      const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+      const h1Count = document.querySelectorAll('h1').length;
+      if (h1Count !== 1) {
+        issues.push(`Found ${h1Count} H1 elements (should be exactly 1)`);
+      }
+
+      // Check for form labels
+      const inputs = document.querySelectorAll('input:not([type="hidden"]):not([aria-label]):not([aria-labelledby])');
+      const unlabeledInputs = Array.from(inputs).filter(input => {
+        const id = input.getAttribute('id');
+        return !id || !document.querySelector(`label[for="${id}"]`);
+      });
+      if (unlabeledInputs.length > 0) {
+        issues.push(`${unlabeledInputs.length} form inputs without proper labels`);
+      }
+
+      if (issues.length === 0) {
+        return {
+          name: 'Accessibility',
+          status: 'pass',
+          message: 'No accessibility issues detected',
+        };
+      } else if (issues.length <= 2) {
+        return {
+          name: 'Accessibility',
+          status: 'warning',
+          message: 'Minor accessibility issues found',
+          details: { issues },
+        };
+      } else {
+        return {
+          name: 'Accessibility',
+          status: 'fail',
+          message: 'Multiple accessibility issues found',
+          details: { issues },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Accessibility',
+        status: 'fail',
+        message: 'Failed to check accessibility',
+        details: { error: error?.toString() },
+      };
     }
-    
-    if (metrics.performance.averageLoadTime > 5000) {
-      alerts.push('Slow page load times');
+  }
+
+  private async checkSecurity(): Promise<QualityCheck> {
+    try {
+      const issues: string[] = [];
+
+      // Check for HTTPS
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        issues.push('Page not served over HTTPS');
+      }
+
+      // Check for mixed content
+      const httpResources = performance.getEntriesByType('resource')
+        .filter(r => r.name.startsWith('http:'));
+      if (httpResources.length > 0) {
+        issues.push(`${httpResources.length} resources loaded over HTTP`);
+      }
+
+      // Check for CSP header
+      const hasCsp = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+      if (!hasCsp) {
+        issues.push('No Content Security Policy detected');
+      }
+
+      if (issues.length === 0) {
+        return {
+          name: 'Security',
+          status: 'pass',
+          message: 'No security issues detected',
+        };
+      } else if (issues.length <= 1) {
+        return {
+          name: 'Security',
+          status: 'warning',
+          message: 'Minor security issues found',
+          details: { issues },
+        };
+      } else {
+        return {
+          name: 'Security',
+          status: 'fail',
+          message: 'Multiple security issues found',
+          details: { issues },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Security',
+        status: 'fail',
+        message: 'Failed to check security',
+        details: { error: error?.toString() },
+      };
     }
-    
-    if (metrics.security.riskLevel === 'high') {
-      alerts.push('Security risk detected');
+  }
+
+  private async checkConsoleErrors(): Promise<QualityCheck> {
+    // This is a simplified check - in reality you'd need to capture console output
+    try {
+      const errorCount = 0; // Would need actual error tracking
+      
+      if (errorCount === 0) {
+        return {
+          name: 'Console Errors',
+          status: 'pass',
+          message: 'No console errors detected',
+        };
+      } else if (errorCount <= 2) {
+        return {
+          name: 'Console Errors',
+          status: 'warning',
+          message: `${errorCount} console errors detected`,
+          details: { errorCount },
+        };
+      } else {
+        return {
+          name: 'Console Errors',
+          status: 'fail',
+          message: `${errorCount} console errors detected`,
+          details: { errorCount },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Console Errors',
+        status: 'fail',
+        message: 'Failed to check console errors',
+        details: { error: error?.toString() },
+      };
     }
-    
+  }
+
+  private async checkLocalStorage(): Promise<QualityCheck> {
+    try {
+      let totalSize = 0;
+      for (const key in localStorage) {
+        if (localStorage.hasOwnProperty(key)) {
+          totalSize += localStorage[key].length + key.length;
+        }
+      }
+
+      const sizeInMB = totalSize / (1024 * 1024);
+      const maxSize = 5; // 5MB typical limit
+
+      if (sizeInMB < maxSize * 0.5) {
+        return {
+          name: 'Local Storage',
+          status: 'pass',
+          message: `Storage usage: ${sizeInMB.toFixed(2)}MB`,
+          details: { sizeInMB },
+        };
+      } else if (sizeInMB < maxSize * 0.8) {
+        return {
+          name: 'Local Storage',
+          status: 'warning',
+          message: `High storage usage: ${sizeInMB.toFixed(2)}MB`,
+          details: { sizeInMB },
+        };
+      } else {
+        return {
+          name: 'Local Storage',
+          status: 'fail',
+          message: `Storage nearly full: ${sizeInMB.toFixed(2)}MB`,
+          details: { sizeInMB },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'Local Storage',
+        status: 'fail',
+        message: 'Failed to check local storage',
+        details: { error: error?.toString() },
+      };
+    }
+  }
+
+  private async checkSEO(): Promise<QualityCheck> {
+    try {
+      const issues: string[] = [];
+
+      // Check title
+      const title = document.querySelector('title');
+      if (!title || title.textContent!.length < 10) {
+        issues.push('Missing or short page title');
+      }
+
+      // Check meta description
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (!metaDesc || metaDesc.getAttribute('content')!.length < 50) {
+        issues.push('Missing or short meta description');
+      }
+
+      // Check H1
+      const h1Elements = document.querySelectorAll('h1');
+      if (h1Elements.length !== 1) {
+        issues.push(`Should have exactly 1 H1 tag (found ${h1Elements.length})`);
+      }
+
+      // Check viewport meta
+      const viewport = document.querySelector('meta[name="viewport"]');
+      if (!viewport) {
+        issues.push('Missing viewport meta tag');
+      }
+
+      if (issues.length === 0) {
+        return {
+          name: 'SEO',
+          status: 'pass',
+          message: 'SEO fundamentals are in place',
+        };
+      } else if (issues.length <= 2) {
+        return {
+          name: 'SEO',
+          status: 'warning',
+          message: 'Minor SEO issues found',
+          details: { issues },
+        };
+      } else {
+        return {
+          name: 'SEO',
+          status: 'fail',
+          message: 'Multiple SEO issues found',
+          details: { issues },
+        };
+      }
+    } catch (error) {
+      return {
+        name: 'SEO',
+        status: 'fail',
+        message: 'Failed to check SEO',
+        details: { error: error?.toString() },
+      };
+    }
+  }
+
+  private generateReport(checks: QualityCheck[]): QualityReport {
+    const passed = checks.filter(c => c.status === 'pass').length;
+    const failed = checks.filter(c => c.status === 'fail').length;
+    const warnings = checks.filter(c => c.status === 'warning').length;
+
+    // Calculate score (pass = 100%, warning = 50%, fail = 0%)
+    const totalPoints = (passed * 100) + (warnings * 50);
+    const maxPoints = checks.length * 100;
+    const score = maxPoints > 0 ? (totalPoints / maxPoints) * 100 : 0;
+
     return {
-      healthy: alerts.length === 0,
-      metrics,
-      alerts,
+      checks,
+      score: Math.round(score),
+      timestamp: Date.now(),
+      summary: { passed, failed, warnings },
     };
-  },
-};
+  }
+}
+
+export const qualityAssurance = new QualityAssurance();

@@ -1,22 +1,22 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { securityHardening, type SecurityCheckResult } from '@/utils/security-hardening';
+import { securityHardening, type SecurityReport } from '@/utils/security-hardening';
 
 export interface SecurityHookResult {
-  securityStatus: SecurityCheckResult | null;
+  securityStatus: SecurityReport | null;
   isChecking: boolean;
   runSecurityCheck: () => Promise<void>;
 }
 
 export function useSecurity(): SecurityHookResult {
-  const [securityStatus, setSecurityStatus] = useState<SecurityCheckResult | null>(null);
+  const [securityStatus, setSecurityStatus] = useState<SecurityReport | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
   const runSecurityCheck = useCallback(async () => {
     setIsChecking(true);
     try {
-      const audit = securityHardening.runSecurityAudit();
-      setSecurityStatus(audit.overall);
+      const audit = await securityHardening.performSecurityAudit();
+      setSecurityStatus(audit);
     } catch (error) {
       console.error('Security check failed:', error);
     } finally {
