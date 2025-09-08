@@ -469,3 +469,6 @@ class QualityAssurance {
 }
 
 export const qualityAssurance = new QualityAssurance();
+
+// Backward compatibility export
+export const qualityMonitor = qualityAssurance;
