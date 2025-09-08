@@ -2,7 +2,7 @@
 // Production optimizations and deployment utilities
 import { performanceMonitor, memoryMonitor, bundleAnalyzer } from './performance-monitoring';
 import { securityHardening } from './security-hardening';
-import { qualityMonitor } from './quality-assurance';
+import { qualityAssurance } from './quality-assurance';
 import { errorTracker } from './error-tracking';
 
 export interface DeploymentChecklist {
@@ -120,7 +120,7 @@ class ProductionOptimizer {
     recommendations: string[];
     details: any;
   }> {
-    const securityAudit = securityHardening.runSecurityAudit();
+    const securityAudit = await securityHardening.auditApplication();
     
     return {
       passed: securityAudit.overall.passed,
@@ -347,7 +347,7 @@ class ProductionOptimizer {
   setupProductionMonitoring(): void {
     // Initialize all monitoring systems
     performanceMonitor.init();
-    qualityMonitor.init();
+    qualityAssurance.init();
     
     // Set up error reporting
     window.addEventListener('error', (event) => {

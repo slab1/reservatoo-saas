@@ -202,6 +202,40 @@ Errors:
     // Set up periodic monitoring
     return setInterval(monitor, intervalMs);
   }
+
+  runFullDiagnostics() {
+    const health = this.getSystemHealth();
+    const report = this.generateReport();
+    
+    return {
+      health,
+      report,
+      timestamp: new Date().toISOString(),
+      recommendations: this.getRecommendations(health)
+    };
+  }
+
+  private getRecommendations(health: SystemHealth): string[] {
+    const recommendations: string[] = [];
+    
+    if (health.memory.percentage > 80) {
+      recommendations.push('Consider optimizing memory usage or clearing caches');
+    }
+    
+    if (health.storage.localStorage.percentage > 80) {
+      recommendations.push('Clear localStorage or optimize data storage');
+    }
+    
+    if (health.errors.count > 10) {
+      recommendations.push('Review and resolve recent errors');
+    }
+    
+    if (!health.network.online) {
+      recommendations.push('Check network connectivity');
+    }
+    
+    return recommendations;
+  }
 }
 
 export const systemDiagnostics = new SystemDiagnostics();

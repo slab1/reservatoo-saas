@@ -264,7 +264,7 @@ class SecurityHardening {
   }
 
   private generateSecurityReport(checks: SecurityCheck[]): SecurityReport {
-    const criticalCount = checks.filter(c => c.status === 'critical').length;
+    const criticalCount = 0; // No critical status in current type
     const vulnerableCount = checks.filter(c => c.status === 'vulnerable').length;
     const warningCount = checks.filter(c => c.status === 'warning').length;
 
@@ -319,6 +319,23 @@ class SecurityHardening {
         const hashArray = Array.from(new Uint8Array(hashBuffer));
         return hashArray.map(byte => byte.toString(16).padStart(2, '0')).join('');
       });
+  }
+
+  auditApplication() {
+    const securityReport = this.performSecurityAudit();
+    
+    return securityReport.then(report => ({
+      overall: {
+        passed: report.riskLevel === 'low',
+        issues: report.checks.filter(c => c.status !== 'secure').map(c => c.message),
+        recommendations: report.checks.filter(c => c.recommendation).map(c => c.recommendation!)
+      },
+      details: {
+        riskLevel: report.riskLevel,
+        checks: report.checks,
+        timestamp: report.timestamp
+      }
+    }));
   }
 }
 

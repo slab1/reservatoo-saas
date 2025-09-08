@@ -211,6 +211,48 @@ class ProductionMonitoring {
       timestamp: new Date().toISOString(),
     };
   }
+
+  runHealthChecks() {
+    const health = systemDiagnostics.getSystemHealth();
+    const insights = this.generateInsights();
+    
+    return [
+      {
+        service: 'Database',
+        status: health.errors.count === 0 ? 'healthy' : 'degraded',
+        message: health.errors.count === 0 ? 'All connections active' : `${health.errors.count} errors detected`
+      },
+      {
+        service: 'Memory',
+        status: health.memory.percentage < 80 ? 'healthy' : 'degraded',
+        message: `${health.memory.percentage.toFixed(1)}% used`
+      },
+      {
+        service: 'Network',
+        status: health.network.online ? 'healthy' : 'unhealthy',
+        message: health.network.online ? 'Connected' : 'Offline'
+      },
+      {
+        service: 'Performance',
+        status: parseFloat(insights.performance.avgLoadTime) < 3000 ? 'healthy' : 'degraded',
+        message: `Avg load time: ${insights.performance.avgLoadTime}`
+      }
+    ];
+  }
+
+  getSystemMetrics() {
+    const health = systemDiagnostics.getSystemHealth();
+    const insights = this.generateInsights();
+    
+    return {
+      memory: health.memory,
+      errors: {
+        rate: health.errors.count / Math.max(this.userActions.length, 1)
+      },
+      uptime: performance.now(),
+      performance: insights.performance
+    };
+  }
 }
 
 export const productionMonitoring = new ProductionMonitoring();

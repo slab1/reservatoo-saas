@@ -448,6 +448,24 @@ class QualityAssurance {
       summary: { passed, failed, warnings },
     };
   }
+
+  init() {
+    console.log('Quality Assurance monitoring initialized');
+    this.startPeriodicChecks();
+  }
+
+  private startPeriodicChecks() {
+    // Run quality checks every 5 minutes in development
+    if (process.env.NODE_ENV === 'development') {
+      setInterval(() => {
+        this.runQualityChecks().then(report => {
+          if (report.score < 80) {
+            console.warn('Quality score below threshold:', report.score);
+          }
+        });
+      }, 300000);
+    }
+  }
 }
 
 export const qualityAssurance = new QualityAssurance();
