@@ -2189,6 +2189,44 @@ export type Database = {
           subscription_status: string
         }[]
       }
+      get_public_restaurant_locations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          city: string
+          created_at: string
+          id: string
+          operating_hours: Json
+          restaurant_id: string
+          state: string
+          updated_at: string
+          zip: string
+        }[]
+      }
+      get_restaurant_contact_info: {
+        Args: { location_id: string }
+        Returns: {
+          email: string
+          phone: string
+        }[]
+      }
+      get_restaurant_location_details: {
+        Args: { location_id: string }
+        Returns: {
+          address: string
+          city: string
+          created_at: string
+          email: string
+          has_contact_access: boolean
+          id: string
+          operating_hours: Json
+          phone: string
+          restaurant_id: string
+          state: string
+          updated_at: string
+          zip: string
+        }[]
+      }
       get_user_role: {
         Args: Record<PropertyKey, never> | { user_id: string }
         Returns: string

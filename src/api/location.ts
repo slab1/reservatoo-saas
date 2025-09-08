@@ -3,7 +3,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { RestaurantLocation } from "./types";
 
+// Helper function to get restaurant contact info for authorized users
+export const getRestaurantContactInfo = async (locationId: string) => {
+  try {
+    const { data, error } = await supabase
+      .rpc("get_restaurant_contact_info", { location_id: locationId });
+
+    if (error) throw error;
+    return data?.[0] || null;
+  } catch (error) {
+    console.error("Error fetching contact info:", error);
+    return null;
+  }
+};
+
 export const locationApi = {
+  // SECURITY NOTE: Public-facing methods now use secure functions that exclude 
+  // contact information (email/phone) to prevent spam and harassment.
+  // Contact info is only accessible to authorized users (staff, admins, restaurant owners).
+  
   getAll: async (
     page = 1,
     limit = 10,
@@ -12,23 +30,32 @@ export const locationApi = {
     order = "asc"
   ) => {
     try {
-      const start = (page - 1) * limit;
-      const end = start + limit - 1;
+      // For public access, use the secure function that excludes contact info
+      const { data: locations, error } = await supabase
+        .rpc("get_public_restaurant_locations");
 
-      const query = supabase
-        .from("restaurant_locations")
-        .select("*, restaurants(*), tables(*)")
-        .order(sortBy, { ascending: order === "asc" })
-        .range(start, end)
-        .eq("deleted_at", null);
-
-      // Apply filters dynamically
-      Object.keys(filters).forEach((key) => {});
-
-      const { data, error } = await query;
       if (error) throw error;
 
-      return data as unknown as RestaurantLocation[];
+      // Apply client-side filtering and sorting since we're using an RPC
+      let filtered = locations || [];
+      
+      // Apply sorting
+      filtered.sort((a, b) => {
+        const aVal = a[sortBy];
+        const bVal = b[sortBy];
+        if (order === "asc") {
+          return aVal > bVal ? 1 : -1;
+        } else {
+          return aVal < bVal ? 1 : -1;
+        }
+      });
+
+      // Apply pagination
+      const start = (page - 1) * limit;
+      const end = start + limit;
+      filtered = filtered.slice(start, end);
+
+      return filtered as unknown as RestaurantLocation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -36,14 +63,18 @@ export const locationApi = {
 
   getByRestaurant: async (restaurant_id: string) => {
     try {
-      const { data, error } = await supabase
-        .from("restaurant_locations")
-        .select("*, tables(*)")
-        .eq("restaurant_id", restaurant_id)
-        .eq("deleted_at", null);
+      // Get public location data first
+      const { data: publicLocations, error } = await supabase
+        .rpc("get_public_restaurant_locations");
 
       if (error) throw error;
-      return data as unknown as RestaurantLocation[];
+
+      // Filter by restaurant_id
+      const filteredLocations = (publicLocations || []).filter(
+        location => location.restaurant_id === restaurant_id
+      );
+
+      return filteredLocations as unknown as RestaurantLocation[];
     } catch (error) {
       return handleApiError(error);
     }
@@ -51,15 +82,18 @@ export const locationApi = {
 
   getById: async (id: string) => {
     try {
+      // Use the secure function that conditionally returns contact info
       const { data, error } = await supabase
-        .from("restaurant_locations")
-        .select("*, restaurants(*), tables(*)")
-        .eq("id", id)
-        .eq("deleted_at", null)
-        .single();
+        .rpc("get_restaurant_location_details", { location_id: id });
 
       if (error) throw error;
-      return data as unknown as RestaurantLocation;
+      
+      const location = data?.[0];
+      if (!location) {
+        throw new Error("Location not found");
+      }
+
+      return location as unknown as RestaurantLocation;
     } catch (error) {
       return handleApiError(error);
     }
