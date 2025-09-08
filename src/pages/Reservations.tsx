@@ -114,7 +114,7 @@ export default function ReservationsPage() {
                 You haven't made any reservations yet. Start exploring restaurants and make your first booking!
               </p>
               <Button asChild>
-                <Link to="/restaurants">Browse Restaurants</a>
+                <a href="/restaurants">Browse Restaurants</a>
               </Button>
             </CardContent>
           </Card>
