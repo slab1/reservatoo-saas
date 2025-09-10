@@ -57,6 +57,13 @@ export type Database = {
             referencedRelation: "chefs_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chef_access_logs_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs_public_secure"
+            referencedColumns: ["id"]
+          },
         ]
       }
       chef_bookings: {
@@ -126,6 +133,13 @@ export type Database = {
             referencedRelation: "chefs_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chef_bookings_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chefs_public_secure"
+            referencedColumns: ["id"]
+          },
         ]
       }
       chefs: {
@@ -178,6 +192,41 @@ export type Database = {
           years_experience?: number
         }
         Relationships: []
+      }
+      floor_plans: {
+        Row: {
+          created_at: string
+          id: number
+          layout: Json | null
+          name: string
+          restaurant_location_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          layout?: Json | null
+          name: string
+          restaurant_location_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          layout?: Json | null
+          name?: string
+          restaurant_location_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_plans_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ingredients: {
         Row: {
@@ -478,6 +527,7 @@ export type Database = {
       menu_items: {
         Row: {
           category_id: string | null
+          chef_user_id: string | null
           created_at: string
           description: string | null
           id: string
@@ -490,6 +540,7 @@ export type Database = {
         }
         Insert: {
           category_id?: string | null
+          chef_user_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -502,6 +553,7 @@ export type Database = {
         }
         Update: {
           category_id?: string | null
+          chef_user_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -1342,6 +1394,36 @@ export type Database = {
           },
         ]
       }
+      role_change_audit: {
+        Row: {
+          changed_at: string | null
+          changed_by: string | null
+          id: string
+          new_role: string | null
+          old_role: string | null
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          new_role?: string | null
+          old_role?: string | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          new_role?: string | null
+          old_role?: string | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       role_permissions: {
         Row: {
           permission_id: number
@@ -2137,6 +2219,48 @@ export type Database = {
         }
         Relationships: []
       }
+      chefs_public_secure: {
+        Row: {
+          bio: string | null
+          created_at: string | null
+          general_location: string | null
+          id: string | null
+          image: string | null
+          languages: string[] | null
+          name: string | null
+          signature_dishes: string[] | null
+          specialty: string | null
+          updated_at: string | null
+          years_experience: number | null
+        }
+        Insert: {
+          bio?: never
+          created_at?: string | null
+          general_location?: never
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          bio?: never
+          created_at?: string | null
+          general_location?: never
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_user_role: {
@@ -2233,6 +2357,10 @@ export type Database = {
       }
       has_menu_category_permission: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_restaurant_admin: {
+        Args: { restaurant_id: string }
         Returns: boolean
       }
       is_staff: {
