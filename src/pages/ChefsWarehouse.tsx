@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ChefHat, MapPin, Star, Clock, DollarSign, Users, Calendar, Phone, Mail, User, Plus } from 'lucide-react';
 import { ChefBookingDialog } from '@/components/waitlist/ChefBookingDialog';
 import { Chef } from '@/api/types';
+import { useInputValidation } from '@/hooks/use-input-validation';
+import { useInputSanitization } from '@/hooks/use-security';
 
 export default function ChefsWarehouse() {
   const { user } = useAuth();
@@ -26,6 +28,8 @@ export default function ChefsWarehouse() {
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [specialtyFilter, setSpecialtyFilter] = useState('');
+  const { validateInput } = useInputValidation();
+  const { sanitizeInput } = useInputSanitization();
   const [joinFormData, setJoinFormData] = useState({
     name: '',
     specialty: '',
@@ -45,13 +49,24 @@ export default function ChefsWarehouse() {
   const fetchChefs = async () => {
     try {
       setLoading(true);
+      // Use secure public view for chef data
       const { data, error } = await supabase
-        .from('chefs')
+        .from('chefs_public_secure')
         .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setChefs(data || []);
+      
+      // Map secure view data to Chef type
+      const mappedChefs = (data || []).map(chef => ({
+        ...chef,
+        location: chef.general_location || 'Location not specified',
+        hourly_rate: 0, // Hide actual rates in public view
+        available_dates: [],
+        user_id: '' // Don't expose user_id in public view
+      }));
+      
+      setChefs(mappedChefs);
     } catch (error) {
       console.error('Error fetching chefs:', error);
       toast.error('Failed to load chefs');
@@ -77,12 +92,39 @@ export default function ChefsWarehouse() {
       return;
     }
 
+    // Validate inputs
+    const validationRules = {
+      name: { required: true, minLength: 2, maxLength: 100, noScripts: true },
+      specialty: { required: true, minLength: 2, maxLength: 100, noScripts: true },
+      location: { required: true, minLength: 2, maxLength: 100, noScripts: true },
+      bio: { maxLength: 1000, noScripts: true },
+    };
+
+    const nameValidation = validateInput(joinFormData.name, validationRules.name);
+    const specialtyValidation = validateInput(joinFormData.specialty, validationRules.specialty);
+    const locationValidation = validateInput(joinFormData.location, validationRules.location);
+
+    if (!nameValidation.isValid || !specialtyValidation.isValid || !locationValidation.isValid) {
+      toast.error('Please check your input fields for errors');
+      return;
+    }
+
     try {
       const chefData = {
-        ...joinFormData,
-        user_id: user.id, // Add the required user_id
-        signature_dishes: joinFormData.signature_dishes.filter(dish => dish.trim() !== ''),
-        languages: joinFormData.languages.filter(lang => lang.trim() !== '')
+        user_id: user.id,
+        name: sanitizeInput(joinFormData.name),
+        specialty: sanitizeInput(joinFormData.specialty),
+        location: sanitizeInput(joinFormData.location),
+        years_experience: joinFormData.years_experience,
+        hourly_rate: joinFormData.hourly_rate,
+        bio: sanitizeInput(joinFormData.bio),
+        signature_dishes: joinFormData.signature_dishes
+          .filter(dish => dish.trim() !== '')
+          .map(dish => sanitizeInput(dish)),
+        languages: joinFormData.languages
+          .filter(lang => lang.trim() !== '')
+          .map(lang => sanitizeInput(lang)),
+        image: joinFormData.image
       };
 
       const { error } = await supabase
