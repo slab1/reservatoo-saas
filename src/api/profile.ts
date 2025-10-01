@@ -8,9 +8,11 @@ import { errorTracker } from "@/utils/error-tracking";
 interface ProfileFromDb {
   id: string;
   email: string;
-  first_name: string;
-  last_name: string;
-  phone?: string;
+  first_name: string | null;
+  last_name: string | null;
+  phone?: string | null;
+  address?: string | null;
+  avatar_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -19,12 +21,13 @@ interface ProfileFromDb {
 const mapProfileData = (data: ProfileFromDb): Profile => ({
   id: data.id,
   email: data.email,
-  first_name: data.first_name,
-  last_name: data.last_name,
+  first_name: data.first_name || "",
+  last_name: data.last_name || "",
   phone: data.phone || "",
+  address: data.address || "",
+  avatar_url: data.avatar_url || "",
   created_at: data.created_at,
   updated_at: data.updated_at,
-  address: "", // Add default empty address
 });
 
 export const profileApi = {
@@ -35,7 +38,7 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, phone, created_at, updated_at"
+          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
         )
         .eq("id", userId)
         .single();
@@ -62,6 +65,8 @@ export const profileApi = {
         first_name: profileData.first_name,
         last_name: profileData.last_name,
         phone: profileData.phone,
+        address: profileData.address,
+        avatar_url: profileData.avatar_url,
         updated_at: new Date().toISOString(),
       };
 
@@ -70,7 +75,7 @@ export const profileApi = {
         .update(updatedData)
         .eq("id", userId)
         .select(
-          "id, email, first_name, last_name, phone, created_at, updated_at"
+          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
         )
         .single();
 
@@ -92,7 +97,7 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, phone, created_at, updated_at"
+          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
         )
         .order("created_at", { ascending: false });
 

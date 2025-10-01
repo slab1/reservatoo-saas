@@ -19,21 +19,18 @@ export interface ApiErrorResponse {
 export type HandleApiErrorReturnType<T = null> = ApiErrorResponse;
 
 export interface Profile {
-  /**
-   * @deprecated The source of this address field is unclear and may need to be reviewed
-   * (e.g., is it stored directly in the profiles table, or derived from elsewhere?)
-   */
-  address: string;
   id: string;
   first_name: string;
   last_name: string;
   email: string;
   phone?: string;
+  address: string;
+  avatar_url?: string;
   staff_role?: string;
   employment_status?: 'active' | 'inactive' | 'terminated';
   hire_date?: string;
   termination_date?: string;
-  role?: string; // Make role optional to fix the Profile error
+  role?: string;
   created_at: string;
   updated_at: string;
   reservations?: Reservation[];
