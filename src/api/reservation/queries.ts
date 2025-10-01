@@ -119,7 +119,7 @@ export const getReservationsByLocationId = async (locationId: string): Promise<R
 
 export const getReservationById = async (id: string): Promise<Reservation | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase
+    const { data, error} = await supabase
       .from("reservations")
       .select(`
         id, 
