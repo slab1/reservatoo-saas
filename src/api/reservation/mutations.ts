@@ -10,7 +10,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
       .from("reservations")
       .insert(reservation)
       .select(
-        "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+        "id, customer_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
       )
       .single();
 
@@ -32,7 +32,7 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
       .update(updates)
       .eq("id", id)
       .select(
-        "id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
+        "id, customer_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
       )
       .single();
 

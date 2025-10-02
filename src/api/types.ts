@@ -120,7 +120,7 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  user_id: string;
+  customer_id: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
@@ -138,7 +138,7 @@ export interface Reservation {
 }
 
 export interface ReservationInput {
-  user_id: string;
+  customer_id: string;
   restaurant_location_id?: string;
   table_id?: string;
   reservation_date: string;

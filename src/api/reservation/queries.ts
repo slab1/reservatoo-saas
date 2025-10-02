@@ -17,11 +17,11 @@ const transformReservationData = (data: any) => {
 
 export const getReservationsByUserId = async (userId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase
+    const { data, error} = await supabase
       .from("reservations")
       .select(`
         id, 
-        user_id, 
+        customer_id, 
         restaurant_location_id, 
         table_id, 
         reservation_date, 
@@ -48,7 +48,7 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
           section
         )
       `)
-      .eq("user_id", userId)
+      .eq("customer_id", userId)
       .order("reservation_date", { ascending: false });
 
     if (error) throw error;
@@ -72,7 +72,7 @@ export const getReservationsByLocationId = async (locationId: string): Promise<R
       .from("reservations")
       .select(`
         id, 
-        user_id, 
+        customer_id, 
         restaurant_location_id, 
         table_id, 
         reservation_date, 
@@ -123,7 +123,7 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
       .from("reservations")
       .select(`
         id, 
-        user_id, 
+        customer_id, 
         restaurant_location_id, 
         table_id, 
         reservation_date, 
@@ -174,7 +174,7 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
       .from("reservations")
       .select(`
         id,
-        user_id,
+        customer_id,
         restaurant_location_id,
         table_id,
         reservation_date,
@@ -184,7 +184,7 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
         special_requests,
         created_at,
         updated_at,
-        profiles:user_id (
+        profiles:customer_id (
           first_name,
           last_name,
           email
