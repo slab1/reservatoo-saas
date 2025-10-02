@@ -4,7 +4,7 @@ import { handleApiError } from "./utils";
 export interface Review {
   id: string;
   restaurant_id: string;
-  user_id: string;
+  customer_id: string;
   rating: number;
   comment?: string;
   created_at: string;
@@ -30,7 +30,7 @@ export const reviewsApi = {
         .from("restaurant_reviews")
         .select(`
           *,
-          profiles:user_id (
+          profiles:customer_id (
             first_name,
             last_name
           )

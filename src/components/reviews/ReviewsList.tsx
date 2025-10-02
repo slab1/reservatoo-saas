@@ -74,7 +74,7 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
     try {
       // Check if the user has already reviewed this restaurant
       const userReviews = await reviewsApi.getByRestaurantId(restaurantId);
-      const hasReviewed = userReviews.some(review => review.user_id === user.id);
+      const hasReviewed = userReviews.some(review => review.customer_id === user.id);
       setHasUserReviewed(hasReviewed);
     } catch (error) {
       console.error("Error checking user reviews:", error);

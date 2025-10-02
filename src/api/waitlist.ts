@@ -10,10 +10,10 @@ export const waitlistApi = {
   // Get all waitlist entries
   getAll: async (): Promise<WaitlistEntry[]> => {
     try {
-      const { data, error } = await supabase.from("waitlist").select("*");
+      const { data, error } = await (supabase as any).from("waitlist").select("*");
 
       if (error) throw error;
-      return (data || []).map(item => ({
+      return (data || []).map((item: any) => ({
         ...item,
         status: item.status as WaitlistEntry['status']
       }));
@@ -26,14 +26,14 @@ export const waitlistApi = {
   // Get waitlist entries for a specific restaurant
   getByRestaurantId: async (restaurantId: string): Promise<WaitlistEntry[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .select("*")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
-      return (data || []).map(item => ({
+      return (data || []).map((item: any) => ({
         ...item,
         status: item.status as WaitlistEntry['status']
       }));
@@ -46,7 +46,7 @@ export const waitlistApi = {
   // Get waitlist entry by ID
   getById: async (id: string): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .select("*")
         .eq("id", id)
@@ -66,7 +66,7 @@ export const waitlistApi = {
   // Create a new waitlist entry
   create: async (entry: Omit<WaitlistEntry, "id" | "created_at" | "updated_at">): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .insert({ ...entry, status: "waiting" })
         .select()
@@ -86,7 +86,7 @@ export const waitlistApi = {
   // Update a waitlist entry status (seat, cancel, etc.)
   updateStatus: async (id: string, status: WaitlistEntry["status"]): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .update({ status, updated_at: new Date().toISOString() })
         .eq("id", id)
@@ -107,7 +107,7 @@ export const waitlistApi = {
   // Update estimated wait time
   updateWaitTime: async (id: string, estimatedWaitTime: number): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .update({ 
           estimated_wait_time: estimatedWaitTime,
@@ -131,7 +131,7 @@ export const waitlistApi = {
   // Mark notification as sent
   markNotificationSent: async (id: string): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist")
         .update({ 
           notification_sent: true,
@@ -155,7 +155,7 @@ export const waitlistApi = {
   // Delete a waitlist entry
   delete: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("waitlist")
         .delete()
         .eq("id", id);

@@ -29,7 +29,7 @@ export const reservationApi = {
             )
           )
         `)
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .order("reservation_date", { ascending: false });
 
       if (error) throw error;
@@ -57,7 +57,7 @@ export const reservationApi = {
         .from("reservations")
         .select(`
           id, 
-          user_id, 
+          customer_id, 
           restaurant_location_id, 
           table_id, 
           reservation_date, 
@@ -112,7 +112,7 @@ export const reservationApi = {
         .from("reservations")
         .select(`
           id, 
-          user_id, 
+          customer_id, 
           restaurant_location_id, 
           table_id, 
           reservation_date, 
@@ -176,7 +176,7 @@ export const reservationApi = {
   create: async (reservation: ReservationInput) => {
     try {
       // Validate required fields
-      if (!reservation.user_id || !reservation.restaurant_location_id || !reservation.table_id) {
+      if (!reservation.customer_id || !reservation.restaurant_location_id || !reservation.table_id) {
         throw new Error("Missing required fields for reservation");
       }
       
@@ -196,7 +196,7 @@ export const reservationApi = {
         throw error;
       }
       
-      return data as Reservation;
+      return data as unknown as Reservation;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'create_reservation_catch',
@@ -264,7 +264,7 @@ export const reservationApi = {
         .from("reservations")
         .select(`
           id,
-          user_id,
+          customer_id,
           restaurant_location_id,
           table_id,
           reservation_date,
@@ -274,7 +274,7 @@ export const reservationApi = {
           special_requests,
           created_at,
           updated_at,
-          profiles:user_id (
+          profiles:customer_id (
             first_name,
             last_name,
             email

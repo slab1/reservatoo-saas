@@ -178,7 +178,7 @@ export interface PartnershipPlan {
 // Loyalty related types
 export interface LoyaltyPoints {
   id: string;
-  user_id: string;
+  customer_id: string;
   points: number;
   tier: string;
   created_at: string;
@@ -198,7 +198,7 @@ export interface LoyaltyReward {
 
 export interface LoyaltyRedemption {
   id: string;
-  user_id: string;
+  customer_id: string;
   reward_id: string;
   points_used: number;
   created_at: string;
@@ -207,7 +207,7 @@ export interface LoyaltyRedemption {
 
 export interface LoyaltyTransaction {
   id: string;
-  user_id: string;
+  customer_id: string;
   points: number;
   reason: string;
   created_at: string;
@@ -286,7 +286,7 @@ export interface Chef {
 export interface Review {
   id: string;
   restaurant_id: string;
-  user_id: string;
+  customer_id: string;
   rating: number;
   comment?: string;
   created_at: string;

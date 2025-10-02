@@ -9,12 +9,12 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
   try {
     const { data, error } = await supabase.from("user_roles").select(`
         id,
-        user_id,
+        customer_id,
         role,
         created_at,
         updated_at
       `)
-      .eq("user_id", userId)
+      .eq("customer_id", userId)
       .single();
     if (error) throw error;
 
@@ -60,10 +60,10 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
 
     // Manually join the data with the correct structure and proper type casting
     const transformedData: UserWithRoleProfile[] = rolesData.map((role) => {
-      const profile = profilesData?.find(p => p.id === role.user_id);
+      const profile = profilesData?.find(p => p.id === role.customer_id);
       return {
         id: role.id,
-        user_id: role.user_id,
+        user_id: role.customer_id,
         role: (role.role as UserRole) ?? "user", // Proper type casting with fallback
         created_at: role.created_at
           ? new Date(role.created_at).toLocaleDateString()
@@ -104,7 +104,7 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
       const { data: roleData, error: roleError } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .single();
 
       if (roleError) throw roleError;

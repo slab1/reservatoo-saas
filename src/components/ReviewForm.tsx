@@ -38,7 +38,7 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
       
       await reviewsApi.addReview({
         restaurant_id: restaurantId,
-        user_id: user.id,
+        customer_id: user.id,
         rating,
         comment: review
       });
