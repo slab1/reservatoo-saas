@@ -23,6 +23,7 @@ const profileSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
   phone: z.string().optional(),
   address: z.string().optional(),
+  avatar_url: z.string().url().optional().or(z.literal('')),
 });
 
 type ProfileValues = z.infer<typeof profileSchema>;
@@ -69,6 +70,7 @@ export default function Profile() {
       email: '',
       phone: '',
       address: '',
+      avatar_url: '',
     },
   });
   
@@ -100,6 +102,7 @@ export default function Profile() {
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
+        avatar_url: user.avatar_url || '',
       });
     }
   }, [user, session, authLoading, isUserDataLoading, navigate, form]);
@@ -220,9 +223,17 @@ export default function Profile() {
               <CardContent>
                 <div className="flex flex-col space-y-4">
                   <div className="flex items-center space-x-4">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <User className="h-6 w-6 text-primary" />
-                    </div>
+                    {user?.avatar_url ? (
+                      <img 
+                        src={user.avatar_url} 
+                        alt="Profile avatar" 
+                        className="h-12 w-12 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <User className="h-6 w-6 text-primary" />
+                      </div>
+                    )}
                     <div>
                       <p className="font-medium">{user?.name || user?.email}</p>
                       <p className="text-sm text-muted-foreground">{user?.role || 'User'}</p>
@@ -319,43 +330,60 @@ export default function Profile() {
                             )}
                           />
                           
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField
-                              control={form.control}
-                              name="phone"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Phone Number</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="Enter your phone number"
-                                      disabled={isLoading}
-                                      {...field}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            
-                            <FormField
-                              control={form.control}
-                              name="address"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Address</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="Enter your address"
-                                      disabled={isLoading}
-                                      {...field}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
+                          <FormField
+                            control={form.control}
+                            name="phone"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Phone Number</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="Enter your phone number"
+                                    disabled={isLoading}
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="address"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Address</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="Enter your address"
+                                    disabled={isLoading}
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="avatar_url"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Avatar URL</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="url"
+                                    placeholder="https://example.com/avatar.jpg"
+                                    disabled={isLoading}
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                           
                           <Button type="submit" className="w-full" disabled={isLoading}>
                             {isLoading ? "Updating profile..." : "Update profile"}

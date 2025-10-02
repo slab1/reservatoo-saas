@@ -193,6 +193,102 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_preferences: {
+        Row: {
+          accessibility_needs: string[] | null
+          created_at: string | null
+          dietary_restrictions: string[] | null
+          id: string
+          notification_preferences: Json | null
+          preferred_cuisines: string[] | null
+          seating_preferences: Json | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          accessibility_needs?: string[] | null
+          created_at?: string | null
+          dietary_restrictions?: string[] | null
+          id?: string
+          notification_preferences?: Json | null
+          preferred_cuisines?: string[] | null
+          seating_preferences?: Json | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          accessibility_needs?: string[] | null
+          created_at?: string | null
+          dietary_restrictions?: string[] | null
+          id?: string
+          notification_preferences?: Json | null
+          preferred_cuisines?: string[] | null
+          seating_preferences?: Json | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      email_templates: {
+        Row: {
+          body_html: string
+          body_text: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          subject: string
+          template_name: string
+          updated_at: string | null
+          variables: Json | null
+        }
+        Insert: {
+          body_html: string
+          body_text: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          subject: string
+          template_name: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
+        Update: {
+          body_html?: string
+          body_text?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          subject?: string
+          template_name?: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
+        Relationships: []
+      }
+      error_logs: {
+        Row: {
+          created_at: string | null
+          error_context: Json | null
+          error_message: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_context?: Json | null
+          error_message: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_context?: Json | null
+          error_message?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       floor_plans: {
         Row: {
           created_at: string
@@ -224,6 +320,13 @@ export type Database = {
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_plans_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
             referencedColumns: ["id"]
           },
         ]
@@ -284,118 +387,126 @@ export type Database = {
       loyalty_points: {
         Row: {
           created_at: string
+          customer_id: string
           id: string
           points: number
           tier: string
           updated_at: string
-          user_id: string
         }
         Insert: {
           created_at?: string
+          customer_id: string
           id?: string
           points?: number
           tier?: string
           updated_at?: string
-          user_id: string
         }
         Update: {
           created_at?: string
+          customer_id?: string
           id?: string
           points?: number
           tier?: string
           updated_at?: string
-          user_id?: string
         }
         Relationships: []
+      }
+      loyalty_points_transactions: {
+        Row: {
+          balance_after: number
+          created_at: string
+          customer_id: string
+          description: string | null
+          id: string
+          points: number
+          program_id: string
+          restaurant_id: string
+          transaction_type: string
+        }
+        Insert: {
+          balance_after: number
+          created_at?: string
+          customer_id: string
+          description?: string | null
+          id?: string
+          points: number
+          program_id: string
+          restaurant_id: string
+          transaction_type: string
+        }
+        Update: {
+          balance_after?: number
+          created_at?: string
+          customer_id?: string
+          description?: string | null
+          id?: string
+          points?: number
+          program_id?: string
+          restaurant_id?: string
+          transaction_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_points_transactions_customer_id_profiles_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_loyalty_programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       loyalty_redemptions: {
         Row: {
           created_at: string
+          customer_id: string
           id: string
           points_used: number
           reward_id: string
-          user_id: string
         }
         Insert: {
           created_at?: string
+          customer_id: string
           id?: string
           points_used: number
           reward_id: string
-          user_id: string
         }
         Update: {
           created_at?: string
+          customer_id?: string
           id?: string
           points_used?: number
           reward_id?: string
-          user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "loyalty_redemptions_reward_id_fkey"
             columns: ["reward_id"]
             isOneToOne: false
-            referencedRelation: "loyalty_rewards"
+            referencedRelation: "user_loyalty_points"
             referencedColumns: ["id"]
           },
         ]
-      }
-      loyalty_rewards: {
-        Row: {
-          created_at: string
-          description: string | null
-          id: string
-          is_active: boolean
-          name: string
-          points_required: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          id?: string
-          is_active?: boolean
-          name: string
-          points_required: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          id?: string
-          is_active?: boolean
-          name?: string
-          points_required?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      loyalty_transactions: {
-        Row: {
-          created_at: string
-          id: string
-          points: number
-          reason: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          points: number
-          reason: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          points?: number
-          reason?: string
-          user_id?: string
-        }
-        Relationships: []
       }
       marketing_campaigns: {
         Row: {
@@ -448,6 +559,13 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "marketing_campaigns_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       marketing_subscribers: {
@@ -498,31 +616,59 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "marketing_subscribers_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       menu_categories: {
         Row: {
           created_at: string
           description: string | null
+          display_order: number | null
           id: string
           name: string
+          restaurant_id: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           description?: string | null
+          display_order?: number | null
           id?: string
           name: string
+          restaurant_id?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           description?: string | null
+          display_order?: number | null
           id?: string
           name?: string
+          restaurant_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "menu_categories_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_categories_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       menu_items: {
         Row: {
@@ -530,10 +676,14 @@ export type Database = {
           chef_user_id: string | null
           created_at: string
           description: string | null
+          dietary_info: string[] | null
+          display_order: number | null
           id: string
           image_url: string | null
+          ingredients: string[] | null
           is_available: boolean
           name: string
+          prep_time_minutes: number | null
           price: number
           restaurant_id: string | null
           updated_at: string
@@ -543,10 +693,14 @@ export type Database = {
           chef_user_id?: string | null
           created_at?: string
           description?: string | null
+          dietary_info?: string[] | null
+          display_order?: number | null
           id?: string
           image_url?: string | null
+          ingredients?: string[] | null
           is_available?: boolean
           name: string
+          prep_time_minutes?: number | null
           price: number
           restaurant_id?: string | null
           updated_at?: string
@@ -556,10 +710,14 @@ export type Database = {
           chef_user_id?: string | null
           created_at?: string
           description?: string | null
+          dietary_info?: string[] | null
+          display_order?: number | null
           id?: string
           image_url?: string | null
+          ingredients?: string[] | null
           is_available?: boolean
           name?: string
+          prep_time_minutes?: number | null
           price?: number
           restaurant_id?: string | null
           updated_at?: string
@@ -577,6 +735,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_menu_items_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
             referencedColumns: ["id"]
           },
           {
@@ -622,7 +787,50 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "partner_restaurants_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      password_reset_audit: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          ip_address: unknown | null
+          reset_completed_at: string | null
+          reset_requested_at: string | null
+          status: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          id?: string
+          ip_address?: unknown | null
+          reset_completed_at?: string | null
+          reset_requested_at?: string | null
+          status?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          ip_address?: unknown | null
+          reset_completed_at?: string | null
+          reset_requested_at?: string | null
+          status?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       permissions: {
         Row: {
@@ -689,46 +897,91 @@ export type Database = {
       }
       profiles: {
         Row: {
-          created_at: string
+          address: string | null
+          avatar_url: string | null
+          created_at: string | null
+          date_of_birth: string | null
           email: string
+          email_verified: boolean | null
           employment_status: string | null
-          first_name: string
+          first_name: string | null
+          full_name: string | null
           hire_date: string | null
           id: string
-          last_name: string
+          is_admin: boolean | null
+          last_login_at: string | null
+          last_name: string | null
+          loyalty_points: number | null
+          marketing_opt_in: boolean | null
+          notification_settings: Json | null
           phone: string | null
+          phone_number: string | null
+          preferences: Json | null
           role: string | null
           staff_role: string | null
-          termination_date: string | null
-          updated_at: string
+          timezone: string | null
+          updated_at: string | null
+          user_type: string | null
+          verification_status: string | null
+          website: string | null
         }
         Insert: {
-          created_at?: string
+          address?: string | null
+          avatar_url?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
           email: string
+          email_verified?: boolean | null
           employment_status?: string | null
-          first_name: string
+          first_name?: string | null
+          full_name?: string | null
           hire_date?: string | null
-          id?: string
-          last_name: string
+          id: string
+          is_admin?: boolean | null
+          last_login_at?: string | null
+          last_name?: string | null
+          loyalty_points?: number | null
+          marketing_opt_in?: boolean | null
+          notification_settings?: Json | null
           phone?: string | null
+          phone_number?: string | null
+          preferences?: Json | null
           role?: string | null
           staff_role?: string | null
-          termination_date?: string | null
-          updated_at?: string
+          timezone?: string | null
+          updated_at?: string | null
+          user_type?: string | null
+          verification_status?: string | null
+          website?: string | null
         }
         Update: {
-          created_at?: string
+          address?: string | null
+          avatar_url?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
           email?: string
+          email_verified?: boolean | null
           employment_status?: string | null
-          first_name?: string
+          first_name?: string | null
+          full_name?: string | null
           hire_date?: string | null
           id?: string
-          last_name?: string
+          is_admin?: boolean | null
+          last_login_at?: string | null
+          last_name?: string | null
+          loyalty_points?: number | null
+          marketing_opt_in?: boolean | null
+          notification_settings?: Json | null
           phone?: string | null
+          phone_number?: string | null
+          preferences?: Json | null
           role?: string | null
           staff_role?: string | null
-          termination_date?: string | null
-          updated_at?: string
+          timezone?: string | null
+          updated_at?: string | null
+          user_type?: string | null
+          verification_status?: string | null
+          website?: string | null
         }
         Relationships: []
       }
@@ -795,6 +1048,13 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "promotions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       recipes: {
@@ -840,11 +1100,25 @@ export type Database = {
             referencedRelation: "menu_items"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "recipes_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       reservations: {
         Row: {
+          booking_source: string | null
+          check_in_time: string | null
+          check_out_time: string | null
+          confirmation_code: string | null
           created_at: string
+          customer_id: string
+          deposit_amount: number | null
+          estimated_duration: number | null
           id: string
           party_size: number
           reservation_date: string
@@ -853,11 +1127,19 @@ export type Database = {
           special_requests: string | null
           status: string
           table_id: string | null
+          time_slot_id: string | null
+          total_amount: number | null
           updated_at: string
-          user_id: string
         }
         Insert: {
+          booking_source?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          confirmation_code?: string | null
           created_at?: string
+          customer_id: string
+          deposit_amount?: number | null
+          estimated_duration?: number | null
           id?: string
           party_size: number
           reservation_date: string
@@ -866,11 +1148,19 @@ export type Database = {
           special_requests?: string | null
           status?: string
           table_id?: string | null
+          time_slot_id?: string | null
+          total_amount?: number | null
           updated_at?: string
-          user_id: string
         }
         Update: {
+          booking_source?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          confirmation_code?: string | null
           created_at?: string
+          customer_id?: string
+          deposit_amount?: number | null
+          estimated_duration?: number | null
           id?: string
           party_size?: number
           reservation_date?: string
@@ -879,8 +1169,9 @@ export type Database = {
           special_requests?: string | null
           status?: string
           table_id?: string | null
+          time_slot_id?: string | null
+          total_amount?: number | null
           updated_at?: string
-          user_id?: string
         }
         Relationships: [
           {
@@ -891,10 +1182,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_reservations_location"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reservations_restaurant_location_id_fkey"
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
             referencedColumns: ["id"]
           },
           {
@@ -905,8 +1210,162 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "reservations_time_slot_id_fkey"
+            columns: ["time_slot_id"]
+            isOneToOne: false
+            referencedRelation: "time_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_analytics: {
+        Row: {
+          average_party_size: number | null
+          cancellations: number | null
+          created_at: string | null
+          customer_feedback_score: number | null
+          date: string
+          id: string
+          marketing_campaign_effectiveness: Json | null
+          menu_item_popularity: Json | null
+          no_shows: number | null
+          online_bookings: number | null
+          peak_hours_data: Json | null
+          phone_bookings: number | null
+          restaurant_id: string
+          revenue: number | null
+          staff_performance: Json | null
+          table_utilization: Json | null
+          total_customers: number | null
+          total_reservations: number | null
+          updated_at: string | null
+          walk_ins: number | null
+        }
+        Insert: {
+          average_party_size?: number | null
+          cancellations?: number | null
+          created_at?: string | null
+          customer_feedback_score?: number | null
+          date: string
+          id?: string
+          marketing_campaign_effectiveness?: Json | null
+          menu_item_popularity?: Json | null
+          no_shows?: number | null
+          online_bookings?: number | null
+          peak_hours_data?: Json | null
+          phone_bookings?: number | null
+          restaurant_id: string
+          revenue?: number | null
+          staff_performance?: Json | null
+          table_utilization?: Json | null
+          total_customers?: number | null
+          total_reservations?: number | null
+          updated_at?: string | null
+          walk_ins?: number | null
+        }
+        Update: {
+          average_party_size?: number | null
+          cancellations?: number | null
+          created_at?: string | null
+          customer_feedback_score?: number | null
+          date?: string
+          id?: string
+          marketing_campaign_effectiveness?: Json | null
+          menu_item_popularity?: Json | null
+          no_shows?: number | null
+          online_bookings?: number | null
+          peak_hours_data?: Json | null
+          phone_bookings?: number | null
+          restaurant_id?: string
+          revenue?: number | null
+          staff_performance?: Json | null
+          table_utilization?: Json | null
+          total_customers?: number | null
+          total_reservations?: number | null
+          updated_at?: string | null
+          walk_ins?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_analytics_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_analytics_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_branches: {
+        Row: {
+          address: string
+          capacity: number | null
+          created_at: string | null
+          email: string
+          id: string
+          is_active: boolean | null
+          name: string
+          operating_hours: Json
+          phone_number: string
+          restaurant_id: string
+          restaurant_manager_id: string | null
+          timezone: string
+          updated_at: string | null
+        }
+        Insert: {
+          address: string
+          capacity?: number | null
+          created_at?: string | null
+          email: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          operating_hours: Json
+          phone_number: string
+          restaurant_id: string
+          restaurant_manager_id?: string | null
+          timezone: string
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string
+          capacity?: number | null
+          created_at?: string | null
+          email?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          operating_hours?: Json
+          phone_number?: string
+          restaurant_id?: string
+          restaurant_manager_id?: string | null
+          timezone?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_branches_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_branches_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_branches_restaurant_manager_id_profiles_fkey"
+            columns: ["restaurant_manager_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -936,6 +1395,87 @@ export type Database = {
           restaurant_id?: string
         }
         Relationships: []
+      }
+      restaurant_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          customer_id: string
+          feedback_date: string | null
+          id: string
+          rating: number
+          reservation_id: string | null
+          responded: boolean | null
+          response_date: string | null
+          response_text: string | null
+          restaurant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id: string
+          feedback_date?: string | null
+          id?: string
+          rating: number
+          reservation_id?: string | null
+          responded?: boolean | null
+          response_date?: string | null
+          response_text?: string | null
+          restaurant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id?: string
+          feedback_date?: string | null
+          id?: string
+          rating?: number
+          reservation_id?: string | null
+          responded?: boolean | null
+          response_date?: string | null
+          response_text?: string | null
+          restaurant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_feedback_customer_id_profiles_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feedback_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "bookings_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feedback_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feedback_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feedback_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       restaurant_gallery: {
         Row: {
@@ -970,50 +1510,72 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "restaurant_gallery_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       restaurant_locations: {
         Row: {
           address: string
           city: string
+          country: string | null
           created_at: string
           deleted_at: string | null
           email: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           operating_hours: Json | null
           phone: string
+          phone_number: string | null
           restaurant_id: string
           state: string
           updated_at: string
           zip: string
+          zip_code: string | null
         }
         Insert: {
           address: string
           city: string
+          country?: string | null
           created_at?: string
           deleted_at?: string | null
           email?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           operating_hours?: Json | null
           phone: string
+          phone_number?: string | null
           restaurant_id: string
           state: string
           updated_at?: string
           zip: string
+          zip_code?: string | null
         }
         Update: {
           address?: string
           city?: string
+          country?: string | null
           created_at?: string
           deleted_at?: string | null
           email?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           operating_hours?: Json | null
           phone?: string
+          phone_number?: string | null
           restaurant_id?: string
           state?: string
           updated_at?: string
           zip?: string
+          zip_code?: string | null
         }
         Relationships: [
           {
@@ -1021,6 +1583,76 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_restaurant_locations_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_loyalty_programs: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          is_active: boolean
+          name: string
+          points_multiplier: number
+          redemption_rules: Json
+          restaurant_id: string
+          signup_bonus_points: number
+          start_date: string
+          terms_and_conditions_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          points_multiplier?: number
+          redemption_rules: Json
+          restaurant_id: string
+          signup_bonus_points?: number
+          start_date: string
+          terms_and_conditions_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          points_multiplier?: number
+          redemption_rules?: Json
+          restaurant_id?: string
+          signup_bonus_points?: number
+          start_date?: string
+          terms_and_conditions_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_loyalty_programs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_loyalty_programs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1099,10 +1731,66 @@ export type Database = {
           },
         ]
       }
+      restaurant_photos: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          restaurant_id: string
+          updated_at: string | null
+          uploaded_at: string | null
+          uploaded_by: string
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          restaurant_id: string
+          updated_at?: string | null
+          uploaded_at?: string | null
+          uploaded_by: string
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          restaurant_id?: string
+          updated_at?: string | null
+          uploaded_at?: string | null
+          uploaded_by?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_photos_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_photos_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_photos_uploaded_by_profiles_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_reviews: {
         Row: {
           comment: string | null
           created_at: string
+          customer_id: string | null
           helpful_count: number
           id: string
           owner_response: string | null
@@ -1110,11 +1798,11 @@ export type Database = {
           rating: number
           restaurant_id: string | null
           updated_at: string
-          user_id: string | null
         }
         Insert: {
           comment?: string | null
           created_at?: string
+          customer_id?: string | null
           helpful_count?: number
           id?: string
           owner_response?: string | null
@@ -1122,11 +1810,11 @@ export type Database = {
           rating: number
           restaurant_id?: string | null
           updated_at?: string
-          user_id?: string | null
         }
         Update: {
           comment?: string | null
           created_at?: string
+          customer_id?: string | null
           helpful_count?: number
           id?: string
           owner_response?: string | null
@@ -1134,9 +1822,22 @@ export type Database = {
           rating?: number
           restaurant_id?: string | null
           updated_at?: string
-          user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "restaurant_reviews_customer_id_profiles_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_reviews_customer_id_profiles_fkey_2"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "restaurant_reviews_restaurant_id_fkey"
             columns: ["restaurant_id"]
@@ -1144,52 +1845,255 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "restaurant_reviews_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_settings: {
+        Row: {
+          accepts_online_orders: boolean | null
+          auto_confirm_reservations: boolean | null
+          cancellation_policy: string | null
+          created_at: string | null
+          currency: string | null
+          id: string
+          max_party_size: number | null
+          min_party_size: number | null
+          no_show_policy: string | null
+          online_payment_enabled: boolean | null
+          reservation_buffer_time_minutes: number | null
+          restaurant_id: string
+          service_charge_rate: number | null
+          table_turn_time_minutes: number | null
+          tax_rate: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          accepts_online_orders?: boolean | null
+          auto_confirm_reservations?: boolean | null
+          cancellation_policy?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          max_party_size?: number | null
+          min_party_size?: number | null
+          no_show_policy?: string | null
+          online_payment_enabled?: boolean | null
+          reservation_buffer_time_minutes?: number | null
+          restaurant_id: string
+          service_charge_rate?: number | null
+          table_turn_time_minutes?: number | null
+          tax_rate?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          accepts_online_orders?: boolean | null
+          auto_confirm_reservations?: boolean | null
+          cancellation_policy?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          max_party_size?: number | null
+          min_party_size?: number | null
+          no_show_policy?: string | null
+          online_payment_enabled?: boolean | null
+          reservation_buffer_time_minutes?: number | null
+          restaurant_id?: string
+          service_charge_rate?: number | null
+          table_turn_time_minutes?: number | null
+          tax_rate?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_settings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_settings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_staff: {
+        Row: {
+          created_at: string | null
+          hire_date: string | null
+          id: string
+          is_active: boolean | null
+          profile_id: string
+          restaurant_id: string
+          role: string
+          salary: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hire_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          profile_id: string
+          restaurant_id: string
+          role: string
+          salary?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hire_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          profile_id?: string
+          restaurant_id?: string
+          role?: string
+          salary?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_staff_profile_id_profiles_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_staff_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_staff_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       restaurants: {
         Row: {
+          address: Json | null
           admin_id: string | null
+          amenities: string[] | null
+          booking_settings: Json | null
+          cancellation_policy: Json | null
+          capacity: number | null
+          contact_info: Json | null
           created_at: string
           cuisine: string | null
+          cuisine_type: string | null
           description: string | null
           features: string | null
           id: string
           image_url: string | null
+          images: Json | null
+          is_active: boolean | null
           name: string
           opening_hours: Json | null
+          operating_hours: Json | null
           price: string | null
+          price_range: number | null
           rating: number | null
+          rating_avg: number | null
+          rating_count: number | null
+          restaurant_location_id: string | null
+          slug: string
+          social_media: Json | null
+          timezone: string | null
           updated_at: string
         }
         Insert: {
+          address?: Json | null
           admin_id?: string | null
+          amenities?: string[] | null
+          booking_settings?: Json | null
+          cancellation_policy?: Json | null
+          capacity?: number | null
+          contact_info?: Json | null
           created_at?: string
           cuisine?: string | null
+          cuisine_type?: string | null
           description?: string | null
           features?: string | null
           id?: string
           image_url?: string | null
+          images?: Json | null
+          is_active?: boolean | null
           name: string
           opening_hours?: Json | null
+          operating_hours?: Json | null
           price?: string | null
+          price_range?: number | null
           rating?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
+          restaurant_location_id?: string | null
+          slug: string
+          social_media?: Json | null
+          timezone?: string | null
           updated_at?: string
         }
         Update: {
+          address?: Json | null
           admin_id?: string | null
+          amenities?: string[] | null
+          booking_settings?: Json | null
+          cancellation_policy?: Json | null
+          capacity?: number | null
+          contact_info?: Json | null
           created_at?: string
           cuisine?: string | null
+          cuisine_type?: string | null
           description?: string | null
           features?: string | null
           id?: string
           image_url?: string | null
+          images?: Json | null
+          is_active?: boolean | null
           name?: string
           opening_hours?: Json | null
+          operating_hours?: Json | null
           price?: string | null
+          price_range?: number | null
           rating?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
+          restaurant_location_id?: string | null
+          slug?: string
+          social_media?: Json | null
+          timezone?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "restaurants_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       review_categories: {
         Row: {
@@ -1518,13 +2422,6 @@ export type Database = {
             referencedRelation: "shift_types"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "schedule_preferences_staff_id_fkey"
-            columns: ["staff_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       shift_types: {
@@ -1557,33 +2454,33 @@ export type Database = {
         }
         Relationships: []
       }
-      staff_profiles: {
+      staff_schedule_preferences: {
         Row: {
-          created_at: string
-          employment_status: string
-          hire_date: string
+          availability: boolean | null
+          created_at: string | null
+          day_of_week: string
           id: string
-          staff_role: string
-          termination_date: string | null
-          updated_at: string
+          preferred_shift_type_id: string | null
+          staff_id: string | null
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
-          employment_status: string
-          hire_date: string
+          availability?: boolean | null
+          created_at?: string | null
+          day_of_week: string
           id?: string
-          staff_role: string
-          termination_date?: string | null
-          updated_at?: string
+          preferred_shift_type_id?: string | null
+          staff_id?: string | null
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
-          employment_status?: string
-          hire_date?: string
+          availability?: boolean | null
+          created_at?: string | null
+          day_of_week?: string
           id?: string
-          staff_role?: string
-          termination_date?: string | null
-          updated_at?: string
+          preferred_shift_type_id?: string | null
+          staff_id?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1623,14 +2520,40 @@ export type Database = {
             referencedRelation: "shift_types"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "staff_schedules_staff_id_fkey"
-            columns: ["staff_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
+      }
+      staff_time_off_requests: {
+        Row: {
+          created_at: string | null
+          end_date: string
+          id: string
+          reason: string | null
+          staff_id: string | null
+          start_date: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          end_date: string
+          id?: string
+          reason?: string | null
+          staff_id?: string | null
+          start_date: string
+          status: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          end_date?: string
+          id?: string
+          reason?: string | null
+          staff_id?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       stock_levels: {
         Row: {
@@ -1669,17 +2592,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "stock_levels_last_updated_by_fkey"
-            columns: ["last_updated_by"]
+            foreignKeyName: "stock_levels_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "restaurant_locations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "stock_levels_restaurant_location_id_fkey"
             columns: ["restaurant_location_id"]
             isOneToOne: false
-            referencedRelation: "restaurant_locations"
+            referencedRelation: "restaurant_locations_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1726,13 +2649,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "stock_transactions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "stock_transactions_ingredient_id_fkey"
             columns: ["ingredient_id"]
             isOneToOne: false
@@ -1744,6 +2660,13 @@ export type Database = {
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transactions_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1936,6 +2859,13 @@ export type Database = {
             referencedRelation: "restaurant_locations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "table_layouts_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       table_sections: {
@@ -1971,49 +2901,77 @@ export type Database = {
             referencedRelation: "restaurant_locations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "table_sections_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       tables: {
         Row: {
           capacity: number
+          combinable_with: string[] | null
           created_at: string
           dimensions: Json | null
+          features: string[] | null
           id: string
           is_available: boolean
           layout_position: Json | null
+          max_party_size: number | null
+          min_party_size: number | null
+          position_data: Json | null
+          pricing_multiplier: number | null
           restaurant_location_id: string
           section: string | null
           section_id: string | null
           shape: string | null
           table_number: string
+          table_type: string | null
           updated_at: string
         }
         Insert: {
           capacity: number
+          combinable_with?: string[] | null
           created_at?: string
           dimensions?: Json | null
+          features?: string[] | null
           id?: string
           is_available?: boolean
           layout_position?: Json | null
+          max_party_size?: number | null
+          min_party_size?: number | null
+          position_data?: Json | null
+          pricing_multiplier?: number | null
           restaurant_location_id: string
           section?: string | null
           section_id?: string | null
           shape?: string | null
           table_number: string
+          table_type?: string | null
           updated_at?: string
         }
         Update: {
           capacity?: number
+          combinable_with?: string[] | null
           created_at?: string
           dimensions?: Json | null
+          features?: string[] | null
           id?: string
           is_available?: boolean
           layout_position?: Json | null
+          max_party_size?: number | null
+          min_party_size?: number | null
+          position_data?: Json | null
+          pricing_multiplier?: number | null
           restaurant_location_id?: string
           section?: string | null
           section_id?: string | null
           shape?: string | null
           table_number?: string
+          table_type?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2022,6 +2980,13 @@ export type Database = {
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tables_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
             referencedColumns: ["id"]
           },
           {
@@ -2064,12 +3029,55 @@ export type Database = {
           status?: string | null
           updated_at?: string
         }
+        Relationships: []
+      }
+      time_slots: {
+        Row: {
+          capacity: number | null
+          created_at: string | null
+          day_of_week: number
+          end_time: string
+          id: string
+          is_bookable: boolean | null
+          restaurant_id: string
+          start_time: string
+          updated_at: string | null
+        }
+        Insert: {
+          capacity?: number | null
+          created_at?: string | null
+          day_of_week: number
+          end_time: string
+          id?: string
+          is_bookable?: boolean | null
+          restaurant_id: string
+          start_time: string
+          updated_at?: string | null
+        }
+        Update: {
+          capacity?: number | null
+          created_at?: string | null
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          is_bookable?: boolean | null
+          restaurant_id?: string
+          start_time?: string
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "time_off_requests_staff_id_fkey"
-            columns: ["staff_id"]
+            foreignKeyName: "time_slots_restaurant_id_fkey"
+            columns: ["restaurant_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_slots_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2101,56 +3109,158 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_favorites_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_loyalty_points: {
+        Row: {
+          created_at: string
+          customer_id: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          points_required: number
+          restaurant_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          points_required: number
+          restaurant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          points_required?: number
+          restaurant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_loyalty_points_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_loyalty_points_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_payment_methods: {
+        Row: {
+          account_identifier: string
+          created_at: string
+          customer_id: string
+          expires_at: string | null
+          id: string
+          is_default: boolean
+          payment_method_type: string
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          account_identifier: string
+          created_at?: string
+          customer_id: string
+          expires_at?: string | null
+          id?: string
+          is_default?: boolean
+          payment_method_type: string
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          account_identifier?: string
+          created_at?: string
+          customer_id?: string
+          expires_at?: string | null
+          id?: string
+          is_default?: boolean
+          payment_method_type?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_payment_methods_customer_id_profiles_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
         Row: {
           created_at: string
+          customer_id: string
           id: string
           profile_id: string | null
+          restaurant_id: string | null
           role: string
           role_assigned_at: string
+          role_id: number
           updated_at: string
-          user_id: string
         }
         Insert: {
           created_at?: string
+          customer_id?: string
           id?: string
           profile_id?: string | null
+          restaurant_id?: string | null
           role?: string
           role_assigned_at?: string
+          role_id: number
           updated_at?: string
-          user_id?: string
         }
         Update: {
           created_at?: string
+          customer_id?: string
           id?: string
           profile_id?: string | null
+          restaurant_id?: string | null
           role?: string
           role_assigned_at?: string
+          role_id?: number
           updated_at?: string
-          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "fk_user_role"
-            columns: ["user_id"]
+            foreignKeyName: "user_roles_role_id_fkey"
+            columns: ["role_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "user_roles_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "roles"
             referencedColumns: ["id"]
           },
         ]
       }
-      waitlist: {
+      waitlist_entries: {
         Row: {
           created_at: string
+          customer_id: string | null
           estimated_wait_time: number | null
           id: string
           name: string
@@ -2161,10 +3271,10 @@ export type Database = {
           special_requests: string | null
           status: string
           updated_at: string
-          user_id: string | null
         }
         Insert: {
           created_at?: string
+          customer_id?: string | null
           estimated_wait_time?: number | null
           id?: string
           name: string
@@ -2175,10 +3285,10 @@ export type Database = {
           special_requests?: string | null
           status?: string
           updated_at?: string
-          user_id?: string | null
         }
         Update: {
           created_at?: string
+          customer_id?: string | null
           estimated_wait_time?: number | null
           id?: string
           name?: string
@@ -2189,7 +3299,6 @@ export type Database = {
           special_requests?: string | null
           status?: string
           updated_at?: string
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -2199,10 +3308,95 @@ export type Database = {
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "waitlist_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
+      bookings_view: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          party_size: number | null
+          reservation_date: string | null
+          reservation_time: string | null
+          restaurant_location_id: string | null
+          special_requests: string | null
+          status: string | null
+          table_id: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          party_size?: number | null
+          reservation_date?: string | null
+          reservation_time?: string | null
+          restaurant_location_id?: string | null
+          special_requests?: string | null
+          status?: string | null
+          table_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          party_size?: number | null
+          reservation_date?: string | null
+          reservation_time?: string | null
+          restaurant_location_id?: string | null
+          special_requests?: string | null
+          status?: string | null
+          table_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_reservations_location"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_reservations_location"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            columns: ["restaurant_location_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_locations_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chefs_public: {
         Row: {
           bio: string | null
@@ -2216,6 +3410,32 @@ export type Database = {
           specialty: string | null
           updated_at: string | null
           years_experience: number | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string | null
+          general_location?: string | null
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string | null
+          general_location?: string | null
+          id?: string | null
+          image?: string | null
+          languages?: string[] | null
+          name?: string | null
+          signature_dishes?: string[] | null
+          specialty?: string | null
+          updated_at?: string | null
+          years_experience?: number | null
         }
         Relationships: []
       }
@@ -2261,6 +3481,134 @@ export type Database = {
         }
         Relationships: []
       }
+      loyalty_balances: {
+        Row: {
+          customer_id: string | null
+          loyalty_program_id: string | null
+          restaurant_id: string | null
+          total_points: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_points_transactions_customer_id_profiles_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_program_id_fkey"
+            columns: ["loyalty_program_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_loyalty_programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menu_items_public: {
+        Row: {
+          description: string | null
+          id: string | null
+          item_name: string | null
+          price: number | null
+          restaurant_id: string | null
+          restaurant_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_menu_items_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_menu_items_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_locations_public: {
+        Row: {
+          address: string | null
+          city: string | null
+          id: string | null
+          restaurant_id: string | null
+          restaurant_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_restaurant_locations_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_restaurant_locations_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurants_public: {
+        Row: {
+          created_at: string | null
+          cuisine: string | null
+          description: string | null
+          features: string | null
+          id: string | null
+          image_url: string | null
+          name: string | null
+          opening_hours: Json | null
+          price_range: string | null
+          rating: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          cuisine?: string | null
+          description?: string | null
+          features?: string | null
+          id?: string | null
+          image_url?: string | null
+          name?: string | null
+          opening_hours?: Json | null
+          price_range?: never
+          rating?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          cuisine?: string | null
+          description?: string | null
+          features?: string | null
+          id?: string | null
+          image_url?: string | null
+          name?: string | null
+          opening_hours?: Json | null
+          price_range?: never
+          rating?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_user_role: {
@@ -2273,7 +3621,6 @@ export type Database = {
       }
       can_manage_role: {
         Args:
-          | Record<PropertyKey, never>
           | { manager_role: string; target_role: string }
           | { target_role: string }
         Returns: boolean
@@ -2281,6 +3628,18 @@ export type Database = {
       can_view_all_reservations: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      check_password_reset_rate_limit: {
+        Args: { user_email: string }
+        Returns: boolean
+      }
+      cleanup_expired_password_resets: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      decrement_helpful_count: {
+        Args: { review_id: string }
+        Returns: undefined
       }
       get_available_roles: {
         Args: Record<PropertyKey, never>
@@ -2303,6 +3662,10 @@ export type Database = {
           section: string
           table_number: string
         }[]
+      }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       get_partner_subscription_status: {
         Args: { partner_user_id: string }
@@ -2359,8 +3722,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      increment_helpful_count: {
+        Args: { review_id: string }
+        Returns: undefined
+      }
+      is_admin_user: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_restaurant_admin: {
-        Args: { restaurant_id: string }
+        Args:
+          | { p_restaurant: string; p_user: string }
+          | { restaurant_id: string }
         Returns: boolean
       }
       is_staff: {
