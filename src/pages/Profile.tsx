@@ -102,7 +102,7 @@ export default function Profile() {
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
-        avatar_url: user.avatar_url || '',
+        avatar_url: (user as any).avatar_url || '',
       });
     }
   }, [user, session, authLoading, isUserDataLoading, navigate, form]);
@@ -223,9 +223,9 @@ export default function Profile() {
               <CardContent>
                 <div className="flex flex-col space-y-4">
                   <div className="flex items-center space-x-4">
-                    {user?.avatar_url ? (
+                    {(user as any)?.avatar_url ? (
                       <img 
-                        src={user.avatar_url} 
+                        src={(user as any).avatar_url} 
                         alt="Profile avatar" 
                         className="h-12 w-12 rounded-full object-cover"
                       />

@@ -312,6 +312,7 @@ export type UserType = {
   role: string;
   phone?: string;
   address?: string;
+  avatar_url?: string;
   reservations?: unknown[];
   createdAt?: string;
   user_metadata?: {

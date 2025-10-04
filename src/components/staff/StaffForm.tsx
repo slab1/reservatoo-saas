@@ -61,7 +61,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
     try {
       if (staffMember) {
         // Update existing staff member
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from("profiles")
           .update({
             first_name: formData.first_name,
@@ -93,7 +93,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
         }
 
         // Create new staff member
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from("profiles")
           .insert({
             first_name: formData.first_name,

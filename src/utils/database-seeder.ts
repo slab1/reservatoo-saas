@@ -100,7 +100,7 @@ export class DatabaseSeeder {
     ];
 
     for (const userRole of userRoles) {
-      const { error } = await supabase.from('user_roles').upsert(userRole);
+      const { error } = await (supabase as any).from('user_roles').upsert(userRole as any);
       if (error) console.warn('User role seeding error:', error);
     }
   }
@@ -172,7 +172,7 @@ export class DatabaseSeeder {
     ];
 
     for (const restaurant of restaurants) {
-      const { error } = await supabase.from('restaurants').upsert(restaurant);
+      const { error } = await (supabase as any).from('restaurants').upsert(restaurant as any);
       if (error) console.warn('Restaurant seeding error:', error);
     }
   }

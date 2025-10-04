@@ -70,7 +70,7 @@ export function useDashboardData(user: User | null) {
         throw restaurantError;
       }
       
-      setRestaurants(restaurantData || []);
+      setRestaurants((restaurantData as any) || []);
       
       // Calculate locations and reservations
       let locationCount = 0;
@@ -78,7 +78,7 @@ export function useDashboardData(user: User | null) {
       let pendingCount = 0;
       
       for (const restaurant of restaurantData || []) {
-        const locations = restaurant.locations || [];
+        const locations = Array.isArray(restaurant.locations) ? restaurant.locations : [];
         locationCount += locations.length;
         
         for (const location of locations) {

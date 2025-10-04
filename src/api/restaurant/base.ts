@@ -65,9 +65,9 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>) => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("restaurants")
-        .insert([restaurantData])
+        .insert([restaurantData as any])
         .select();
 
       if (error) {

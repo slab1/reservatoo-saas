@@ -113,9 +113,9 @@ export const restaurantApi = {
         admin_id: restaurant.admin_id
       };
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("restaurants")
-        .insert(restaurantData)
+        .insert(restaurantData as any)
         .select()
         .single();
 

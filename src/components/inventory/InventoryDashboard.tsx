@@ -203,9 +203,9 @@ export function InventoryDashboard() {
                           {transaction.transaction_type} • {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
                         </p>
                       </div>
-                      <div className="text-right">
+                       <div className="text-right">
                         <p className="text-sm font-medium">
-                          {transaction.profiles?.first_name} {transaction.profiles?.last_name}
+                          {(transaction as any).profiles?.first_name} {(transaction as any).profiles?.last_name}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(transaction.created_at).toLocaleDateString()}

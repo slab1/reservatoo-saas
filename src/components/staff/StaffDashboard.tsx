@@ -15,27 +15,29 @@ async function fetchStaffMetrics(): Promise<{
   upcomingSchedules: any[];
   performanceMetrics: any;
 }> {
-  const { data: staff, error } = await supabase
+  const { data: staff, error } = await (supabase as any)
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role")
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, created_at, updated_at, phone, email, role")
     .eq("role", "staff");
 
   if (error) throw error;
 
-  const recentHires = [...(staff || [])]
-    .filter((m) => m.hire_date)
-    .sort((a, b) => new Date(b.hire_date || "").getTime() - new Date(a.hire_date || "").getTime())
+  const staffData = (staff || []) as any[];
+
+  const recentHires = [...staffData]
+    .filter((m: any) => m.hire_date)
+    .sort((a: any, b: any) => new Date(b.hire_date || "").getTime() - new Date(a.hire_date || "").getTime())
     .slice(0, 5);
 
   return {
-    staff: (staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
-    recentHires: recentHires.map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
+    staff: staffData.map((s: any) => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
+    recentHires: recentHires.map((s: any) => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
     upcomingSchedules: [],
     performanceMetrics: {
-      totalStaff: staff?.length || 0,
-      activeStaff: staff?.filter(s => s.employment_status === 'active').length || 0,
-      averageTenure: calculateAverageTenure((staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[]),
-      departmentDistribution: calculateDepartmentDistribution((staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[])
+      totalStaff: staffData.length,
+      activeStaff: staffData.filter((s: any) => s.employment_status === 'active').length,
+      averageTenure: calculateAverageTenure(staffData.map((s: any) => ({ ...s, address: '', reservations: [] })) as StaffProfile[]),
+      departmentDistribution: calculateDepartmentDistribution(staffData.map((s: any) => ({ ...s, address: '', reservations: [] })) as StaffProfile[])
     }
   };
 }

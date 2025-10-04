@@ -93,7 +93,7 @@ export function RestaurantRegistrationForm() {
     setIsSubmitting(true);
     try {
       // Create restaurant
-      const { data: restaurant, error: restaurantError } = await supabase
+      const { data: restaurant, error: restaurantError } = await (supabase as any)
         .from("restaurants")
         .insert({
           name: data.restaurantName,

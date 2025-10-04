@@ -141,7 +141,7 @@ class DatabaseOptimizer {
 
   async getReservationsOptimized(userId: string) {
     return this.executeOptimizedQuery(async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('reservations')
         .select(`
           *,

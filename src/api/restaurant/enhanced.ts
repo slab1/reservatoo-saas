@@ -108,12 +108,14 @@ export const enhancedRestaurantApi = {
     }
 
     // Transform the data to ensure correct typing
-    const transformedData: Restaurant[] = (data || []).map(item => ({
+    const transformedData: Restaurant[] = (data || []).map((item: any) => ({
       ...item,
-      locations: (item.locations as any[]).map(loc => ({
-        ...loc,
-        operating_hours: loc.operating_hours,
-      } as RestaurantLocation))
+      locations: Array.isArray(item.locations) 
+        ? item.locations.map((loc: any) => ({
+            ...loc,
+            operating_hours: loc.operating_hours,
+          } as RestaurantLocation))
+        : []
     }));
 
     const totalCount = count || 0;
