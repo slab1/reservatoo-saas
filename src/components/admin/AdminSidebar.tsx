@@ -92,7 +92,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'business-intelligence',
       label: 'Business Intelligence',
       icon: Target,
-      show: canManageUsers || user.role === 'admin' || user.role === 'superadmin'
+      show: canManageUsers || user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'restaurants',
@@ -128,31 +128,31 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'restaurant-owners',
       label: 'Restaurant Owners',
       icon: Utensils,
-      show: user.role === 'admin' || user.role === 'superadmin'
+      show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'reviews',
       label: 'Reviews',
       icon: TrendingUp,
-      show: user.role === 'admin' || user.role === 'superadmin'
+      show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'reports',
       label: 'Reports',
       icon: BarChart3,
-      show: user.role === 'admin' || user.role === 'superadmin'
+      show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'marketing',
       label: 'Marketing',
       icon: TrendingUp,
-      show: user.role === 'admin' || user.role === 'superadmin'
+      show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'promotions',
       label: 'Promotions',
       icon: StarOff,
-      show: user.role === 'admin' || user.role === 'superadmin'
+      show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'payments',

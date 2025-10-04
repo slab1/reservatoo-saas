@@ -7,8 +7,26 @@ export type Json =
   | { [key: string]: Json }
   | Json[];
 
-export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin' | 'restaurant_owner';
+// User roles and types - aligned with restaurant booking system
+export type UserRole = 
+  | 'customer' 
+  | 'restaurant_staff' 
+  | 'inventory_manager'
+  | 'restaurant_manager' 
+  | 'restaurant_owner' 
+  | 'system_admin' 
+  | 'superadmin';
+
+export type RoleGroup = 'customer' | 'restaurant_staff' | 'partner' | 'admin';
+
 export type User = 'customer' | 'partner';
+
+export interface RoleHierarchy {
+  role: UserRole;
+  group: RoleGroup;
+  level: number;
+  description: string;
+}
 
 // Standardized API error response type
 export interface ApiErrorResponse {

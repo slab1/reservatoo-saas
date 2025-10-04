@@ -38,7 +38,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     ensureStorageBuckets();
   }, []);
 
-  const canManageGallery = user && (user.role === 'manager' || user.role === 'admin' || user.role === 'superadmin');
+  const canManageGallery = user && (user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin');
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {

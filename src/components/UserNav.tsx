@@ -47,9 +47,9 @@ export function UserNav() {
   }
   
   // Check if user can access admin dashboard
-  const canAccessAdmin = user.role === 'admin' || user.role === 'superadmin';
-  // Check if user can manage restaurants (superadmin, admin, or manager)
-  const canManageRestaurants = user.role === 'superadmin' || user.role === 'admin' || user.role === 'manager';
+  const canAccessAdmin = user.role === 'system_admin' || user.role === 'superadmin';
+  // Check if user can manage restaurants (superadmin, system_admin, restaurant_owner, or restaurant_manager)
+  const canManageRestaurants = user.role === 'superadmin' || user.role === 'system_admin' || user.role === 'restaurant_owner' || user.role === 'restaurant_manager';
   
   return (
     <DropdownMenu>

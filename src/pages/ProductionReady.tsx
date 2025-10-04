@@ -73,7 +73,7 @@ export default function ProductionReady() {
       icon: Lock,
       items: [
         { name: 'Auth Providers', status: user ? 'complete' : 'pending', description: 'Email/OAuth configured' },
-        { name: 'Admin Roles', status: user?.role === 'admin' ? 'complete' : 'pending', description: 'Admin access setup' },
+        { name: 'Admin Roles', status: user?.role === 'system_admin' ? 'complete' : 'pending', description: 'Admin access setup' },
         { name: 'HTTPS/SSL', status: 'ready', description: 'Secure connections' },
         { name: 'Security Headers', status: 'active', description: 'CORS, CSP configured' }
       ]

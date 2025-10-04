@@ -63,8 +63,10 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
       const profile = profilesData?.find(p => p.id === role.customer_id);
       return {
         id: role.id,
-        user_id: role.customer_id,
-        role: (role.role as UserRole) ?? "user", // Proper type casting with fallback
+        user_id: role.customer_id, // For backward compatibility
+        customer_id: role.customer_id,
+        role: (role.role as UserRole) ?? "customer", // Proper type casting with fallback
+        restaurant_id: role.restaurant_id,
         created_at: role.created_at
           ? new Date(role.created_at).toLocaleDateString()
           : "N/A",
@@ -110,12 +112,13 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
       if (roleError) throw roleError;
 
       const ROLE_HIERARCHY: Record<UserRole, number> = {
-        superadmin: 5,
-        admin: 4,
-        restaurant_owner: 3,
-        manager: 2,
-        staff: 1,
-        user: 0,
+        superadmin: 100,
+        system_admin: 90,
+        restaurant_owner: 80,
+        restaurant_manager: 70,
+        inventory_manager: 60,
+        restaurant_staff: 50,
+        customer: 10,
       };
 
       const userRole = roleData?.role as UserRole;
@@ -142,12 +145,13 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
     if (error) throw error;
 
     const stats: Record<UserRole, number> = {
-      user: 0,
-      staff: 0,
-      manager: 0,
-      admin: 0,
-      superadmin: 0,
+      customer: 0,
+      restaurant_staff: 0,
+      inventory_manager: 0,
+      restaurant_manager: 0,
       restaurant_owner: 0,
+      system_admin: 0,
+      superadmin: 0,
     };
 
     data?.forEach((item) => {
@@ -160,12 +164,13 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
   } catch (error) {
     handleApiError(error);
     return {
-      user: 0,
-      staff: 0,
-      manager: 0,
-      admin: 0,
-      superadmin: 0,
+      customer: 0,
+      restaurant_staff: 0,
+      inventory_manager: 0,
+      restaurant_manager: 0,
       restaurant_owner: 0,
+      system_admin: 0,
+      superadmin: 0,
     };
   }
 };

@@ -43,8 +43,8 @@ export function MemoPaymentForm() {
   const [generatedReceipt, setGeneratedReceipt] = useState<any>(null);
   const { user } = useAuth();
 
-  // Check if user has permission to create payments - allow all admin roles
-  const canCreatePayments = user?.role === 'admin' || user?.role === 'superadmin' || user?.role === 'manager' || user?.role === 'staff';
+  // Check if user has permission to create payments - allow all admin and staff roles
+  const canCreatePayments = user?.role === 'system_admin' || user?.role === 'superadmin' || user?.role === 'restaurant_manager' || user?.role === 'restaurant_staff';
 
   const handleCreatePayment = async () => {
     if (!canCreatePayments) {

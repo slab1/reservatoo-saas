@@ -31,11 +31,11 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
 
   // Permission checks
-  const canManageUsers = user?.role === 'admin' || user?.role === 'superadmin';
-  const canCreateDemoPayments = user?.role === 'admin' || user?.role === 'superadmin';
-  const canManageDatabase = user?.role === 'admin' || user?.role === 'superadmin';
-  const canManageStaff = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
-  const isRestaurantOwner = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
+  const canManageUsers = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canCreateDemoPayments = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canManageDatabase = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canManageStaff = user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
+  const isRestaurantOwner = user?.role === 'restaurant_owner' || user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
 
   useEffect(() => {
     const fetchAdminData = async () => {

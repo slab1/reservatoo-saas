@@ -18,12 +18,24 @@ interface UserRoleSelectorProps {
 }
 
 const ROLES: UserRole[] = [
-  "user",
-  "staff",
-  "manager",
-  "admin",
+  "customer",
+  "restaurant_staff",
+  "inventory_manager",
+  "restaurant_manager",
+  "restaurant_owner",
+  "system_admin",
   "superadmin",
 ];
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  customer: "Customer",
+  restaurant_staff: "Restaurant Staff",
+  inventory_manager: "Inventory Manager",
+  restaurant_manager: "Restaurant Manager",
+  restaurant_owner: "Restaurant Owner",
+  system_admin: "System Admin",
+  superadmin: "Super Admin",
+};
 
 export function UserRoleSelector({ 
   currentRole, 
@@ -60,7 +72,7 @@ export function UserRoleSelector({
               value={role}
               disabled={!canAssign}
             >
-              {role.charAt(0).toUpperCase() + role.slice(1)}
+              {ROLE_LABELS[role]}
             </SelectItem>
           );
         })}
