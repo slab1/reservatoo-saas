@@ -2302,29 +2302,29 @@ export type Database = {
         Row: {
           changed_at: string | null
           changed_by: string | null
+          customer_id: string
           id: string
           new_role: string | null
           old_role: string | null
           reason: string | null
-          user_id: string
         }
         Insert: {
           changed_at?: string | null
           changed_by?: string | null
+          customer_id: string
           id?: string
           new_role?: string | null
           old_role?: string | null
           reason?: string | null
-          user_id: string
         }
         Update: {
           changed_at?: string | null
           changed_by?: string | null
+          customer_id?: string
           id?: string
           new_role?: string | null
           old_role?: string | null
           reason?: string | null
-          user_id?: string
         }
         Relationships: []
       }
@@ -3619,6 +3619,14 @@ export type Database = {
         Args: { requested_permission: string }
         Returns: boolean
       }
+      can_access_restaurant: {
+        Args: { _customer_id: string; _restaurant_id: string }
+        Returns: boolean
+      }
+      can_manage_restaurant: {
+        Args: { _customer_id: string; _restaurant_id: string }
+        Returns: boolean
+      }
       can_manage_role: {
         Args:
           | { manager_role: string; target_role: string }
@@ -3627,6 +3635,14 @@ export type Database = {
       }
       can_view_all_reservations: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      check_can_manage_user_roles: {
+        Args: {
+          caller_uuid: string
+          check_type: string
+          target_profile_uuid: string
+        }
         Returns: boolean
       }
       check_password_reset_rate_limit: {
@@ -3714,12 +3730,28 @@ export type Database = {
           zip: string
         }[]
       }
+      get_user_highest_role: {
+        Args: { _customer_id: string }
+        Returns: string
+      }
       get_user_role: {
         Args: Record<PropertyKey, never> | { user_id: string }
         Returns: string
       }
       has_menu_category_permission: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      has_role: {
+        Args: { _customer_id: string; _role: string }
+        Returns: boolean
+      }
+      has_role_group: {
+        Args: { _customer_id: string; _group_name: string }
+        Returns: boolean
+      }
+      has_role_level: {
+        Args: { _customer_id: string; _min_level: number }
         Returns: boolean
       }
       increment_helpful_count: {
