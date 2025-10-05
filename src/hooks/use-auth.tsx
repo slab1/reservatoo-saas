@@ -4,13 +4,14 @@ import { useAuthSession } from './auth/useAuthSession';
 import { useUserData } from './auth/useUserData';
 import { useAuthActions } from './auth/useAuthActions';
 import { AuthLoadingSpinner } from '@/components/auth/AuthLoadingSpinner';
+import { UserRole } from '@/api/types';
 
 // Define user type
 export type UserType = {
   id: string;
   email: string;
   name: string;
-  role: string;
+  role: UserRole;
   phone?: string;
   address?: string;
   reservations?: any[];

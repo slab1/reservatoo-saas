@@ -33,9 +33,9 @@ export const useUserData = () => {
       const profile = profileData.status === 'fulfilled' ? profileData.value : null;
       
       // Extract role data with fallback
-      let userRole = 'user'; // Default role
+      let userRole: any = 'customer'; // Default role for restaurant booking system
       if (roleData.status === 'fulfilled' && roleData.value && typeof roleData.value === 'string') {
-        userRole = typeof roleData.value === 'string' ? roleData.value : 'user';
+        userRole = roleData.value;
       } else if (roleData.status === 'rejected') {
         console.warn('Role lookup failed, using default role:', roleData.reason);
       }
@@ -62,7 +62,7 @@ export const useUserData = () => {
         id: authUser.id,
         email: authUser.email || '',
         name: authUser.user_metadata?.full_name || authUser.email || '',
-        role: 'user',
+        role: 'customer' as any,
         phone: authUser.user_metadata?.phone || '',
         address: authUser.user_metadata?.address || '',
       };
