@@ -32,12 +32,16 @@ export const useUserData = () => {
       // Extract profile data
       const profile = profileData.status === 'fulfilled' ? profileData.value : null;
       
-      // Extract role data with fallback
+      // Extract role data with fallback to customer
       let userRole: any = 'customer'; // Default role for restaurant booking system
-      if (roleData.status === 'fulfilled' && roleData.value && typeof roleData.value === 'string') {
-        userRole = roleData.value;
+      if (roleData.status === 'fulfilled' && roleData.value) {
+        if (typeof roleData.value === 'string') {
+          userRole = roleData.value;
+        } else if (typeof roleData.value === 'object' && 'role' in roleData.value) {
+          userRole = (roleData.value as any).role;
+        }
       } else if (roleData.status === 'rejected') {
-        console.warn('Role lookup failed, using default role:', roleData.reason);
+        console.warn('Role lookup failed, using default customer role:', roleData.reason);
       }
 
       // Build user object with safe fallbacks

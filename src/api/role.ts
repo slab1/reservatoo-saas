@@ -66,16 +66,14 @@ export const roleApi = {
 
   hasPermission: async (customerId: string, requiredRole: UserRole): Promise<boolean> => {
     try {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("customer_id", customerId)
-        .single();
+      // Use security definer function for role level check
+      const { data, error } = await supabase.rpc("has_role_level", {
+        _customer_id: customerId,
+        _min_level: ROLE_HIERARCHY[requiredRole]
+      });
 
       if (error) return false;
-
-      const userRole = data?.role as UserRole;
-      return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
+      return data ?? false;
     } catch (error) {
       return false;
     }
@@ -98,16 +96,14 @@ export const roleApi = {
 
   hasRoleGroup: async (customerId: string, group: RoleGroup): Promise<boolean> => {
     try {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("customer_id", customerId)
-        .single();
+      // Use security definer function for role group check
+      const { data, error } = await supabase.rpc("has_role_group", {
+        _customer_id: customerId,
+        _group_name: group
+      });
 
       if (error) return false;
-
-      const userRole = data?.role as UserRole;
-      return ROLE_GROUPS[userRole] === group;
+      return data ?? false;
     } catch (error) {
       return false;
     }
@@ -115,26 +111,29 @@ export const roleApi = {
 
   canAccessRestaurant: async (customerId: string, restaurantId: string): Promise<boolean> => {
     try {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role, restaurant_id")
-        .eq("customer_id", customerId)
-        .single();
+      // Use security definer function for restaurant access check
+      const { data, error } = await supabase.rpc("can_access_restaurant", {
+        _customer_id: customerId,
+        _restaurant_id: restaurantId
+      });
 
       if (error) return false;
-
-      const userRole = data?.role as UserRole;
-      const roleGroup = ROLE_GROUPS[userRole];
-
-      // Admin group can access all restaurants
-      if (roleGroup === 'admin') return true;
-
-      // Partner and staff need matching restaurant_id
-      if (roleGroup === 'partner' || roleGroup === 'restaurant_staff') {
-        return data.restaurant_id === restaurantId;
-      }
-
+      return data ?? false;
+    } catch (error) {
       return false;
+    }
+  },
+  
+  canManageRestaurant: async (customerId: string, restaurantId: string): Promise<boolean> => {
+    try {
+      // Use security definer function for restaurant management check
+      const { data, error } = await supabase.rpc("can_manage_restaurant", {
+        _customer_id: customerId,
+        _restaurant_id: restaurantId
+      });
+
+      if (error) return false;
+      return data ?? false;
     } catch (error) {
       return false;
     }

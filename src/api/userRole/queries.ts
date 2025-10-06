@@ -7,18 +7,26 @@ import { errorTracker } from "@/utils/error-tracking";
 
 export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase.from("user_roles").select(`
-        id,
-        customer_id,
-        role,
-        created_at,
-        updated_at
-      `)
-      .eq("customer_id", userId)
-      .single();
-    if (error) throw error;
+    // Use security definer function to get highest role
+    const { data, error } = await supabase.rpc("get_user_highest_role", {
+      _customer_id: userId
+    });
 
-    return data?.role as UserRole;
+    if (error) throw error;
+    
+    // Fallback to direct query if RPC fails
+    if (!data) {
+      const { data: roleData, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("customer_id", userId)
+        .maybeSingle();
+
+      if (roleError) throw roleError;
+      return (roleData?.role as UserRole) || "customer";
+    }
+
+    return data as UserRole;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'get_user_role_by_id',
@@ -96,36 +104,24 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
 
 export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: UserRole): Promise<boolean | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase.rpc("user_has_role", {
-      user_id: userId,
-      required_role: requiredRole,
+    // Use security definer function for role level check
+    const ROLE_LEVELS: Record<UserRole, number> = {
+      superadmin: 100,
+      system_admin: 90,
+      restaurant_owner: 80,
+      restaurant_manager: 70,
+      inventory_manager: 60,
+      restaurant_staff: 50,
+      customer: 10,
+    };
+
+    const { data, error } = await supabase.rpc("has_role_level", {
+      _customer_id: userId,
+      _min_level: ROLE_LEVELS[requiredRole]
     });
 
-    if (error) {
-      // Fallback to direct query if RPC fails
-      const { data: roleData, error: roleError } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("customer_id", userId)
-        .single();
-
-      if (roleError) throw roleError;
-
-      const ROLE_HIERARCHY: Record<UserRole, number> = {
-        superadmin: 100,
-        system_admin: 90,
-        restaurant_owner: 80,
-        restaurant_manager: 70,
-        inventory_manager: 60,
-        restaurant_staff: 50,
-        customer: 10,
-      };
-
-      const userRole = roleData?.role as UserRole;
-      return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
-    }
-
-    return data;
+    if (error) throw error;
+    return data ?? false;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'check_user_has_role_or_higher',
