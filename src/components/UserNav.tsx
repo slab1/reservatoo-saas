@@ -46,9 +46,9 @@ export function UserNav() {
     );
   }
   
-  // Check if user can access admin dashboard
+  // UI-level role checks - Real security enforced by RLS policies on backend
+  // These checks only control UI visibility, not actual data access
   const canAccessAdmin = user.role === 'system_admin' || user.role === 'superadmin';
-  // Check if user can manage restaurants (superadmin, system_admin, restaurant_owner, or restaurant_manager)
   const canManageRestaurants = user.role === 'superadmin' || user.role === 'system_admin' || user.role === 'restaurant_owner' || user.role === 'restaurant_manager';
   
   return (
