@@ -139,7 +139,7 @@ export class PWAManager {
           userVisibleOnly: true,
           applicationServerKey: this.urlBase64ToUint8Array(
             'your-vapid-public-key' // Replace with actual VAPID key
-          ),
+          ) as BufferSource,
         });
         return subscription;
       } catch (error) {
