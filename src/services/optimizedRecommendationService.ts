@@ -54,7 +54,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!inner(
+          restaurant_locations!fk_restaurant_locations_restaurant(
             id,
             address,
             city,
@@ -130,7 +130,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!inner(
+          restaurant_locations!fk_restaurant_locations_restaurant(
             id,
             address,
             city,
@@ -189,7 +189,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!inner(
+          restaurant_locations!fk_restaurant_locations_restaurant(
             id,
             address,
             city,

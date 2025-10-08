@@ -10,7 +10,7 @@ export const favoritesApi = {
       const { data, error } = await supabase
         .from('user_favorites')
         .select('restaurant_id')
-        .eq('user_id', userId);
+        .eq('customer_id', userId);
 
       if (error) throw error;
       return data.map(fav => fav.restaurant_id);
@@ -38,7 +38,7 @@ export const favoritesApi = {
       const { data, error } = await supabase
         .from('user_favorites')
         .select('id')
-        .eq('user_id', userId)
+        .eq('customer_id', userId)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -54,7 +54,7 @@ export const favoritesApi = {
     try {
       const { data, error } = await supabase
         .from('user_favorites')
-        .insert({ user_id: userId, restaurant_id: restaurantId })
+        .insert({ customer_id: userId, restaurant_id: restaurantId })
         .select()
         .single();
       
@@ -71,7 +71,7 @@ export const favoritesApi = {
       const { error } = await supabase
         .from('user_favorites')
         .delete()
-        .eq('user_id', userId)
+        .eq('customer_id', userId)
         .eq('restaurant_id', restaurantId);
 
       if (error) throw error;

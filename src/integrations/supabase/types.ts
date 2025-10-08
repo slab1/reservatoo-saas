@@ -197,35 +197,35 @@ export type Database = {
         Row: {
           accessibility_needs: string[] | null
           created_at: string | null
+          customer_id: string | null
           dietary_restrictions: string[] | null
           id: string
           notification_preferences: Json | null
           preferred_cuisines: string[] | null
           seating_preferences: Json | null
           updated_at: string | null
-          user_id: string | null
         }
         Insert: {
           accessibility_needs?: string[] | null
           created_at?: string | null
+          customer_id?: string | null
           dietary_restrictions?: string[] | null
           id?: string
           notification_preferences?: Json | null
           preferred_cuisines?: string[] | null
           seating_preferences?: Json | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Update: {
           accessibility_needs?: string[] | null
           created_at?: string | null
+          customer_id?: string | null
           dietary_restrictions?: string[] | null
           id?: string
           notification_preferences?: Json | null
           preferred_cuisines?: string[] | null
           seating_preferences?: Json | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -268,24 +268,24 @@ export type Database = {
       error_logs: {
         Row: {
           created_at: string | null
+          customer_id: string | null
           error_context: Json | null
           error_message: string
           id: string
-          user_id: string | null
         }
         Insert: {
           created_at?: string | null
+          customer_id?: string | null
           error_context?: Json | null
           error_message: string
           id?: string
-          user_id?: string | null
         }
         Update: {
           created_at?: string | null
+          customer_id?: string | null
           error_context?: Json | null
           error_message?: string
           id?: string
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -799,6 +799,7 @@ export type Database = {
       password_reset_audit: {
         Row: {
           created_at: string | null
+          customer_id: string | null
           email: string
           id: string
           ip_address: unknown | null
@@ -806,10 +807,10 @@ export type Database = {
           reset_requested_at: string | null
           status: string | null
           user_agent: string | null
-          user_id: string | null
         }
         Insert: {
           created_at?: string | null
+          customer_id?: string | null
           email: string
           id?: string
           ip_address?: unknown | null
@@ -817,10 +818,10 @@ export type Database = {
           reset_requested_at?: string | null
           status?: string | null
           user_agent?: string | null
-          user_id?: string | null
         }
         Update: {
           created_at?: string | null
+          customer_id?: string | null
           email?: string
           id?: string
           ip_address?: unknown | null
@@ -828,7 +829,6 @@ export type Database = {
           reset_requested_at?: string | null
           status?: string | null
           user_agent?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -1666,6 +1666,7 @@ export type Database = {
           business_phone: string
           contact_name: string
           created_at: string | null
+          customer_id: string | null
           id: string
           onboarding_completed: boolean | null
           stripe_customer_id: string | null
@@ -1677,7 +1678,6 @@ export type Database = {
           tax_id: string | null
           trial_end_date: string | null
           updated_at: string | null
-          user_id: string | null
         }
         Insert: {
           address?: Json | null
@@ -1687,6 +1687,7 @@ export type Database = {
           business_phone: string
           contact_name: string
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           onboarding_completed?: boolean | null
           stripe_customer_id?: string | null
@@ -1698,7 +1699,6 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Update: {
           address?: Json | null
@@ -1708,6 +1708,7 @@ export type Database = {
           business_phone?: string
           contact_name?: string
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           onboarding_completed?: boolean | null
           stripe_customer_id?: string | null
@@ -1719,7 +1720,6 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -2189,21 +2189,21 @@ export type Database = {
       review_likes: {
         Row: {
           created_at: string
+          customer_id: string | null
           id: string
           review_id: string | null
-          user_id: string | null
         }
         Insert: {
           created_at?: string
+          customer_id?: string | null
           id?: string
           review_id?: string | null
-          user_id?: string | null
         }
         Update: {
           created_at?: string
+          customer_id?: string | null
           id?: string
           review_id?: string | null
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -2218,30 +2218,30 @@ export type Database = {
       review_reports: {
         Row: {
           created_at: string
+          customer_id: string | null
           description: string | null
           id: string
           reason: string
           review_id: string | null
           status: string
-          user_id: string | null
         }
         Insert: {
           created_at?: string
+          customer_id?: string | null
           description?: string | null
           id?: string
           reason: string
           review_id?: string | null
           status?: string
-          user_id?: string | null
         }
         Update: {
           created_at?: string
+          customer_id?: string | null
           description?: string | null
           id?: string
           reason?: string
           review_id?: string | null
           status?: string
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -3085,21 +3085,21 @@ export type Database = {
       user_favorites: {
         Row: {
           created_at: string
+          customer_id: string
           id: string
           restaurant_id: string
-          user_id: string
         }
         Insert: {
           created_at?: string
+          customer_id: string
           id?: string
           restaurant_id: string
-          user_id: string
         }
         Update: {
           created_at?: string
+          customer_id?: string
           id?: string
           restaurant_id?: string
-          user_id?: string
         }
         Relationships: [
           {

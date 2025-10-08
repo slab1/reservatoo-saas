@@ -153,11 +153,13 @@ export const reviewsApi = {
 
   unlikeReview: async (reviewId: string, userId: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const response = await (supabase as any)
         .from("review_likes")
         .delete()
         .eq("review_id", reviewId)
         .eq("user_id", userId);
+      
+      const { error } = response;
 
       if (error) throw error;
 
@@ -184,10 +186,12 @@ export const reviewsApi = {
 
   getUserLikes: async (userId: string): Promise<string[]> => {
     try {
-      const { data, error } = await supabase
+      const response = await (supabase as any)
         .from("review_likes")
         .select("review_id")
         .eq("user_id", userId);
+      
+      const { data, error } = response;
 
       if (error) throw error;
       return (data || []).map(like => like.review_id);

@@ -77,7 +77,7 @@ export const optimizedRestaurantApi = {
         created_at,
         updated_at,
         admin_id,
-        locations:restaurant_locations!inner (
+        locations:restaurant_locations!fk_restaurant_locations_restaurant (
           id,
           address,
           city,
@@ -188,7 +188,7 @@ export const optimizedRestaurantApi = {
         created_at,
         updated_at,
         admin_id,
-        locations:restaurant_locations!inner (
+        locations:restaurant_locations!fk_restaurant_locations_restaurant (
           id,
           address,
           city,
