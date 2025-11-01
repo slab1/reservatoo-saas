@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
-import { supabase } from '@/integrations/supabase/client';
-import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
-import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard';
+import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
+import { LocationsTable } from "@/components/admin/LocationsTable";
+import { UsersTable } from "@/components/admin/UsersTable";
+import { ReservationsTable } from "@/components/admin/ReservationsTable";
+import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
 import StaffDashboard from '@/pages/StaffDashboard';
 import RestaurantOwner from '@/pages/RestaurantOwner';
 import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
