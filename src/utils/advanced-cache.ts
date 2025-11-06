@@ -87,7 +87,7 @@ class AdvancedCache {
     };
   }
 
-  getOrSet<T>(key: string, fetcher: () => Promise<T>, ttl?: number): Promise<T> {
+  getOrSet<T>(key: string, fetcher: () => Promise<T>, ttl?: number, tags?: string[]): Promise<T> {
     const cached = this.get<T>(key);
     if (cached) return Promise.resolve(cached);
 
@@ -108,6 +108,8 @@ export const cacheUtils = {
   invalidate: (pattern: string) => advancedCache.invalidatePattern(pattern),
   clear: () => advancedCache.clear(),
   getStats: () => advancedCache.getStats(),
-  generateKey: (...parts: (string | number)[]) => parts.join(':')
+  generateKey: (...parts: (string | number | object)[]) => {
+    return parts.map(p => typeof p === 'object' ? JSON.stringify(p) : String(p)).join(':');
+  }
 };
 export default advancedCache;

@@ -84,18 +84,18 @@ class ProductionOptimizer {
 
     const vitals = performanceMonitor.getWebVitals();
     
-    if (vitals.LCP && vitals.LCP > 2500) {
-      issues.push(`LCP is ${vitals.LCP}ms (should be < 2500ms)`);
+    if (vitals.lcp && vitals.lcp > 2500) {
+      issues.push(`LCP is ${vitals.lcp}ms (should be < 2500ms)`);
       recommendations.push('Optimize images and reduce server response time');
     }
 
-    if (vitals.FID && vitals.FID > 100) {
-      issues.push(`FID is ${vitals.FID}ms (should be < 100ms)`);
+    if (vitals.fid && vitals.fid > 100) {
+      issues.push(`FID is ${vitals.fid}ms (should be < 100ms)`);
       recommendations.push('Reduce JavaScript execution time');
     }
 
-    if (vitals.CLS && vitals.CLS > 0.1) {
-      issues.push(`CLS is ${vitals.CLS} (should be < 0.1)`);
+    if (vitals.cls && vitals.cls > 0.1) {
+      issues.push(`CLS is ${vitals.cls} (should be < 0.1)`);
       recommendations.push('Reserve space for images and ads');
     }
 
@@ -226,7 +226,7 @@ class ProductionOptimizer {
     }
 
     // Check console errors
-    const hasConsoleErrors = errorStats.recentErrors.some(error => 
+    const hasConsoleErrors = errorStats.recentErrors?.some(error => 
       error.level === 'error'
     );
 
@@ -360,11 +360,11 @@ class ProductionOptimizer {
 
     // Set up performance monitoring alerts
     const vitals = performanceMonitor.getWebVitals();
-    if (vitals.LCP && vitals.LCP > 4000) {
+    if (vitals.lcp && vitals.lcp > 4000) {
       errorTracker.captureError(
         'Poor LCP performance in production',
         'warning',
-        { lcp: vitals.LCP }
+        { lcp: vitals.lcp }
       );
     }
   }

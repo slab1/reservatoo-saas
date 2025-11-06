@@ -69,6 +69,11 @@ class ErrorTracker {
       lastHour: this.errors.filter(e => now - e.timestamp < 60 * 60 * 1000).length,
       byType: this.groupBy(last24Hours, e => e.error.name),
       totalErrors: last24Hours.length,
+      recentErrors: last24Hours.map(e => ({
+        message: e.error.message,
+        level: 'error' as const,
+        timestamp: e.timestamp
+      })),
       errorsByLevel: {
         error: last24Hours.length,
         warning: 0,
@@ -90,6 +95,17 @@ class ErrorTracker {
     this.trackError(apiError, {
       ...context,
       endpoint,
+      errorType: 'API_ERROR'
+    });
+  }
+
+  captureApiError(endpoint: string, method: string, statusCode: number, responseText: string): void {
+    const apiError = new Error(`API Error: ${method} ${endpoint} - Status ${statusCode}`);
+    this.trackError(apiError, {
+      endpoint,
+      method,
+      statusCode,
+      responseText,
       errorType: 'API_ERROR'
     });
   }

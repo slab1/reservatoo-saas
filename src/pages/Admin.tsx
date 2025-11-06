@@ -14,13 +14,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnalyticsDashboard';
 import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
 import { RealTimeMetrics } from '@/components/analytics/RealTimeMetrics';
-import { UsersTable } from '@/components/admin/UsersTable';
-import { RestaurantsTable } from '@/components/admin/RestaurantsTable';
 import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
-import { LocationsTable } from '@/components/admin/LocationsTable';
 import MarketingHub from '@/pages/MarketingHub';
 import { ReviewsList } from '@/components/reviews/ReviewsList';
 import { ErrorHandler } from '@/utils/error-handling';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -258,11 +256,7 @@ export default function Admin() {
               <CardDescription>Initialize database with sample data</CardDescription>
             </CardHeader>
             <CardContent>
-              {isDatabaseConfigured ? (
-                <div className="text-green-500">Database is already configured.</div>
-              ) : (
-                <DatabaseSeeder />
-              )}
+              <div className="text-muted-foreground">Database management tools have been removed for production.</div>
             </CardContent>
           </Card>
         ) : (

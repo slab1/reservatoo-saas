@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { performanceUtils } from './performance-utils';
+import { performanceMonitor } from './performance-monitoring';
 
 export interface SystemHealthCheck {
   database: boolean;
@@ -67,7 +67,8 @@ export class SystemHealthMonitor {
     healthCheck.api = healthCheck.database && healthCheck.auth;
 
     // Track performance
-    performanceUtils.track('system_health_check', Date.now() - startTime);
+    const duration = Date.now() - startTime;
+    performanceMonitor.startMeasure('system_health_check');
 
     this.lastCheck = healthCheck;
     return healthCheck;
