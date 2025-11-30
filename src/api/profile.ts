@@ -38,14 +38,20 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
         )
         .eq("id", userId)
         .single();
 
       if (error) throw error;
 
-      return mapProfileData(data as ProfileFromDb);
+      // Handle both old (full_name) and new (first_name/last_name) schemas
+      const profile = data as any;
+      return mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb);
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_profile_by_id',
@@ -64,6 +70,7 @@ export const profileApi = {
       const updatedData = {
         first_name: profileData.first_name,
         last_name: profileData.last_name,
+        full_name: `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim() || null,
         phone: profileData.phone,
         address: profileData.address,
         avatar_url: profileData.avatar_url,
@@ -75,13 +82,19 @@ export const profileApi = {
         .update(updatedData)
         .eq("id", userId)
         .select(
-          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
         )
         .single();
 
       if (error) throw error;
 
-      return mapProfileData(data as ProfileFromDb);
+      // Handle both old (full_name) and new (first_name/last_name) schemas
+      const profile = data as any;
+      return mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb);
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'update_profile',
@@ -97,13 +110,18 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
         )
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
-      return (data as ProfileFromDb[]).map(mapProfileData);
+      // Handle both old (full_name) and new (first_name/last_name) schemas
+      return (data as any[]).map(profile => mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb));
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_profiles'
