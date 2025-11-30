@@ -138,15 +138,17 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  customer_id: string;
+  user_id?: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;
-  party_size: number;
+  guest_count: number;
   status: string;
   special_requests?: string;
+  contact_info?: Json;
+  estimated_duration?: number;
   created_at: string;
   updated_at: string;
   user?: Profile;
@@ -156,14 +158,16 @@ export interface Reservation {
 }
 
 export interface ReservationInput {
-  customer_id: string;
-  restaurant_location_id?: string;
+  user_id?: string;
+  restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;
-  party_size: number;
+  guest_count: number;
   special_requests?: string;
   status?: string;
+  contact_info?: Json;
+  estimated_duration?: number;
 }
 
 // Restaurant deletion log
@@ -249,7 +253,7 @@ export interface WaitlistEntry {
 
 // Chef Booking types - Updated to match database schema
 export interface ChefBooking {
-  id: number;
+  id: string;
   chef_id: string;
   user_id: string;
   booking_date: string;

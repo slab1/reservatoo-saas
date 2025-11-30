@@ -18,12 +18,14 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
     if (!data) {
       const { data: roleData, error: roleError } = await supabase
         .from("user_roles")
-        .select("role")
+        .select("role, role_id")
         .eq("customer_id", userId)
         .maybeSingle();
 
       if (roleError) throw roleError;
-      return (roleData?.role as UserRole) || "customer";
+      // Handle both role and role_id columns
+      const userRole = (roleData?.role ?? roleData?.role_id) as UserRole;
+      return userRole || "customer";
     }
 
     return data as UserRole;
@@ -69,11 +71,14 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
     // Manually join the data with the correct structure and proper type casting
     const transformedData: UserWithRoleProfile[] = rolesData.map((role) => {
       const profile = profilesData?.find(p => p.id === role.customer_id);
+      // Handle both role and role_id columns
+      const userRole = (role.role ?? role.role_id) as UserRole;
+      
       return {
         id: role.id,
         user_id: role.customer_id, // For backward compatibility
         customer_id: role.customer_id,
-        role: (role.role as UserRole) ?? "customer", // Proper type casting with fallback
+        role: userRole ?? "customer", // Proper type casting with fallback
         restaurant_id: role.restaurant_id,
         created_at: role.created_at
           ? new Date(role.created_at).toLocaleDateString()
@@ -82,9 +87,9 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
           ? new Date(role.updated_at).toLocaleDateString()
           : "N/A",
         profiles: profile ? {
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          email: profile.email,
+          first_name: profile.first_name ?? "",
+          last_name: profile.last_name ?? "",
+          email: profile.email ?? "",
         } : {
           first_name: "",
           last_name: "",
@@ -136,7 +141,7 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
   try {
     const { data, error } = await supabase
       .from("user_roles")
-      .select("role");
+      .select("role, role_id");
 
     if (error) throw error;
 
@@ -151,8 +156,10 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
     };
 
     data?.forEach((item) => {
-      if (item.role in stats) {
-        stats[item.role as UserRole]++;
+      // Handle both role and role_id columns
+      const userRole = (item.role ?? item.role_id) as UserRole;
+      if (userRole in stats) {
+        stats[userRole]++;
       }
     });
 
