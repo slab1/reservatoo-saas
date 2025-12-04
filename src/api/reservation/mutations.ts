@@ -8,14 +8,23 @@ export const createReservation = async (reservation: ReservationInput): Promise<
   try {
     const { data, error } = await supabase
       .from("reservations")
-      .insert(reservation)
-      .select(
-        "id, customer_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
-      )
+      .insert({
+        customer_id: reservation.user_id,
+        restaurant_id: reservation.restaurant_id,
+        table_id: reservation.table_id,
+        reservation_date: reservation.reservation_date,
+        reservation_time: reservation.reservation_time,
+        guest_count: reservation.guest_count,
+        special_requests: reservation.special_requests,
+        status: reservation.status || 'pending',
+        contact_info: reservation.contact_info,
+        estimated_duration: reservation.estimated_duration
+      })
+      .select()
       .single();
 
     if (error) throw error;
-    return data as Reservation;
+    return data as unknown as Reservation;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'create_reservation_mutations',
@@ -29,15 +38,16 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
   try {
     const { data, error } = await supabase
       .from("reservations")
-      .update(updates)
+      .update({
+        ...updates,
+        guest_count: updates.guest_count,
+      })
       .eq("id", id)
-      .select(
-        "id, customer_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, created_at, updated_at"
-      )
+      .select()
       .single();
 
     if (error) throw error;
-    return data as Reservation | null;
+    return data as unknown as Reservation | null;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'update_reservation_mutations',
@@ -57,7 +67,7 @@ export const cancelReservation = async (id: string): Promise<Reservation | ApiEr
       .single();
 
     if (error) throw error;
-    return data as Reservation;
+    return data as unknown as Reservation;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'cancel_reservation',
@@ -96,7 +106,7 @@ export const updateReservationStatus = async (id: string, status: string): Promi
       .single();
 
     if (error) throw error;
-    return data;
+    return data as unknown as Reservation;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'update_reservation_status_mutations',

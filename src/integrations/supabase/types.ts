@@ -18,9 +18,12 @@ export type Database = {
         Row: {
           action: string
           created_at: string | null
+          event_type: string
           id: string
           ip_address: unknown
+          new_data: Json | null
           new_values: Json | null
+          old_data: Json | null
           old_values: Json | null
           record_id: string | null
           table_name: string
@@ -30,9 +33,12 @@ export type Database = {
         Insert: {
           action: string
           created_at?: string | null
+          event_type?: string
           id?: string
           ip_address?: unknown
+          new_data?: Json | null
           new_values?: Json | null
+          old_data?: Json | null
           old_values?: Json | null
           record_id?: string | null
           table_name: string
@@ -42,9 +48,12 @@ export type Database = {
         Update: {
           action?: string
           created_at?: string | null
+          event_type?: string
           id?: string
           ip_address?: unknown
+          new_data?: Json | null
           new_values?: Json | null
+          old_data?: Json | null
           old_values?: Json | null
           record_id?: string | null
           table_name?: string
@@ -394,6 +403,36 @@ export type Database = {
         }
         Relationships: []
       }
+      compliance_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string | null
+          expires_at: string | null
+          id: string
+          issued_date: string | null
+          metadata: Json | null
+          restaurant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_type?: string | null
+          expires_at?: string | null
+          id?: string
+          issued_date?: string | null
+          metadata?: Json | null
+          restaurant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string | null
+          expires_at?: string | null
+          id?: string
+          issued_date?: string | null
+          metadata?: Json | null
+          restaurant_id?: string | null
+        }
+        Relationships: []
+      }
       countries: {
         Row: {
           compliance_required: boolean | null
@@ -435,6 +474,42 @@ export type Database = {
           is_active?: boolean | null
           region?: string
           tax_rate?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      currency_exchange_rates: {
+        Row: {
+          created_at: string | null
+          effective_date: string
+          from_currency: string
+          id: string
+          rate: number
+          rate_source: string | null
+          region: string | null
+          to_currency: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          effective_date: string
+          from_currency: string
+          id?: string
+          rate: number
+          rate_source?: string | null
+          region?: string | null
+          to_currency: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          effective_date?: string
+          from_currency?: string
+          id?: string
+          rate?: number
+          rate_source?: string | null
+          region?: string | null
+          to_currency?: string
           updated_at?: string | null
         }
         Relationships: []
@@ -1042,6 +1117,7 @@ export type Database = {
           fixed_fee: number | null
           id: string
           is_active: boolean | null
+          is_recurring_supported: boolean | null
           maximum_amount: number | null
           method_name: string
           minimum_amount: number | null
@@ -1059,6 +1135,7 @@ export type Database = {
           fixed_fee?: number | null
           id?: string
           is_active?: boolean | null
+          is_recurring_supported?: boolean | null
           maximum_amount?: number | null
           method_name: string
           minimum_amount?: number | null
@@ -1076,6 +1153,7 @@ export type Database = {
           fixed_fee?: number | null
           id?: string
           is_active?: boolean | null
+          is_recurring_supported?: boolean | null
           maximum_amount?: number | null
           method_name?: string
           minimum_amount?: number | null
@@ -1086,6 +1164,45 @@ export type Database = {
           supports_3ds?: boolean | null
           tenant_id?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      regional_performance: {
+        Row: {
+          baseline_value: number | null
+          country_code: string
+          created_at: string | null
+          data_source: string | null
+          id: string
+          metric_name: string
+          metric_value: number | null
+          performance_ratio: number | null
+          period_end: string | null
+          period_start: string | null
+        }
+        Insert: {
+          baseline_value?: number | null
+          country_code: string
+          created_at?: string | null
+          data_source?: string | null
+          id?: string
+          metric_name: string
+          metric_value?: number | null
+          performance_ratio?: number | null
+          period_end?: string | null
+          period_start?: string | null
+        }
+        Update: {
+          baseline_value?: number | null
+          country_code?: string
+          created_at?: string | null
+          data_source?: string | null
+          id?: string
+          metric_name?: string
+          metric_value?: number | null
+          performance_ratio?: number | null
+          period_end?: string | null
+          period_start?: string | null
         }
         Relationships: []
       }
@@ -1189,6 +1306,7 @@ export type Database = {
         Row: {
           contact_info: Json | null
           created_at: string | null
+          customer_id: string | null
           estimated_duration: number | null
           guest_count: number
           id: string
@@ -1199,11 +1317,11 @@ export type Database = {
           status: string | null
           table_id: string | null
           updated_at: string | null
-          user_id: string | null
         }
         Insert: {
           contact_info?: Json | null
           created_at?: string | null
+          customer_id?: string | null
           estimated_duration?: number | null
           guest_count: number
           id?: string
@@ -1214,11 +1332,11 @@ export type Database = {
           status?: string | null
           table_id?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Update: {
           contact_info?: Json | null
           created_at?: string | null
+          customer_id?: string | null
           estimated_duration?: number | null
           guest_count?: number
           id?: string
@@ -1229,7 +1347,6 @@ export type Database = {
           status?: string | null
           table_id?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -1510,8 +1627,10 @@ export type Database = {
       restaurants: {
         Row: {
           address: Json | null
+          address_json: Json | null
           admin_id: string | null
           amenities: string[] | null
+          available_tables: number | null
           booking_settings: Json | null
           cancellation_policy: Json | null
           capacity: number | null
@@ -1520,9 +1639,12 @@ export type Database = {
           created_at: string | null
           cuisine: string | null
           cuisine_type: string | null
+          cuisine_type_raw: string[] | null
           currency_code: string | null
           current_usage: Json | null
+          customer_id: string | null
           description: string | null
+          email: string | null
           features: string | null
           has_advanced_analytics: boolean | null
           has_api_access: boolean | null
@@ -1535,7 +1657,10 @@ export type Database = {
           name: string
           opening_hours: Json | null
           operating_hours: Json | null
+          payment_settings: Json | null
+          phone: string | null
           plan_features: Json | null
+          plan_id: string | null
           price: string | null
           price_range: number | null
           rating: number | null
@@ -1543,16 +1668,20 @@ export type Database = {
           rating_count: number | null
           region: string | null
           restaurant_location_id: string | null
+          seating_capacity: number | null
           slug: string
           social_media: Json | null
           subscription_plan: string | null
           timezone: string | null
           updated_at: string | null
+          website: string | null
         }
         Insert: {
           address?: Json | null
+          address_json?: Json | null
           admin_id?: string | null
           amenities?: string[] | null
+          available_tables?: number | null
           booking_settings?: Json | null
           cancellation_policy?: Json | null
           capacity?: number | null
@@ -1561,9 +1690,12 @@ export type Database = {
           created_at?: string | null
           cuisine?: string | null
           cuisine_type?: string | null
+          cuisine_type_raw?: string[] | null
           currency_code?: string | null
           current_usage?: Json | null
+          customer_id?: string | null
           description?: string | null
+          email?: string | null
           features?: string | null
           has_advanced_analytics?: boolean | null
           has_api_access?: boolean | null
@@ -1576,7 +1708,10 @@ export type Database = {
           name: string
           opening_hours?: Json | null
           operating_hours?: Json | null
+          payment_settings?: Json | null
+          phone?: string | null
           plan_features?: Json | null
+          plan_id?: string | null
           price?: string | null
           price_range?: number | null
           rating?: number | null
@@ -1584,16 +1719,20 @@ export type Database = {
           rating_count?: number | null
           region?: string | null
           restaurant_location_id?: string | null
+          seating_capacity?: number | null
           slug: string
           social_media?: Json | null
           subscription_plan?: string | null
           timezone?: string | null
           updated_at?: string | null
+          website?: string | null
         }
         Update: {
           address?: Json | null
+          address_json?: Json | null
           admin_id?: string | null
           amenities?: string[] | null
+          available_tables?: number | null
           booking_settings?: Json | null
           cancellation_policy?: Json | null
           capacity?: number | null
@@ -1602,9 +1741,12 @@ export type Database = {
           created_at?: string | null
           cuisine?: string | null
           cuisine_type?: string | null
+          cuisine_type_raw?: string[] | null
           currency_code?: string | null
           current_usage?: Json | null
+          customer_id?: string | null
           description?: string | null
+          email?: string | null
           features?: string | null
           has_advanced_analytics?: boolean | null
           has_api_access?: boolean | null
@@ -1617,7 +1759,10 @@ export type Database = {
           name?: string
           opening_hours?: Json | null
           operating_hours?: Json | null
+          payment_settings?: Json | null
+          phone?: string | null
           plan_features?: Json | null
+          plan_id?: string | null
           price?: string | null
           price_range?: number | null
           rating?: number | null
@@ -1625,11 +1770,13 @@ export type Database = {
           rating_count?: number | null
           region?: string | null
           restaurant_location_id?: string | null
+          seating_capacity?: number | null
           slug?: string
           social_media?: Json | null
           subscription_plan?: string | null
           timezone?: string | null
           updated_at?: string | null
+          website?: string | null
         }
         Relationships: [
           {
@@ -1637,6 +1784,13 @@ export type Database = {
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
           {
@@ -1729,6 +1883,39 @@ export type Database = {
         }
         Relationships: []
       }
+      security_events: {
+        Row: {
+          country_code: string | null
+          created_at: string | null
+          customer_id: string | null
+          event_data: Json | null
+          event_type: string
+          id: string
+          restaurant_id: string | null
+          severity: string | null
+        }
+        Insert: {
+          country_code?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          restaurant_id?: string | null
+          severity?: string | null
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          restaurant_id?: string | null
+          severity?: string | null
+        }
+        Relationships: []
+      }
       subscription_plans: {
         Row: {
           analytics_level: string | null
@@ -1745,6 +1932,7 @@ export type Database = {
           max_locations: number | null
           max_staff: number | null
           name: string
+          plan_key: string | null
           plan_tier: string | null
           price_monthly: number
           price_yearly: number | null
@@ -1772,6 +1960,7 @@ export type Database = {
           max_locations?: number | null
           max_staff?: number | null
           name: string
+          plan_key?: string | null
           plan_tier?: string | null
           price_monthly: number
           price_yearly?: number | null
@@ -1799,6 +1988,7 @@ export type Database = {
           max_locations?: number | null
           max_staff?: number | null
           name?: string
+          plan_key?: string | null
           plan_tier?: string | null
           price_monthly?: number
           price_yearly?: number | null
@@ -1857,6 +2047,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tax_rates: {
+        Row: {
+          applies_to: string[]
+          compliance_notes: string | null
+          country_code: string
+          created_at: string | null
+          effective_date: string
+          id: string
+          is_inclusive: boolean
+          rate_percent: number
+          region: string | null
+          tax_name: string
+          tax_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          applies_to: string[]
+          compliance_notes?: string | null
+          country_code: string
+          created_at?: string | null
+          effective_date: string
+          id?: string
+          is_inclusive: boolean
+          rate_percent: number
+          region?: string | null
+          tax_name: string
+          tax_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          applies_to?: string[]
+          compliance_notes?: string | null
+          country_code?: string
+          created_at?: string | null
+          effective_date?: string
+          id?: string
+          is_inclusive?: boolean
+          rate_percent?: number
+          region?: string | null
+          tax_name?: string
+          tax_type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       tenant_isolation_settings: {
         Row: {
@@ -2108,27 +2343,60 @@ export type Database = {
           },
         ]
       }
+      usage_analytics: {
+        Row: {
+          country_code: string | null
+          created_at: string | null
+          id: string
+          metric_name: string | null
+          metric_value: number | null
+          period_end: string | null
+          period_start: string | null
+          restaurant_id: string | null
+        }
+        Insert: {
+          country_code?: string | null
+          created_at?: string | null
+          id?: string
+          metric_name?: string | null
+          metric_value?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          restaurant_id?: string | null
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string | null
+          id?: string
+          metric_name?: string | null
+          metric_value?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          restaurant_id?: string | null
+        }
+        Relationships: []
+      }
       user_favorites: {
         Row: {
           created_at: string | null
+          customer_id: string | null
           id: string
           menu_item_id: string | null
           restaurant_id: string | null
-          user_id: string | null
         }
         Insert: {
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           menu_item_id?: string | null
           restaurant_id?: string | null
-          user_id?: string | null
         }
         Update: {
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           menu_item_id?: string | null
           restaurant_id?: string | null
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -2158,29 +2426,35 @@ export type Database = {
         Row: {
           assigned_at: string | null
           assigned_by: string | null
+          created_at: string | null
           customer_id: string | null
           id: string
           restaurant_id: string | null
           role: string | null
           role_id: string | null
+          updated_at: string | null
         }
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
+          created_at?: string | null
           customer_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
           role_id?: string | null
+          updated_at?: string | null
         }
         Update: {
           assigned_at?: string | null
           assigned_by?: string | null
+          created_at?: string | null
           customer_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
           role_id?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -2286,6 +2560,58 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles_unified: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          customer_id: string | null
+          email: string | null
+          first_name: string | null
+          id: string | null
+          last_name: string | null
+          restaurant_id: string | null
+          role: string | null
+          role_id: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_user_roles_customer_id"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_user_roles_customer_id"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_user_roles_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "fk_user_roles_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       add_user_role: {
@@ -2298,6 +2624,10 @@ export type Database = {
       }
       authorize: { Args: { requested_permission: string }; Returns: boolean }
       calculate_dynamic_capacity: {
+        Args: { restaurant_id_param: string; target_time: string }
+        Returns: number
+      }
+      calculate_dynamic_capacity_wrapper: {
         Args: { restaurant_id_param: string; target_time: string }
         Returns: number
       }
@@ -2366,6 +2696,26 @@ export type Database = {
         Args: { restaurant_id: string }
         Returns: boolean
       }
+      create_subscription_secure:
+        | {
+            Args: {
+              billing_cycle_param?: string
+              country_code_param: string
+              plan_id_param: string
+              requesting_user_id?: string
+              restaurant_id_param: string
+              user_id_param: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_customer_id: string
+              p_plan: string
+              p_started_at?: string
+            }
+            Returns: number
+          }
       decrement_helpful_count: {
         Args: { review_id: string }
         Returns: undefined
@@ -2606,6 +2956,7 @@ export type Database = {
           total_functions: number
         }[]
       }
+      sync_user_role_data: { Args: never; Returns: undefined }
       sync_user_roles: { Args: { p_user_id: string }; Returns: undefined }
       update_regional_pricing_secure:
         | {

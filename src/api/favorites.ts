@@ -7,13 +7,14 @@ import { optimizedRestaurantApi } from './restaurant/optimized';
 export const favoritesApi = {
   async getFavoritesByUserId(userId: string): Promise<string[]> {
     try {
-      const { data, error } = await supabase
+      // user_favorites table uses user_id column
+      const { data, error } = await (supabase as any)
         .from('user_favorites')
         .select('restaurant_id')
-        .eq('customer_id', userId);
+        .eq('user_id', userId);
 
       if (error) throw error;
-      return data.map(fav => fav.restaurant_id);
+      return (data || []).map((fav: any) => fav.restaurant_id);
     } catch (error) {
       handleApiError(error);
       return [];
@@ -35,10 +36,10 @@ export const favoritesApi = {
 
   async isFavorite(userId: string, restaurantId: string): Promise<boolean> {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('user_favorites')
         .select('id')
-        .eq('customer_id', userId)
+        .eq('user_id', userId)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -52,9 +53,9 @@ export const favoritesApi = {
 
   async addFavorite(userId: string, restaurantId: string) {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('user_favorites')
-        .insert({ customer_id: userId, restaurant_id: restaurantId })
+        .insert({ user_id: userId, restaurant_id: restaurantId })
         .select()
         .single();
       
@@ -68,10 +69,10 @@ export const favoritesApi = {
 
   async removeFavorite(userId: string, restaurantId: string) {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('user_favorites')
         .delete()
-        .eq('customer_id', userId)
+        .eq('user_id', userId)
         .eq('restaurant_id', restaurantId);
 
       if (error) throw error;

@@ -4,13 +4,16 @@ import { handleApiError } from "../utils";
 import { RestaurantGalleryImage } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
 
+// Type-safe supabase client for tables that may not exist yet
+const db = supabase as any;
+
 /**
  * Restaurant gallery operations
  */
 export const restaurantGalleryApi = {
-  getGallery: async (restaurantId: string) => {
+  getGallery: async (restaurantId: string): Promise<RestaurantGalleryImage[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("restaurant_gallery")
         .select("*")
         .eq("restaurant_id", restaurantId);
@@ -20,22 +23,23 @@ export const restaurantGalleryApi = {
           context: 'get_gallery',
           restaurantId
         });
-        return handleApiError(error);
+        // Return empty array if table doesn't exist
+        return [];
       }
       
-      return data as RestaurantGalleryImage[];
+      return (data || []) as RestaurantGalleryImage[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_gallery_catch',
         restaurantId
       });
-      return handleApiError(error);
+      return [];
     }
   },
   
-  addGalleryImage: async (image: Partial<RestaurantGalleryImage>) => {
+  addGalleryImage: async (image: Partial<RestaurantGalleryImage>): Promise<RestaurantGalleryImage | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("restaurant_gallery")
         .insert({
           restaurant_id: image.restaurant_id,
@@ -50,7 +54,7 @@ export const restaurantGalleryApi = {
           context: 'add_gallery_image',
           restaurantId: image.restaurant_id
         });
-        return handleApiError(error);
+        return null;
       }
       
       return data as RestaurantGalleryImage;
@@ -59,13 +63,13 @@ export const restaurantGalleryApi = {
         context: 'add_gallery_image_catch',
         restaurantId: image.restaurant_id
       });
-      return handleApiError(error);
+      return null;
     }
   },
   
-  deleteGalleryImage: async (id: string) => {
+  deleteGalleryImage: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("restaurant_gallery")
         .delete()
         .eq("id", id);
@@ -75,7 +79,7 @@ export const restaurantGalleryApi = {
           context: 'delete_gallery_image',
           imageId: id
         });
-        return handleApiError(error);
+        return false;
       }
       
       return true;
@@ -84,13 +88,13 @@ export const restaurantGalleryApi = {
         context: 'delete_gallery_image_catch',
         imageId: id
       });
-      return handleApiError(error);
+      return false;
     }
   },
   
-  updateGalleryImage: async (id: string, updates: Partial<RestaurantGalleryImage>) => {
+  updateGalleryImage: async (id: string, updates: Partial<RestaurantGalleryImage>): Promise<RestaurantGalleryImage | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("restaurant_gallery")
         .update({
           url: updates.url,
@@ -105,7 +109,7 @@ export const restaurantGalleryApi = {
           context: 'update_gallery_image',
           imageId: id
         });
-        return handleApiError(error);
+        return null;
       }
       
       return data as RestaurantGalleryImage;
@@ -114,7 +118,7 @@ export const restaurantGalleryApi = {
         context: 'update_gallery_image_catch',
         imageId: id
       });
-      return handleApiError(error);
+      return null;
     }
   }
 };

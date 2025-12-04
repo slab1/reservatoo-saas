@@ -10,19 +10,13 @@ export type Table = TableType;
 export const tableApi = {
   getAll: async (): Promise<Table[]> => {
     try {
+      // tables table doesn't have restaurant_location_id relation
       const { data, error } = await supabase
         .from('tables')
-        .select(`
-          *,
-          restaurant_location:restaurant_location_id (
-            id,
-            name,
-            address
-          )
-        `);
+        .select('*');
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as unknown as Table[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_tables'
@@ -45,19 +39,12 @@ export const tableApi = {
       
       const { data, error } = await supabase
         .from('tables')
-        .select(`
-          *,
-          restaurant_location:restaurant_location_id (
-            id,
-            name,
-            address
-          )
-        `)
+        .select('*')
         .eq('id', id)
         .maybeSingle();
 
       if (error) throw error;
-      return data;
+      return data as unknown as Table | null;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_table_by_id',
@@ -79,20 +66,14 @@ export const tableApi = {
         return [];
       }
       
+      // Use restaurant_id since restaurant_location_id doesn't exist
       const { data, error } = await supabase
         .from('tables')
-        .select(`
-          *,
-          restaurant_location:restaurant_location_id (
-            id,
-            name,
-            address
-          )
-        `)
-        .eq('restaurant_location_id', locationId);
+        .select('*')
+        .eq('restaurant_id', locationId);
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as unknown as Table[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_tables_by_location_id',
@@ -129,12 +110,12 @@ export const tableApi = {
     try {
       const { data, error } = await supabase
         .from('tables')
-        .insert(table)
+        .insert(table as any)
         .select()
         .single();
 
       if (error) throw error;
-      return data;
+      return data as unknown as Table;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'create_table',
@@ -158,13 +139,13 @@ export const tableApi = {
       
       const { data, error } = await supabase
         .from('tables')
-        .update(table)
+        .update(table as any)
         .eq('id', id)
         .select()
         .single();
 
       if (error) throw error;
-      return data;
+      return data as unknown as Table;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'update_table',

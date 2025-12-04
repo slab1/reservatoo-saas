@@ -1,6 +1,5 @@
 
 // Importing required types and centralized error handling
-import { PostgrestError } from '@supabase/supabase-js';
 import { ChefBooking, ChefBookingInput, ApiErrorResponse } from './types';
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
@@ -45,8 +44,8 @@ const createBooking = async (bookingData: ChefBookingInput & { total_amount: num
   }
 };
 
-// Get booking by id
-const getById = async (id: number): Promise<ChefBooking | ApiErrorResponse> => {
+// Get booking by id - UUID is string
+const getById = async (id: string): Promise<ChefBooking | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from('chef_bookings')
@@ -118,8 +117,8 @@ const getByChefId = async (chefId: string): Promise<ChefBooking[] | ApiErrorResp
   }
 };
 
-// Update booking status
-const updateStatus = async (id: number, status: string): Promise<ChefBooking | ApiErrorResponse> => {
+// Update booking status - UUID is string
+const updateStatus = async (id: string, status: string): Promise<ChefBooking | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from('chef_bookings')
@@ -136,8 +135,8 @@ const updateStatus = async (id: number, status: string): Promise<ChefBooking | A
   }
 };
 
-// Update payment status
-const updatePaymentStatus = async (id: number, payment_status: string): Promise<ChefBooking | ApiErrorResponse> => {
+// Update payment status - UUID is string
+const updatePaymentStatus = async (id: string, payment_status: string): Promise<ChefBooking | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from('chef_bookings')
@@ -154,8 +153,8 @@ const updatePaymentStatus = async (id: number, payment_status: string): Promise<
   }
 };
 
-// Delete booking
-const deleteBooking = async (id: number): Promise<boolean | ApiErrorResponse> => {
+// Delete booking - UUID is string
+const deleteBooking = async (id: string): Promise<boolean | ApiErrorResponse> => {
   try {
     const { error } = await supabase
       .from('chef_bookings')
@@ -170,9 +169,9 @@ const deleteBooking = async (id: number): Promise<boolean | ApiErrorResponse> =>
   }
 };
 
-// Update booking details
+// Update booking details - UUID is string
 const updateBooking = async (
-  id: number, 
+  id: string, 
   bookingData: Partial<ChefBookingInput>
 ): Promise<ChefBooking | ApiErrorResponse> => {
   try {
