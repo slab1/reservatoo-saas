@@ -1,7 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { RestaurantLocation } from "./types";
+import { RestaurantLocation, Json } from "./types";
 
 // Helper function to get restaurant contact info for authorized users
 export const getRestaurantContactInfo = async (locationId: string) => {
@@ -40,7 +40,7 @@ export const locationApi = {
       let filtered = locations || [];
       
       // Apply sorting
-      filtered.sort((a, b) => {
+      filtered.sort((a: any, b: any) => {
         const aVal = a[sortBy];
         const bVal = b[sortBy];
         if (order === "asc") {
@@ -71,7 +71,7 @@ export const locationApi = {
 
       // Filter by restaurant_id
       const filteredLocations = (publicLocations || []).filter(
-        location => location.restaurant_id === restaurant_id
+        (location: any) => location.restaurant_id === restaurant_id
       );
 
       return filteredLocations as unknown as RestaurantLocation[];
@@ -101,21 +101,26 @@ export const locationApi = {
 
   create: async (locationData: Partial<RestaurantLocation>) => {
     try {
-      const validLocationData = {
-        address: locationData.address ?? "",
+      // The database uses JSONB for address and contact_info
+      const addressJson: Json = {
+        street: locationData.address ?? "",
         city: locationData.city ?? "",
         state: locationData.state ?? "",
-        zip: locationData.zip ?? "",
+        zip: locationData.zip ?? ""
+      };
+
+      const contactInfoJson: Json = {
         phone: locationData.phone ?? "",
-        email: locationData.email ?? "",
-        restaurant_id: locationData.restaurant_id ?? "",
-        operating_hours: locationData.operating_hours ?? {},
-        created_at: locationData.created_at ?? new Date().toISOString(),
+        email: locationData.email ?? ""
       };
 
       const { data, error } = await supabase
         .from("restaurant_locations")
-        .insert(validLocationData)
+        .insert({
+          address: addressJson,
+          contact_info: contactInfoJson,
+          restaurant_id: locationData.restaurant_id ?? "",
+        })
         .select()
         .single();
 
@@ -128,9 +133,28 @@ export const locationApi = {
 
   update: async (id: string, locationData: Partial<RestaurantLocation>) => {
     try {
+      // Build update object with JSONB structure if needed
+      const updateData: any = {};
+      
+      if (locationData.address || locationData.city || locationData.state || locationData.zip) {
+        updateData.address = {
+          street: locationData.address,
+          city: locationData.city,
+          state: locationData.state,
+          zip: locationData.zip
+        };
+      }
+      
+      if (locationData.phone || locationData.email) {
+        updateData.contact_info = {
+          phone: locationData.phone,
+          email: locationData.email
+        };
+      }
+
       const { error } = await supabase
         .from("restaurant_locations")
-        .update(locationData)
+        .update(updateData)
         .eq("id", id);
         
       if (error) throw error;
@@ -150,14 +174,11 @@ export const locationApi = {
   },
 
   delete: async (id: string) => {
-    return locationApi.softDelete(id);
-  },
-
-  softDelete: async (id: string) => {
     try {
+      // No soft delete - deleted_at column doesn't exist in the database
       const { error } = await supabase
         .from("restaurant_locations")
-        .update({ deleted_at: new Date().toISOString() })
+        .delete()
         .eq("id", id);
 
       if (error) throw error;

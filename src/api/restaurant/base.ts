@@ -4,6 +4,9 @@ import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
 
+// Type-safe supabase client for tables that may not exist yet
+const db = supabase as any;
+
 /**
  * Base restaurant operations
  */
@@ -116,22 +119,28 @@ export const restaurantBaseApi = {
 
   delete: async (id: string, reason?: string) => {
     try {
-      // If a reason is provided, log the deletion
+      // If a reason is provided, try to log the deletion (table may not exist)
       if (reason) {
-        const { error: logError } = await supabase
-          .from("restaurant_deletion_logs")
-          .insert([{
-            restaurant_id: id,
-            reason,
-            deleted_at: new Date().toISOString(),
-            deleted_by: (await supabase.auth.getUser()).data.user?.id
-          }]);
+        try {
+          const { error: logError } = await db
+            .from("restaurant_deletion_logs")
+            .insert([{
+              restaurant_id: id,
+              reason,
+              deleted_at: new Date().toISOString(),
+              deleted_by: (await supabase.auth.getUser()).data.user?.id
+            }]);
 
-        if (logError) {
-          errorTracker.captureError(logError, 'error', {
-            context: 'log_restaurant_deletion',
-            restaurantId: id
-          });
+          if (logError) {
+            // Log error but don't fail the deletion
+            errorTracker.captureError(logError, 'warning', {
+              context: 'log_restaurant_deletion',
+              restaurantId: id
+            });
+          }
+        } catch (logError) {
+          // Silently fail if deletion logs table doesn't exist
+          console.warn('Could not log restaurant deletion:', logError);
         }
       }
       

@@ -1,6 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { handleApiError, isApiError } from "./utils";
+import { handleApiError } from "./utils";
 import { Reservation, ReservationInput } from "./types";
 import { RealtimePostgresUpdatePayload } from "@supabase/supabase-js";
 import { errorTracker } from "@/utils/error-tracking";
@@ -8,25 +8,15 @@ import { errorTracker } from "@/utils/error-tracking";
 export const reservationApi = {
   getByUserId: async (userId: string) => {
     try {
+      // Use actual columns: user_id (not customer_id), guest_count (not party_size)
       const { data, error } = await supabase
         .from("reservations")
         .select(`
           *,
-          location:restaurant_location_id (
+          restaurant:restaurant_id (
             id,
-            address,
-            city,
-            state,
-            zip,
-            phone,
-            restaurant_id,
-            created_at,
-            updated_at,
-            restaurant:restaurant_id (
-              id,
-              name,
-              image_url
-            )
+            name,
+            image_url
           )
         `)
         .eq("customer_id", userId)
@@ -34,74 +24,33 @@ export const reservationApi = {
 
       if (error) throw error;
       
-      // Transform data to include restaurant details
-      const transformedData = data.map(reservation => {
-        const location = reservation.location as any;
-        
-        return {
-          ...reservation,
-          restaurant: location?.restaurant || null
-        };
-      });
-      
-      return transformedData as unknown as Reservation[];
+      return (data || []) as unknown as Reservation[];
     } catch (error) {
-      const result = handleApiError(error);
+      handleApiError(error);
       return [];
     }
   },
 
-  getByLocationId: async (locationId: string) => {
+  getByRestaurantId: async (restaurantId: string) => {
     try {
       const { data, error } = await supabase
         .from("reservations")
         .select(`
-          id, 
-          customer_id, 
-          restaurant_location_id, 
-          table_id, 
-          reservation_date, 
-          reservation_time, 
-          party_size, 
-          status, 
-          special_requests, 
-          created_at, 
-          updated_at,
-          location:restaurant_location_id(
+          *,
+          restaurant:restaurant_id (
             id,
-            address,
-            city,
-            state,
-            zip,
-            phone,
-            restaurant_id,
-            created_at,
-            updated_at,
-            restaurant:restaurant_id(
-              id,
-              name,
-              image_url
-            )
+            name,
+            image_url
           )
         `)
-        .eq("restaurant_location_id", locationId)
+        .eq("restaurant_id", restaurantId)
         .order("reservation_date", { ascending: true });
 
       if (error) throw error;
       
-      // Transform data to include restaurant details
-      const transformedData = data.map(reservation => {
-        const location = reservation.location as any;
-        
-        return {
-          ...reservation,
-          restaurant: location?.restaurant || null
-        };
-      });
-      
-      return transformedData as unknown as Reservation[];
+      return (data || []) as unknown as Reservation[];
     } catch (error) {
-      const result = handleApiError(error);
+      handleApiError(error);
       return [];
     }
   },
@@ -111,34 +60,13 @@ export const reservationApi = {
       const { data, error } = await supabase
         .from("reservations")
         .select(`
-          id, 
-          customer_id, 
-          restaurant_location_id, 
-          table_id, 
-          reservation_date, 
-          reservation_time, 
-          party_size, 
-          status, 
-          special_requests, 
-          created_at, 
-          updated_at,
-          location:restaurant_location_id(
+          *,
+          restaurant:restaurant_id (
             id,
-            address,
-            city,
-            state,
-            zip,
-            phone,
-            restaurant_id,
-            created_at,
-            updated_at,
-            restaurant:restaurant_id(
-              id,
-              name,
-              image_url
-            )
+            name,
+            image_url
           ),
-          table:table_id(
+          table:table_id (
             id,
             table_number,
             capacity,
@@ -154,38 +82,39 @@ export const reservationApi = {
         return null;
       }
       
-      // Transform to include restaurant details
-      const location = data.location as any;
-      
-      const transformedData = {
-        ...data,
-        restaurant: location?.restaurant || null
-      };
-      
-      return transformedData as unknown as Reservation;
+      return data as unknown as Reservation;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_reservation_by_id',
         reservationId: id
       });
-      const result = handleApiError(error);
+      handleApiError(error);
       return null;
     }
   },
 
   create: async (reservation: ReservationInput) => {
     try {
-      // Validate required fields
-      if (!reservation.customer_id || !reservation.restaurant_location_id || !reservation.table_id) {
+      // Validate required fields - use restaurant_id (not restaurant_location_id)
+      if (!reservation.user_id || !reservation.restaurant_id) {
         throw new Error("Missing required fields for reservation");
       }
       
       const { data, error } = await supabase
         .from("reservations")
-        .insert(reservation)
-        .select(
-          `id, user_id, restaurant_location_id, table_id, reservation_date, reservation_time, party_size, status, special_requests, created_at, updated_at`
-        )
+        .insert({
+          customer_id: reservation.user_id,
+          restaurant_id: reservation.restaurant_id,
+          table_id: reservation.table_id,
+          reservation_date: reservation.reservation_date,
+          reservation_time: reservation.reservation_time,
+          guest_count: reservation.guest_count,
+          special_requests: reservation.special_requests,
+          status: reservation.status || 'pending',
+          contact_info: reservation.contact_info,
+          estimated_duration: reservation.estimated_duration
+        })
+        .select()
         .single();
 
       if (error) {
@@ -202,7 +131,7 @@ export const reservationApi = {
         context: 'create_reservation_catch',
         reservation
       });
-      const result = handleApiError(error);
+      handleApiError(error);
       return null;
     }
   },
@@ -211,16 +140,17 @@ export const reservationApi = {
     try {
       const { data, error } = await supabase
         .from("reservations")
-        .update(updates)
+        .update({
+          ...updates,
+          guest_count: updates.guest_count,
+        })
         .eq("id", id)
-        .select(
-          `*, location:restaurant_location_id (*, restaurant:restaurant_id (*))`
-        );
+        .select();
 
       if (error) throw error;
-      return data as unknown as Reservation[];
+      return (data || []) as unknown as Reservation[];
     } catch (error) {
-      const result = handleApiError(error);
+      handleApiError(error);
       return [];
     }
   },
@@ -237,7 +167,7 @@ export const reservationApi = {
       if (error) throw error;
       return data as Reservation;
     } catch (error) {
-      const result = handleApiError(error);
+      handleApiError(error);
       return null;
     }
   },
@@ -253,7 +183,7 @@ export const reservationApi = {
       if (error) throw error;
       return !!data;
     } catch (error) {
-      const result = handleApiError(error);
+      handleApiError(error);
       return false;
     }
   },
@@ -263,57 +193,20 @@ export const reservationApi = {
       const { data, error } = await supabase
         .from("reservations")
         .select(`
-          id,
-          customer_id,
-          restaurant_location_id,
-          table_id,
-          reservation_date,
-          reservation_time,
-          party_size,
-          status,
-          special_requests,
-          created_at,
-          updated_at,
-          profiles:customer_id (
-            first_name,
-            last_name,
-            email
-          ),
-          restaurant_locations:restaurant_location_id (
+          *,
+          restaurant:restaurant_id (
             id,
-            address,
-            city,
-            state,
-            zip,
-            phone,
-            restaurant_id,
-            created_at,
-            updated_at,
-            restaurant:restaurant_id (
-              id,
-              name,
-              image_url,
-              description
-            )
+            name,
+            image_url,
+            description
           ),
-          tables:table_id (*)
+          table:table_id (*)
         `)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
-      // Transform the data to match the Reservation type
-      const formattedData = data.map((item) => {
-        return {
-          ...item,
-          user: item.profiles || null,
-          restaurant: (item.restaurant_locations as any)?.restaurant || null,
-          location: item.restaurant_locations || null,
-          table: item.tables || null,
-        };
-      });
-
-      return formattedData;
+      return (data || []) as unknown as Reservation[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_reservations'
