@@ -8,16 +8,13 @@ import { errorTracker } from "@/utils/error-tracking";
 // Export these types for use in components - using export type for isolation mode
 export type { LoyaltyReward, LoyaltyTransaction }; 
 
-// Type-safe supabase client for tables that may not exist yet
-const db = supabase as any;
-
 export const loyaltyApi = {
   /**
    * Get loyalty points for a user
    */
   getUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from('loyalty_points')
         .select("*")
         .eq("customer_id", userId)
@@ -47,7 +44,7 @@ export const loyaltyApi = {
    */
   createUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from('loyalty_points')
         .insert({
           customer_id: userId,
@@ -81,7 +78,7 @@ export const loyaltyApi = {
       if (!pointsData) return null;
       
       // Get the transaction history
-      const { data: transactions, error: transactionError } = await db
+      const { data: transactions, error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .select("*")
         .eq("customer_id", userId)
@@ -117,7 +114,7 @@ export const loyaltyApi = {
       }
       
       // Start a transaction
-      const { error: pointsError } = await db
+      const { error: pointsError } = await supabase
         .from('loyalty_points')
         .update({
           points: currentPoints.points + points,
@@ -128,7 +125,7 @@ export const loyaltyApi = {
       if (pointsError) throw pointsError;
       
       // Log the transaction
-      const { error: transactionError } = await db
+      const { error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .insert({
           customer_id: userId,
@@ -176,7 +173,7 @@ export const loyaltyApi = {
       
       // Only update if tier changed
       if (newTier !== points.tier) {
-        const { error } = await db
+        const { error } = await supabase
           .from('loyalty_points')
           .update({
             tier: newTier,
@@ -206,7 +203,7 @@ export const loyaltyApi = {
    */
   getAvailableRewards: async (): Promise<LoyaltyReward[]> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from('loyalty_rewards')
         .select("*")
         .eq("is_active", true)
@@ -230,7 +227,7 @@ export const loyaltyApi = {
   redeemReward: async (userId: string, rewardId: string): Promise<{ success: boolean; newPointsBalance?: number }> => {
     try {
       // Get the reward details first
-      const { data: reward, error: rewardError } = await db
+      const { data: reward, error: rewardError } = await supabase
         .from('loyalty_rewards')
         .select("*")
         .eq("id", rewardId)
@@ -255,7 +252,7 @@ export const loyaltyApi = {
       
       // Start a transaction to deduct points
       const newPointsBalance = userPoints.points - typedReward.points_required;
-      const { error: pointsError } = await db
+      const { error: pointsError } = await supabase
         .from('loyalty_points')
         .update({
           points: newPointsBalance,
@@ -266,7 +263,7 @@ export const loyaltyApi = {
       if (pointsError) throw pointsError;
       
       // Record the redemption
-      const { error: redemptionError } = await db
+      const { error: redemptionError } = await supabase
         .from('loyalty_redemptions')
         .insert({
           customer_id: userId,
@@ -277,7 +274,7 @@ export const loyaltyApi = {
       if (redemptionError) throw redemptionError;
       
       // Log the transaction
-      const { error: transactionError } = await db
+      const { error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .insert({
           customer_id: userId,
@@ -308,7 +305,7 @@ export const loyaltyApi = {
    */
   getUserRedemptionHistory: async (userId: string): Promise<LoyaltyRedemption[]> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from('loyalty_redemptions')
         .select(`*, reward:reward_id(*)`)
         .eq("customer_id", userId)

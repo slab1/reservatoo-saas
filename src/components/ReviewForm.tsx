@@ -38,9 +38,9 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
       
       await reviewsApi.addReview({
         restaurant_id: restaurantId,
-        customer_id: user.id,
+        user_id: user.id,
         rating,
-        comment: review
+        content: review
       });
       
       toast.success("Your review has been submitted!");

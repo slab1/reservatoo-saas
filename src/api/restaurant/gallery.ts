@@ -4,16 +4,13 @@ import { handleApiError } from "../utils";
 import { RestaurantGalleryImage } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
 
-// Type-safe supabase client for tables that may not exist yet
-const db = supabase as any;
-
 /**
  * Restaurant gallery operations
  */
 export const restaurantGalleryApi = {
   getGallery: async (restaurantId: string): Promise<RestaurantGalleryImage[]> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from("restaurant_gallery")
         .select("*")
         .eq("restaurant_id", restaurantId);
@@ -23,7 +20,6 @@ export const restaurantGalleryApi = {
           context: 'get_gallery',
           restaurantId
         });
-        // Return empty array if table doesn't exist
         return [];
       }
       
@@ -39,7 +35,7 @@ export const restaurantGalleryApi = {
   
   addGalleryImage: async (image: Partial<RestaurantGalleryImage>): Promise<RestaurantGalleryImage | null> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from("restaurant_gallery")
         .insert({
           restaurant_id: image.restaurant_id,
@@ -69,7 +65,7 @@ export const restaurantGalleryApi = {
   
   deleteGalleryImage: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await db
+      const { error } = await supabase
         .from("restaurant_gallery")
         .delete()
         .eq("id", id);
@@ -94,7 +90,7 @@ export const restaurantGalleryApi = {
   
   updateGalleryImage: async (id: string, updates: Partial<RestaurantGalleryImage>): Promise<RestaurantGalleryImage | null> => {
     try {
-      const { data, error } = await db
+      const { data, error } = await supabase
         .from("restaurant_gallery")
         .update({
           url: updates.url,

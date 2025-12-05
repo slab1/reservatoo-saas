@@ -231,7 +231,10 @@ export interface LoyaltyTransaction {
   id: string;
   customer_id: string;
   points: number;
-  reason: string;
+  description?: string;
+  transaction_type: string;
+  restaurant_id?: string;
+  program_id?: string;
   created_at: string;
 }
 
@@ -304,18 +307,18 @@ export interface Chef {
   user_id: string;
 }
 
-// Review types
+// Review types - aligned with database schema
 export interface Review {
   id: string;
   restaurant_id: string;
-  customer_id: string;
+  user_id: string;
   rating: number;
-  comment?: string;
+  title?: string;
+  content?: string;
   created_at: string;
   updated_at: string;
   helpful_count: number;
-  owner_response?: string;
-  owner_response_at?: string;
+  is_verified?: boolean;
 }
 
 export interface ReviewWithUser extends Review {
