@@ -418,7 +418,7 @@ export default function Profile() {
                                       {new Date(reservation.reservation_date).toLocaleDateString()} at {reservation.reservation_time}
                                     </div>
                                     <p className="text-sm mt-1">
-                                      {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
+                                      {reservation.guest_count} {reservation.guest_count === 1 ? 'person' : 'people'}
                                     </p>
                                   </div>
                                   <Button variant="outline" size="sm">

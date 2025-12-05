@@ -14,6 +14,30 @@ import { IngredientForm } from './IngredientForm';
 import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
 
+interface StockLevelItem {
+  id: string;
+  current_quantity: number;
+  ingredient_id: string;
+  ingredients?: {
+    minimum_stock_level?: number;
+    cost_per_unit?: number;
+  };
+}
+
+interface TransactionItem {
+  id: string;
+  transaction_type: string;
+  quantity_change: number;
+  created_at: string;
+  ingredients?: {
+    name?: string;
+  };
+  profiles?: {
+    first_name?: string;
+    last_name?: string;
+  };
+}
+
 export function InventoryDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
@@ -23,7 +47,7 @@ export function InventoryDashboard() {
   const { data: stats } = useQuery({
     queryKey: ['inventory-stats'],
     queryFn: async () => {
-      const { data: stockData, error: stockError } = await supabase
+      const { data: stockData, error: stockError } = await (supabase as any)
         .from('stock_levels')
         .select(`
           *,
@@ -35,21 +59,22 @@ export function InventoryDashboard() {
 
       if (stockError) throw stockError;
 
-      const totalItems = stockData?.length || 0;
-      const lowStockItems = stockData?.filter(item => {
+      const items = (stockData || []) as StockLevelItem[];
+      const totalItems = items.length;
+      const lowStockItems = items.filter(item => {
         const minimumLevel = item.ingredients?.minimum_stock_level || 10;
         return item.current_quantity <= minimumLevel;
-      }).length || 0;
+      }).length;
 
-      const totalValue = stockData?.reduce((sum, item) => {
+      const totalValue = items.reduce((sum, item) => {
         const cost = item.ingredients?.cost_per_unit || 0;
         return sum + (item.current_quantity * cost);
-      }, 0) || 0;
+      }, 0);
 
-      const criticalItems = stockData?.filter(item => {
+      const criticalItems = items.filter(item => {
         const minimumLevel = item.ingredients?.minimum_stock_level || 10;
         return item.current_quantity <= minimumLevel * 0.5;
-      }).length || 0;
+      }).length;
 
       return {
         totalItems,
@@ -63,7 +88,7 @@ export function InventoryDashboard() {
   const { data: recentTransactions } = useQuery({
     queryKey: ['recent-transactions'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('stock_transactions')
         .select(`
           *,
@@ -79,7 +104,7 @@ export function InventoryDashboard() {
         .limit(5);
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as TransactionItem[];
     },
   });
 
@@ -205,7 +230,7 @@ export function InventoryDashboard() {
                       </div>
                        <div className="text-right">
                         <p className="text-sm font-medium">
-                          {(transaction as any).profiles?.first_name} {(transaction as any).profiles?.last_name}
+                          {transaction.profiles?.first_name} {transaction.profiles?.last_name}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(transaction.created_at).toLocaleDateString()}

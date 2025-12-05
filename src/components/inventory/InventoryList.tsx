@@ -14,6 +14,23 @@ interface InventoryListProps {
   showLowStockOnly?: boolean;
 }
 
+interface InventoryItem {
+  id: string;
+  current_quantity: number;
+  ingredient_id: string;
+  last_updated?: string;
+  restaurant_location_id?: string;
+  ingredients?: {
+    id?: string;
+    name?: string;
+    category?: string;
+    unit_of_measure?: string;
+    description?: string;
+    minimum_stock_level?: number;
+    cost_per_unit?: number;
+  };
+}
+
 export function InventoryList({ searchTerm = '', showLowStockOnly = false }: InventoryListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -21,7 +38,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
   const { data: inventoryItems, isLoading } = useQuery({
     queryKey: ['inventory-list', searchTerm, showLowStockOnly],
     queryFn: async () => {
-      let query = supabase
+      let query = (supabase as any)
         .from('stock_levels')
         .select(`
           *,
@@ -37,15 +54,14 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
         `);
 
       if (showLowStockOnly) {
-        query = query.lte('current_quantity', 10); // Simple threshold instead of comparing to minimum_quantity
+        query = query.lte('current_quantity', 10);
       }
 
       const { data, error } = await query.order('current_quantity', { ascending: true });
 
       if (error) throw error;
 
-      // Filter by search term on the frontend
-      let filteredData = data || [];
+      let filteredData = (data || []) as InventoryItem[];
       if (searchTerm) {
         filteredData = filteredData.filter((item) =>
           item.ingredients?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -59,7 +75,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
 
   const deleteIngredientMutation = useMutation({
     mutationFn: async (ingredientId: string) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('ingredients')
         .delete()
         .eq('id', ingredientId);
@@ -70,7 +86,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
       queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
       toast({ title: 'Ingredient deleted successfully' });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: 'Error deleting ingredient',
         description: error.message,
@@ -131,7 +147,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => deleteIngredientMutation.mutate(item.ingredient_id)}
+                    onClick={() => item.ingredient_id && deleteIngredientMutation.mutate(item.ingredient_id)}
                     disabled={deleteIngredientMutation.isPending}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -179,8 +195,8 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               )}
 
               <div className="flex justify-between text-xs text-muted-foreground mt-3">
-                <span>Last updated: {new Date(item.last_updated).toLocaleDateString()}</span>
-                <span>Location: {item.restaurant_location_id}</span>
+                <span>Last updated: {item.last_updated ? new Date(item.last_updated).toLocaleDateString() : 'N/A'}</span>
+                <span>Location: {item.restaurant_location_id || 'N/A'}</span>
               </div>
             </CardContent>
           </Card>

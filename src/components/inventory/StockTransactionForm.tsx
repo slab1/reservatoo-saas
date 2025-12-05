@@ -24,6 +24,12 @@ const transactionSchema = z.object({
 
 type TransactionFormData = z.infer<typeof transactionSchema>;
 
+interface Ingredient {
+  id: string;
+  name: string;
+  unit_of_measure?: string;
+}
+
 export function StockTransactionForm() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -44,13 +50,13 @@ export function StockTransactionForm() {
   const { data: ingredients } = useQuery({
     queryKey: ['ingredients-for-transaction'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('ingredients')
         .select('id, name, unit_of_measure')
         .order('name');
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as Ingredient[];
     },
   });
 
@@ -58,11 +64,11 @@ export function StockTransactionForm() {
     mutationFn: async (data: TransactionFormData) => {
       if (!user) throw new Error('User not authenticated');
 
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('stock_transactions')
         .insert([{
           ingredient_id: data.ingredient_id,
-          restaurant_location_id: 'default', // You might want to make this dynamic
+          restaurant_location_id: 'default',
           transaction_type: data.transaction_type,
           quantity_change: data.transaction_type === 'out' ? -data.quantity_change : data.quantity_change,
           unit_cost: data.unit_cost || null,
@@ -79,7 +85,7 @@ export function StockTransactionForm() {
       toast({ title: 'Stock transaction recorded successfully' });
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: 'Error recording transaction',
         description: error.message,
@@ -112,7 +118,7 @@ export function StockTransactionForm() {
                 <SelectContent>
                   {ingredients?.map((ingredient) => (
                     <SelectItem key={ingredient.id} value={ingredient.id}>
-                      {ingredient.name} ({ingredient.unit_of_measure})
+                      {ingredient.name} ({ingredient.unit_of_measure || 'units'})
                     </SelectItem>
                   ))}
                 </SelectContent>

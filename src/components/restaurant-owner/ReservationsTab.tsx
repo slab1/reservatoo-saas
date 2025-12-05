@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { locationApi } from "@/api/location";
 import { Reservation, RestaurantLocation } from "@/api/types";
-import { Button } from "@/components/ui/button";
 
 export function ReservationsTab() {
   const { user } = useAuth();
@@ -20,8 +19,6 @@ export function ReservationsTab() {
       setLoading(true);
       setError(null);
       try {
-        // Get all locations for this owner's restaurant(s)
-        // Assuming user.id is restaurant_owner or restaurant_id
         const data = await locationApi.getByRestaurant(user.id);
         if (Array.isArray(data)) setLocations(data);
       } catch (err) {
@@ -39,8 +36,10 @@ export function ReservationsTab() {
       setLoading(true);
       setError(null);
       try {
-        const data = await reservationApi.getByLocationId(selectedLocation);
-        setReservations(data);
+        const data = await reservationApi.getByRestaurantId(selectedLocation);
+        if (Array.isArray(data)) {
+          setReservations(data);
+        }
       } catch (err) {
         setError("Failed to load reservations");
       } finally {
@@ -69,7 +68,7 @@ export function ReservationsTab() {
             <option value="">-- Select a location --</option>
             {locations.map(loc => (
               <option key={loc.id} value={loc.id}>
-                {loc.address}, {loc.city}
+                {typeof loc.address === 'object' ? JSON.stringify(loc.address) : loc.address}
               </option>
             ))}
           </select>
@@ -85,7 +84,7 @@ export function ReservationsTab() {
                   <tr>
                     <th className="border px-2 py-1">Date</th>
                     <th className="border px-2 py-1">Time</th>
-                    <th className="border px-2 py-1">Party Size</th>
+                    <th className="border px-2 py-1">Guests</th>
                     <th className="border px-2 py-1">Status</th>
                     <th className="border px-2 py-1">Customer</th>
                   </tr>
@@ -95,7 +94,7 @@ export function ReservationsTab() {
                     <tr key={res.id}>
                       <td className="border px-2 py-1">{res.reservation_date}</td>
                       <td className="border px-2 py-1">{res.reservation_time}</td>
-                      <td className="border px-2 py-1">{res.party_size}</td>
+                      <td className="border px-2 py-1">{res.guest_count}</td>
                       <td className="border px-2 py-1">{res.status}</td>
                       <td className="border px-2 py-1">{res.user?.first_name} {res.user?.last_name}</td>
                     </tr>

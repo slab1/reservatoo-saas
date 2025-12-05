@@ -48,7 +48,7 @@ export function ReservationTableRow({
         <div className="font-medium">{reservation.reservation_date}</div>
         <div className="text-sm text-muted-foreground">{reservation.reservation_time}</div>
       </TableCell>
-      <TableCell>{reservation.party_size}</TableCell>
+      <TableCell>{reservation.guest_count}</TableCell>
       <TableCell>
         {typeof reservation.location === 'object' && reservation.location ? 
           (reservation.location as any).restaurant?.name || "Unknown Restaurant" : 

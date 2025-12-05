@@ -180,7 +180,7 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Party Size</p>
                       <p className="text-sm text-muted-foreground">
-                        {reservation.party_size} {reservation.party_size === 1 ? "guest" : "guests"}
+                        {reservation.guest_count} {reservation.guest_count === 1 ? "guest" : "guests"}
                       </p>
                     </div>
                   </div>

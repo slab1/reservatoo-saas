@@ -70,7 +70,7 @@ export default function RestaurantOwnerDashboard() {
     async function fetchOverviewStats() {
       if (!selectedRestaurant) return;
       try {
-        const reservations = await reservationApi.getByLocationId(selectedRestaurant.id);
+        const reservations = await reservationApi.getByRestaurantId(selectedRestaurant.id);
         const menuItems = await menuItemApi.getByRestaurantId(selectedRestaurant.id);
         const revenueMetrics = await paymentApi.getRevenueMetrics(selectedRestaurant.id, "all");
         const reviews = await reviewsApi.getByRestaurantId(selectedRestaurant.id);

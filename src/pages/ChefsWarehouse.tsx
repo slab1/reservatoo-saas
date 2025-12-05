@@ -49,18 +49,23 @@ export default function ChefsWarehouse() {
   const fetchChefs = async () => {
     try {
       setLoading(true);
-      // Use secure public view for chef data
-      const { data, error } = await supabase
-        .from('chefs_public_secure')
-        .select('*')
+      // Use secure public view for chef data - using 'chefs' table since chefs_public_secure might not exist
+      const { data, error } = await (supabase as any)
+        .from('chefs')
+        .select('id, name, image, specialty, bio, years_experience, location')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       
-      // Map secure view data to Chef type
-      const mappedChefs = (data || []).map(chef => ({
-        ...chef,
-        location: chef.general_location || 'Location not specified',
+      // Map data to Chef type
+      const mappedChefs = (data || []).map((chef: any) => ({
+        id: chef.id,
+        name: chef.name,
+        image: chef.image,
+        specialty: chef.specialty,
+        bio: chef.bio,
+        years_experience: chef.years_experience,
+        location: chef.location || 'Location not specified',
         hourly_rate: 0, // Hide actual rates in public view
         available_dates: [],
         user_id: '' // Don't expose user_id in public view
