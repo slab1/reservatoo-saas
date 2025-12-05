@@ -58,9 +58,9 @@ export const useAnalytics = (dateRange: string = '30d') => {
 
       if (profilesError) throw profilesError;
 
-      // Fetch reviews for rating
-      const { data: reviews, error: reviewsError } = await (supabase as any)
-        .from('restaurant_reviews')
+      // Fetch reviews for rating (using correct table name)
+      const { data: reviews, error: reviewsError } = await supabase
+        .from('reviews')
         .select('rating');
 
       if (reviewsError) throw reviewsError;
