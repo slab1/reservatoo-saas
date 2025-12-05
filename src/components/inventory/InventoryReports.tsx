@@ -8,7 +8,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Download, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+
+interface TransactionData {
+  id: string;
+  ingredient_id: string;
+  quantity_change: number;
+  unit_cost?: number;
+  ingredients?: {
+    name?: string;
+    category?: string;
+    unit_of_measure?: string;
+  };
+}
+
+interface StockLevelData {
+  id: string;
+  current_quantity: number;
+  ingredients?: {
+    name?: string;
+    category?: string;
+    unit_of_measure?: string;
+    cost_per_unit?: number;
+  };
+}
 
 export function InventoryReports() {
   const [dateRange, setDateRange] = useState<{
@@ -18,7 +41,7 @@ export function InventoryReports() {
     from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     to: new Date(),
   });
-  const [reportType, setReportType] = useState( 'usage');
+  const [reportType, setReportType] = useState('usage');
 
   const { data: reportData, isLoading } = useQuery({
     queryKey: ['inventory-reports', reportType, dateRange],
@@ -27,7 +50,7 @@ export function InventoryReports() {
       if (!from || !to) return null;
 
       switch (reportType) {
-        case  'usage':
+        case 'usage':
           return await getUsageReport(from, to);
         case 'valuation':
           return await getValuationReport();
@@ -108,14 +131,14 @@ export function InventoryReports() {
       </Card>
 
       {/* Report Content */}
-      {reportType ===  'usage' && reportData && <UsageReport data={reportData} />}
+      {reportType === 'usage' && reportData && <UsageReport data={reportData} />}
       {reportType === 'valuation' && reportData && <ValuationReport data={reportData} />}
       {reportType === 'trends' && reportData && <TrendsReport data={reportData} />}
     </div>
   );
 }
 
-function UsageReport({ data }: { data: any}) {
+function UsageReport({ data }: { data: any }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Card>
@@ -147,7 +170,7 @@ function UsageReport({ data }: { data: any}) {
       <Card>
         <CardHeader>
           <CardTitle>Usage Trends</CardTitle>
-          <CardDescription>Daily any over time</CardDescription>
+          <CardDescription>Daily usage over time</CardDescription>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
@@ -229,6 +252,8 @@ function ValuationReport({ data }: { data: any }) {
 }
 
 function TrendsReport({ data }: { data: any }) {
+  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
+
   return (
     <div className="space-y-6">
       <Card>
@@ -298,7 +323,7 @@ function TrendsReport({ data }: { data: any }) {
 
 // Helper functions for data fetching
 async function getUsageReport(from: Date, to: Date) {
-  const { data } = await supabase
+  const { data } = await (supabase as any)
     .from('stock_transactions')
     .select(`
       *,
@@ -308,9 +333,10 @@ async function getUsageReport(from: Date, to: Date) {
     .gte('created_at', from.toISOString())
     .lte('created_at', to.toISOString());
 
-  // Process data for any report
-  const topUsed = data
-    ?.reduce((acc: any[], transaction) => {
+  const transactions = (data || []) as TransactionData[];
+  
+  const topUsed = transactions
+    .reduce((acc: any[], transaction) => {
       const existing = acc.find(item => item.id === transaction.ingredient_id);
       if (existing) {
         existing.totalUsed += Math.abs(transaction.quantity_change);
@@ -334,18 +360,20 @@ async function getUsageReport(from: Date, to: Date) {
 }
 
 async function getValuationReport() {
-  const { data } = await supabase
+  const { data } = await (supabase as any)
     .from('stock_levels')
     .select(`
       *,
       ingredients:ingredient_id (name, category, unit_of_measure, cost_per_unit)
     `);
 
-  const totalValue = data?.reduce((sum, item) => 
-    sum + (item.current_quantity * (item.ingredients?.cost_per_unit || 0)), 0) || 0;
+  const stockLevels = (data || []) as StockLevelData[];
 
-  const categoryValue = data
-    ?.reduce((acc: any[], item) => {
+  const totalValue = stockLevels.reduce((sum, item) => 
+    sum + (item.current_quantity * (item.ingredients?.cost_per_unit || 0)), 0);
+
+  const categoryValue = stockLevels
+    .reduce((acc: any[], item) => {
       const category = item.ingredients?.category || 'Other';
       const value = item.current_quantity * (item.ingredients?.cost_per_unit || 0);
       
@@ -359,8 +387,8 @@ async function getValuationReport() {
     }, [])
     .sort((a: any, b: any) => b.value - a.value);
 
-  const highValueItems = data
-    ?.map(item => ({
+  const highValueItems = stockLevels
+    .map(item => ({
       name: item.ingredients?.name,
       quantity: item.current_quantity,
       unit: item.ingredients?.unit_of_measure,
@@ -397,5 +425,3 @@ function convertToCSV(data: any): string {
   
   return `${headers}\n${rows}`;
 }
-
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];

@@ -71,7 +71,7 @@ export function IngredientForm() {
 
   const createIngredientMutation = useMutation({
     mutationFn: async (data: IngredientFormData) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('ingredients')
         .insert([{
           name: data.name,
@@ -90,7 +90,7 @@ export function IngredientForm() {
       toast({ title: 'Ingredient created successfully' });
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: 'Error creating ingredient',
         description: error.message,

@@ -127,7 +127,7 @@ export function RestaurantRegistrationForm() {
 
       // Create marketing opt-in record if user opted in
       if (data.marketingOptIn) {
-        await supabase
+        await (supabase as any)
           .from("marketing_subscribers")
           .insert({
             restaurant_id: restaurant.id,

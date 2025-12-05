@@ -22,7 +22,7 @@ export default function ChefBookingDetails() {
   
   const { data: bookingResponse, isLoading, refetch } = useQuery({
     queryKey: ['chef-booking', id],
-    queryFn: () => chefBookingApi.getById(parseInt(id || '0')),
+    queryFn: () => chefBookingApi.getById(id || ''),
     enabled: !!id,
   });
 
