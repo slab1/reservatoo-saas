@@ -3211,8 +3211,16 @@ export type Database = {
         Args: { _customer_id: string; _restaurant_id: string }
         Returns: boolean
       }
+      can_access_restaurant_wrapper: {
+        Args: { p_restaurant_id: string; p_user_id: string }
+        Returns: boolean
+      }
       can_manage_restaurant: {
         Args: { _customer_id: string; _restaurant_id: string }
+        Returns: boolean
+      }
+      can_manage_restaurant_wrapper: {
+        Args: { p_restaurant_id: string; p_user_id: string }
         Returns: boolean
       }
       can_manage_role:
@@ -3497,8 +3505,16 @@ export type Database = {
         Args: { _customer_id: string; _group_name: string }
         Returns: boolean
       }
+      has_role_group_wrapper: {
+        Args: { p_group: string; p_user_id: string }
+        Returns: boolean
+      }
       has_role_level: {
         Args: { _customer_id: string; _min_level: number }
+        Returns: boolean
+      }
+      has_role_wrapper: {
+        Args: { p_role: string; p_user_id: string }
         Returns: boolean
       }
       increment_helpful_count: {
