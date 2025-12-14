@@ -92,15 +92,22 @@ export const tableApi = {
   ) => {
     try {
       const { data, error } = await supabase.rpc('get_available_tables', {
-        location_id,
-        reservation_date,
-        reservation_time,
-        party_size,
+        p_location_id: location_id,
+        p_reservation_date: reservation_date,
+        p_reservation_time: reservation_time,
+        p_party_size: party_size,
       });
 
       if (error) throw error;
       return data || [];
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_available_tables',
+        location_id,
+        reservation_date,
+        reservation_time,
+        party_size
+      });
       handleApiError(error);
       return [];
     }
