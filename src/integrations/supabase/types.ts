@@ -3225,16 +3225,16 @@ export type Database = {
       }
       can_manage_role:
         | {
+            Args: { manager_role: string; target_role: string }
+            Returns: boolean
+          }
+        | { Args: { target_role: string }; Returns: boolean }
+        | {
             Args: {
               restaurant_id?: string
               target_role: string
               user_id: string
             }
-            Returns: boolean
-          }
-        | { Args: { target_role: string }; Returns: boolean }
-        | {
-            Args: { manager_role: string; target_role: string }
             Returns: boolean
           }
       can_view_all_reservations: { Args: never; Returns: boolean }
@@ -3269,8 +3269,8 @@ export type Database = {
         Returns: Json
       }
       cleanup_audit_logs:
-        | { Args: { retention_days?: number }; Returns: number }
         | { Args: never; Returns: number }
+        | { Args: { retention_days?: number }; Returns: number }
       cleanup_expired_password_resets: { Args: never; Returns: undefined }
       create_default_customization_settings: {
         Args: { new_restaurant_id: string }
@@ -3283,6 +3283,14 @@ export type Database = {
       create_subscription_secure:
         | {
             Args: {
+              p_customer_id: string
+              p_plan: string
+              p_started_at?: string
+            }
+            Returns: number
+          }
+        | {
+            Args: {
               billing_cycle_param?: string
               country_code_param: string
               plan_id_param: string
@@ -3291,14 +3299,6 @@ export type Database = {
               user_id_param: string
             }
             Returns: Json
-          }
-        | {
-            Args: {
-              p_customer_id: string
-              p_plan: string
-              p_started_at?: string
-            }
-            Returns: number
           }
       decrement_helpful_count: {
         Args: { review_id: string }
@@ -3321,10 +3321,10 @@ export type Database = {
       }
       get_available_tables: {
         Args: {
-          location_id: string
-          party_size: number
-          reservation_date: string
-          reservation_time: string
+          p_location_id: string
+          p_party_size: number
+          p_reservation_date: string
+          p_reservation_time: string
         }
         Returns: {
           capacity: number
@@ -3360,6 +3360,15 @@ export type Database = {
       }
       get_regional_features:
         | {
+            Args: { country_code?: string }
+            Returns: {
+              feature_key: string
+              feature_name: string
+              is_available: boolean
+              restrictions: Json
+            }[]
+          }
+        | {
             Args: { country_code_param: string; plan_id_param: string }
             Returns: {
               customization_notes: string
@@ -3370,16 +3379,17 @@ export type Database = {
               regional_restriction: string
             }[]
           }
+      get_regional_features_secure:
         | {
             Args: { country_code?: string }
             Returns: {
+              compliance_level: string
               feature_key: string
               feature_name: string
               is_available: boolean
               restrictions: Json
             }[]
           }
-      get_regional_features_secure:
         | {
             Args: {
               country_code_param: string
@@ -3396,17 +3406,16 @@ export type Database = {
               regional_restriction: string
             }[]
           }
+      get_regional_pricing:
         | {
             Args: { country_code?: string }
             Returns: {
-              compliance_level: string
-              feature_key: string
-              feature_name: string
-              is_available: boolean
-              restrictions: Json
+              currency: string
+              price_multiplier: number
+              region: string
+              tax_rate: number
             }[]
           }
-      get_regional_pricing:
         | {
             Args: { country_code_param: string; plan_id_param: string }
             Returns: {
@@ -3419,16 +3428,17 @@ export type Database = {
               tax_rate: number
             }[]
           }
+      get_regional_pricing_secure:
         | {
             Args: { country_code?: string }
             Returns: {
+              compliance_notes: string
               currency: string
               price_multiplier: number
               region: string
               tax_rate: number
             }[]
           }
-      get_regional_pricing_secure:
         | {
             Args: {
               country_code_param: string
@@ -3444,16 +3454,6 @@ export type Database = {
               price_monthly: number
               price_yearly: number
               pricing_strategy: string
-              tax_rate: number
-            }[]
-          }
-        | {
-            Args: { country_code?: string }
-            Returns: {
-              compliance_notes: string
-              currency: string
-              price_multiplier: number
-              region: string
               tax_rate: number
             }[]
           }
@@ -3553,6 +3553,14 @@ export type Database = {
       update_regional_pricing_secure:
         | {
             Args: {
+              country_code: string
+              price_multiplier: number
+              tax_rate: number
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
               country_code_param: string
               new_price_monthly: number
               new_price_yearly: number
@@ -3561,19 +3569,7 @@ export type Database = {
             }
             Returns: boolean
           }
-        | {
-            Args: {
-              country_code: string
-              price_multiplier: number
-              tax_rate: number
-            }
-            Returns: boolean
-          }
       update_restaurant_appearance_settings:
-        | {
-            Args: { restaurant_uuid: string; settings_data: Json }
-            Returns: Json
-          }
         | {
             Args: {
               accent_color?: string
@@ -3587,11 +3583,11 @@ export type Database = {
             }
             Returns: boolean
           }
-      update_restaurant_waitlist_settings:
         | {
             Args: { restaurant_uuid: string; settings_data: Json }
             Returns: Json
           }
+      update_restaurant_waitlist_settings:
         | {
             Args: {
               custom_messages?: Json
@@ -3603,18 +3599,21 @@ export type Database = {
             }
             Returns: boolean
           }
+        | {
+            Args: { restaurant_uuid: string; settings_data: Json }
+            Returns: Json
+          }
       user_can_access_restaurant: {
         Args: { restaurant_uuid: string; user_uuid: string }
         Returns: boolean
       }
       user_has_role:
-        | { Args: { required_role: string; user_id: string }; Returns: boolean }
         | { Args: { role_name: string; user_id: number }; Returns: boolean }
+        | { Args: { required_role: string; user_id: string }; Returns: boolean }
       user_roles:
-        | { Args: { required_role: string; user_id: string }; Returns: boolean }
         | { Args: never; Returns: undefined }
-      validate_user_permission:
         | { Args: { required_role: string; user_id: string }; Returns: boolean }
+      validate_user_permission:
         | {
             Args: {
               permission_key: string
@@ -3623,6 +3622,7 @@ export type Database = {
             }
             Returns: boolean
           }
+        | { Args: { required_role: string; user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
