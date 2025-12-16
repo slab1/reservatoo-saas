@@ -13,6 +13,9 @@ export interface ReviewFormProps {
   onCancel?: () => void;
 }
 
+const MAX_REVIEW_LENGTH = 2000;
+const MIN_REVIEW_LENGTH = 10;
+
 export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: ReviewFormProps) {
   const { user } = useAuth();
   const [rating, setRating] = useState(0);
@@ -30,6 +33,16 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
     
     if (rating === 0) {
       toast.error("Please select a rating");
+      return;
+    }
+
+    if (review.trim().length < MIN_REVIEW_LENGTH) {
+      toast.error(`Review must be at least ${MIN_REVIEW_LENGTH} characters`);
+      return;
+    }
+
+    if (review.length > MAX_REVIEW_LENGTH) {
+      toast.error(`Review cannot exceed ${MAX_REVIEW_LENGTH} characters`);
       return;
     }
     
@@ -103,8 +116,13 @@ export function ReviewForm({ restaurantId, onReviewSubmitted, onCancel }: Review
             placeholder="Share your experience at this restaurant..."
             value={review}
             onChange={(e) => setReview(e.target.value)}
+            maxLength={MAX_REVIEW_LENGTH}
             className="min-h-[120px]"
           />
+          <div className="flex justify-between text-xs text-muted-foreground mt-1">
+            <span>{review.length < MIN_REVIEW_LENGTH ? `Minimum ${MIN_REVIEW_LENGTH} characters` : ''}</span>
+            <span>{review.length}/{MAX_REVIEW_LENGTH}</span>
+          </div>
         </div>
         
         <div className="flex gap-2">

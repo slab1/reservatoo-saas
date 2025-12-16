@@ -84,7 +84,7 @@ export function Hero() {
             <div className="space-y-6">
               <div className="aspect-square rounded-2xl overflow-hidden shadow-xl border border-white/20">
                 <img 
-                  src="https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=400&fit=crop" 
+                  src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=400&fit=crop" 
                   alt="Delicious cuisine" 
                   className="w-full h-full object-cover transition-all duration-700 hover:scale-105"
                 />
