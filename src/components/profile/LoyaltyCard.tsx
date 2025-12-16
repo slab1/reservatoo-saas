@@ -50,7 +50,7 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
         const pointsData = await loyaltyApi.getUserPointsWithHistory(user.id);
         const rewards = await loyaltyApi.getAvailableRewards();
         
-        setLoyaltyData(pointsData || { id: '', user_id: user.id, points: 0, tier: 'Bronze', created_at: '', updated_at: '' });
+        setLoyaltyData(pointsData || { id: '', customer_id: user.id, points: 0, tier: 'Bronze', created_at: '', updated_at: '' });
         setAvailableRewards(rewards);
       } catch (error) {
         console.error("Error loading loyalty data:", error);
@@ -210,7 +210,7 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
                 <div className="mt-3 space-y-2 max-h-40 overflow-y-auto">
                   {loyaltyData.transaction_history.map(transaction => (
                     <div key={transaction.id} className="text-sm flex justify-between p-2 border-b">
-                      <span>{transaction.reason}</span>
+                      <span>{transaction.description}</span>
                       <span className={`font-medium ${transaction.points > 0 ? 'text-green-600' : 'text-red-600'}`}>
                         {transaction.points > 0 ? '+' : ''}{transaction.points}
                       </span>

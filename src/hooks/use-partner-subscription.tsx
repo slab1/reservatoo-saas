@@ -36,7 +36,7 @@ export const usePartnerSubscription = () => {
       setError(null);
 
       // Get partner data with subscription plan
-      const { data: partnerData, error: partnerError } = await supabase
+      const response = await (supabase as any)
         .from('restaurant_partners')
         .select(`
           *,
@@ -47,6 +47,8 @@ export const usePartnerSubscription = () => {
         `)
         .eq('user_id', user.id)
         .single();
+      
+      const { data: partnerData, error: partnerError } = response;
 
       if (partnerError && partnerError.code !== 'PGRST116') {
         throw partnerError;

@@ -56,8 +56,8 @@ export function RestaurantsTable() {
   const canDeleteRestaurant = user?.role === 'superadmin';
   const canCreateRestaurant = user?.role === 'superadmin';
   const canEditRestaurant = user?.role === 'superadmin' || 
-                           user?.role === 'admin' || 
-                           user?.role === 'manager';
+                           user?.role === 'system_admin' || 
+                           user?.role === 'restaurant_owner';
 
   const handleEdit = (restaurant: Restaurant) => {
     if (canEditRestaurant) {

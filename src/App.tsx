@@ -56,7 +56,7 @@ import Features from "@/pages/Features";
 import RestaurantRegistration from "@/pages/RestaurantRegistration";
 import AuthSetup from "@/pages/AuthSetup";
 import EnhancedDashboard from "@/pages/EnhancedDashboard";
-
+import SeedDemoData from "@/pages/SeedDemoData";
 // Create a client
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -151,6 +151,7 @@ function App() {
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/restaurant-owner" element={<RestaurantOwner />} />
                 <Route path="/database-setup" element={<DatabaseSetup />} />
+                <Route path="/seed-demo-data" element={<SeedDemoData />} />
 
                 {/* Partnership Routes */}
                 <Route path="/partnership" element={<Partnership />} />

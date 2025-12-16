@@ -3,12 +3,24 @@ import { handleApiError } from './utils';
 
 export interface StockTransaction {
   id: string;
-  ingredient_id: string;
-  change: number;
-  reason?: string;
-  created_by: string;
   created_at: string;
-  updated_at: string;
+  created_by: string;
+  ingredient_id: string;
+  quantity_change: number;
+  transaction_type: string;
+  notes?: string;
+  stock_level_id?: string;
+  unit_cost?: number;
+  updated_at?: string;
+
+  // Joined fields
+  ingredients?: {
+    name?: string;
+  };
+  profiles?: {
+    first_name?: string;
+    last_name?: string;
+  } | null;
 }
 
 export const stockTransactionsApi = {

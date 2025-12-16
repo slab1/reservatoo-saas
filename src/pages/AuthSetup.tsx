@@ -55,7 +55,7 @@ export default function AuthSetup() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Admin Dashboard</span>
-                    {user?.role === 'admin' || user?.role === 'manager' ? (
+                    {user?.role === 'system_admin' || user?.role === 'restaurant_manager' ? (
                       <span className="text-green-600 text-sm">✓ Available</span>
                     ) : (
                       <span className="text-orange-600 text-sm">Requires upgrade</span>
@@ -89,7 +89,7 @@ export default function AuthSetup() {
                   </a>
                 </Button>
                 
-                {(user?.role === 'admin' || user?.role === 'manager') && (
+                {(user?.role === 'system_admin' || user?.role === 'restaurant_manager') && (
                   <Button asChild className="h-auto p-4">
                     <a href="/admin" className="flex flex-col items-center gap-2">
                       <span className="font-medium">Admin Dashboard</span>

@@ -114,11 +114,11 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
 
       const reservationData = {
         user_id: user.id,
-        restaurant_location_id: locationId,
+        restaurant_id: locationId,
         table_id: selectedTable,
         reservation_date: format(date, 'yyyy-MM-dd'),
         reservation_time: time,
-        party_size: parseInt(guests),
+        guest_count: parseInt(guests),
         special_requests: specialRequests || undefined,
         status: 'pending' as const,
       };

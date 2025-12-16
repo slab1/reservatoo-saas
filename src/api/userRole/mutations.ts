@@ -14,7 +14,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
       const { data: currentRoleData } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", currentUserId)
+        .eq("customer_id", currentUserId)
         .single();
 
       if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
@@ -25,7 +25,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
     const { data: existingRole } = await supabase
       .from("user_roles")
       .select("id")
-      .eq("user_id", userId)
+      .eq("customer_id", userId)
       .single();
 
     let data: any = null;
@@ -35,7 +35,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
       const response = await supabase
         .from("user_roles")
         .update({ role })
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .select()
         .single();
 
@@ -44,7 +44,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
     } else {
       const response = await supabase
         .from("user_roles")
-        .insert({ user_id: userId, role })
+        .insert({ customer_id: userId, role } as any)
         .select()
         .single();
 
@@ -73,7 +73,7 @@ export const createUserRole = async (userId: string, role: UserRole): Promise<Us
     const { data: existingRole } = await supabase
       .from("user_roles")
       .select("id")
-      .eq("user_id", userId)
+      .eq("customer_id", userId)
       .single();
 
     if (existingRole) {
@@ -82,7 +82,7 @@ export const createUserRole = async (userId: string, role: UserRole): Promise<Us
 
     const { data, error } = await supabase
       .from("user_roles")
-      .insert({ user_id: userId, role })
+      .insert({ customer_id: userId, role } as any)
       .select()
       .single();
 

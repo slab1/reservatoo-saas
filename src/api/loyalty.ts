@@ -14,12 +14,10 @@ export const loyaltyApi = {
    */
   getUserPoints: async (userId: string): Promise<LoyaltyPoints | null> => {
     try {
-      // We need to cast the table name to any to avoid TypeScript errors
-      // This is because the Supabase types don't know about our custom tables yet
       const { data, error } = await supabase
         .from('loyalty_points')
         .select("*")
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .single();
       
       if (error) {
@@ -30,7 +28,7 @@ export const loyaltyApi = {
         throw error;
       }
       
-      return data as unknown as LoyaltyPoints;
+      return data as LoyaltyPoints;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_user_points',
@@ -49,7 +47,7 @@ export const loyaltyApi = {
       const { data, error } = await supabase
         .from('loyalty_points')
         .insert({
-          user_id: userId,
+          customer_id: userId,
           points: 0,
           tier: "Bronze"
         })
@@ -58,7 +56,7 @@ export const loyaltyApi = {
       
       if (error) throw error;
       
-      return data as unknown as LoyaltyPoints;
+      return data as LoyaltyPoints;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'create_user_points',
@@ -81,9 +79,9 @@ export const loyaltyApi = {
       
       // Get the transaction history
       const { data: transactions, error: transactionError } = await supabase
-        .from('loyalty_transactions')
+        .from('loyalty_points_transactions')
         .select("*")
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .order("created_at", { ascending: false });
       
       if (transactionError) throw transactionError;
@@ -91,7 +89,7 @@ export const loyaltyApi = {
       // Combine the data
       return {
         ...pointsData,
-        transaction_history: transactions as LoyaltyTransaction[]
+        transaction_history: (transactions || []) as LoyaltyTransaction[]
       };
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
@@ -116,23 +114,26 @@ export const loyaltyApi = {
       }
       
       // Start a transaction
-      const { data: _, error: pointsError } = await supabase
+      const { error: pointsError } = await supabase
         .from('loyalty_points')
         .update({
           points: currentPoints.points + points,
           updated_at: new Date().toISOString()
         })
-        .eq("user_id", userId);
+        .eq("customer_id", userId);
       
       if (pointsError) throw pointsError;
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from('loyalty_transactions')
+        .from('loyalty_points_transactions')
         .insert({
-          user_id: userId,
+          customer_id: userId,
           points,
-          reason
+          description: reason,
+          restaurant_id: null,
+          program_id: null,
+          transaction_type: 'credit'
         });
       
       if (transactionError) throw transactionError;
@@ -178,7 +179,7 @@ export const loyaltyApi = {
             tier: newTier,
             updated_at: new Date().toISOString()
           })
-          .eq("user_id", userId);
+          .eq("customer_id", userId);
         
         if (error) throw error;
         
@@ -210,7 +211,7 @@ export const loyaltyApi = {
       
       if (error) throw error;
       
-      return data as LoyaltyReward[];
+      return (data || []) as LoyaltyReward[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_available_rewards'
@@ -257,7 +258,7 @@ export const loyaltyApi = {
           points: newPointsBalance,
           updated_at: new Date().toISOString()
         })
-        .eq("user_id", userId);
+        .eq("customer_id", userId);
       
       if (pointsError) throw pointsError;
       
@@ -265,7 +266,7 @@ export const loyaltyApi = {
       const { error: redemptionError } = await supabase
         .from('loyalty_redemptions')
         .insert({
-          user_id: userId,
+          customer_id: userId,
           reward_id: rewardId,
           points_used: typedReward.points_required
         });
@@ -274,11 +275,14 @@ export const loyaltyApi = {
       
       // Log the transaction
       const { error: transactionError } = await supabase
-        .from('loyalty_transactions')
+        .from('loyalty_points_transactions')
         .insert({
-          user_id: userId,
+          customer_id: userId,
           points: -typedReward.points_required,
-          reason: `Redeemed reward: ${typedReward.name}`
+          description: `Redeemed reward: ${typedReward.name}`,
+          restaurant_id: null,
+          program_id: null,
+          transaction_type: 'debit'
         });
       
       if (transactionError) throw transactionError;
@@ -304,12 +308,12 @@ export const loyaltyApi = {
       const { data, error } = await supabase
         .from('loyalty_redemptions')
         .select(`*, reward:reward_id(*)`)
-        .eq("user_id", userId)
+        .eq("customer_id", userId)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
       
-      return data as LoyaltyRedemption[];
+      return (data || []) as unknown as LoyaltyRedemption[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_user_redemption_history',

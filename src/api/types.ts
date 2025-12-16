@@ -89,8 +89,26 @@ export type Json =
   | { [key: string]: Json }
   | Json[];
 
-export type UserRole = 'user' | 'staff' | 'manager' | 'admin' | 'superadmin' | 'restaurant_owner';
+// User roles and types - aligned with restaurant booking system
+export type UserRole = 
+  | 'customer' 
+  | 'restaurant_staff' 
+  | 'inventory_manager'
+  | 'restaurant_manager' 
+  | 'restaurant_owner' 
+  | 'system_admin' 
+  | 'superadmin';
+
+export type RoleGroup = 'customer' | 'restaurant_staff' | 'partner' | 'admin';
+
 export type User = 'customer' | 'partner';
+
+export interface RoleHierarchy {
+  role: UserRole;
+  group: RoleGroup;
+  level: number;
+  description: string;
+}
 
 // Standardized API error response type
 export interface ApiErrorResponse {
@@ -101,21 +119,18 @@ export interface ApiErrorResponse {
 export type HandleApiErrorReturnType<T = null> = ApiErrorResponse;
 
 export interface Profile {
-  /**
-   * @deprecated The source of this address field is unclear and may need to be reviewed
-   * (e.g., is it stored directly in the profiles table, or derived from elsewhere?)
-   */
-  address: string;
   id: string;
   first_name: string;
   last_name: string;
   email: string;
   phone?: string;
+  address: string;
+  avatar_url?: string;
   staff_role?: string;
   employment_status?: 'active' | 'inactive' | 'terminated';
   hire_date?: string;
   termination_date?: string;
-  role?: string; // Make role optional to fix the Profile error
+  role?: string;
   created_at: string;
   updated_at: string;
   reservations?: Reservation[];
@@ -135,6 +150,7 @@ export interface Restaurant {
   updated_at: string;
   admin_id: string;
   locations?: RestaurantLocation[];
+  restaurant_locations?: RestaurantLocation[];
   menuCategories?: MenuCategory[];
   gallery?: RestaurantGalleryImage[];
 }
@@ -204,15 +220,17 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  user_id: string;
+  user_id?: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;
-  party_size: number;
+  guest_count: number;
   status: string;
   special_requests?: string;
+  contact_info?: Json;
+  estimated_duration?: number;
   created_at: string;
   updated_at: string;
   user?: Profile;
@@ -222,14 +240,16 @@ export interface Reservation {
 }
 
 export interface ReservationInput {
-  user_id: string;
-  restaurant_location_id?: string;
+  user_id?: string;
+  restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;
-  party_size: number;
+  guest_count: number;
   special_requests?: string;
   status?: string;
+  contact_info?: Json;
+  estimated_duration?: number;
 }
 
 // Restaurant deletion log
@@ -262,7 +282,7 @@ export interface PartnershipPlan {
 // Loyalty related types
 export interface LoyaltyPoints {
   id: string;
-  user_id: string;
+  customer_id: string;
   points: number;
   tier: string;
   created_at: string;
@@ -282,7 +302,7 @@ export interface LoyaltyReward {
 
 export interface LoyaltyRedemption {
   id: string;
-  user_id: string;
+  customer_id: string;
   reward_id: string;
   points_used: number;
   created_at: string;
@@ -291,9 +311,12 @@ export interface LoyaltyRedemption {
 
 export interface LoyaltyTransaction {
   id: string;
-  user_id: string;
+  customer_id: string;
   points: number;
-  reason: string;
+  description?: string;
+  transaction_type: string;
+  restaurant_id?: string;
+  program_id?: string;
   created_at: string;
 }
 
@@ -314,7 +337,7 @@ export interface WaitlistEntry {
 
 // Chef Booking types - Updated to match database schema
 export interface ChefBooking {
-  id: number;
+  id: string;
   chef_id: string;
   user_id: string;
   booking_date: string;
@@ -365,18 +388,18 @@ export interface Chef {
   user_id: string;
 }
 
-// Review types
+// Review types - aligned with database schema
 export interface Review {
   id: string;
   restaurant_id: string;
   user_id: string;
   rating: number;
-  comment?: string;
+  title?: string;
+  content?: string;
   created_at: string;
   updated_at: string;
   helpful_count: number;
-  owner_response?: string;
-  owner_response_at?: string;
+  is_verified?: boolean;
 }
 
 export interface ReviewWithUser extends Review {
@@ -395,6 +418,7 @@ export type UserType = {
   role: string;
   phone?: string;
   address?: string;
+  avatar_url?: string;
   reservations?: unknown[];
   createdAt?: string;
   user_metadata?: {

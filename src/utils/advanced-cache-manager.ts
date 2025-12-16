@@ -1,5 +1,12 @@
+import { ErrorHandler } from './error-handling';
 
-interface CacheEntry<T> {
+export interface CacheConfig {
+  ttl: number; // Time to live in milliseconds
+  maxSize: number; // Maximum cache size
+  enablePersistence?: boolean; // Store in localStorage
+}
+
+export interface CacheEntry<T> {
   data: T;
   timestamp: number;
   ttl: number;
@@ -7,206 +14,223 @@ interface CacheEntry<T> {
   lastAccessed: number;
 }
 
-interface CacheStats {
-  hits: number;
-  misses: number;
-  size: number;
-  hitRate: number;
-  evictions: number;
-}
+export class AdvancedCacheManager<T = any> {
+  private cache = new Map<string, CacheEntry<T>>();
+  private config: CacheConfig;
+  private cleanupInterval: NodeJS.Timeout | null = null;
 
-class AdvancedCacheManager {
-  private cache = new Map<string, CacheEntry<any>>();
-  private stats: CacheStats = {
-    hits: 0,
-    misses: 0,
-    size: 0,
-    hitRate: 0,
-    evictions: 0
-  };
-  private maxSize: number;
-  private defaultTTL: number;
-
-  constructor(maxSize = 1000, defaultTTL = 5 * 60 * 1000) { // 5 minutes default
-    this.maxSize = maxSize;
-    this.defaultTTL = defaultTTL;
-
-    // Cleanup expired entries every minute
-    setInterval(() => this.cleanup(), 60 * 1000);
+  constructor(config: CacheConfig) {
+    this.config = config;
+    this.startCleanupInterval();
+    
+    if (config.enablePersistence) {
+      this.loadFromStorage();
+    }
   }
 
-  set<T>(key: string, data: T, ttl?: number): void {
-    const now = Date.now();
-    const entry: CacheEntry<T> = {
-      data,
-      timestamp: now,
-      ttl: ttl || this.defaultTTL,
-      accessCount: 0,
-      lastAccessed: now
-    };
+  set(key: string, data: T, customTtl?: number): void {
+    try {
+      const ttl = customTtl || this.config.ttl;
+      const entry: CacheEntry<T> = {
+        data,
+        timestamp: Date.now(),
+        ttl,
+        accessCount: 0,
+        lastAccessed: Date.now(),
+      };
 
-    // If cache is full, evict LRU entry
-    if (this.cache.size >= this.maxSize && !this.cache.has(key)) {
-      this.evictLRU();
+      // Evict old entries if cache is full
+      if (this.cache.size >= this.config.maxSize) {
+        this.evictLeastRecentlyUsed();
+      }
+
+      this.cache.set(key, entry);
+
+      if (this.config.enablePersistence) {
+        this.saveToStorage(key, entry);
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, { context: 'AdvancedCacheManager.set', key });
     }
-
-    this.cache.set(key, entry);
-    this.updateStats();
   }
 
-  get<T>(key: string): T | null {
-    const entry = this.cache.get(key) as CacheEntry<T> | undefined;
-    
-    if (!entry) {
-      this.stats.misses++;
-      this.updateStats();
+  get(key: string): T | null {
+    try {
+      const entry = this.cache.get(key);
+      
+      if (!entry) {
+        return null;
+      }
+
+      const now = Date.now();
+      
+      // Check if entry has expired
+      if (now - entry.timestamp > entry.ttl) {
+        this.cache.delete(key);
+        this.removeFromStorage(key);
+        return null;
+      }
+
+      // Update access statistics
+      entry.accessCount++;
+      entry.lastAccessed = now;
+
+      return entry.data;
+    } catch (error) {
+      ErrorHandler.handle(error, { context: 'AdvancedCacheManager.get', key });
       return null;
     }
-
-    const now = Date.now();
-    
-    // Check if entry is expired
-    if (now - entry.timestamp > entry.ttl) {
-      this.cache.delete(key);
-      this.stats.misses++;
-      this.updateStats();
-      return null;
-    }
-
-    // Update access statistics
-    entry.accessCount++;
-    entry.lastAccessed = now;
-    
-    this.stats.hits++;
-    this.updateStats();
-    
-    return entry.data;
   }
 
   has(key: string): boolean {
     const entry = this.cache.get(key);
     if (!entry) return false;
-    
+
     const now = Date.now();
     if (now - entry.timestamp > entry.ttl) {
       this.cache.delete(key);
+      this.removeFromStorage(key);
       return false;
     }
-    
+
     return true;
   }
 
   delete(key: string): boolean {
     const result = this.cache.delete(key);
-    this.updateStats();
+    this.removeFromStorage(key);
     return result;
   }
 
   clear(): void {
     this.cache.clear();
-    this.stats = {
-      hits: 0,
-      misses: 0,
-      size: 0,
-      hitRate: 0,
-      evictions: 0
+    if (this.config.enablePersistence) {
+      localStorage.removeItem(this.getStorageKey());
+    }
+  }
+
+  getStats() {
+    const entries = Array.from(this.cache.values());
+    return {
+      size: this.cache.size,
+      maxSize: this.config.maxSize,
+      utilization: (this.cache.size / this.config.maxSize) * 100,
+      avgAccessCount: entries.reduce((sum, entry) => sum + entry.accessCount, 0) / entries.length || 0,
+      oldestEntry: Math.min(...entries.map(entry => entry.timestamp)) || Date.now(),
+      newestEntry: Math.max(...entries.map(entry => entry.timestamp)) || Date.now(),
     };
   }
 
-  // Cache with function memoization
-  async memoize<T>(
-    key: string,
-    fn: () => Promise<T>,
-    ttl?: number
-  ): Promise<T> {
-    const cached = this.get<T>(key);
-    if (cached !== null) {
-      return cached;
-    }
-
-    const result = await fn();
-    this.set(key, result, ttl);
-    return result;
-  }
-
-  // Batch operations
-  setMany<T>(entries: Array<[string, T, number?]>): void {
-    entries.forEach(([key, data, ttl]) => {
-      this.set(key, data, ttl);
-    });
-  }
-
-  getMany<T>(keys: string[]): Array<[string, T | null]> {
-    return keys.map(key => [key, this.get<T>(key)]);
-  }
-
-  private evictLRU(): void {
-    let oldestKey = '';
-    let oldestTime = Date.now();
+  private evictLeastRecentlyUsed(): void {
+    let lruKey = '';
+    let lruTime = Date.now();
 
     for (const [key, entry] of this.cache.entries()) {
-      if (entry.lastAccessed < oldestTime) {
-        oldestTime = entry.lastAccessed;
-        oldestKey = key;
+      if (entry.lastAccessed < lruTime) {
+        lruTime = entry.lastAccessed;
+        lruKey = key;
       }
     }
 
-    if (oldestKey) {
-      this.cache.delete(oldestKey);
-      this.stats.evictions++;
+    if (lruKey) {
+      this.cache.delete(lruKey);
+      this.removeFromStorage(lruKey);
     }
   }
 
-  private cleanup(): void {
-    const now = Date.now();
-    const keysToDelete: string[] = [];
+  private startCleanupInterval(): void {
+    this.cleanupInterval = setInterval(() => {
+      const now = Date.now();
+      const keysToDelete: string[] = [];
 
-    for (const [key, entry] of this.cache.entries()) {
-      if (now - entry.timestamp > entry.ttl) {
-        keysToDelete.push(key);
+      for (const [key, entry] of this.cache.entries()) {
+        if (now - entry.timestamp > entry.ttl) {
+          keysToDelete.push(key);
+        }
       }
+
+      keysToDelete.forEach(key => {
+        this.cache.delete(key);
+        this.removeFromStorage(key);
+      });
+    }, Math.min(this.config.ttl / 4, 60000)); // Cleanup every quarter TTL or 1 minute max
+  }
+
+  private getStorageKey(): string {
+    return `lovable_cache_${this.constructor.name}`;
+  }
+
+  private saveToStorage(key: string, entry: CacheEntry<T>): void {
+    try {
+      if (!this.config.enablePersistence) return;
+      
+      const storageKey = this.getStorageKey();
+      const existing = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      existing[key] = entry;
+      localStorage.setItem(storageKey, JSON.stringify(existing));
+    } catch (error) {
+      // Ignore storage errors - cache will still work in memory
     }
-
-    keysToDelete.forEach(key => this.cache.delete(key));
-    this.updateStats();
   }
 
-  private updateStats(): void {
-    this.stats.size = this.cache.size;
-    const total = this.stats.hits + this.stats.misses;
-    this.stats.hitRate = total > 0 ? (this.stats.hits / total) * 100 : 0;
+  private removeFromStorage(key: string): void {
+    try {
+      if (!this.config.enablePersistence) return;
+      
+      const storageKey = this.getStorageKey();
+      const existing = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      delete existing[key];
+      localStorage.setItem(storageKey, JSON.stringify(existing));
+    } catch (error) {
+      // Ignore storage errors
+    }
   }
 
-  getStats(): CacheStats {
-    return { ...this.stats };
-  }
+  private loadFromStorage(): void {
+    try {
+      const storageKey = this.getStorageKey();
+      const stored = localStorage.getItem(storageKey);
+      if (!stored) return;
 
-  // Restaurant-specific cache methods
-  cacheRestaurants(restaurants: any[], filters: string = 'all') {
-    this.set(`restaurants:${filters}`, restaurants, 10 * 60 * 1000); // 10 minutes
-  }
+      const entries = JSON.parse(stored);
+      const now = Date.now();
 
-  getCachedRestaurants(filters: string = 'all') {
-    return this.get<any[]>(`restaurants:${filters}`);
-  }
-
-  cacheUserReservations(userId: string, reservations: any[]) {
-    this.set(`reservations:${userId}`, reservations, 5 * 60 * 1000); // 5 minutes
-  }
-
-  getCachedUserReservations(userId: string) {
-    return this.get<any[]>(`reservations:${userId}`);
-  }
-
-  invalidateUserCache(userId: string) {
-    const keysToDelete: string[] = [];
-    for (const key of this.cache.keys()) {
-      if (key.includes(userId)) {
-        keysToDelete.push(key);
+      for (const [key, entry] of Object.entries(entries)) {
+        const cacheEntry = entry as CacheEntry<T>;
+        // Only load non-expired entries
+        if (now - cacheEntry.timestamp <= cacheEntry.ttl) {
+          this.cache.set(key, cacheEntry);
+        }
       }
+    } catch (error) {
+      // Ignore storage errors - start with empty cache
     }
-    keysToDelete.forEach(key => this.cache.delete(key));
+  }
+
+  destroy(): void {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
+    this.clear();
   }
 }
 
-export const advancedCache = new AdvancedCacheManager();
+// Singleton instances for common use cases
+export const restaurantCache = new AdvancedCacheManager({
+  ttl: 10 * 60 * 1000, // 10 minutes
+  maxSize: 100,
+  enablePersistence: true,
+});
+
+export const userCache = new AdvancedCacheManager({
+  ttl: 5 * 60 * 1000, // 5 minutes
+  maxSize: 50,
+  enablePersistence: false, // User data shouldn't be persisted
+});
+
+export const searchCache = new AdvancedCacheManager({
+  ttl: 2 * 60 * 1000, // 2 minutes
+  maxSize: 200,
+  enablePersistence: true,
+});

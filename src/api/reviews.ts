@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 
@@ -6,12 +7,12 @@ export interface Review {
   restaurant_id: string;
   user_id: string;
   rating: number;
-  comment?: string;
+  title?: string;
+  content?: string;
   created_at: string;
   updated_at: string;
   helpful_count: number;
-  owner_response?: string;
-  owner_response_at?: string;
+  is_verified?: boolean;
 }
 
 export interface ReviewWithUser extends Review {
@@ -27,12 +28,14 @@ export const reviewsApi = {
   getByRestaurantId: async (restaurantId: string): Promise<ReviewWithUser[]> => {
     try {
       const { data, error } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .select(`
           *,
           profiles:user_id (
             first_name,
-            last_name
+            last_name,
+            avatar_url,
+            full_name
           )
         `)
         .eq("restaurant_id", restaurantId)
@@ -40,9 +43,13 @@ export const reviewsApi = {
 
       if (error) throw error;
 
-      return (data || []).map(review => ({
+      return (data || []).map((review: any) => ({
         ...review,
-        user: review.profiles || { first_name: "", last_name: "" }
+        user: {
+          first_name: review.profiles?.first_name || review.profiles?.full_name?.split(' ')[0] || "",
+          last_name: review.profiles?.last_name || review.profiles?.full_name?.split(' ').slice(1).join(' ') || "",
+          avatar_url: review.profiles?.avatar_url
+        }
       })) as ReviewWithUser[];
     } catch (error) {
       handleApiError(error);
@@ -50,10 +57,10 @@ export const reviewsApi = {
     }
   },
 
-  create: async (review: Omit<Review, "id" | "created_at" | "updated_at" | "helpful_count" | "owner_response" | "owner_response_at">): Promise<Review | null> => {
+  create: async (review: { restaurant_id: string; user_id: string; rating: number; title?: string; content?: string }): Promise<Review | null> => {
     try {
       const { data, error } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .insert(review)
         .select()
         .single();
@@ -66,14 +73,14 @@ export const reviewsApi = {
     }
   },
 
-  addReview: async (review: Omit<Review, "id" | "created_at" | "updated_at" | "helpful_count" | "owner_response" | "owner_response_at">): Promise<Review | null> => {
+  addReview: async (review: { restaurant_id: string; user_id: string; rating: number; title?: string; content?: string }): Promise<Review | null> => {
     return reviewsApi.create(review);
   },
 
-  update: async (id: string, updates: Partial<Pick<Review, "rating" | "comment">>): Promise<Review | null> => {
+  update: async (id: string, updates: Partial<Pick<Review, "rating" | "title" | "content">>): Promise<Review | null> => {
     try {
       const { data, error } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .update(updates)
         .eq("id", id)
         .select()
@@ -90,7 +97,7 @@ export const reviewsApi = {
   delete: async (id: string): Promise<boolean> => {
     try {
       const { error } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .delete()
         .eq("id", id);
 
@@ -99,26 +106,6 @@ export const reviewsApi = {
     } catch (error) {
       handleApiError(error);
       return false;
-    }
-  },
-
-  addOwnerResponse: async (reviewId: string, response: string): Promise<Review | null> => {
-    try {
-      const { data, error } = await supabase
-        .from("restaurant_reviews")
-        .update({
-          owner_response: response,
-          owner_response_at: new Date().toISOString()
-        })
-        .eq("id", reviewId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data as Review;
-    } catch (error) {
-      handleApiError(error);
-      return null;
     }
   },
 
@@ -132,15 +119,15 @@ export const reviewsApi = {
 
       // Manually increment helpful count
       const { data: currentReview } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .select("helpful_count")
         .eq("id", reviewId)
         .single();
 
       if (currentReview) {
         await supabase
-          .from("restaurant_reviews")
-          .update({ helpful_count: currentReview.helpful_count + 1 })
+          .from("reviews")
+          .update({ helpful_count: (currentReview.helpful_count || 0) + 1 })
           .eq("id", reviewId);
       }
       
@@ -163,15 +150,15 @@ export const reviewsApi = {
 
       // Manually decrement helpful count
       const { data: currentReview } = await supabase
-        .from("restaurant_reviews")
+        .from("reviews")
         .select("helpful_count")
         .eq("id", reviewId)
         .single();
 
-      if (currentReview && currentReview.helpful_count > 0) {
+      if (currentReview && (currentReview.helpful_count || 0) > 0) {
         await supabase
-          .from("restaurant_reviews")
-          .update({ helpful_count: currentReview.helpful_count - 1 })
+          .from("reviews")
+          .update({ helpful_count: (currentReview.helpful_count || 0) - 1 })
           .eq("id", reviewId);
       }
       
@@ -190,7 +177,7 @@ export const reviewsApi = {
         .eq("user_id", userId);
 
       if (error) throw error;
-      return (data || []).map(like => like.review_id);
+      return (data || []).map((like: any) => like.review_id);
     } catch (error) {
       handleApiError(error);
       return [];

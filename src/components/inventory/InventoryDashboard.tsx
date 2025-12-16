@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -8,12 +8,36 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Search, Package, AlertTriangle, TrendingDown, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { stockTransactionsApi, StockTransaction } from '@/api/stockTransactions';
+import { supabase } from "@/integrations/supabase/client";
+import { StockTransaction } from '@/api/stockTransactions';
 import { InventoryList } from './InventoryList';
 import { IngredientForm } from './IngredientForm';
 import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
-import { supabase } from '@/integrations/supabase/client';
+
+interface StockLevelItem {
+  id: string;
+  current_quantity: number;
+  ingredient_id: string;
+  ingredients?: {
+    minimum_stock_level?: number;
+    cost_per_unit?: number;
+  };
+}
+
+interface TransactionItem {
+  id: string;
+  transaction_type: string;
+  quantity_change: number;
+  created_at: string;
+  ingredients?: {
+    name?: string;
+  };
+  profiles?: {
+    first_name?: string;
+    last_name?: string;
+  };
+}
 
 export function InventoryDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,7 +48,7 @@ export function InventoryDashboard() {
   const { data: stats } = useQuery({
     queryKey: ['inventory-stats'],
     queryFn: async () => {
-      const { data: stockData, error: stockError } = await supabase
+      const { data: stockData, error: stockError } = await (supabase as any)
         .from('stock_levels')
         .select(`
           *,
@@ -36,21 +60,22 @@ export function InventoryDashboard() {
 
       if (stockError) throw stockError;
 
-      const totalItems = stockData?.length || 0;
-      const lowStockItems = stockData?.filter(item => {
+      const items = (stockData || []) as StockLevelItem[];
+      const totalItems = items.length;
+      const lowStockItems = items.filter(item => {
         const minimumLevel = item.ingredients?.minimum_stock_level || 10;
         return item.current_quantity <= minimumLevel;
-      }).length || 0;
+      }).length;
 
-      const totalValue = stockData?.reduce((sum, item) => {
+      const totalValue = items.reduce((sum, item) => {
         const cost = item.ingredients?.cost_per_unit || 0;
         return sum + (item.current_quantity * cost);
-      }, 0) || 0;
+      }, 0);
 
-      const criticalItems = stockData?.filter(item => {
+      const criticalItems = items.filter(item => {
         const minimumLevel = item.ingredients?.minimum_stock_level || 10;
         return item.current_quantity <= minimumLevel * 0.5;
-      }).length || 0;
+      }).length;
 
       return {
         totalItems,
@@ -64,7 +89,23 @@ export function InventoryDashboard() {
   const { data: recentTransactions } = useQuery({
     queryKey: ['recent-transactions'],
     queryFn: async () => {
-      return await stockTransactionsApi.getRecent(5);
+      const { data, error } = await supabase
+        .from('stock_transactions')
+        .select(`
+          *,
+          ingredients:ingredient_id (
+            name
+          ),
+          profiles:created_by (
+            first_name,
+            last_name
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (error) throw error;
+      return (data || []) as unknown as StockTransaction[];
     },
   });
 
@@ -185,10 +226,13 @@ export function InventoryDashboard() {
                       <div>
                         <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
                         <p className="text-sm text-muted-foreground">
-                          {transaction.change > 0 ? '+' : ''}{transaction.change} units
+                          {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
                         </p>
                       </div>
                       <div className="text-right">
+                        <p className="text-sm font-medium">
+                          {transaction.profiles?.first_name} {transaction.profiles?.last_name}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(transaction.created_at).toLocaleDateString()}
                         </p>

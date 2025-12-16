@@ -58,9 +58,9 @@ export const useAnalytics = (dateRange: string = '30d') => {
 
       if (profilesError) throw profilesError;
 
-      // Fetch reviews for rating
+      // Fetch reviews for rating (using correct table name)
       const { data: reviews, error: reviewsError } = await supabase
-        .from('restaurant_reviews')
+        .from('reviews')
         .select('rating');
 
       if (reviewsError) throw reviewsError;
@@ -72,8 +72,9 @@ export const useAnalytics = (dateRange: string = '30d') => {
       // Mock revenue calculation (in real app, would come from payments/bookings)
       const totalRevenue = totalReservations * 75; // Average booking value
       
-      const avgRating = reviews && reviews.length > 0 
-        ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length 
+      const reviewsData = (reviews || []) as { rating: number }[];
+      const avgRating = reviewsData.length > 0 
+        ? reviewsData.reduce((sum, review) => sum + review.rating, 0) / reviewsData.length 
         : 0;
 
       // Mock growth calculations (would compare with previous period)

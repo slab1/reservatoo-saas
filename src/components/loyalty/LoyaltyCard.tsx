@@ -252,7 +252,7 @@ export function LoyaltyCard() {
                           <span className="text-muted-foreground">
                             {formatDistanceToNow(new Date(transaction.created_at), { addSuffix: true })}
                           </span>
-                          <p>{transaction.reason}</p>
+                          <p>{transaction.description}</p>
                         </div>
                         <div className={`font-medium ${transaction.points > 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {transaction.points > 0 ? '+' : ''}{transaction.points} pts

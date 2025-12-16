@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { staffApi, Staff} from "@/api/staff";
+import { staffApi, Staff } from "@/api/staff";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StaffRole } from "@/api/types";
+import { supabase } from "@/integrations/supabase/client";
 
 interface StaffFormProps {
   open: boolean;
@@ -68,12 +69,22 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
         });
       } else {
         // Create new staff member
-        const created = await staffApi.create({
-          ...formData,
-          role: "",
-          status: "active"
+        const newStaff = await staffApi.create({
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          email: formData.email,
+          phone: formData.phone,
+          staff_role: formData.staff_role,
+          employment_status: formData.employment_status,
+          status: formData.employment_status,
+          hire_date: formData.hire_date,
+          role: "staff",
         });
-        if (!created) throw new Error('Failed to add staff member.');
+
+        if (!newStaff) throw new Error('Failed to create staff member.');
+
+
+
         toast({
           title: "Staff member added",
           description: "The new staff member has been successfully added.",
@@ -147,8 +158,8 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="staff_role">Role</Label>
-              <Select 
-                value={formData.staff_role} 
+              <Select
+                value={formData.staff_role}
                 onValueChange={(value) => setFormData({ ...formData, staff_role: value as StaffRole })}
               >
                 <SelectTrigger>
@@ -168,8 +179,8 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
 
             <div className="space-y-2">
               <Label htmlFor="employment_status">Status</Label>
-              <Select 
-                value={formData.employment_status} 
+              <Select
+                value={formData.employment_status}
                 onValueChange={(value) => setFormData({ ...formData, employment_status: value as "active" | "inactive" | "terminated" })}
               >
                 <SelectTrigger>

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
-import { supabase } from '@/integrations/supabase/client';
-import { DatabaseSeeder } from '@/components/admin/DatabaseSeeder';
-import { SystemHealthDashboard } from '@/components/admin/SystemHealthDashboard';
+import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
+import { LocationsTable } from "@/components/admin/LocationsTable";
+import { UsersTable } from "@/components/admin/UsersTable";
+import { ReservationsTable } from "@/components/admin/ReservationsTable";
+import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
 import StaffDashboard from '@/pages/StaffDashboard';
 import RestaurantOwner from '@/pages/RestaurantOwner';
 import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
@@ -13,13 +14,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnalyticsDashboard';
 import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
 import { RealTimeMetrics } from '@/components/analytics/RealTimeMetrics';
-import { UsersTable } from '@/components/admin/UsersTable';
-import { RestaurantsTable } from '@/components/admin/RestaurantsTable';
 import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
-import { LocationsTable } from '@/components/admin/LocationsTable';
 import MarketingHub from '@/pages/MarketingHub';
 import { ReviewsList } from '@/components/reviews/ReviewsList';
 import { ErrorHandler } from '@/utils/error-handling';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -31,11 +30,11 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
 
   // Permission checks
-  const canManageUsers = user?.role === 'admin' || user?.role === 'superadmin';
-  const canCreateDemoPayments = user?.role === 'admin' || user?.role === 'superadmin';
-  const canManageDatabase = user?.role === 'admin' || user?.role === 'superadmin';
-  const canManageStaff = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
-  const isRestaurantOwner = user?.role === 'manager' || user?.role === 'admin' || user?.role === 'superadmin';
+  const canManageUsers = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canCreateDemoPayments = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canManageDatabase = user?.role === 'system_admin' || user?.role === 'superadmin';
+  const canManageStaff = user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
+  const isRestaurantOwner = user?.role === 'restaurant_owner' || user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
 
   useEffect(() => {
     const fetchAdminData = async () => {
@@ -257,11 +256,7 @@ export default function Admin() {
               <CardDescription>Initialize database with sample data</CardDescription>
             </CardHeader>
             <CardContent>
-              {isDatabaseConfigured ? (
-                <div className="text-green-500">Database is already configured.</div>
-              ) : (
-                <DatabaseSeeder />
-              )}
+              <div className="text-muted-foreground">Database management tools have been removed for production.</div>
             </CardContent>
           </Card>
         ) : (

@@ -15,11 +15,8 @@ interface Restaurant {
   locations?: Array<{
     id: string;
     restaurant_id: string;
-    address: string;
-    city: string;
-    state: string;
-    zip: string;
-    phone: string;
+    address: any;
+    contact_info: any;
   }>;
 }
 
@@ -54,14 +51,11 @@ export function useDashboardData(user: User | null) {
         .select(`
           id,
           name,
-          locations:restaurant_locations(
+          locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(
             id,
             restaurant_id,
             address,
-            city,
-            state,
-            zip,
-            phone
+            contact_info
           )
         `)
         .eq("admin_id", user.id);
@@ -70,7 +64,7 @@ export function useDashboardData(user: User | null) {
         throw restaurantError;
       }
       
-      setRestaurants(restaurantData || []);
+      setRestaurants((restaurantData as any) || []);
       
       // Calculate locations and reservations
       let locationCount = 0;
@@ -78,7 +72,7 @@ export function useDashboardData(user: User | null) {
       let pendingCount = 0;
       
       for (const restaurant of restaurantData || []) {
-        const locations = restaurant.locations || [];
+        const locations = Array.isArray(restaurant.locations) ? restaurant.locations : [];
         locationCount += locations.length;
         
         for (const location of locations) {

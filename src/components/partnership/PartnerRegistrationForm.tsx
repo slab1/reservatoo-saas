@@ -303,7 +303,8 @@ export const PartnerRegistrationForm: React.FC<PartnerRegistrationFormProps> = (
                 <div className="flex items-start space-x-3">
                   <Checkbox
                     id="acceptTerms"
-                    {...agreementForm.register('acceptTerms')}
+                    checked={agreementForm.watch('acceptTerms')}
+                    onCheckedChange={(checked) => agreementForm.setValue('acceptTerms', checked as boolean)}
                   />
                   <div className="text-sm">
                     <Label htmlFor="acceptTerms" className="font-medium">
@@ -323,7 +324,8 @@ export const PartnerRegistrationForm: React.FC<PartnerRegistrationFormProps> = (
                 <div className="flex items-start space-x-3">
                   <Checkbox
                     id="acceptPrivacy"
-                    {...agreementForm.register('acceptPrivacy')}
+                    checked={agreementForm.watch('acceptPrivacy')}
+                    onCheckedChange={(checked) => agreementForm.setValue('acceptPrivacy', checked as boolean)}
                   />
                   <div className="text-sm">
                     <Label htmlFor="acceptPrivacy" className="font-medium">
@@ -343,7 +345,8 @@ export const PartnerRegistrationForm: React.FC<PartnerRegistrationFormProps> = (
                 <div className="flex items-start space-x-3">
                   <Checkbox
                     id="marketingEmails"
-                    {...agreementForm.register('marketingEmails')}
+                    checked={agreementForm.watch('marketingEmails')}
+                    onCheckedChange={(checked) => agreementForm.setValue('marketingEmails', checked as boolean)}
                   />
                   <div className="text-sm">
                     <Label htmlFor="marketingEmails" className="font-medium">

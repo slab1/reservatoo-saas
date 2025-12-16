@@ -9,51 +9,87 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CalendarDays, Clock, TrendingUp, Users, AlertTriangle, UserCheck } from "lucide-react";
 
+// Define a type for the data directly returned from the Supabase 'profiles' table
+type ProfileFromSupabase = Omit<StaffProfile, 'address' | 'reservations'> & {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  staff_role: StaffRole | null;
+  employment_status: string | null;
+  hire_date: string | null;
+  termination_date: string | null;
+  created_at: string;
+  updated_at: string;
+  phone: string | null;
+  email: string | null;
+  role: string; // This 'role' seems to be a system role, not staff_role
+};
+
 const PAGE_SIZE = 20;
 async function fetchStaffMetrics(page: number, search: string, roleFilter: StaffRole | "all"): Promise<{
   staff: StaffProfile[];
   recentHires: StaffProfile[];
   upcomingSchedules: unknown[];
-  performanceMetrics: unknown;
+  performanceMetrics: {
+    totalStaff: number;
+    activeStaff: number;
+    averageTenure: number;
+    departmentDistribution: Record<StaffRole, number>;
+  };
   totalCount: number;
 }> {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
-  let query = supabase
+  // Cast supabase to any to prevent "Type instantiation is excessively deep" which occurs with complex partial selections
+  let query = (supabase as any)
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role, address", { count: "exact" })
-    .eq("role", "staff");
-  if (roleFilter !== "all") query = query.eq("staff_role", roleFilter);
-  if (search) query = query.ilike("first_name", `%${search}%`);
-  const { data: staff, error, count } = await query.range(from, to);
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role", { count: 'exact' });
+
+  if (roleFilter !== "all") {
+    query = query.eq("staff_role", roleFilter);
+  }
+
+  if (search) {
+    query = query.ilike("first_name", `%${search}%`);
+  }
+
+  const { data: profilesData, error, count } = await query.range(from, to) as {
+    data: ProfileFromSupabase[] | null;
+    error: any;
+    count: number | null
+  };
   if (error) throw error;
-  // Ensure all staff objects have the 'address' property (fallback to empty string if missing)
-  const staffWithAddress = (staff || []).map((s) => ({
-    ...(s ?? {}),
-    address: s?.address ?? "",
-  }));
-  const recentHires = [...staffWithAddress]
+
+  // Map the fetched data to StaffProfile, adding default values for missing fields
+  const staff: StaffProfile[] = (profilesData || []).map(s => ({
+    ...s,
+    address: '', // Default value as it's not in the select query
+    reservations: [], // Default value as it's not in the select query
+  })) as StaffProfile[]; // Assert to StaffProfile after adding missing fields
+
+  const recentHires = [...staff]
     .filter((m) => m.hire_date)
     .sort((a, b) => new Date(b.hire_date || "").getTime() - new Date(a.hire_date || "").getTime())
     .slice(0, 5);
+
   return {
-    staff: staffWithAddress as StaffProfile[],
-    recentHires: recentHires as StaffProfile[],
+    staff: staff,
+    recentHires: recentHires,
     upcomingSchedules: [],
     performanceMetrics: {
-      totalStaff: count || 0,
-      activeStaff: staffWithAddress.filter(s => s.employment_status === 'active').length || 0,
-      averageTenure: calculateAverageTenure(staffWithAddress),
-      departmentDistribution: calculateDepartmentDistribution(staffWithAddress)
+      totalStaff: count || 0, // Use count from Supabase for total staff
+      activeStaff: staff.filter(s => s.employment_status === 'active').length || 0,
+      averageTenure: calculateAverageTenure(staff),
+      departmentDistribution: calculateDepartmentDistribution(staff)
     },
-    totalCount: count || 0
+    totalCount: count || 0, // Pass the total count
   };
 }
 
 function calculateAverageTenure(staff: StaffProfile[]): number {
   const activeStaff = staff.filter(s => s.employment_status === 'active' && s.hire_date);
   if (activeStaff.length === 0) return 0;
-  
+
   const totalDays = activeStaff.reduce((sum, member) => {
     const hireDate = new Date(member.hire_date!);
     const today = new Date();
@@ -61,7 +97,7 @@ function calculateAverageTenure(staff: StaffProfile[]): number {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return sum + diffDays;
   }, 0);
-  
+
   return Math.round(totalDays / activeStaff.length);
 }
 
@@ -152,23 +188,6 @@ export default function StaffDashboard() {
 
 
   const { staff, recentHires, performanceMetrics, totalCount } = data!;
-  // Search and Filter UI
-  // Add above your staff list:
-  // (This is a simple example, you may want to move it to a subcomponent)
-
-  // ...existing code...
-
-  // Add this before the metrics/cards section:
-  // Search and Filter
-  // ---
-  //
-  // <div className="flex flex-col md:flex-row gap-4 mb-4 items-center">
-  //   <input ... />
-  //   <select ... />
-  //   <span ...>{totalCount} staff found</span>
-  // </div>
-
-  // ---
 
   const statusCounts = {
     active: staff.filter(s => s.employment_status === 'active').length,
@@ -201,7 +220,7 @@ export default function StaffDashboard() {
       </div>
 
       {/* Search and Filter */}
-    
+
       <div className="flex flex-col md:flex-row gap-4 mb-4 items-center">
         <input
           type="text"
@@ -277,129 +296,67 @@ export default function StaffDashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Staff Utilization</CardTitle>
+            <CardTitle className="text-sm font-medium">Active Rate</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {performanceMetrics.totalStaff > 0 ? Math.round((statusCounts.active / performanceMetrics.totalStaff) * 100) : 0}%
+              {performanceMetrics.totalStaff > 0
+                ? Math.round((performanceMetrics.activeStaff / performanceMetrics.totalStaff) * 100)
+                : 0}%
             </div>
-            <Progress 
-              value={(statusCounts.active / performanceMetrics.totalStaff) * 100} 
-              className="mt-2"
-            />
+            <p className="text-xs text-muted-foreground">
+              {performanceMetrics.activeStaff} active out of {performanceMetrics.totalStaff} total
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Today</CardTitle>
+            <CardTitle className="text-sm font-medium">Departments</CardTitle>
             <UserCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{statusCounts.active}</div>
+            <div className="text-2xl font-bold">{Object.keys(performanceMetrics.departmentDistribution).length}</div>
             <p className="text-xs text-muted-foreground">
-              Staff working today
+              Active roles
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Department Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Department Distribution</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {Object.entries(performanceMetrics.departmentDistribution).map(([role, count]) => {
-              const numCount = count as number;
-              return (
-                <div key={role} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={getRoleBadgeVariant(role as StaffRole)}>
-                      {role.charAt(0).toUpperCase() + role.slice(1)}
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold tracking-tight">Recent Hires</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {recentHires.map((staff) => (
+            <Card key={staff.id}>
+              <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg">{staff.first_name} {staff.last_name}</CardTitle>
+                    <Badge variant={getRoleBadgeVariant(staff.staff_role as StaffRole)} className="mt-1">
+                      {staff.staff_role}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{numCount}</span>
-                    <div className="w-20">
-                      <Progress 
-                        value={(numCount / performanceMetrics.totalStaff) * 100} 
-                        className="h-2"
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Employment Status</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {Object.entries(statusCounts).map(([status, count]) => (
-              <div key={status} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Badge variant={getStatusBadgeVariant(status)}>
-                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                  <Badge variant={getStatusBadgeVariant(staff.employment_status || 'active')}>
+                    {staff.employment_status}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{count}</span>
-                  <div className="w-20">
-                    <Progress 
-                      value={(count / performanceMetrics.totalStaff) * 100} 
-                      className="h-2"
-                    />
-                  </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground mt-2">
+                  Hired: {new Date(staff.hire_date || "").toLocaleDateString()}
                 </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Hires */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Hires</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {recentHires.length > 0 ? (
-            <div className="space-y-4">
-              {recentHires.map((member) => (
-                <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-sm font-medium text-primary">
-                        {member.first_name?.[0]}{member.last_name?.[0]}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-medium">{member.first_name} {member.last_name}</p>
-                      <p className="text-sm text-muted-foreground">{member.email}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <Badge variant={getRoleBadgeVariant(member.staff_role as StaffRole)}>
-                      {member.staff_role}
-                    </Badge>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Hired {new Date(member.hire_date!).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              ))}
+              </CardContent>
+            </Card>
+          ))}
+          {recentHires.length === 0 && (
+            <div className="col-span-full text-center text-muted-foreground py-8">
+              No recent hires found.
             </div>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">No recent hires</p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

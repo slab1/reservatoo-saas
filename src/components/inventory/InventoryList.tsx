@@ -15,6 +15,8 @@ interface InventoryListProps {
   showLowStockOnly?: boolean;
 }
 
+
+
 export function InventoryList({ searchTerm = '', showLowStockOnly = false }: InventoryListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -29,9 +31,15 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
     queryKey: ['inventory-list', searchTerm, showLowStockOnly],
     queryFn: async () => {
       let items = await inventoryApi.getAll();
+
       if (showLowStockOnly) {
         items = items.filter(item => item.quantity <= (item.min_stock || 10));
       }
+
+      // Sort by quantity ascending
+      items.sort((a, b) => a.quantity - b.quantity);
+
+      // Filter by search term on the frontend
       if (searchTerm) {
         items = items.filter(item =>
           item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -43,15 +51,14 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
   });
 
   const deleteIngredientMutation = useMutation({
-    mutationFn: async (ingredientId: string) => {
-      const success = await inventoryApi.delete(ingredientId);
-      if (!success) throw new Error('Failed to delete ingredient');
+    mutationFn: async (id: string) => {
+      await inventoryApi.delete(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
       toast({ title: 'Ingredient deleted successfully' });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast({
         title: 'Error deleting ingredient',
         description: error.message,
@@ -182,7 +189,6 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
 
               <div className="flex justify-between text-xs text-muted-foreground mt-3">
                 <span>Last updated: {new Date(item.updated_at).toLocaleDateString()}</span>
-                <span>ID: {item.id}</span>
               </div>
             </CardContent>
           </Card>

@@ -19,15 +19,15 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
     queryFn: async () => {
       // Fetch customer data and analytics
       const [reservationsResult, reviewsResult, loyaltyResult] = await Promise.all([
-        supabase
+        (supabase as any)
           .from("reservations")
           .select("*")
-          .eq("restaurant_location_id", restaurantId),
-        supabase
+          .eq("restaurant_id", restaurantId),
+        (supabase as any)
           .from("restaurant_reviews")
           .select("*")
           .eq("restaurant_id", restaurantId),
-        supabase
+        (supabase as any)
           .from("loyalty_points")
           .select("*")
       ]);

@@ -8,7 +8,13 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "supabase": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli",
+    "supabase:status": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli status",
+    "supabase:start": "docker run --rm -v ${PWD}:/workspace -w /workspace -p 54321:54321 -p 54322:54322 -p 54323:54323 -p 54324:54324 -p 54325:54325 supabase/cli start",
+    "supabase:stop": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli stop",
+    "supabase:db:reset": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli db reset",
+    "supabase:db:push": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli db push"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

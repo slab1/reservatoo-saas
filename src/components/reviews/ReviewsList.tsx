@@ -212,7 +212,7 @@ export function ReviewsList({ restaurantId, limit = 5, showAddReview = true }: R
                         </div>
                       </div>
                     </div>
-                    <p className="mt-2">{review.comment}</p>
+                    <p className="mt-2">{review.content}</p>
                     <div className="flex gap-4 mt-3">
                       <Button 
                         variant="ghost" 

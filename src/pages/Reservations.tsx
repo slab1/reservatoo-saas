@@ -154,7 +154,7 @@ export default function ReservationsPage() {
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">
-                        {reservation.party_size} {reservation.party_size === 1 ? "guest" : "guests"}
+                        {reservation.guest_count} {reservation.guest_count === 1 ? "guest" : "guests"}
                       </span>
                     </div>
                     

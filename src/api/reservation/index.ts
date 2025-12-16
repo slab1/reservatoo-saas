@@ -1,11 +1,11 @@
 
-import { getReservationsByUserId, getReservationsByLocationId, getReservationById, getAllReservations } from './queries';
+import { getReservationsByUserId, getReservationsByRestaurantId, getReservationById, getAllReservations } from './queries';
 import { createReservation, updateReservation, cancelReservation, deleteReservation, updateReservationStatus } from './mutations';
 import { subscribeToReservationStatusChanges } from './subscriptions';
 
 export const reservationApi = {
   getByUserId: getReservationsByUserId,
-  getByLocationId: getReservationsByLocationId,
+  getByRestaurantId: getReservationsByRestaurantId,
   getById: getReservationById,
   getAll: getAllReservations,
   create: createReservation,

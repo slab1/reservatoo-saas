@@ -11,6 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarDays, Clock, MapPin, Users, ChefHat, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
+import { useInputValidation } from '@/hooks/use-input-validation';
+import { useInputSanitization } from '@/hooks/use-security';
 
 interface ChefBookingFormProps {
   chef: Chef;
@@ -20,6 +22,8 @@ interface ChefBookingFormProps {
 
 export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormProps) {
   const { user } = useAuth();
+  const { validateInput } = useInputValidation();
+  const { sanitizeInput } = useInputSanitization();
   const [formData, setFormData] = useState({
     booking_date: '',
     booking_time: '',
@@ -42,9 +46,9 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
         booking_time: bookingData.booking_time,
         duration: bookingData.duration,
         guest_count: bookingData.guest_count,
-        location: bookingData.location,
-        special_requests: bookingData.special_requests,
-        menu_description: bookingData.menu_description,
+        location: sanitizeInput(bookingData.location),
+        special_requests: sanitizeInput(bookingData.special_requests),
+        menu_description: sanitizeInput(bookingData.menu_description),
         total_amount: totalAmount
       });
     },
@@ -68,6 +72,19 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
     // Validate required fields
     if (!formData.booking_date || !formData.booking_time || !formData.location) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+
+    // Validate inputs for security
+    const validationRules = {
+      location: { required: true, minLength: 5, maxLength: 200, noScripts: true },
+      special_requests: { maxLength: 1000, noScripts: true },
+      menu_description: { maxLength: 1000, noScripts: true }
+    };
+
+    const locationValidation = validateInput(formData.location, validationRules.location);
+    if (!locationValidation.isValid) {
+      toast.error('Please enter a valid location address');
       return;
     }
 

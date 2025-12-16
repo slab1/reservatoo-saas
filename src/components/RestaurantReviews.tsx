@@ -161,7 +161,7 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
                 </div>
               </div>
               <div className="mt-3">
-                {review.comment}
+                {review.content}
               </div>
               
               <div className="mt-3 flex justify-end">

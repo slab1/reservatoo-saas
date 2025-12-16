@@ -1,7 +1,28 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { UserRole } from "./types";
+import { UserRole, RoleGroup } from "./types";
+
+// Role hierarchy aligned with restaurant booking system
+const ROLE_HIERARCHY: Record<UserRole, number> = {
+  superadmin: 100,
+  system_admin: 90,
+  restaurant_owner: 80,
+  restaurant_manager: 70,
+  inventory_manager: 60,
+  restaurant_staff: 50,
+  customer: 10,
+};
+
+const ROLE_GROUPS: Record<UserRole, RoleGroup> = {
+  superadmin: 'admin',
+  system_admin: 'admin',
+  restaurant_owner: 'partner',
+  restaurant_manager: 'partner',
+  inventory_manager: 'restaurant_staff',
+  restaurant_staff: 'restaurant_staff',
+  customer: 'customer',
+};
 
 export const roleApi = {
   getRoleStats: async (): Promise<Record<UserRole, number>> => {
@@ -13,12 +34,13 @@ export const roleApi = {
       if (error) throw error;
 
       const stats: Record<UserRole, number> = {
-        user: 0,
-        staff: 0,
-        manager: 0,
-        admin: 0,
-        superadmin: 0,
+        customer: 0,
+        restaurant_staff: 0,
+        inventory_manager: 0,
+        restaurant_manager: 0,
         restaurant_owner: 0,
+        system_admin: 0,
+        superadmin: 0,
       };
 
       data?.forEach((item) => {
@@ -31,68 +53,89 @@ export const roleApi = {
     } catch (error) {
       handleApiError(error);
       return {
-        user: 0,
-        staff: 0,
-        manager: 0,
-        admin: 0,
-        superadmin: 0,
+        customer: 0,
+        restaurant_staff: 0,
+        inventory_manager: 0,
+        restaurant_manager: 0,
         restaurant_owner: 0,
+        system_admin: 0,
+        superadmin: 0,
       };
     }
   },
 
-  hasPermission: async (userId: string, requiredRole: UserRole): Promise<boolean> => {
+  hasPermission: async (customerId: string, requiredRole: UserRole): Promise<boolean> => {
     try {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId)
-        .single();
+      // Use security definer function for role level check
+      const { data, error } = await supabase.rpc("has_role_level", {
+        _customer_id: customerId,
+        _min_level: ROLE_HIERARCHY[requiredRole]
+      });
 
       if (error) return false;
-
-      const ROLE_HIERARCHY: Record<UserRole, number> = {
-        superadmin: 5,
-        admin: 4,  
-        restaurant_owner: 3,
-        manager: 2,
-        staff: 1,
-        user: 0,
-      };
-
-      const userRole = data?.role as UserRole;
-      return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
+      return data ?? false;
     } catch (error) {
       return false;
     }
   },
 
   canManageRole: async (managerRole: UserRole, targetRole: UserRole): Promise<boolean> => {
-    const ROLE_HIERARCHY: Record<UserRole, number> = {
-      superadmin: 5,
-      admin: 4,
-      restaurant_owner: 3,
-      manager: 2,
-      staff: 1,
-      user: 0,
-    };
-
     return ROLE_HIERARCHY[managerRole] > ROLE_HIERARCHY[targetRole];
   },
 
   getManageableRoles: (userRole: UserRole): UserRole[] => {
-    const ROLE_HIERARCHY: Record<UserRole, number> = {
-      superadmin: 5,
-      admin: 4,
-      restaurant_owner: 3,
-      manager: 2,
-      staff: 1,
-      user: 0,
-    };
-
     const userLevel = ROLE_HIERARCHY[userRole];
     return Object.entries(ROLE_HIERARCHY)
       .filter(([_, level]) => level < userLevel)
       .map(([role, _]) => role as UserRole);
+  },
+
+  getRoleGroup: (role: UserRole): RoleGroup => {
+    return ROLE_GROUPS[role];
+  },
+
+  hasRoleGroup: async (customerId: string, group: RoleGroup): Promise<boolean> => {
+    try {
+      // Use security definer function for role group check
+      const { data, error } = await supabase.rpc("has_role_group", {
+        _customer_id: customerId,
+        _group_name: group
+      });
+
+      if (error) return false;
+      return data ?? false;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  canAccessRestaurant: async (customerId: string, restaurantId: string): Promise<boolean> => {
+    try {
+      // Use security definer function for restaurant access check
+      const { data, error } = await supabase.rpc("can_access_restaurant", {
+        _customer_id: customerId,
+        _restaurant_id: restaurantId
+      });
+
+      if (error) return false;
+      return data ?? false;
+    } catch (error) {
+      return false;
+    }
+  },
+  
+  canManageRestaurant: async (customerId: string, restaurantId: string): Promise<boolean> => {
+    try {
+      // Use security definer function for restaurant management check
+      const { data, error } = await supabase.rpc("can_manage_restaurant", {
+        _customer_id: customerId,
+        _restaurant_id: restaurantId
+      });
+
+      if (error) return false;
+      return data ?? false;
+    } catch (error) {
+      return false;
+    }
   },
 };

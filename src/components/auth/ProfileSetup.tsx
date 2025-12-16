@@ -91,7 +91,7 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
           </Alert>
         )}
 
-        {user.role === 'user' && (
+        {user.role === 'customer' && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               Would you like to upgrade your account to access additional features?
@@ -99,7 +99,7 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
             
             <div className="grid gap-2">
               <Button 
-                onClick={() => updateUserRole('admin')}
+                onClick={() => updateUserRole('system_admin')}
                 disabled={isUpdatingRole}
                 variant="outline"
                 className="justify-start"
@@ -110,12 +110,12 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
                     Updating...
                   </>
                 ) : (
-                  'Upgrade to Admin'
+                  'Upgrade to System Admin'
                 )}
               </Button>
               
               <Button 
-                onClick={() => updateUserRole('manager')}
+                onClick={() => updateUserRole('restaurant_manager')}
                 disabled={isUpdatingRole}
                 variant="outline"
                 className="justify-start"
@@ -126,19 +126,19 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
                     Updating...
                   </>
                 ) : (
-                  'Upgrade to Manager'
+                  'Upgrade to Restaurant Manager'
                 )}
               </Button>
             </div>
             
             <p className="text-xs text-muted-foreground">
-              Admin: Full system access including user management<br/>
-              Manager: Restaurant management and staff oversight
+              System Admin: Full system access including user management<br/>
+              Restaurant Manager: Restaurant management and staff oversight
             </p>
           </div>
         )}
 
-        {(user.role === 'admin' || user.role === 'manager') && (
+        {(user.role === 'system_admin' || user.role === 'restaurant_manager' || user.role === 'superadmin') && (
           <Alert>
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>
