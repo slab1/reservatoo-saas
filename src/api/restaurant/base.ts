@@ -17,7 +17,7 @@ export const restaurantBaseApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*)
+          locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(*)
         `)
         .order("name");
 
@@ -43,7 +43,7 @@ export const restaurantBaseApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(*)
+          locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(*)
         `)
         .eq("id", id)
         .single();

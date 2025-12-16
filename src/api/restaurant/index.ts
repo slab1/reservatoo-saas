@@ -18,19 +18,15 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations!fk_restaurant_locations_restaurant(
+          locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(
             id,
             restaurant_id,
             address,
-            city,
-            state,
-            zip,
-            phone,
-            email,
-            operating_hours,
-            created_at,
-            updated_at,
-            deleted_at
+            contact_info,
+            coordinates,
+            is_primary,
+            timezone,
+            created_at
           )
         `);
 
@@ -72,19 +68,15 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations!fk_restaurant_locations_restaurant(
+          locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(
             id,
             restaurant_id,
             address,
-            city,
-            state,
-            zip,
-            phone,
-            email,
-            operating_hours,
-            created_at,
-            updated_at,
-            deleted_at
+            contact_info,
+            coordinates,
+            is_primary,
+            timezone,
+            created_at
           ),
           gallery:restaurant_gallery(*)
         `)

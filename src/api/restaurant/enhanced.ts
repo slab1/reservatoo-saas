@@ -34,7 +34,7 @@ export const enhancedRestaurantApi = {
       .from('restaurants')
       .select(`
         *,
-        locations:restaurant_locations (
+        locations:restaurant_locations!restaurant_locations_restaurant_id_fkey (
           id,
           restaurant_id,
           address,
