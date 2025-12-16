@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { WaitlistEntry as WaitlistEntryType } from '@/api/types';
@@ -64,7 +63,7 @@ export const waitlistApi = {
   },
 
   // Create a new waitlist entry
-  create: async (entry: Omit<WaitlistEntry, "id" | "created_at" | "updated_at">): Promise<WaitlistEntry | null> => {
+  create: async (entry: Omit<WaitlistEntry, "id" | "jion_time" | "seated_time">): Promise<WaitlistEntry | null> => {
     try {
       const { data, error } = await supabase
         .from("waitlist")
@@ -88,7 +87,7 @@ export const waitlistApi = {
     try {
       const { data, error } = await supabase
         .from("waitlist")
-        .update({ status, updated_at: new Date().toISOString() })
+        .update({ status, seated_time: status === 'seated' ? new Date().toISOString() : undefined })
         .eq("id", id)
         .select()
         .single();
@@ -105,13 +104,13 @@ export const waitlistApi = {
   },
 
   // Update estimated wait time
-  updateWaitTime: async (id: string, estimatedWaitTime: number): Promise<WaitlistEntry | null> => {
+  updateWaitTime: async (id: string, quotedWaitTime: number): Promise<WaitlistEntry | null> => {
     try {
       const { data, error } = await supabase
         .from("waitlist")
         .update({ 
-          estimated_wait_time: estimatedWaitTime,
-          updated_at: new Date().toISOString() 
+          estimated_wait_time: quotedWaitTime,
+          seated_time: new Date().toISOString() 
         })
         .eq("id", id)
         .select()
@@ -135,7 +134,7 @@ export const waitlistApi = {
         .from("waitlist")
         .update({ 
           notification_sent: true,
-          updated_at: new Date().toISOString() 
+          seated_time: new Date().toISOString() 
         })
         .eq("id", id)
         .select()

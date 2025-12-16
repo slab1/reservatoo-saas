@@ -15,8 +15,12 @@ import { reviewsApi } from './reviews';
 import { waitlistApi } from './waitlist';
 import { recurringReservationApi } from './recurringReservation';
 import { chefBookingApi } from './chefBooking';
+import { stockTransactionsApi, StockTransaction } from './stockTransactions';
 
 export * from './types';
+
+export { stockTransactionsApi };
+export type { StockTransaction };
 
 export default {
   auth: authApi,

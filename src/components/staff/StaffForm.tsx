@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { StaffProfile, StaffRole } from "@/api/types";
+import { staffApi, Staff} from "@/api/staff";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { StaffRole } from "@/api/types";
 
 interface StaffFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  staffMember?: StaffProfile | null;
+  staffMember?: Staff | null;
   onSuccess: () => void;
 }
 
@@ -38,7 +38,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
         email: staffMember.email || "",
         phone: staffMember.phone || "",
         staff_role: (staffMember.staff_role as StaffRole) || "waiter",
-        employment_status: staffMember.employment_status || "active",
+        employment_status: (staffMember.employment_status as "active" | "inactive" | "terminated") || "active",
         hire_date: staffMember.hire_date || "",
       });
     } else {
@@ -57,63 +57,28 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
       if (staffMember) {
         // Update existing staff member
-        const { error } = await supabase
-          .from("profiles")
-          .update({
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            email: formData.email,
-            phone: formData.phone,
-            staff_role: formData.staff_role,
-            employment_status: formData.employment_status,
-            hire_date: formData.hire_date,
-          })
-          .eq("id", staffMember.id);
-
-        if (error) throw error;
-
+        const updated = await staffApi.update(staffMember.id, formData);
+        if (!updated) throw new Error('Failed to update staff member.');
         toast({
           title: "Staff member updated",
           description: "The staff member has been successfully updated.",
         });
       } else {
-        // Check if email already exists
-        const { data: existing } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("email", formData.email)
-          .single();
-
-        if (existing) {
-          throw new Error("A staff member with this email already exists.");
-        }
-
         // Create new staff member
-        const { error } = await supabase
-          .from("profiles")
-          .insert({
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            email: formData.email,
-            phone: formData.phone,
-            staff_role: formData.staff_role,
-            employment_status: formData.employment_status,
-            hire_date: formData.hire_date,
-            role: "staff",
-          });
-
-        if (error) throw error;
-
+        const created = await staffApi.create({
+          ...formData,
+          role: "",
+          status: "active"
+        });
+        if (!created) throw new Error('Failed to add staff member.');
         toast({
           title: "Staff member added",
           description: "The new staff member has been successfully added.",
         });
       }
-
       onSuccess();
       onOpenChange(false);
     } catch (error) {

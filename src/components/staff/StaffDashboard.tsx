@@ -9,34 +9,44 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CalendarDays, Clock, TrendingUp, Users, AlertTriangle, UserCheck } from "lucide-react";
 
-async function fetchStaffMetrics(): Promise<{
+const PAGE_SIZE = 20;
+async function fetchStaffMetrics(page: number, search: string, roleFilter: StaffRole | "all"): Promise<{
   staff: StaffProfile[];
   recentHires: StaffProfile[];
-  upcomingSchedules: any[];
-  performanceMetrics: any;
+  upcomingSchedules: unknown[];
+  performanceMetrics: unknown;
+  totalCount: number;
 }> {
-  const { data: staff, error } = await supabase
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+  let query = supabase
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role")
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role, address", { count: "exact" })
     .eq("role", "staff");
-
+  if (roleFilter !== "all") query = query.eq("staff_role", roleFilter);
+  if (search) query = query.ilike("first_name", `%${search}%`);
+  const { data: staff, error, count } = await query.range(from, to);
   if (error) throw error;
-
-  const recentHires = [...(staff || [])]
+  // Ensure all staff objects have the 'address' property (fallback to empty string if missing)
+  const staffWithAddress = (staff || []).map((s) => ({
+    ...(s ?? {}),
+    address: s?.address ?? "",
+  }));
+  const recentHires = [...staffWithAddress]
     .filter((m) => m.hire_date)
     .sort((a, b) => new Date(b.hire_date || "").getTime() - new Date(a.hire_date || "").getTime())
     .slice(0, 5);
-
   return {
-    staff: (staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
-    recentHires: recentHires.map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[],
+    staff: staffWithAddress as StaffProfile[],
+    recentHires: recentHires as StaffProfile[],
     upcomingSchedules: [],
     performanceMetrics: {
-      totalStaff: staff?.length || 0,
-      activeStaff: staff?.filter(s => s.employment_status === 'active').length || 0,
-      averageTenure: calculateAverageTenure((staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[]),
-      departmentDistribution: calculateDepartmentDistribution((staff || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[])
-    }
+      totalStaff: count || 0,
+      activeStaff: staffWithAddress.filter(s => s.employment_status === 'active').length || 0,
+      averageTenure: calculateAverageTenure(staffWithAddress),
+      departmentDistribution: calculateDepartmentDistribution(staffWithAddress)
+    },
+    totalCount: count || 0
   };
 }
 
@@ -93,18 +103,27 @@ function getStatusBadgeVariant(status: string): "default" | "secondary" | "destr
   }
 }
 
+
 export default function StaffDashboard() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["staff-dashboard"],
-    queryFn: fetchStaffMetrics,
+  const [page, setPage] = React.useState(1);
+  const [search, setSearch] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState<StaffRole | "all">("all");
+  const {
+    data,
+    isLoading,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ["staff-dashboard", page, search, roleFilter],
+    queryFn: () => fetchStaffMetrics(page, search, roleFilter),
   });
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto p-6" aria-busy="true" aria-live="polite">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {[...Array(4)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i} className="animate-pulse" aria-label="Loading metric">
               <CardContent className="p-6">
                 <div className="h-8 bg-muted rounded mb-2"></div>
                 <div className="h-10 bg-muted rounded"></div>
@@ -121,16 +140,35 @@ export default function StaffDashboard() {
       <div className="container mx-auto p-6">
         <Card className="border-destructive">
           <CardContent className="p-6 text-center">
-            <AlertTriangle className="h-12 w-12 text-destructive mx-auto mb-4" />
+            <AlertTriangle className="h-12 w-12 text-destructive mx-auto mb-4" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-destructive mb-2">Error Loading Dashboard</h3>
-            <p className="text-muted-foreground">Unable to load staff dashboard data.</p>
+            <p className="text-muted-foreground">{error.message || "Unable to load staff dashboard data."}</p>
+            <Button aria-label="Retry loading dashboard" onClick={() => refetch()}>Retry</Button>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  const { staff, recentHires, performanceMetrics } = data!;
+
+  const { staff, recentHires, performanceMetrics, totalCount } = data!;
+  // Search and Filter UI
+  // Add above your staff list:
+  // (This is a simple example, you may want to move it to a subcomponent)
+
+  // ...existing code...
+
+  // Add this before the metrics/cards section:
+  // Search and Filter
+  // ---
+  //
+  // <div className="flex flex-col md:flex-row gap-4 mb-4 items-center">
+  //   <input ... />
+  //   <select ... />
+  //   <span ...>{totalCount} staff found</span>
+  // </div>
+
+  // ---
 
   const statusCounts = {
     active: staff.filter(s => s.employment_status === 'active').length,
@@ -147,19 +185,66 @@ export default function StaffDashboard() {
           <p className="text-muted-foreground">Monitor staff performance, schedules, and analytics</p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" aria-label="Go to staff management">
             <Link to="/staff">
               <Users className="h-4 w-4 mr-2" />
               Manage Staff
             </Link>
           </Button>
-          <Button asChild>
+          <Button asChild aria-label="View staff schedule">
             <Link to="/staff/schedule">
               <CalendarDays className="h-4 w-4 mr-2" />
               View Schedule
             </Link>
           </Button>
         </div>
+      </div>
+
+      {/* Search and Filter */}
+    
+      <div className="flex flex-col md:flex-row gap-4 mb-4 items-center">
+        <input
+          type="text"
+          placeholder="Search staff..."
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          className="input input-bordered px-3 py-2 rounded border"
+          aria-label="Search staff"
+        />
+        <select
+          value={roleFilter}
+          onChange={e => { setRoleFilter(e.target.value as StaffRole | "all"); setPage(1); }}
+          className="select select-bordered px-3 py-2 rounded border"
+          aria-label="Filter by role"
+        >
+          <option value="all">All Roles</option>
+          <option value="manager">Manager</option>
+          <option value="chef">Chef</option>
+          <option value="waiter">Waiter</option>
+          <option value="host">Host</option>
+          <option value="bartender">Bartender</option>
+          <option value="cleaner">Cleaner</option>
+          <option value="other">Other</option>
+        </select>
+        <span className="ml-auto text-sm text-muted-foreground">{totalCount} staff found</span>
+      </div>
+      {/* Pagination */}
+      <div className="flex justify-end items-center gap-2 mt-4">
+        <Button
+          aria-label="Previous page"
+          onClick={() => setPage(p => Math.max(1, p - 1))}
+          disabled={page === 1}
+        >
+          Previous
+        </Button>
+        <span className="text-sm">Page {page}</span>
+        <Button
+          aria-label="Next page"
+          onClick={() => setPage(p => p + 1)}
+          disabled={staff.length < PAGE_SIZE}
+        >
+          Next
+        </Button>
       </div>
 
       {/* Key Metrics */}

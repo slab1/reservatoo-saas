@@ -8,11 +8,12 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Search, Package, AlertTriangle, TrendingDown, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { stockTransactionsApi, StockTransaction } from '@/api/stockTransactions';
 import { InventoryList } from './InventoryList';
 import { IngredientForm } from './IngredientForm';
 import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
+import { supabase } from '@/integrations/supabase/client';
 
 export function InventoryDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,23 +64,7 @@ export function InventoryDashboard() {
   const { data: recentTransactions } = useQuery({
     queryKey: ['recent-transactions'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('stock_transactions')
-        .select(`
-          *,
-          ingredients:ingredient_id (
-            name
-          ),
-          profiles:created_by (
-            first_name,
-            last_name
-          )
-        `)
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-      return data || [];
+      return await stockTransactionsApi.getRecent(5);
     },
   });
 
@@ -195,18 +180,15 @@ export function InventoryDashboard() {
             <CardContent>
               {recentTransactions && recentTransactions.length > 0 ? (
                 <div className="space-y-2">
-                  {recentTransactions.map((transaction) => (
+                  {recentTransactions.map((transaction: StockTransaction) => (
                     <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
                       <div>
-                        <p className="font-medium">{transaction.ingredients?.name || 'Unknown Ingredient'}</p>
+                        <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
                         <p className="text-sm text-muted-foreground">
-                          {transaction.transaction_type} • {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
+                          {transaction.change > 0 ? '+' : ''}{transaction.change} units
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">
-                          {transaction.profiles?.first_name} {transaction.profiles?.last_name}
-                        </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(transaction.created_at).toLocaleDateString()}
                         </p>

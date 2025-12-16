@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { AlertTriangle, Edit, Trash2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { inventoryApi, InventoryItem } from '@/api/inventory';
+import { stockTransactionsApi, StockTransaction } from '@/api';
 import { useToast } from '@/hooks/use-toast';
 
 interface InventoryListProps {
@@ -18,59 +19,39 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch recent stock transactions
+  const { data: recentTransactions, isLoading: isLoadingTransactions } = useQuery({
+    queryKey: ['recent-stock-transactions'],
+    queryFn: async () => await stockTransactionsApi.getRecent(5),
+  });
+
   const { data: inventoryItems, isLoading } = useQuery({
     queryKey: ['inventory-list', searchTerm, showLowStockOnly],
     queryFn: async () => {
-      let query = supabase
-        .from('stock_levels')
-        .select(`
-          *,
-          ingredients:ingredient_id (
-            id,
-            name,
-            category,
-            unit_of_measure,
-            description,
-            minimum_stock_level,
-            cost_per_unit
-          )
-        `);
-
+      let items = await inventoryApi.getAll();
       if (showLowStockOnly) {
-        query = query.lte('current_quantity', 10); // Simple threshold instead of comparing to minimum_quantity
+        items = items.filter(item => item.quantity <= (item.min_stock || 10));
       }
-
-      const { data, error } = await query.order('current_quantity', { ascending: true });
-
-      if (error) throw error;
-
-      // Filter by search term on the frontend
-      let filteredData = data || [];
       if (searchTerm) {
-        filteredData = filteredData.filter((item) =>
-          item.ingredients?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.ingredients?.category?.toLowerCase().includes(searchTerm.toLowerCase())
+        items = items.filter(item =>
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.category.toLowerCase().includes(searchTerm.toLowerCase())
         );
       }
-
-      return filteredData;
+      return items;
     },
   });
 
   const deleteIngredientMutation = useMutation({
     mutationFn: async (ingredientId: string) => {
-      const { error } = await supabase
-        .from('ingredients')
-        .delete()
-        .eq('id', ingredientId);
-
-      if (error) throw error;
+      const success = await inventoryApi.delete(ingredientId);
+      if (!success) throw new Error('Failed to delete ingredient');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
       toast({ title: 'Ingredient deleted successfully' });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({
         title: 'Error deleting ingredient',
         description: error.message,
@@ -95,16 +76,52 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
     );
   }
 
+  // Optionally, render recent transactions at the top or bottom
+  // Example: render below inventory list
+
   return (
     <div className="space-y-4">
+      {/* Recent Transactions Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Transactions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoadingTransactions ? (
+            <div className="text-center text-muted-foreground py-4">Loading recent transactions...</div>
+          ) : recentTransactions && recentTransactions.length > 0 ? (
+            <div className="space-y-2">
+              {recentTransactions.map((transaction: StockTransaction) => (
+                <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
+                  <div>
+                    <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {transaction.change > 0 ? '+' : ''}{transaction.change} units
+                      {transaction.reason ? ` (${transaction.reason})` : ''}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(transaction.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-4">No recent transactions</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Inventory Items List */}
       {inventoryItems.map((item) => {
-        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
-        const stockPercentage = minimumLevel > 0 
-          ? Math.min((item.current_quantity / minimumLevel) * 100, 100)
+        const minimumLevel = item.min_stock || 10;
+        const stockPercentage = minimumLevel > 0
+          ? Math.min((item.quantity / minimumLevel) * 100, 100)
           : 100;
-        
-        const isLowStock = item.current_quantity <= minimumLevel;
-        const isCritical = item.current_quantity <= minimumLevel * 0.5;
+        const isLowStock = item.quantity <= minimumLevel;
+        const isCritical = item.quantity <= minimumLevel * 0.5;
 
         return (
           <Card key={item.id} className={isCritical ? 'border-destructive' : ''}>
@@ -112,9 +129,9 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <div>
-                    <CardTitle className="text-lg">{item.ingredients?.name || 'Unknown Ingredient'}</CardTitle>
+                    <CardTitle className="text-lg">{item.name || 'Unknown Ingredient'}</CardTitle>
                     <p className="text-sm text-muted-foreground">
-                      {item.ingredients?.category || 'No Category'} • {item.ingredients?.unit_of_measure || 'units'}
+                      {item.category || 'No Category'} • {item.unit || 'units'}
                     </p>
                   </div>
                   {isLowStock && (
@@ -131,7 +148,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => deleteIngredientMutation.mutate(item.ingredient_id)}
+                    onClick={() => deleteIngredientMutation.mutate(item.id)}
                     disabled={deleteIngredientMutation.isPending}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -143,44 +160,29 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div>
                   <p className="text-sm font-medium">Current Stock</p>
-                  <p className="text-2xl font-bold">{item.current_quantity || 0}</p>
+                  <p className="text-2xl font-bold">{item.quantity || 0}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Minimum Level</p>
                   <p className="text-lg">{minimumLevel}</p>
                 </div>
-                <div>
-                  <p className="text-sm font-medium">Unit Cost</p>
-                  <p className="text-lg">${(item.ingredients?.cost_per_unit || 0).toFixed(2)}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Total Value</p>
-                  <p className="text-lg font-semibold">
-                    ${((item.current_quantity || 0) * (item.ingredients?.cost_per_unit || 0)).toFixed(2)}
-                  </p>
-                </div>
+                {/* No unit cost or total value fields in InventoryItem, so these are omitted */}
               </div>
-              
+
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Stock Level</span>
                   <span>{stockPercentage.toFixed(0)}%</span>
                 </div>
-                <Progress 
-                  value={stockPercentage} 
+                <Progress
+                  value={stockPercentage}
                   className={`h-2 ${isCritical ? 'bg-destructive/20' : ''}`}
                 />
               </div>
 
-              {item.ingredients?.description && (
-                <p className="text-sm text-muted-foreground mt-3">
-                  {item.ingredients.description}
-                </p>
-              )}
-
               <div className="flex justify-between text-xs text-muted-foreground mt-3">
-                <span>Last updated: {new Date(item.last_updated).toLocaleDateString()}</span>
-                <span>Location: {item.restaurant_location_id}</span>
+                <span>Last updated: {new Date(item.updated_at).toLocaleDateString()}</span>
+                <span>ID: {item.id}</span>
               </div>
             </CardContent>
           </Card>

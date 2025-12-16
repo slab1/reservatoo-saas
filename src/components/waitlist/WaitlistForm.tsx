@@ -19,7 +19,7 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
   const [phone, setPhone] = useState("");
   const [partySize, setPartySize] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
-  const [estimatedWaitTime, setEstimatedWaitTime] = useState<string | undefined>(undefined);
+  const [quotedWitTime, setQuotedWaitTime] = useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
 
@@ -28,7 +28,7 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
     setPhone("");
     setPartySize("");
     setSpecialRequests("");
-    setEstimatedWaitTime(undefined);
+    setQuotedWaitTime(undefined);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,7 +49,7 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
         phone,
         party_size: parseInt(partySize),
         special_requests: specialRequests || undefined,
-        estimated_wait_time: estimatedWaitTime ? parseInt(estimatedWaitTime) : undefined,
+        quoted_wait_time: quotedWitTime ? parseInt(quotedWitTime) : undefined,
         status: "waiting" as const // Explicitly provide the status
       };
       
@@ -122,13 +122,13 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
         />
       </div>
       <div>
-        <Label htmlFor="estimatedWaitTime">Estimated Wait Time (minutes)</Label>
+        <Label htmlFor="quotedWitTime">Estimated Wait Time (minutes)</Label>
         <Input
           type="number"
-          id="estimatedWaitTime"
-          value={estimatedWaitTime}
-          onChange={(e) => setEstimatedWaitTime(e.target.value)}
-          placeholder="Estimated Wait Time"
+          id="quotedWitTime"
+          value={quotedWitTime}
+          onChange={(e) => setQuotedWaitTime(e.target.value)}
+          placeholder="Quoted Wait Time"
           min="0"
         />
       </div>

@@ -1,3 +1,85 @@
+// Loyalty Programs types
+export interface LoyaltyProgram {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description?: string;
+  points_per_visit: number;
+  points_per_spend: number;
+  reward_tiers: Record<string, any>;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+// Customer Preferences types
+export interface CustomerPreferences {
+  id: string;
+  customer_id: string;
+  seating_preference?: string[];
+  dietary_restrictions?: string[];
+  special_occasions?: Record<string, any>;
+  favorite_cuisines?: string[];
+  created_at: string;
+  updated_at: string;
+}
+// Table Combinations types
+export interface TableCombination {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  table_ids: string[];
+  min_party_size: number;
+  max_party_size: number;
+  is_active: boolean;
+  created_at: string;
+}
+// Availability Rules types
+export interface AvailabilityRule {
+  id: string;
+  restaurant_id: string;
+  rule_type: 'blackout' | 'special_hours' | 'capacity_modifier';
+  start_date: string;
+  end_date: string;
+  start_time?: string;
+  end_time?: string;
+  modification: Record<string, any>;
+  created_at: string;
+}
+// Restaurant Settings types
+export interface RestaurantSettings {
+  restaurant_id: string;
+  booking_window_days: number;
+  min_advance_booking_hours: number;
+  max_party_size: number;
+  default_seating_duration: number;
+  auto_confirm_limit?: number;
+  require_deposit?: boolean;
+  deposit_amount?: number;
+  cancellation_policy?: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+// Booking Audit Log types
+export interface BookingAuditLog {
+  id: string;
+  booking_id: string;
+  changed_by?: string;
+  change_type: 'created' | 'updated' | 'cancelled' | 'seated' | 'completed';
+  old_data?: Record<string, any>;
+  new_data?: Record<string, any>;
+  changed_at: string;
+}
+// Notification types
+export interface Notification {
+  id: string;
+  user_id: string;
+  type: 'booking_confirmation' | 'reminder' | 'cancellation' | 'waitlist_update' | 'review_request';
+  title: string;
+  message: string;
+  data?: Record<string, any>;
+  read: boolean;
+  created_at: string;
+}
 // Type definitions for our models
 export type Json =
   | string
@@ -217,18 +299,17 @@ export interface LoyaltyTransaction {
 
 // Waitlist types - Updated to match database
 export interface WaitlistEntry {
-  id?: string;
+  id: string;
   restaurant_id: string;
-  name: string;
-  phone: string;
+  customer_id?: string;
   party_size: number;
-  special_requests?: string;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
-  estimated_wait_time?: number;
-  created_at?: string;
-  updated_at?: string;
+  quoted_wait_time?: number;
+  join_time?: string;
+  seated_time?: string;
+  notes?: string;
+  phone_number?: string;
   notification_sent?: boolean;
-  user_id?: string;
 }
 
 // Chef Booking types - Updated to match database schema

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { supabase } from '@/integrations/supabase/client';
+import { inventoryApi } from '@/api/inventory';
 import { useToast } from '@/hooks/use-toast';
 
 const ingredientSchema = z.object({
@@ -71,26 +71,23 @@ export function IngredientForm() {
 
   const createIngredientMutation = useMutation({
     mutationFn: async (data: IngredientFormData) => {
-      const { error } = await supabase
-        .from('ingredients')
-        .insert([{
-          name: data.name,
-          category: data.category,
-          unit_of_measure: data.unit_of_measure,
-          description: data.description || null,
-          minimum_stock_level: data.minimum_stock_level || 0,
-          maximum_stock_level: data.maximum_stock_level || 0,
-          cost_per_unit: data.cost_per_unit || 0,
-        }]);
-
-      if (error) throw error;
+      const created = await inventoryApi.create({
+        name: data.name,
+        category: data.category,
+        unit: data.unit_of_measure,
+        quantity: 0,
+        min_stock: data.minimum_stock_level || 0,
+        max_stock: data.maximum_stock_level || 0,
+        is_active: true,
+      });
+      if (!created) throw new Error('Failed to create ingredient');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
       toast({ title: 'Ingredient created successfully' });
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({
         title: 'Error creating ingredient',
         description: error.message,

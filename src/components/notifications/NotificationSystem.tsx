@@ -5,72 +5,64 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { notificationsApi } from '@/api/notifications';
+import { useAuth } from '@/hooks/use-auth';
 
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  type: 'info' | 'success' | 'warning' | 'error';
-  read: boolean;
-  created_at: string;
-  action_url?: string;
-}
+import type { Notification } from '@/api/types';
 
-export const NotificationSystem: React.FC = () => {
+const NotificationSystem: React.FC = () => {
+  const { user, isLoading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  // Fetch notifications from API
   useEffect(() => {
-    // Simulate fetching notifications
-    const mockNotifications: Notification[] = [
-      {
-        id: '1',
-        title: 'New Reservation',
-        message: 'You have a new reservation for tomorrow at 7 PM',
-        type: 'info',
-        read: false,
-        created_at: new Date().toISOString(),
-        action_url: '/reservations'
-      },
-      {
-        id: '2',
-        title: 'System Update',
-        message: 'System maintenance completed successfully',
-        type: 'success',
-        read: false,
-        created_at: new Date(Date.now() - 3600000).toISOString()
-      },
-      {
-        id: '3',
-        title: 'Low Stock Alert',
-        message: 'Some ingredients are running low in inventory',
-        type: 'warning',
-        read: true,
-        created_at: new Date(Date.now() - 7200000).toISOString(),
-        action_url: '/inventory'
-      }
-    ];
+    if (!user || authLoading) return;
+    setLoading(true);
+    setError(null);
+    notificationsApi.getUserNotifications(user.id)
+      .then((data) => {
+        setNotifications(data);
+        setUnreadCount(data.filter(n => !n.read).length);
+      })
+      .catch((err) => {
+        setError('Failed to load notifications.');
+        toast.error('Failed to load notifications.');
+      })
+      .finally(() => setLoading(false));
+  }, [user, authLoading]);
 
-    setNotifications(mockNotifications);
-    setUnreadCount(mockNotifications.filter(n => !n.read).length);
-  }, []);
 
-  const markAsRead = (id: string) => {
-    setNotifications(prev => 
-      prev.map(notification => 
-        notification.id === id ? { ...notification, read: true } : notification
-      )
-    );
+  const markAsRead = async (id: string) => {
+    // Optimistic update
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
+    try {
+      await notificationsApi.markAsRead(id);
+    } catch (e) {
+      setError('Failed to mark as read.');
+      toast.error('Failed to mark notification as read.');
+    }
   };
 
-  const markAllAsRead = () => {
+  const markAllAsRead = async () => {
+    // Optimistic update
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     setUnreadCount(0);
+    try {
+      await Promise.all(
+        notifications.filter(n => !n.read).map(n => notificationsApi.markAsRead(n.id))
+      );
+    } catch (e) {
+      setError('Failed to mark all as read.');
+      toast.error('Failed to mark all notifications as read.');
+    }
   };
 
+  // Optionally implement removeNotification if you add a delete API endpoint
   const removeNotification = (id: string) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
     const notification = notifications.find(n => n.id === id);
@@ -106,6 +98,12 @@ export const NotificationSystem: React.FC = () => {
     return 'Just now';
   };
 
+  if (authLoading) {
+    return <div className="p-4 text-center">Loading...</div>;
+  }
+  if (!user) {
+    return <div className="p-4 text-center">Sign in to view notifications.</div>;
+  }
   return (
     <div className="relative">
       <Button
@@ -142,7 +140,11 @@ export const NotificationSystem: React.FC = () => {
               </div>
             </div>
             <CardContent className="p-0 max-h-96 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {loading ? (
+                <div className="p-8 text-center text-muted-foreground">Loading notifications...</div>
+              ) : error ? (
+                <div className="p-8 text-center text-red-500">{error}</div>
+              ) : notifications.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground">
                   No notifications
                 </div>
@@ -203,3 +205,5 @@ export const NotificationSystem: React.FC = () => {
     </div>
   );
 };
+
+export default NotificationSystem;

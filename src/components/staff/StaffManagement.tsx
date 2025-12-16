@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { StaffProfile, StaffRole } from "@/api/types";
+import { staffApi } from "@/api/staff";
+import { Staff, StaffRole } from "@/api/staff";
+import { StaffProfile } from "@/api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,15 +15,8 @@ import { StaffForm } from "./StaffForm";
 import { StaffDetails } from "./StaffDetails";
 import { useToast } from "@/hooks/use-toast";
 
-async function fetchStaff(): Promise<StaffProfile[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role")
-    .eq("role", "staff")
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return (data || []).map(s => ({ ...s, address: '', reservations: [] })) as StaffProfile[];
+async function fetchStaff(): Promise<Staff[]> {
+  return await staffApi.getAll();
 }
 
 function getRoleBadgeVariant(role: StaffRole): "default" | "secondary" | "destructive" | "outline" {
@@ -50,7 +44,7 @@ export default function StaffManagement() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedStaff, setSelectedStaff] = useState<StaffProfile | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [editingStaff, setEditingStaff] = useState<StaffProfile | null>(null);
+  const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
 
   const { data: staff = [], isLoading, error, refetch } = useQuery({
     queryKey: ["staff"],
@@ -61,27 +55,19 @@ export default function StaffManagement() {
     const matchesSearch = 
       `${member.first_name} ${member.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
       member.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    
     const matchesRole = roleFilter === "all" || member.staff_role === roleFilter;
     const matchesStatus = statusFilter === "all" || member.employment_status === statusFilter;
-    
     return matchesSearch && matchesRole && matchesStatus;
   });
 
   const handleDelete = async (staffId: string) => {
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", staffId);
-
-      if (error) throw error;
-
+      const success = await staffApi.delete(staffId);
+      if (!success) throw new Error();
       toast({
         title: "Staff member deleted",
         description: "The staff member has been successfully removed.",
       });
-      
       refetch();
     } catch (error) {
       toast({
@@ -258,8 +244,16 @@ export default function StaffManagement() {
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setSelectedStaff(member)}>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem
+                          onClick={async () => {
+                            let profile = await staffApi.getById(member.id);
+                            if (!('address' in profile)) {
+                              profile = { ...profile, address: "" };
+                            }
+                            setSelectedStaff(profile as StaffProfile);
+                          }}
+                        >
                           <Eye className="h-4 w-4 mr-2" />
                           View Details
                         </DropdownMenuItem>
@@ -281,7 +275,6 @@ export default function StaffManagement() {
               ))}
             </TableBody>
           </Table>
-          
           {filteredStaff.length === 0 && (
             <div className="text-center py-8">
               <p className="text-muted-foreground">No staff members found matching your criteria.</p>
@@ -291,7 +284,7 @@ export default function StaffManagement() {
       </Card>
 
       {/* Forms and Dialogs */}
-      <StaffForm 
+      <StaffForm
         open={showForm || !!editingStaff}
         onOpenChange={(open) => {
           setShowForm(open);
@@ -304,7 +297,6 @@ export default function StaffManagement() {
           refetch();
         }}
       />
-
       <StaffDetails
         open={!!selectedStaff}
         onOpenChange={(open) => !open && setSelectedStaff(null)}
