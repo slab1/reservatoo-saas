@@ -8,13 +8,13 @@ export const restaurantSettingsApi = {
    */
   getSettings: async (restaurant_id: string): Promise<RestaurantSettings | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("restaurant_settings")
         .select("*")
         .eq("restaurant_id", restaurant_id)
         .single();
       if (error) throw error;
-      return data as RestaurantSettings;
+      return data as unknown as RestaurantSettings;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -26,14 +26,14 @@ export const restaurantSettingsApi = {
    */
   updateSettings: async (restaurant_id: string, updates: Partial<RestaurantSettings>): Promise<RestaurantSettings | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("restaurant_settings")
         .update(updates)
         .eq("restaurant_id", restaurant_id)
         .select()
         .single();
       if (error) throw error;
-      return data as RestaurantSettings;
+      return data as unknown as RestaurantSettings;
     } catch (error) {
       handleApiError(error);
       return null;

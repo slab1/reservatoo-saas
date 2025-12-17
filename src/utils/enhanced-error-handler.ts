@@ -34,10 +34,10 @@ export class EnhancedErrorHandler {
     const enhancedError = this.parseError(error, context);
     
     // Log to monitoring system
-    errorMonitor.logError(
+    errorMonitor.captureError(
       new Error(enhancedError.message), 
-      enhancedError.context || {},
-      enhancedError.severity
+      enhancedError.severity,
+      enhancedError.context || {}
     );
 
     // Handle retry logic
