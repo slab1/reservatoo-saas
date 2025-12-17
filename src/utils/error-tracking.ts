@@ -62,20 +62,36 @@ class ErrorTracker {
 
   getErrorStats() {
     const now = Date.now();
-    const last24Hours = this.errors.filter(e => now - e.timestamp < 24 * 60 * 60 * 1000);
+    const last24HoursErrors = this.errors.filter(e => now - e.timestamp < 24 * 60 * 60 * 1000);
+    const lastHourErrors = this.errors.filter(e => now - e.timestamp < 60 * 60 * 1000);
+    
+    // Count by severity (assume all tracked errors are medium severity for now)
+    const criticalCount = 0;
+    const highCount = 0;
+    const mediumCount = last24HoursErrors.length;
+    const lowCount = 0;
     
     return {
-      total: last24Hours.length,
-      lastHour: this.errors.filter(e => now - e.timestamp < 60 * 60 * 1000).length,
-      byType: this.groupBy(last24Hours, e => e.error.name),
-      totalErrors: last24Hours.length,
-      recentErrors: last24Hours.map(e => ({
+      total: last24HoursErrors.length,
+      last24Hours: last24HoursErrors.length,
+      lastHour: lastHourErrors.length,
+      byType: this.groupBy(last24HoursErrors, e => e.error.name),
+      totalErrors: last24HoursErrors.length,
+      criticalCount,
+      unresolvedCount: last24HoursErrors.length,
+      recentErrors: last24HoursErrors.map(e => ({
         message: e.error.message,
         level: 'error' as const,
         timestamp: e.timestamp
       })),
+      bySeverity: {
+        critical: criticalCount,
+        high: highCount,
+        medium: mediumCount,
+        low: lowCount
+      },
       errorsByLevel: {
-        error: last24Hours.length,
+        error: last24HoursErrors.length,
         warning: 0,
         info: 0
       }
