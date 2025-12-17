@@ -8,7 +8,7 @@ export const notificationsApi = {
    */
   getUserNotifications: async (user_id: string): Promise<Notification[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("notifications")
         .select("*")
         .eq("user_id", user_id)
@@ -26,7 +26,7 @@ export const notificationsApi = {
    */
   markAsRead: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("notifications")
         .update({ read: true })
         .eq("id", id);
@@ -43,7 +43,7 @@ export const notificationsApi = {
    */
   createNotification: async (notification: Omit<Notification, "id" | "created_at">): Promise<Notification | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("notifications")
         .insert(notification)
         .select()

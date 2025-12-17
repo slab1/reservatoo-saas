@@ -25,7 +25,7 @@ export interface Staff {
 export const staffApi = {
   async getAll(): Promise<Staff[]> {
     try {
-      const { data, error } = await supabase.from('staff').select('*');
+      const { data, error } = await (supabase as any).from('staff').select('*');
       if (error) throw error;
       return data as Staff[];
     } catch (error) {
@@ -35,7 +35,7 @@ export const staffApi = {
   },
   async getById(id: string): Promise<Staff | null> {
     try {
-      const { data, error } = await supabase.from('staff').select('*').eq('id', id).single();
+      const { data, error } = await (supabase as any).from('staff').select('*').eq('id', id).single();
       if (error) throw error;
       return data as Staff;
     } catch (error) {
@@ -45,7 +45,7 @@ export const staffApi = {
   },
   async create(staff: Omit<Staff, 'id' | 'created_at' | 'updated_at'>): Promise<Staff | null> {
     try {
-      const { data, error } = await supabase.from('staff').insert(staff).select().single();
+      const { data, error } = await (supabase as any).from('staff').insert(staff).select().single();
       if (error) throw error;
       return data as Staff;
     } catch (error) {
@@ -55,7 +55,7 @@ export const staffApi = {
   },
   async update(id: string, updates: Partial<Staff>): Promise<Staff | null> {
     try {
-      const { data, error } = await supabase.from('staff').update(updates).eq('id', id).select().single();
+      const { data, error } = await (supabase as any).from('staff').update(updates).eq('id', id).select().single();
       if (error) throw error;
       return data as Staff;
     } catch (error) {
@@ -65,7 +65,7 @@ export const staffApi = {
   },
   async delete(id: string): Promise<boolean> {
     try {
-      const { error } = await supabase.from('staff').delete().eq('id', id);
+      const { error } = await (supabase as any).from('staff').delete().eq('id', id);
       if (error) throw error;
       return true;
     } catch (error) {

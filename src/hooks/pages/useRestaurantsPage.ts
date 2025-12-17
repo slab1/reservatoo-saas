@@ -51,10 +51,15 @@ export function useRestaurantsPage() {
     enabled: !(filters.favoritesOnly && user && isLoadingFavorites),
     queryKey: ["restaurants-optimized", apiFilters, currentPage],
     queryFn: async () => {
-      return await performanceUtils.measureApiCall(
-        () => optimizedRestaurantApi.getPaginatedWithCache(currentPage, ITEMS_PER_PAGE, apiFilters),
-        'restaurants-paginated'
-      );
+      console.log('[Restaurants] Fetching restaurants with filters:', apiFilters);
+      try {
+        const result = await optimizedRestaurantApi.fetchRestaurantsFromDB(currentPage, ITEMS_PER_PAGE, apiFilters);
+        console.log('[Restaurants] Fetched successfully:', result.totalCount, 'restaurants');
+        return result;
+      } catch (err) {
+        console.error('[Restaurants] Fetch error:', err);
+        throw err;
+      }
     },
     retry: 2,
     retryDelay: 1000,

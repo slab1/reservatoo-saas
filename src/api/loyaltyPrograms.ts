@@ -8,7 +8,7 @@ export const loyaltyProgramsApi = {
    */
   getPrograms: async (restaurant_id: string): Promise<LoyaltyProgram[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("loyalty_programs")
         .select("*")
         .eq("restaurant_id", restaurant_id)
@@ -26,7 +26,7 @@ export const loyaltyProgramsApi = {
    */
   addProgram: async (program: Omit<LoyaltyProgram, "id" | "created_at" | "updated_at">): Promise<LoyaltyProgram | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("loyalty_programs")
         .insert(program)
         .select()
@@ -44,7 +44,7 @@ export const loyaltyProgramsApi = {
    */
   updateProgram: async (id: string, updates: Partial<LoyaltyProgram>): Promise<LoyaltyProgram | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("loyalty_programs")
         .update(updates)
         .eq("id", id)

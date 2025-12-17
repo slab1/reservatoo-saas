@@ -103,8 +103,8 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
                   <div>
                     <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
                     <p className="text-sm text-muted-foreground">
-                      {transaction.change > 0 ? '+' : ''}{transaction.change} units
-                      {transaction.reason ? ` (${transaction.reason})` : ''}
+                      {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
+                      {transaction.notes ? ` (${transaction.notes})` : ''}
                     </p>
                   </div>
                   <div className="text-right">

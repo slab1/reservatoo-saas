@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { UserNav } from '@/components/UserNav';
-import { NotificationSystem } from '@/components/notifications/NotificationSystem';
+import NotificationSystem from '@/components/notifications/NotificationSystem';
 import { useAuth } from '@/hooks/use-auth';
 import { Utensils } from 'lucide-react';
 
