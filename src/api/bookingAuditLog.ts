@@ -8,7 +8,7 @@ export const bookingAuditLogApi = {
    */
   getLogsForBooking: async (booking_id: string): Promise<BookingAuditLog[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("booking_audit_log")
         .select("*")
         .eq("booking_id", booking_id)
@@ -26,7 +26,7 @@ export const bookingAuditLogApi = {
    */
   addLog: async (log: Omit<BookingAuditLog, "id" | "changed_at">): Promise<BookingAuditLog | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("booking_audit_log")
         .insert(log)
         .select()

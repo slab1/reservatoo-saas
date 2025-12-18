@@ -172,7 +172,7 @@ export class DatabaseSeeder {
     ];
 
     for (const restaurant of restaurants) {
-      const { error } = await supabase.from('restaurants').upsert(restaurant);
+      const { error } = await (supabase as any).from('restaurants').upsert([restaurant]);
       if (error) console.warn('Restaurant seeding error:', error);
     }
   }

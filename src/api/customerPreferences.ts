@@ -8,7 +8,7 @@ export const customerPreferencesApi = {
    */
   getPreferences: async (customer_id: string): Promise<CustomerPreferences | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("customer_preferences")
         .select("*")
         .eq("customer_id", customer_id)
@@ -26,7 +26,7 @@ export const customerPreferencesApi = {
    */
   updatePreferences: async (customer_id: string, updates: Partial<CustomerPreferences>): Promise<CustomerPreferences | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("customer_preferences")
         .update(updates)
         .eq("customer_id", customer_id)

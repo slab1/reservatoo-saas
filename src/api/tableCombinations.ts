@@ -8,7 +8,7 @@ export const tableCombinationsApi = {
    */
   getCombinations: async (restaurant_id: string): Promise<TableCombination[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("table_combinations")
         .select("*")
         .eq("restaurant_id", restaurant_id)
@@ -26,7 +26,7 @@ export const tableCombinationsApi = {
    */
   addCombination: async (combination: Omit<TableCombination, "id" | "created_at">): Promise<TableCombination | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("table_combinations")
         .insert(combination)
         .select()
@@ -44,7 +44,7 @@ export const tableCombinationsApi = {
    */
   deleteCombination: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("table_combinations")
         .delete()
         .eq("id", id);

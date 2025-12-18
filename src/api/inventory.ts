@@ -18,7 +18,7 @@ export interface InventoryItem {
 export const inventoryApi = {
   async getAll(): Promise<InventoryItem[]> {
     try {
-      const { data, error } = await supabase.from('inventory').select('*');
+      const { data, error } = await (supabase as any).from('inventory').select('*');
       if (error) throw error;
       return data as InventoryItem[];
     } catch (error) {
@@ -28,7 +28,7 @@ export const inventoryApi = {
   },
   async getById(id: string): Promise<InventoryItem | null> {
     try {
-      const { data, error } = await supabase.from('inventory').select('*').eq('id', id).single();
+      const { data, error } = await (supabase as any).from('inventory').select('*').eq('id', id).single();
       if (error) throw error;
       return data as InventoryItem;
     } catch (error) {
@@ -38,7 +38,7 @@ export const inventoryApi = {
   },
   async create(item: Omit<InventoryItem, 'id' | 'created_at' | 'updated_at'>): Promise<InventoryItem | null> {
     try {
-      const { data, error } = await supabase.from('inventory').insert(item).select().single();
+      const { data, error } = await (supabase as any).from('inventory').insert(item).select().single();
       if (error) throw error;
       return data as InventoryItem;
     } catch (error) {
@@ -48,7 +48,7 @@ export const inventoryApi = {
   },
   async update(id: string, updates: Partial<InventoryItem>): Promise<InventoryItem | null> {
     try {
-      const { data, error } = await supabase.from('inventory').update(updates).eq('id', id).select().single();
+      const { data, error } = await (supabase as any).from('inventory').update(updates).eq('id', id).select().single();
       if (error) throw error;
       return data as InventoryItem;
     } catch (error) {
@@ -58,7 +58,7 @@ export const inventoryApi = {
   },
   async delete(id: string): Promise<boolean> {
     try {
-      const { error } = await supabase.from('inventory').delete().eq('id', id);
+      const { error } = await (supabase as any).from('inventory').delete().eq('id', id);
       if (error) throw error;
       return true;
     } catch (error) {
