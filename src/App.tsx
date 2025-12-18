@@ -47,6 +47,7 @@ import ChefsWarehouse from "@/pages/ChefsWarehouse";
 import StaffPage from "@/pages/StaffPage";
 import StaffDashboard from "@/pages/StaffDashboard";
 import Inventory from "@/pages/Inventory";
+import Loyalty from "@/pages/Loyalty";
 import Partnership from "./pages/Partnership";
 import MarketingHub from "./pages/MarketingHub";
 import PaymentSetup from "@/pages/PaymentSetup";
@@ -120,6 +121,7 @@ function App() {
                 <Route path="/" element={<Index />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/loyalty" element={<Loyalty />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/favorites" element={<Favorites />} />
 

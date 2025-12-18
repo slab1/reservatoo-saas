@@ -183,7 +183,7 @@ export interface RestaurantLocation {
 
 export interface Table {
   id: string;
-  restaurant_location_id: string;
+  restaurant_id: string;
   table_number: string;
   capacity: number;
   is_available: boolean;
