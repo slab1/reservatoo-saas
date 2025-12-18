@@ -250,10 +250,24 @@ export default function RestaurantDetails() {
                     </p>
                   ) : (
                     <div className="space-y-6">
-                      {locations.map((location) => (
+                      {locations.map((location) => {
+                        // Parse address from JSONB (can be object or string)
+                        const addressObj = (location.address as unknown) as Record<string, string> | null;
+                        const street = addressObj?.street || '';
+                        const city = addressObj?.city || '';
+                        const state = addressObj?.state || '';
+                        const zip = addressObj?.zip || '';
+                        
+                        // Parse contact_info from JSONB
+                        const loc = location as unknown as Record<string, unknown>;
+                        const contactInfo = loc.contact_info as Record<string, string> | null;
+                        const phone = contactInfo?.phone || '';
+                        const email = contactInfo?.email || '';
+                        
+                        return (
                         <div key={location.id} className="space-y-4 pb-6 border-b last:border-0">
                           <h3 className="font-semibold text-lg">
-                            {location.city} Location
+                            {city} Location
                           </h3>
                           
                           {mapboxToken && (
@@ -270,20 +284,22 @@ export default function RestaurantDetails() {
                             <div className="flex items-start">
                               <MapPin className="h-5 w-5 mr-2 mt-0.5 text-muted-foreground" />
                               <span>
-                                {location.address}, {location.city}, {location.state} {location.zip}
+                                {street}{street && city ? ', ' : ''}{city}{(city || street) && state ? ', ' : ''}{state} {zip}
                               </span>
                             </div>
-                            <div className="flex items-center">
-                              <Phone className="h-5 w-5 mr-2 text-muted-foreground" />
-                              <a href={`tel:${location.phone}`} className="text-blue-600 hover:text-blue-800">
-                                {location.phone}
-                              </a>
-                            </div>
-                            {location.email && (
+                            {phone && (
+                              <div className="flex items-center">
+                                <Phone className="h-5 w-5 mr-2 text-muted-foreground" />
+                                <a href={`tel:${phone}`} className="text-blue-600 hover:text-blue-800">
+                                  {phone}
+                                </a>
+                              </div>
+                            )}
+                            {email && (
                               <div className="flex items-center">
                                 <Mail className="h-5 w-5 mr-2 text-muted-foreground" />
-                                <a href={`mailto:${location.email}`} className="text-blue-600 hover:text-blue-800">
-                                  {location.email}
+                                <a href={`mailto:${email}`} className="text-blue-600 hover:text-blue-800">
+                                  {email}
                                 </a>
                               </div>
                             )}
@@ -294,7 +310,7 @@ export default function RestaurantDetails() {
                                   {Object.entries(location.operating_hours).map(([day, hours]) => (
                                     <div key={day} className="grid grid-cols-2">
                                       <span className="font-medium capitalize">{day}:</span>
-                                      <span>{hours}</span>
+                                      <span>{String(hours)}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -302,7 +318,8 @@ export default function RestaurantDetails() {
                             )}
                           </div>
                         </div>
-                      ))}
+                      );
+                      })}
                     </div>
                   )}
                 </CardContent>
