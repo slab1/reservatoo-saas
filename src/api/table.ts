@@ -65,12 +65,25 @@ export const tableApi = {
         );
         return [];
       }
-      
-      // Use restaurant_id since restaurant_location_id doesn't exist
+
       const { data, error } = await supabase
         .from('tables')
-        .select('*')
-        .eq('restaurant_id', locationId);
+        .select(`
+          *,
+          restaurant_location:restaurant_location_id (
+            id,
+            address,
+            city,
+            state,
+            phone,
+            restaurant:restaurant_id (
+              id,
+              name,
+              cuisine
+            )
+          )
+        `)
+        .eq('restaurant_location_id', locationId);
 
       if (error) throw error;
       return (data || []) as unknown as Table[];
@@ -107,6 +120,124 @@ export const tableApi = {
         reservation_date,
         reservation_time,
         party_size
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  // Enhanced availability checking with combinations
+  getAvailableTablesEnhanced: async (
+    locationId: string,
+    reservationDate: string,
+    reservationTime: string,
+    partySize: number,
+    durationMinutes: number = 90
+  ) => {
+    try {
+      const { data, error } = await supabase.rpc('get_available_tables_enhanced', {
+        p_location_id: locationId,
+        p_reservation_date: reservationDate,
+        p_reservation_time: reservationTime,
+        p_party_size: partySize,
+        p_duration_minutes: durationMinutes,
+      });
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_available_tables_enhanced',
+        locationId,
+        reservationDate,
+        reservationTime,
+        partySize,
+        durationMinutes
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  // Get real-time table status for a location
+  getRealtimeStatus: async (locationId: string, date?: string) => {
+    try {
+      const { data, error } = await supabase.rpc('get_table_status_realtime', {
+        p_location_id: locationId,
+        p_date: date || new Date().toISOString().split('T')[0],
+      });
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_table_realtime_status',
+        locationId,
+        date
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  // Update table status
+  updateStatus: async (
+    tableId: string,
+    status: string,
+    reservationDate?: string,
+    reservationTime?: string,
+    reservationId?: string,
+    notes?: string,
+    changeReason?: string
+  ): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.rpc('update_table_status', {
+        p_table_id: tableId,
+        p_new_status: status,
+        p_reservation_date: reservationDate,
+        p_reservation_time: reservationTime,
+        p_reservation_id: reservationId,
+        p_changed_by: (await supabase.auth.getUser()).data.user?.id,
+        p_notes: notes,
+        p_change_reason: changeReason,
+      });
+
+      if (error) throw error;
+      return data || false;
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'update_table_status',
+        tableId,
+        status,
+        reservationDate,
+        reservationTime
+      });
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  // Optimize table assignments for party size
+  optimizeAssignments: async (
+    locationId: string,
+    partySize: number,
+    preferredSection?: string
+  ) => {
+    try {
+      const { data, error } = await supabase.rpc('optimize_table_assignments', {
+        p_location_id: locationId,
+        p_party_size: partySize,
+        p_preferred_section: preferredSection,
+      });
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'optimize_table_assignments',
+        locationId,
+        partySize,
+        preferredSection
       });
       handleApiError(error);
       return [];

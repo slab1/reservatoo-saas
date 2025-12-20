@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/Header";
@@ -32,6 +32,8 @@ import DatabaseSetup from "@/pages/DatabaseSetup";
 import FeaturedRestaurants from "@/pages/FeaturedRestaurants";
 import NearbyRestaurants from "@/pages/NearbyRestaurants";
 import EnhancedRestaurants from "@/pages/EnhancedRestaurants";
+import EnhancedFavorites from "@/pages/EnhancedFavorites";
+import RestaurantComparison from "@/pages/RestaurantComparison";
 import Help from "@/pages/Help";
 import Partner from "@/pages/Partner";
 import Pricing from "@/pages/Pricing";
@@ -70,7 +72,8 @@ const queryClient = new QueryClient({
   },
 });
 
-function App() {
+function AppContent() {
+  const location = useLocation();
   const {
     notifications,
     markAsRead,
@@ -102,102 +105,116 @@ function App() {
     return typeMap[realtimeType] || 'info';
   }
 
+  // Hide header on admin pages since they have their own sidebar layout
+  const hideHeader = location.pathname.startsWith('/admin') ||
+                    location.pathname.startsWith('/restaurant-owner') ||
+                    location.pathname.startsWith('/staff-dashboard');
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      {!hideHeader && <Header />}
+      <main className="flex-grow">
+        <Routes>
+          {/* Authentication Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+
+          {/* Main Routes */}
+          <Route path="/" element={<Index />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/loyalty" element={<Loyalty />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/favorites" element={<EnhancedFavorites />} />
+
+          {/* Restaurant Routes */}
+          <Route path="/restaurants" element={<EnhancedRestaurants />} />
+          <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
+          <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
+          <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
+          <Route path="/restaurants/compare" element={<RestaurantComparison />} />
+          <Route path="/restaurants/:id" element={<RestaurantDetails />} />
+
+          {/* Booking Routes */}
+          <Route path="/booking/:restaurantId" element={<Booking />} />
+          <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+          <Route path="/reservations" element={<Reservations />} />
+          <Route path="/reservation/:id" element={<ReservationDetails />} />
+          <Route path="/chef-bookings" element={<ChefBookings />} />
+          <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
+          <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
+
+          {/* Staff Management */}
+          <Route path="/staff" element={<StaffPage />} />
+          <Route path="/staff-dashboard" element={<StaffDashboard />} />
+          <Route path="/marketing-hub" element= {<MarketingHub />} />
+
+          {/* Inventory Management */}
+          <Route path="/inventory" element={<Inventory />} />
+
+          {/* Admin Routes */}
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/restaurant-owner" element={<RestaurantOwner />} />
+          <Route path="/database-setup" element={<DatabaseSetup />} />
+          <Route path="/seed-demo-data" element={<SeedDemoData />} />
+
+          {/* Partnership Routes */}
+          <Route path="/partnership" element={<Partnership />} />
+
+          {/* Payment Routes */}
+          <Route path="/payment-setup" element={<PaymentSetup />} />
+          <Route path="/payment-success" element={<PaymentSuccess />} />
+
+          {/* Setup Routes */}
+          <Route path="/auth-setup" element={<AuthSetup />} />
+          <Route path="/production-ready" element={<ProductionReady />} />
+          <Route path="/restaurant-registration" element={<RestaurantRegistration />} />
+
+          {/* Enhanced Features */}
+          <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
+
+          {/* Info Pages */}
+          <Route path="/help" element={<Help />} />
+          <Route path="/partner" element={<Partner />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/features" element={<Features />} />
+          <Route path="/case-studies" element={<CaseStudies />} />
+
+          {/* Legal Routes */}
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/cookies" element={<CookiePolicy />} />
+          <Route path="/accessibility" element={<Accessibility />} />
+
+          {/* 404 Route */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      {!hideHeader && <Footer />}
+      {!hideHeader && (
+        <NotificationCenter
+          notifications={mappedNotifications}
+          onDismiss={handleDismissNotification}
+          onMarkAsRead={markAsRead}
+          onMarkAllAsRead={markAllAsRead}
+          onClearAll={markAllAsRead}
+        />
+      )}
+      <PWAInstallPrompt />
+      <OfflineIndicator />
+    </div>
+  );
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Router>
-          <div className="flex flex-col min-h-screen bg-background">
-            <Header />
-            <main className="flex-grow">
-              <Routes>
-                {/* Authentication Routes */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<SignUp />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-
-                {/* Main Routes */}
-                <Route path="/" element={<Index />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/loyalty" element={<Loyalty />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/favorites" element={<Favorites />} />
-
-                {/* Restaurant Routes */}
-                <Route path="/restaurants" element={<Restaurants />} />
-                <Route path="/restaurants/enhanced" element={<EnhancedRestaurants />} />
-                <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
-                <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
-                <Route path="/restaurants/:id" element={<RestaurantDetails />} />
-
-                {/* Booking Routes */}
-                <Route path="/booking/:restaurantId" element={<Booking />} />
-                <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-                <Route path="/reservations" element={<Reservations />} />
-                <Route path="/reservation/:id" element={<ReservationDetails />} />
-                <Route path="/chef-bookings" element={<ChefBookings />} />
-                <Route path="/chef-booking/:id" element={<ChefBookingDetails />} />
-                <Route path="/chefs-warehouse" element={<ChefsWarehouse />} />
-
-                {/* Staff Management */}
-                <Route path="/staff" element={<StaffPage />} />
-                <Route path="/staff-dashboard" element={<StaffDashboard />} />
-                <Route path="/marketing-hub" element= {<MarketingHub />} />
-
-                {/* Inventory Management */}
-                <Route path="/inventory" element={<Inventory />} />
-
-                {/* Admin Routes */}
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-                <Route path="/database-setup" element={<DatabaseSetup />} />
-                <Route path="/seed-demo-data" element={<SeedDemoData />} />
-
-                {/* Partnership Routes */}
-                <Route path="/partnership" element={<Partnership />} />
-
-                {/* Payment Routes */}
-                <Route path="/payment-setup" element={<PaymentSetup />} />
-                <Route path="/payment-success" element={<PaymentSuccess />} />
-
-                {/* Setup Routes */}
-                <Route path="/auth-setup" element={<AuthSetup />} />
-                <Route path="/production-ready" element={<ProductionReady />} />
-                <Route path="/restaurant-registration" element={<RestaurantRegistration />} />
-
-                {/* Enhanced Features */}
-                <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
-
-                {/* Info Pages */}
-                <Route path="/help" element={<Help />} />
-                <Route path="/partner" element={<Partner />} />
-                <Route path="/pricing" element={<Pricing />} />
-                <Route path="/features" element={<Features />} />
-                <Route path="/case-studies" element={<CaseStudies />} />
-
-                {/* Legal Routes */}
-                <Route path="/terms" element={<TermsOfService />} />
-                <Route path="/privacy" element={<PrivacyPolicy />} />
-                <Route path="/cookies" element={<CookiePolicy />} />
-                <Route path="/accessibility" element={<Accessibility />} />
-
-                {/* 404 Route */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-            <Footer />
-            <NotificationCenter
-              notifications={mappedNotifications}
-              onDismiss={handleDismissNotification}
-              onMarkAsRead={markAsRead}
-              onMarkAllAsRead={markAllAsRead}
-              onClearAll={markAllAsRead}
-            />
-            <PWAInstallPrompt />
-            <OfflineIndicator />
-          </div>
+          <AppContent />
           <Toaster />
         </Router>
       </AuthProvider>

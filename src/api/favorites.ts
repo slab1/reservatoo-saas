@@ -1,85 +1,270 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
 import { Restaurant } from '@/api/types';
-import { optimizedRestaurantApi } from './restaurant/optimized';
+import { errorTracker } from '@/utils/error-tracking';
+
+export interface Favorite {
+  id: string;
+  user_id: string;
+  restaurant_id: string;
+  created_at: string;
+  restaurant?: Restaurant;
+}
 
 export const favoritesApi = {
-  async getFavoritesByUserId(userId: string): Promise<string[]> {
+  // Add restaurant to favorites
+  add: async (restaurantId: string): Promise<boolean> => {
     try {
-      // user_favorites table uses user_id column
-      const { data, error } = await (supabase as any)
-        .from('user_favorites')
-        .select('restaurant_id')
-        .eq('customer_id', userId);
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error('User not authenticated');
+
+      // Check if already favorited
+      const { data: existing } = await supabase
+        .from('favorites')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('restaurant_id', restaurantId)
+        .maybeSingle();
+
+      if (existing) {
+        return true; // Already favorited
+      }
+
+      const { error } = await supabase
+        .from('favorites')
+        .insert({
+          user_id: user.id,
+          restaurant_id: restaurantId
+        });
 
       if (error) throw error;
-      return (data || []).map((fav: any) => fav.restaurant_id);
+      return true;
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'add_favorite',
+        restaurantId
+      });
       handleApiError(error);
-      return [];
+      return false;
     }
   },
 
-  async getFavoriteRestaurants(userId: string): Promise<Restaurant[]> {
+  // Remove restaurant from favorites
+  remove: async (restaurantId: string): Promise<boolean> => {
     try {
-      const favoriteIds = await this.getFavoritesByUserId(userId);
-      if (favoriteIds.length === 0) return [];
-      
-      const restaurants = await optimizedRestaurantApi.getByIds(favoriteIds);
-      return restaurants;
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error('User not authenticated');
+
+      const { error } = await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('restaurant_id', restaurantId);
+
+      if (error) throw error;
+      return true;
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'remove_favorite',
+        restaurantId
+      });
       handleApiError(error);
-      return [];
+      return false;
     }
   },
 
-  async isFavorite(userId: string, restaurantId: string): Promise<boolean> {
+  // Toggle favorite status
+  toggle: async (restaurantId: string): Promise<{ isFavorite: boolean; success: boolean }> => {
     try {
-      const { data, error } = await (supabase as any)
-        .from('user_favorites')
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error('User not authenticated');
+
+      // Check current status
+      const { data: existing } = await supabase
+        .from('favorites')
         .select('id')
-        .eq('customer_id', userId)
+        .eq('user_id', user.id)
+        .eq('restaurant_id', restaurantId)
+        .maybeSingle();
+
+      if (existing) {
+        // Remove from favorites
+        await favoritesApi.remove(restaurantId);
+        return { isFavorite: false, success: true };
+      } else {
+        // Add to favorites
+        await favoritesApi.add(restaurantId);
+        return { isFavorite: true, success: true };
+      }
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'toggle_favorite',
+        restaurantId
+      });
+      handleApiError(error);
+      return { isFavorite: false, success: false };
+    }
+  },
+
+  // Get user's favorite restaurants
+  getUserFavorites: async (): Promise<Favorite[]> => {
+    try {
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) return [];
+
+      const { data, error } = await supabase
+        .from('favorites')
+        .select(`
+          *,
+          restaurant:restaurant_id (
+            id,
+            name,
+            cuisine,
+            price,
+            rating,
+            image_url,
+            restaurant_locations (
+              id,
+              address,
+              city,
+              state
+            )
+          )
+        `)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as unknown as Favorite[];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_user_favorites'
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  // Check if restaurant is favorited by user
+  isFavorite: async (restaurantId: string): Promise<boolean> => {
+    try {
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) return false;
+
+      const { data, error } = await supabase
+        .from('favorites')
+        .select('id')
+        .eq('user_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
       if (error) throw error;
       return !!data;
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'check_is_favorite',
+        restaurantId
+      });
       handleApiError(error);
       return false;
     }
   },
 
-  async addFavorite(userId: string, restaurantId: string) {
+  // Get favorite count for a restaurant
+  getFavoriteCount: async (restaurantId: string): Promise<number> => {
     try {
-      const { data, error } = await (supabase as any)
-        .from('user_favorites')
-        .insert({ customer_id: userId, restaurant_id: restaurantId })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      handleApiError(error);
-      return null;
-    }
-  },
-
-  async removeFavorite(userId: string, restaurantId: string) {
-    try {
-      const { error } = await (supabase as any)
-        .from('user_favorites')
-        .delete()
-        .eq('customer_id', userId)
+      const { count, error } = await supabase
+        .from('favorites')
+        .select('*', { count: 'exact', head: true })
         .eq('restaurant_id', restaurantId);
 
       if (error) throw error;
-      return true;
+      return count || 0;
     } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_favorite_count',
+        restaurantId
+      });
       handleApiError(error);
-      return false;
+      return 0;
     }
   },
+
+  // Get popular restaurants by favorites
+  getPopularByFavorites: async (limit: number = 10): Promise<Restaurant[]> => {
+    try {
+      // Get restaurants ordered by favorite count
+      const { data, error } = await supabase.rpc('get_popular_restaurants_by_favorites', {
+        limit_count: limit
+      });
+
+      if (error) {
+        // Fallback query if RPC doesn't exist
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from('restaurants')
+          .select(`
+            *,
+            restaurant_locations (
+              id,
+              address,
+              city,
+              state
+            )
+          `)
+          .order('rating', { ascending: false })
+          .limit(limit);
+
+        if (fallbackError) throw fallbackError;
+        return (fallbackData || []) as unknown as Restaurant[];
+      }
+
+      return (data || []) as unknown as Restaurant[];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_popular_by_favorites',
+        limit
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  // Get user's favorite cuisines
+  getFavoriteCuisines: async (): Promise<string[]> => {
+    try {
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) return [];
+
+      const { data, error } = await supabase
+        .from('favorites')
+        .select(`
+          restaurant:restaurant_id (
+            cuisine
+          )
+        `)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // Count cuisines and return most popular
+      const cuisineCount: Record<string, number> = {};
+      data?.forEach((fav: any) => {
+        const cuisine = fav.restaurant?.cuisine;
+        if (cuisine) {
+          cuisineCount[cuisine] = (cuisineCount[cuisine] || 0) + 1;
+        }
+      });
+
+      return Object.entries(cuisineCount)
+        .sort(([,a], [,b]) => b - a)
+        .slice(0, 5)
+        .map(([cuisine]) => cuisine);
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_favorite_cuisines'
+      });
+      handleApiError(error);
+      return [];
+    }
+  }
 };

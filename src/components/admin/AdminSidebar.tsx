@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
+import { ROLE_HIERARCHY, ROLE_GROUP_DISPLAY } from "@/api/types";
 import {
   LayoutDashboard,
   Users,
@@ -68,6 +69,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       return (nameParts[0][0] + nameParts[1][0]).toUpperCase();
     }
     return user.email.substring(0, 2).toUpperCase();
+  };
+
+  const getRoleGroup = (role: string): string => {
+    const roleInfo = ROLE_HIERARCHY[role as keyof typeof ROLE_HIERARCHY];
+    return ROLE_GROUP_DISPLAY[roleInfo?.group] || 'Customer';
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    const roleNames: Record<string, string> = {
+      'superadmin': 'Super Admin',
+      'system_admin': 'System Admin',
+      'restaurant_owner': 'Restaurant Owner',
+      'restaurant_manager': 'Restaurant Manager',
+      'restaurant_staff': 'Staff',
+      'inventory_manager': 'Inventory Manager',
+      'customer': 'Customer'
+    };
+    return roleNames[role] || role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  const getRolePriority = (role: string) => {
+    const roleInfo = ROLE_HIERARCHY[role as keyof typeof ROLE_HIERARCHY];
+    return roleInfo?.level || 0;
   };
 
   const handleSignOut = async () => {
@@ -188,9 +212,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <h2 className="text-lg font-semibold tracking-tight">
               {user.name || user.email.split('@')[0]}
             </h2>
-            <p className="text-xs text-muted-foreground capitalize">
-              {user.role} Account
-            </p>
+            <div className="flex flex-col items-center space-y-1">
+              <p className="text-xs text-muted-foreground">
+                {getRoleDisplayName(user.role)} Account
+              </p>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs px-2 py-0.5 bg-primary/10 text-primary rounded-full">
+                  Group: {getRoleGroup(user.role)}
+                </span>
+                <span className="text-xs px-2 py-0.5 bg-secondary/10 text-secondary-foreground rounded-full">
+                  Priority: {getRolePriority(user.role)}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </SidebarHeader>

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
@@ -18,11 +17,12 @@ import { cn } from '@/lib/utils';
 
 interface MultistepBookingFormProps {
   locationId: string;
+  restaurantId: string;
   restaurantName: string;
   className?: string;
 }
 
-const MultistepBookingForm = ({ locationId, restaurantName, className }: MultistepBookingFormProps) => {
+const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, className }: MultistepBookingFormProps) => {
   const [step, setStep] = useState(1);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [time, setTime] = useState<string>('19:00');
@@ -114,7 +114,7 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
 
       const reservationData = {
         user_id: user.id,
-        restaurant_id: locationId,
+        restaurant_id: restaurantId,
         table_id: selectedTable,
         reservation_date: format(date, 'yyyy-MM-dd'),
         reservation_time: time,
@@ -150,7 +150,51 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
     }
   };
 
+  const validateStep = (currentStep: number): boolean => {
+    switch (currentStep) {
+      case 1: {
+        if (!date) {
+          toast.error('Please select a reservation date');
+          return false;
+        }
+        if (!time) {
+          toast.error('Please select a reservation time');
+          return false;
+        }
+        // Check if selected date/time is in the past
+        const selectedDateTime = new Date(`${format(date, 'yyyy-MM-dd')}T${time}`);
+        const now = new Date();
+        if (selectedDateTime <= now) {
+          toast.error('Please select a future date and time');
+          return false;
+        }
+        return true;
+      }
+      case 2: {
+        const guestCount = parseInt(guests);
+        if (isNaN(guestCount) || guestCount < 1 || guestCount > 20) {
+          toast.error('Please select a valid number of guests (1-20)');
+          return false;
+        }
+        return true;
+      }
+      case 3: {
+        if (!selectedTable) {
+          toast.error('Please select a table');
+          return false;
+        }
+        return true;
+      }
+      default:
+        return true;
+    }
+  };
+
   const nextStep = () => {
+    if (!validateStep(step)) {
+      return;
+    }
+
     if (step === 3 && availableTables.length === 0) {
       checkAvailability();
       return;
@@ -183,13 +227,22 @@ const MultistepBookingForm = ({ locationId, restaurantName, className }: Multist
   };
 
   return (
-    <Card className={cn("w-full max-w-2xl mx-auto", className)}>
+    <Card className={cn("w-full max-w-2xl mx-auto relative", className)}>
+      {isSubmitting && (
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
+          <div className="flex flex-col items-center space-y-2">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <p className="text-sm text-muted-foreground">Creating your reservation...</p>
+          </div>
+        </div>
+      )}
+
       <CardHeader>
         <CardTitle className="text-center">
           {step === 5 ? 'Reservation Confirmed!' : `Reserve a Table at ${restaurantName}`}
         </CardTitle>
         <CardDescription className="text-center">
-          {step === 5 
+          {step === 5
             ? 'Your reservation has been successfully created'
             : `Step ${step} of 4`
           }

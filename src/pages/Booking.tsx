@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Restaurant } from "@/api/types";
@@ -73,6 +72,7 @@ export default function Booking() {
 
   // Use the first location if available, or create a mock location ID
   const locationId = restaurant.locations?.[0]?.id || restaurant.id;
+  const restaurantId = restaurant.id;
   const restaurantName = restaurant.name;
 
   return (
@@ -155,9 +155,10 @@ export default function Booking() {
               </div>
               
               <div>
-                <MultistepBookingForm 
-                  locationId={locationId} 
-                  restaurantName={restaurantName} 
+                <MultistepBookingForm
+                  locationId={locationId}
+                  restaurantId={restaurantId}
+                  restaurantName={restaurantName}
                 />
               </div>
             </div>

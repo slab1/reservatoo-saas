@@ -34,10 +34,13 @@ export function Header({ notificationCenter }: HeaderProps) {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-6">
             <Link to="/restaurants" className="text-foreground/80 hover:text-foreground">
-              Restaurants
+              Discover
             </Link>
-            <Link to="/restaurants/enhanced" className="text-foreground/80 hover:text-foreground">
-              Enhanced Search
+            <Link to="/favorites" className="text-foreground/80 hover:text-foreground">
+              Favorites
+            </Link>
+            <Link to="/restaurants/compare" className="text-foreground/80 hover:text-foreground">
+              Compare
             </Link>
             <Link to="/about" className="text-foreground/80 hover:text-foreground">
               About
@@ -93,14 +96,21 @@ export function Header({ notificationCenter }: HeaderProps) {
               className="block py-2 text-foreground/80 hover:text-foreground"
               onClick={() => setIsMenuOpen(false)}
             >
-              Restaurants
+              Discover Restaurants
             </Link>
             <Link
-              to="/restaurants/enhanced"
+              to="/favorites"
               className="block py-2 text-foreground/80 hover:text-foreground"
               onClick={() => setIsMenuOpen(false)}
             >
-              Enhanced Search
+              My Favorites
+            </Link>
+            <Link
+              to="/restaurants/compare"
+              className="block py-2 text-foreground/80 hover:text-foreground"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Compare Restaurants
             </Link>
             <Link
               to="/about"

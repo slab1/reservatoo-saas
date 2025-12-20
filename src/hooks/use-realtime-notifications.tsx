@@ -4,6 +4,60 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 
+// PWA Push Notification Setup
+const setupPushNotifications = async () => {
+  if ('serviceWorker' in navigator && 'PushManager' in window) {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      console.log('Service Worker registered:', registration);
+
+      // Request permission for push notifications
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        console.log('Push notification permission granted');
+
+        // Get push subscription
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(
+            import.meta.env.VITE_VAPID_PUBLIC_KEY ||
+            'BKxQzAQrI9C8W7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K7K'
+          )
+        });
+
+        // Send subscription to server
+        await supabase.from('push_subscriptions').upsert({
+          user_id: (await supabase.auth.getUser()).data.user?.id,
+          subscription: JSON.stringify(subscription),
+          user_agent: navigator.userAgent,
+          created_at: new Date().toISOString()
+        });
+
+        return subscription;
+      }
+    } catch (error) {
+      console.error('Push notification setup failed:', error);
+    }
+  }
+  return null;
+};
+
+// Helper function to convert VAPID key
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export interface RealtimeNotification {
   id: string;
   type: 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response';

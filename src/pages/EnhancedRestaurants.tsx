@@ -1,220 +1,271 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
-import { AdvancedSearchFilters } from "@/components/search/AdvancedSearchFilters";
-import { RestaurantList } from "@/components/restaurants/RestaurantList";
-import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
-import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
-import { CustomPagination } from "@/components/ui/pagination";
-import { usePagination } from "@/hooks/use-pagination";
-import { Button } from "@/components/ui/button";
-import { LayoutGrid, List, Map, SlidersHorizontal } from "lucide-react";
-import { RestaurantFilters } from "@/api/restaurant/enhanced";
-import { useAuth } from "@/hooks/use-auth";
-import { useFavoriteIds } from "@/hooks/useFavoriteIds";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-
-const ITEMS_PER_PAGE = 12;
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { MapPin, Star, Clock, Users, Heart, HeartOff, TrendingUp, Filter } from 'lucide-react';
+import { restaurantSearchApi, SearchFilters, SearchResult } from '@/api/restaurantSearch';
+import { favoritesApi } from '@/api/favorites';
+import { AdvancedSearch } from '@/components/restaurants/AdvancedSearch';
+import { RestaurantCard } from '@/components/RestaurantCard';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function EnhancedRestaurants() {
-  const navigate = useNavigate();
-  const [filters, setFilters] = useState<RestaurantFilters>({});
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const { user } = useAuth();
-  const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
-  const isMobile = useIsMobile();
-
-  const {
-    currentPage,
-    goToPage,
-  } = usePagination({
-    totalItems: 0, // Placeholder, will be updated by query
-    itemsPerPage: ITEMS_PER_PAGE,
+  const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [trending, setTrending] = useState<any[]>([]);
+  const [nearby, setNearby] = useState<any[]>([]);
+  const [currentFilters, setCurrentFilters] = useState<SearchFilters>({
+    limit: 20,
+    sortBy: 'rating'
   });
 
-  const apiFilters: RestaurantFilters = {
-    ...filters,
-    ...(filters.favoritesOnly && user ? { favoriteIds } : {}),
-  };
+  // Load initial data
+  useEffect(() => {
+    loadInitialData();
+  }, []);
 
-  const {
-    data: restaurantData,
-    isLoading,
-    error,
-    refetch
-  } = useQuery({
-    queryKey: ["restaurants-enhanced", apiFilters, currentPage],
-    queryFn: async () => {
-      return await optimizedRestaurantApi.getPaginatedWithCache(currentPage, ITEMS_PER_PAGE, apiFilters);
-    },
-    enabled: !(filters.favoritesOnly && user && isLoadingFavorites),
-    retry: 2,
-    retryDelay: 1000,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
+  // Load user favorites
+  useEffect(() => {
+    if (user) {
+      loadUserFavorites();
+    }
+  }, [user]);
 
-  const {
-    totalPages,
-  } = usePagination({
-    totalItems: restaurantData?.totalCount || 0,
-    itemsPerPage: ITEMS_PER_PAGE,
-    initialPage: currentPage,
-  });
+  const loadInitialData = async () => {
+    try {
+      const [trendingData, nearbyData] = await Promise.all([
+        restaurantSearchApi.getTrending(6),
+        restaurantSearchApi.getNearby(0, 0, 10, 6) // Will use user's location if available
+      ]);
 
-  const handleFiltersChange = (newFilters: RestaurantFilters) => {
-    setFilters(newFilters);
-    goToPage(1);
-    if (isMobile) {
-      setIsFilterSheetOpen(false);
+      setTrending(trendingData);
+      setNearby(nearbyData);
+    } catch (error) {
+      console.error('Error loading initial data:', error);
     }
   };
 
-  const handleClearFilters = () => {
-    setFilters({});
-    goToPage(1);
-    if (isMobile) {
-      setIsFilterSheetOpen(false);
+  const loadUserFavorites = async () => {
+    try {
+      const userFavorites = await favoritesApi.getUserFavorites();
+      setFavorites(new Set(userFavorites.map(f => f.restaurant_id)));
+    } catch (error) {
+      console.error('Error loading favorites:', error);
     }
   };
 
-  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/restaurants/${restaurantId}`);
+  const handleSearch = async (filters: SearchFilters) => {
+    setLoading(true);
+    try {
+      const results = await restaurantSearchApi.search(filters);
+      setSearchResults(results);
+      setCurrentFilters(filters);
+    } catch (error) {
+      console.error('Search error:', error);
+      toast.error('Search failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRetry = () => {
-    refetch();
+  const handleToggleFavorite = async (restaurantId: string) => {
+    if (!user) {
+      toast.error('Please sign in to save favorites');
+      return;
+    }
+
+    try {
+      const result = await favoritesApi.toggle(restaurantId);
+      if (result.success) {
+        setFavorites(prev => {
+          const newFavorites = new Set(prev);
+          if (result.isFavorite) {
+            newFavorites.add(restaurantId);
+          } else {
+            newFavorites.delete(restaurantId);
+          }
+          return newFavorites;
+        });
+        toast.success(result.isFavorite ? 'Added to favorites' : 'Removed from favorites');
+      }
+    } catch (error) {
+      toast.error('Failed to update favorites');
+    }
   };
 
-  const isContentLoading = isLoading || (filters.favoritesOnly && user && isLoadingFavorites);
-
-  const renderContent = () => {
-    if (isContentLoading) {
-      return (
-        <div className="container mx-auto px-4 py-12">
-          <EnhancedLoadingSpinner 
-            size="lg" 
-            text={isLoadingFavorites ? "Loading your favorites..." : "Finding perfect restaurants..."} 
-            variant="default"
-          />
-        </div>
-      );
+  const handleCompare = async (restaurantIds: string[]) => {
+    if (restaurantIds.length < 2 || restaurantIds.length > 4) {
+      toast.error('Please select 2-4 restaurants to compare');
+      return;
     }
 
-    if (error) {
-      return (
-        <div className="container mx-auto px-4 py-12">
-          <ErrorDisplay 
-            message={error instanceof Error ? error.message : "Unable to load restaurants"}
-            onRetry={handleRetry}
-          />
-        </div>
-      );
+    try {
+      const comparisonData = await restaurantSearchApi.compareRestaurants(restaurantIds);
+      // Navigate to comparison page or open modal
+      console.log('Comparison data:', comparisonData);
+      toast.success('Opening restaurant comparison...');
+    } catch (error) {
+      toast.error('Failed to load comparison data');
     }
-
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div className="text-sm text-muted-foreground">
-            {restaurantData?.totalCount || 0} restaurants found
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant={viewMode === 'grid' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('grid')}
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('list')}
-            >
-              <List className="h-4 w-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'map' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('map')}
-            >
-              <Map className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {viewMode === 'map' ? (
-          <div className="h-96 bg-muted rounded-lg flex items-center justify-center">
-            <p className="text-muted-foreground">Map view coming soon...</p>
-          </div>
-        ) : (
-          <RestaurantList 
-            isLoading={false}
-            restaurants={restaurantData?.restaurants || []}
-            clearFilters={handleClearFilters}
-            viewMode={viewMode as 'grid' | 'list'}
-            onRestaurantClick={handleRestaurantClick}
-          />
-        )}
-
-        {totalPages > 1 && (
-          <CustomPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={goToPage}
-            className="mt-8"
-          />
-        )}
-      </div>
-    );
   };
 
   return (
-    <section className="py-8 md:py-12">
-      <div className="container mx-auto px-4">
-        <div className="text-center max-w-3xl mx-auto mb-8">
-          <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-            Discover Amazing Restaurants
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground">
-            Find and book the perfect dining experience with our advanced search
-          </p>
-        </div>
-
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
         <div className="mb-8">
-           {isMobile ? (
-            <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" className="w-full flex items-center justify-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4" />
-                  <span>Advanced Search</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-full sm:max-w-xs">
-                <SheetHeader>
-                  <SheetTitle>Advanced Search</SheetTitle>
-                </SheetHeader>
-                <div className="py-4">
-                  <AdvancedSearchFilters 
-                    onFiltersChange={handleFiltersChange}
-                    onClearFilters={handleClearFilters}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
-          ) : (
-            <AdvancedSearchFilters 
-              onFiltersChange={handleFiltersChange}
-              onClearFilters={handleClearFilters}
-            />
-          )}
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Discover Restaurants</h1>
+          <p className="text-gray-600">Find your perfect dining experience with advanced search and filters</p>
         </div>
 
-        {renderContent()}
+        {/* Advanced Search */}
+        <div className="mb-8">
+          <AdvancedSearch
+            onSearch={handleSearch}
+            onFiltersChange={setCurrentFilters}
+            initialFilters={currentFilters}
+          />
+        </div>
+
+        {/* Search Results or Default Content */}
+        {searchResults ? (
+          <div className="space-y-6">
+            {/* Results Header */}
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900">
+                  Search Results ({searchResults.total})
+                </h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  {searchResults.filters.availableCuisines.length} cuisines •
+                  {searchResults.filters.availablePriceRanges.length} price ranges •
+                  {searchResults.filters.availableFeatures.length} features
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm">
+                  <Filter className="h-4 w-4 mr-2" />
+                  Save Search
+                </Button>
+              </div>
+            </div>
+
+            {/* Results Grid */}
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <Skeleton className="h-48 w-full" />
+                    </CardHeader>
+                    <CardContent>
+                      <Skeleton className="h-4 w-3/4 mb-2" />
+                      <Skeleton className="h-4 w-1/2" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {searchResults.restaurants.map((restaurant) => (
+                  <RestaurantCard
+                    key={restaurant.id}
+                    restaurant={restaurant}
+                    isFavorite={favorites.has(restaurant.id)}
+                    onToggleFavorite={handleToggleFavorite}
+                    onCompare={handleCompare}
+                    showCompare={true}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* Trending Restaurants */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="h-5 w-5 text-orange-500" />
+                <h2 className="text-xl font-semibold text-gray-900">Trending Now</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {trending.map((restaurant) => (
+                  <RestaurantCard
+                    key={restaurant.id}
+                    restaurant={restaurant}
+                    isFavorite={favorites.has(restaurant.id)}
+                    onToggleFavorite={handleToggleFavorite}
+                    showCompare={true}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Nearby Restaurants */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <MapPin className="h-5 w-5 text-blue-500" />
+                <h2 className="text-xl font-semibold text-gray-900">Nearby Restaurants</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {nearby.map((restaurant) => (
+                  <RestaurantCard
+                    key={restaurant.id}
+                    restaurant={restaurant}
+                    isFavorite={favorites.has(restaurant.id)}
+                    onToggleFavorite={handleToggleFavorite}
+                    showCompare={true}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Search Tips */}
+            <section>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Star className="h-5 w-5 text-yellow-500" />
+                    Search Tips
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <h4 className="font-medium mb-2">Filter by Cuisine</h4>
+                      <p className="text-sm text-gray-600">
+                        Find restaurants serving Italian, Chinese, Mexican, or any cuisine you love.
+                      </p>
+                    </div>
+                    <div>
+                      <h4 className="font-medium mb-2">Price Range</h4>
+                      <p className="text-sm text-gray-600">
+                        From budget-friendly ($) to fine dining ($$$$) - find what fits your budget.
+                      </p>
+                    </div>
+                    <div>
+                      <h4 className="font-medium mb-2">Ratings & Reviews</h4>
+                      <p className="text-sm text-gray-600">
+                        See highly-rated restaurants and read authentic customer reviews.
+                      </p>
+                    </div>
+                    <div>
+                      <h4 className="font-medium mb-2">Features & Amenities</h4>
+                      <p className="text-sm text-gray-600">
+                        WiFi, outdoor seating, parking, and more - find restaurants with what you need.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -15,6 +15,10 @@ interface RestaurantCardProps {
   viewMode?: 'grid' | 'list';
   featured?: boolean;
   onClick?: () => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (restaurantId: string) => void;
+  onCompare?: (restaurantIds: string[]) => void;
+  showCompare?: boolean;
 }
 
 export function RestaurantCard({
@@ -22,6 +26,10 @@ export function RestaurantCard({
   viewMode = 'grid',
   featured = false,
   onClick,
+  isFavorite: propIsFavorite,
+  onToggleFavorite: propOnToggleFavorite,
+  onCompare,
+  showCompare,
 }: RestaurantCardProps) {
   const isListView = viewMode === 'list';
 
@@ -153,7 +161,7 @@ export function RestaurantCard({
             </div>
           </div>
 
-          {location && (
+          {restaurant.locations && restaurant.locations.length > 0 && (
             <div
               className={cn(
                 "flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-muted-foreground",

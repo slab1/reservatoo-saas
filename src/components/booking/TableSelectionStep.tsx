@@ -7,6 +7,8 @@ import { TableSelector } from './TableSelector';
 import { useBookingForm } from '@/hooks/use-booking-form';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { tableApi } from '@/api/table';
 
 interface TableSelectionStepProps {
   availableTables: Table[];
@@ -15,18 +17,20 @@ interface TableSelectionStepProps {
   checkAvailability: () => Promise<void>;
 }
 
-export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({ 
-  availableTables, 
-  selectedTable, 
-  setSelectedTable, 
-  checkAvailability 
+export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
+  availableTables,
+  selectedTable,
+  setSelectedTable,
+  checkAvailability
 }) => {
   const { isSubmitting } = useBookingForm();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [hasCheckedAvailability, setHasCheckedAvailability] = React.useState(false);
 
   const handleCheckAvailability = async () => {
     try {
       setIsRefreshing(true);
+      setHasCheckedAvailability(true);
       await checkAvailability();
       if (availableTables.length === 0) {
         toast.error("No tables available for the selected criteria");
@@ -48,7 +52,18 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
         Table Selection
       </h3>
 
-      {!availableTables.length ? (
+      {isRefreshing && hasCheckedAvailability ? (
+        <Card className="p-6">
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-48" />
+            <div className="space-y-3">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-3/4" />
+            </div>
+          </div>
+        </Card>
+      ) : !availableTables.length ? (
         <Card className="p-6 text-center">
           <div className="flex flex-col items-center gap-4">
             <TableIcon className="h-12 w-12 text-muted-foreground" />

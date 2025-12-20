@@ -25,13 +25,17 @@ export interface CustomerPreferences {
 // Table Combinations types
 export interface TableCombination {
   id: string;
-  restaurant_id: string;
+  restaurant_location_id: string;
   name: string;
   table_ids: string[];
   min_party_size: number;
   max_party_size: number;
   is_active: boolean;
+  is_preferred?: boolean;
+  priority?: number;
   created_at: string;
+  updated_at?: string;
+  tables?: Table[];
 }
 // Availability Rules types
 export interface AvailabilityRule {
@@ -69,10 +73,10 @@ export interface BookingAuditLog {
   new_data?: Record<string, any>;
   changed_at: string;
 }
-// Notification types
-export interface Notification {
+// Legacy notification types (keeping for compatibility)
+export interface LegacyNotification {
   id: string;
-  user_id: string;
+  customer_id: string;
   type: 'booking_confirmation' | 'reminder' | 'cancellation' | 'waitlist_update' | 'review_request';
   title: string;
   message: string;
@@ -99,9 +103,28 @@ export type UserRole =
   | 'system_admin' 
   | 'superadmin';
 
-export type RoleGroup = 'customer' | 'restaurant_staff' | 'partner' | 'admin';
+export type RoleGroup = 'admin' | 'customer' | 'partners' | 'restaurant_staff';
 
 export type User = 'customer' | 'partner';
+
+// Role group display names aligned with Supabase
+export const ROLE_GROUP_DISPLAY: Record<RoleGroup, string> = {
+  'admin': 'Administrator',
+  'customer': 'Customer',
+  'partners': 'Restaurant Owner',
+  'restaurant_staff': 'Staff'
+};
+
+// Role hierarchy definitions aligned with Supabase role groupings
+export const ROLE_HIERARCHY: Record<UserRole, { group: RoleGroup; level: number; description: string }> = {
+  'superadmin': { group: 'admin', level: 10, description: 'Full system administrator with all permissions' },
+  'system_admin': { group: 'admin', level: 9, description: 'System administrator with elevated permissions' },
+  'restaurant_owner': { group: 'partners', level: 8, description: 'Restaurant owner with management capabilities' },
+  'restaurant_manager': { group: 'restaurant_staff', level: 7, description: 'Restaurant manager with staff oversight' },
+  'inventory_manager': { group: 'restaurant_staff', level: 6, description: 'Inventory and supply chain management' },
+  'restaurant_staff': { group: 'restaurant_staff', level: 5, description: 'General restaurant staff member' },
+  'customer': { group: 'customer', level: 1, description: 'Regular customer with basic access' }
+};
 
 export interface RoleHierarchy {
   role: UserRole;
@@ -220,7 +243,7 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  user_id?: string;
+  customer_id?: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
@@ -240,7 +263,7 @@ export interface Reservation {
 }
 
 export interface ReservationInput {
-  user_id?: string;
+  customer_id?: string;
   restaurant_id?: string;
   table_id?: string;
   reservation_date: string;
@@ -339,7 +362,7 @@ export interface WaitlistEntry {
 export interface ChefBooking {
   id: string;
   chef_id: string;
-  user_id: string;
+  customer_id: string;
   booking_date: string;
   booking_time: string;
   duration: number;
@@ -385,14 +408,14 @@ export interface Chef {
   languages: string[] | null;
   created_at: string;
   updated_at: string;
-  user_id: string;
+  customer_id: string;
 }
 
 // Review types - aligned with database schema
 export interface Review {
   id: string;
   restaurant_id: string;
-  user_id: string;
+  customer_id: string;
   rating: number;
   title?: string;
   content?: string;
@@ -471,4 +494,211 @@ export interface StaffTimeOffRequest {
   status: 'pending' | 'approved' | 'denied';
   created_at: string;
   updated_at: string;
+}
+
+// Notification types - Enhanced notification system
+export interface PushSubscription {
+  id: string;
+  customer_id: string;
+  subscription: Record<string, any>; // Web Push API subscription object
+  user_agent?: string;
+  endpoint: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Notification {
+  id: string;
+  customer_id: string;
+  type: 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response' | 'new_booking' | 'reservation_reminder' | 'system_announcement';
+  title: string;
+  message: string;
+  data?: Record<string, any>;
+  read: boolean;
+  read_at?: string;
+  created_at: string;
+  expires_at?: string;
+}
+
+export interface EmailNotification {
+  id: string;
+  customer_id: string;
+  recipient_email: string;
+  type: 'booking_confirmation' | 'reservation_reminder' | 'booking_cancellation' | 'special_offer' | 'newsletter' | 'system_notification';
+  subject: string;
+  template?: string;
+  email_data?: Record<string, any>;
+  status: 'pending' | 'processing' | 'sent' | 'delivered' | 'failed' | 'bounced';
+  sent_at?: string;
+  delivered_at?: string;
+  error_message?: string;
+  provider_message_id?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SMSNotification {
+  id: string;
+  customer_id: string;
+  phone_number: string;
+  type: 'booking_confirmation' | 'reservation_reminder' | 'booking_cancellation' | 'table_ready' | 'system_alert';
+  message: string;
+  status: 'pending' | 'processing' | 'sent' | 'delivered' | 'failed';
+  sent_at?: string;
+  delivered_at?: string;
+  error_message?: string;
+  provider_message_id?: string;
+  cost?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationPreferences {
+  id: string;
+  customer_id: string;
+  email_enabled: boolean;
+  sms_enabled: boolean;
+  push_enabled: boolean;
+  booking_confirmations: boolean;
+  reservation_reminders: boolean;
+  special_offers: boolean;
+  system_notifications: boolean;
+  marketing_emails: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// Payment types - Complete payment system
+export interface PaymentMethod {
+  id: string;
+  customer_id: string;
+  type: 'card' | 'bank_account' | 'digital_wallet';
+  provider: string;
+  provider_payment_method_id: string;
+  last4?: string;
+  brand?: string;
+  expiry_month?: number;
+  expiry_year?: number;
+  is_default: boolean;
+  billing_details: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Payment {
+  id: string;
+  reservation_id: string;
+  customer_id: string;
+  restaurant_id: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled' | 'refunded' | 'partial_refund';
+  payment_method_id?: string;
+  provider: string;
+  provider_payment_intent_id?: string;
+  provider_charge_id?: string;
+  description?: string;
+  metadata: Record<string, any>;
+  failure_reason?: string;
+  refunded_amount: number;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string;
+  payment_method?: PaymentMethod;
+  reservation?: Reservation;
+  restaurant?: Restaurant;
+}
+
+export interface Refund {
+  id: string;
+  payment_id: string;
+  reservation_id: string;
+  amount: number;
+  reason?: 'customer_request' | 'duplicate' | 'fraudulent' | 'technical_issue' | 'restaurant_cancelled' | 'other';
+  description?: string;
+  provider_refund_id?: string;
+  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled';
+  processed_by?: string;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+  processed_at?: string;
+}
+
+export interface PaymentSettings {
+  restaurant_id: string;
+  is_enabled: boolean;
+  requires_deposit: boolean;
+  deposit_percentage: number;
+  deposit_amount: number;
+  currency: string;
+  supported_providers: string[];
+  auto_capture: boolean;
+  allow_partial_payments: boolean;
+  minimum_order_amount: number;
+  maximum_order_amount?: number;
+  settings: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentLog {
+  id: string;
+  payment_id: string;
+  event_type: string;
+  event_data: Record<string, any>;
+  ip_address?: string;
+  user_agent?: string;
+  created_at: string;
+}
+
+export interface Invoice {
+  id: string;
+  payment_id: string;
+  reservation_id: string;
+  invoice_number: string;
+  amount: number;
+  currency: string;
+  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  due_date?: string;
+  paid_at?: string;
+  pdf_url?: string;
+  line_items: Array<Record<string, any>>;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// Stripe-specific types
+export interface StripePaymentIntent {
+  id: string;
+  client_secret: string;
+  amount: number;
+  currency: string;
+  status: string;
+  metadata?: Record<string, string>;
+}
+
+export interface StripePaymentMethod {
+  id: string;
+  type: string;
+  card?: {
+    brand: string;
+    last4: string;
+    exp_month: number;
+    exp_year: number;
+  };
+  billing_details?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: {
+      line1?: string;
+      line2?: string;
+      city?: string;
+      state?: string;
+      postal_code?: string;
+      country?: string;
+    };
+  };
 }
