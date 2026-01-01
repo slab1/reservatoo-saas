@@ -104,7 +104,7 @@ export const tableApi = {
     party_size: number
   ) => {
     try {
-      const { data, error } = await supabase.rpc('get_available_tables', {
+      const { data, error } = await supabase.rpc('get_available_tables' as any, {
         p_location_id: location_id,
         p_reservation_date: reservation_date,
         p_reservation_time: reservation_time,
@@ -162,7 +162,7 @@ export const tableApi = {
   // Get real-time table status for a location
   getRealtimeStatus: async (locationId: string, date?: string) => {
     try {
-      const { data, error } = await supabase.rpc('get_table_status_realtime', {
+      const { data, error } = await supabase.rpc('get_table_status_realtime' as any, {
         p_location_id: locationId,
         p_date: date || new Date().toISOString().split('T')[0],
       });

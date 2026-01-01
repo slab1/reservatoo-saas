@@ -26,9 +26,11 @@ export class NotificationService {
       console.log('📧 Would send email:', emailData);
 
       // Store email notification in database
-      await supabase.from('email_notifications').insert({
+      await (supabase.from('email_notifications') as any).insert({
         customer_id: reservationData.customer_id,
         type: 'booking_confirmation',
+        recipient_email: reservationData.email || 'guest@example.com',
+        subject: 'Booking Confirmation',
         email_data: emailData,
         status: 'pending',
         created_at: new Date().toISOString()

@@ -200,8 +200,13 @@ serve(async (req) => {
     `;
     
     // Send the email
+    const userEmail = user.user.email || '';
+    if (!userEmail) {
+      throw new Error('User email not found');
+    }
+    
     await sendEmail(
-      user.user.email,
+      userEmail,
       `Reservation Confirmation - ${restaurantName}`,
       emailContent
     );
@@ -258,9 +263,10 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("Error sending reservation email:", error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         headers: { "Content-Type": "application/json", ...corsHeaders },
         status: 500

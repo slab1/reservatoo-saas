@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { favoritesApi } from '@/api/favorites';
 import { useAuth } from './use-auth';
@@ -15,12 +14,12 @@ export const useFavorites = (restaurantId: string) => {
     queryKey,
     queryFn: () => {
       if (!user) return false;
-      return favoritesApi.isFavorite(user.id, restaurantId);
+      return favoritesApi.isFavorite(restaurantId);
     },
     enabled: !!user,
   });
 
-  const { mutate: toggleFavorite, isPending: isTogglingFavorite } = useMutation({
+  const { mutate: toggleFavoriteMutation, isPending: isTogglingFavorite } = useMutation({
     mutationFn: async (currentIsFavorite: boolean) => {
       if (!user) {
         toast({
@@ -31,9 +30,9 @@ export const useFavorites = (restaurantId: string) => {
         throw new Error('User not authenticated');
       }
       if (currentIsFavorite) {
-        await favoritesApi.removeFavorite(user.id, restaurantId);
+        await favoritesApi.remove(restaurantId);
       } else {
-        await favoritesApi.addFavorite(user.id, restaurantId);
+        await favoritesApi.add(restaurantId);
       }
     },
     onMutate: async (currentIsFavorite: boolean) => {
@@ -51,14 +50,15 @@ export const useFavorites = (restaurantId: string) => {
       });
     },
     onSuccess: (data, currentIsFavorite) => {
-        toast({
-            title: 'Success!',
-            description: `Restaurant ${currentIsFavorite ? 'removed from' : 'added to'} favorites.`,
-        });
+      toast({
+        title: 'Success!',
+        description: `Restaurant ${currentIsFavorite ? 'removed from' : 'added to'} favorites.`,
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ['favorites', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['favoriteIds', user?.id] });
     },
   });
 
@@ -67,15 +67,15 @@ export const useFavorites = (restaurantId: string) => {
     isLoading: isLoadingFavorite,
     isToggling: isTogglingFavorite,
     toggleFavorite: () => {
-        if(user) {
-            toggleFavorite(!!isFavorite);
-        } else {
-            toast({
-                title: "Authentication required",
-                description: "Please log in to add restaurants to your favorites.",
-                variant: 'destructive',
-            });
-        }
+      if (user) {
+        toggleFavoriteMutation(!!isFavorite);
+      } else {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to add restaurants to your favorites.",
+          variant: 'destructive',
+        });
+      }
     },
   };
 };

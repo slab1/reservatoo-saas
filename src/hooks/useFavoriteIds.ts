@@ -1,20 +1,23 @@
-
 import { useQuery } from '@tanstack/react-query';
 import { favoritesApi } from '@/api/favorites';
+import { useAuth } from './use-auth';
 
-export const useFavoriteIds = (userId?: string) => {
-  const { data: favoriteIds, isLoading, error } = useQuery({
-    queryKey: ['favoriteIds', userId],
-    queryFn: () => {
-      if (!userId) return [];
-      return favoritesApi.getFavoritesByUserId(userId);
+export const useFavoriteIds = () => {
+  const { user } = useAuth();
+
+  const { data: favorites, isLoading, error } = useQuery({
+    queryKey: ['favoriteIds', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const favorites = await favoritesApi.getUserFavorites();
+      return favorites.map(f => f.restaurant_id);
     },
-    enabled: !!userId,
+    enabled: !!user,
     staleTime: 5 * 60 * 1000, // 5 mins
   });
 
   return {
-    favoriteIds: favoriteIds || [],
+    favoriteIds: favorites || [],
     isLoading,
     error,
   };

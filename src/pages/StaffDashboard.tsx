@@ -140,9 +140,7 @@ export default function StaffDashboard() {
           guest_count,
           status,
           special_requests,
-          table_id,
-          profiles:first_name,last_name,
-          tables:table_number
+          table_id
         `)
         .in('restaurant_id', restaurantIds)
         .eq('reservation_date', today)
@@ -150,10 +148,10 @@ export default function StaffDashboard() {
 
       if (error) throw error;
 
-      const formattedReservations = (data || []).map(res => ({
+      const formattedReservations = ((data || []) as any[]).map((res: any) => ({
         ...res,
-        customer_name: res.profiles ? `${res.profiles.first_name} ${res.profiles.last_name}` : 'Unknown',
-        table_number: res.tables?.table_number
+        customer_name: 'Guest',
+        table_number: res.table_id
       }));
 
       setTodaysReservations(formattedReservations);
@@ -184,8 +182,7 @@ export default function StaffDashboard() {
           reservation_date,
           reservation_time,
           guest_count,
-          status,
-          profiles:first_name,last_name
+          status
         `)
         .in('restaurant_id', restaurantIds)
         .gte('reservation_date', today)
@@ -197,9 +194,9 @@ export default function StaffDashboard() {
 
       if (error) throw error;
 
-      const formattedReservations = (data || []).map(res => ({
+      const formattedReservations = ((data || []) as any[]).map((res: any) => ({
         ...res,
-        customer_name: res.profiles ? `${res.profiles.first_name} ${res.profiles.last_name}` : 'Unknown'
+        customer_name: 'Guest'
       }));
 
       setUpcomingReservations(formattedReservations);
