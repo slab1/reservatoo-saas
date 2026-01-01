@@ -6,12 +6,12 @@ export const notificationsApi = {
   /**
    * Fetch notifications for a user
    */
-  getUserNotifications: async (user_id: string): Promise<Notification[]> => {
+  getUserNotifications: async (customer_id: string): Promise<Notification[]> => {
     try {
       const { data, error } = await (supabase as any)
         .from("notifications")
         .select("*")
-        .eq("user_id", user_id)
+        .eq("customer_id", user_id)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Notification[];
