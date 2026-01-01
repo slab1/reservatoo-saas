@@ -1,4 +1,3 @@
-
 import { useQuery } from '@tanstack/react-query';
 import { favoritesApi } from '@/api/favorites';
 import { useAuth } from './use-auth';
@@ -8,17 +7,21 @@ export const useFavoritesList = () => {
 
   const queryKey = ['favorites', user?.id];
 
-  const { data: favoriteRestaurants, isLoading, error, refetch } = useQuery({
+  const { data: favorites, isLoading, error, refetch } = useQuery({
     queryKey,
     queryFn: () => {
       if (!user) return [];
-      return favoritesApi.getFavoriteRestaurants(user.id);
+      return favoritesApi.getUserFavorites();
     },
     enabled: !!user,
   });
 
+  // Extract restaurants from favorites
+  const favoriteRestaurants = favorites?.map(f => f.restaurant).filter(Boolean) || [];
+
   return {
-    favoriteRestaurants: favoriteRestaurants || [],
+    favoriteRestaurants,
+    favorites: favorites || [],
     isLoading,
     error,
     refetch

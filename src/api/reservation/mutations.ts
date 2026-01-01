@@ -9,7 +9,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
     const { data, error } = await supabase
       .from("reservations")
       .insert({
-        customer_id: reservation.user_id,
+        customer_id: reservation.customer_id,
         restaurant_id: reservation.restaurant_id,
         table_id: reservation.table_id,
         reservation_date: reservation.reservation_date,

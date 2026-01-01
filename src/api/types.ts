@@ -358,11 +358,11 @@ export interface WaitlistEntry {
   notification_sent?: boolean;
 }
 
-// Chef Booking types - Updated to match database schema
+// Chef Booking types - Updated to match database schema (uses user_id in DB)
 export interface ChefBooking {
   id: string;
   chef_id: string;
-  customer_id: string;
+  user_id: string;
   booking_date: string;
   booking_time: string;
   duration: number;

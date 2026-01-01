@@ -7,7 +7,7 @@ async function runNotificationsIntegrationTests() {
     title: 'Test Notification',
     message: 'This is a test notification',
     read: false,
-    type: 'reminder',
+    type: 'reservation_reminder',
     data: null,
   });
   console.log('CreateNotification:', notification);

@@ -42,7 +42,8 @@ serve(async (req) => {
         event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
       } catch (err) {
         console.error(`Webhook signature verification failed: ${err}`);
-        return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+        const errMessage = err instanceof Error ? err.message : 'Unknown error';
+        return new Response(`Webhook Error: ${errMessage}`, { status: 400 });
       }
 
       // Handle different event types
@@ -173,6 +174,7 @@ serve(async (req) => {
     }
   } catch (error) {
     console.error(`Error processing webhook: ${error}`);
-    return new Response(`Webhook Error: ${error.message}`, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(`Webhook Error: ${errorMessage}`, { status: 500 });
   }
 });

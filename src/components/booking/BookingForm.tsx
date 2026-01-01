@@ -26,7 +26,8 @@ export const BookingForm = ({ restaurant, className }: BookingFormProps) => {
   return (
     <ErrorBoundary>
       <MultistepBookingForm 
-        locationId={locationId} 
+        locationId={locationId}
+        restaurantId={restaurant.id}
         restaurantName={restaurantName} 
         className={className} 
       />
