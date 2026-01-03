@@ -2463,6 +2463,7 @@ export type Database = {
       }
       reservations: {
         Row: {
+          confirmation_code: string
           contact_info: Json | null
           created_at: string | null
           customer_id: string | null
@@ -2480,6 +2481,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          confirmation_code?: string
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
@@ -2497,6 +2499,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          confirmation_code?: string
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
@@ -4365,6 +4368,7 @@ export type Database = {
       waitlist_entries: {
         Row: {
           created_at: string | null
+          customer_id: string | null
           estimated_wait_time: number | null
           id: string
           party_size: number
@@ -4377,6 +4381,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          customer_id?: string | null
           estimated_wait_time?: number | null
           id?: string
           party_size: number
@@ -4389,6 +4394,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          customer_id?: string | null
           estimated_wait_time?: number | null
           id?: string
           party_size?: number
@@ -4429,6 +4435,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      waitlist_entries_audit: {
+        Row: {
+          changed_at: string | null
+          changed_by: string | null
+          entry_id: string | null
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          operation: string
+        }
+        Insert: {
+          changed_at?: string | null
+          changed_by?: string | null
+          entry_id?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          operation: string
+        }
+        Update: {
+          changed_at?: string | null
+          changed_by?: string | null
+          entry_id?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          operation?: string
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -4792,6 +4828,30 @@ export type Database = {
         | { Args: { retention_days?: number }; Returns: number }
       cleanup_expired_notifications: { Args: never; Returns: undefined }
       cleanup_expired_password_resets: { Args: never; Returns: undefined }
+      confirm_reservation_transactional:
+        | {
+            Args: {
+              p_customer_id: string
+              p_location_id: string
+              p_party_size: number
+              p_reservation_date: string
+              p_reservation_time: string
+              p_special_requests: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_customer_id: string
+              p_location_id: string
+              p_party_size: number
+              p_reservation_date: string
+              p_reservation_time: string
+              p_special_requests?: string
+              p_table_id?: string
+            }
+            Returns: Json
+          }
       create_default_customization_settings: {
         Args: { new_restaurant_id: string }
         Returns: boolean
@@ -5053,6 +5113,7 @@ export type Database = {
       get_user_role:
         | { Args: never; Returns: string }
         | { Args: { user_id: string }; Returns: string }
+      get_user_role_v2: { Args: { p_user_id?: string }; Returns: string }
       has_menu_category_permission: { Args: never; Returns: boolean }
       has_role: {
         Args: { _customer_id: string; _role: string }
@@ -5087,6 +5148,19 @@ export type Database = {
         | { Args: { p_restaurant: string; p_user: string }; Returns: boolean }
         | { Args: { restaurant_id: string }; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
+      join_waitlist: {
+        Args: {
+          p_customer_id: string
+          p_name: string
+          p_party_size: number
+          p_phone: string
+          p_restaurant_id: string
+          p_special_requests?: string
+        }
+        Returns: {
+          id: string
+        }[]
+      }
       list_rls_tables: {
         Args: never
         Returns: {
@@ -5099,6 +5173,12 @@ export type Database = {
         Returns: number
       }
       normalize_slug: { Args: { input: string }; Returns: string }
+      notify_next_party: {
+        Args: { p_restaurant_id: string }
+        Returns: {
+          entry_id: string
+        }[]
+      }
       optimize_table_assignments: {
         Args: {
           p_location_id: string
