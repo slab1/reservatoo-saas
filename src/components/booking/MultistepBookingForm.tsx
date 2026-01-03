@@ -113,7 +113,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
       console.log('Creating reservation...');
 
       const reservationData = {
-        user_id: user.id,
+        customer_id: user.id,
         restaurant_id: restaurantId,
         table_id: selectedTable,
         reservation_date: format(date, 'yyyy-MM-dd'),

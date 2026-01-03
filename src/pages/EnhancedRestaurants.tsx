@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 
 export default function EnhancedRestaurants() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -113,6 +115,10 @@ export default function EnhancedRestaurants() {
     }
   };
 
+  const handleRestaurantClick = (restaurantId: string) => {
+    navigate(`/booking/${restaurantId}`);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -179,6 +185,7 @@ export default function EnhancedRestaurants() {
                     onToggleFavorite={handleToggleFavorite}
                     onCompare={handleCompare}
                     showCompare={true}
+                    onClick={() => handleRestaurantClick(restaurant.id)}
                   />
                 ))}
               </div>
@@ -200,6 +207,7 @@ export default function EnhancedRestaurants() {
                     isFavorite={favorites.has(restaurant.id)}
                     onToggleFavorite={handleToggleFavorite}
                     showCompare={true}
+                    onClick={() => handleRestaurantClick(restaurant.id)}
                   />
                 ))}
               </div>
@@ -219,6 +227,7 @@ export default function EnhancedRestaurants() {
                     isFavorite={favorites.has(restaurant.id)}
                     onToggleFavorite={handleToggleFavorite}
                     showCompare={true}
+                    onClick={() => handleRestaurantClick(restaurant.id)}
                   />
                 ))}
               </div>

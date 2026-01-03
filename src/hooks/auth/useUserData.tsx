@@ -3,6 +3,34 @@ import { useState, useCallback } from 'react';
 import { profileApi } from '@/api/profile';
 import { userRoleApi } from '@/api/userRole';
 import { UserType } from '@/hooks/use-auth';
+import { UserRole } from '@/api/types';
+
+// Map database role values to standardized UserRole types
+const mapRoleToUserRole = (dbRole: string | null | undefined): UserRole => {
+  if (!dbRole) return 'customer';
+  
+  const roleMap: Record<string, UserRole> = {
+    // Map display names
+    'Administrator': 'superadmin',
+    'System Admin': 'system_admin',
+    'Restaurant Owner': 'restaurant_owner',
+    'Restaurant Manager': 'restaurant_manager',
+    'Inventory Manager': 'inventory_manager',
+    'Restaurant Staff': 'restaurant_staff',
+    'Customer': 'customer',
+    // Map role_id values
+    'admin': 'superadmin',
+    'superadmin': 'superadmin',
+    'system_admin': 'system_admin',
+    'restaurant_owner': 'restaurant_owner',
+    'restaurant_manager': 'restaurant_manager',
+    'inventory_manager': 'inventory_manager',
+    'restaurant_staff': 'restaurant_staff',
+    'customer': 'customer',
+  };
+  
+  return roleMap[dbRole] || 'customer';
+};
 
 export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
@@ -33,16 +61,20 @@ export const useUserData = () => {
       const profile = profileData.status === 'fulfilled' ? profileData.value : null;
       
       // Extract role data with fallback to customer
-      let userRole: any = 'customer'; // Default role for restaurant booking system
+      let rawRole: string = 'customer';
       if (roleData.status === 'fulfilled' && roleData.value) {
         if (typeof roleData.value === 'string') {
-          userRole = roleData.value;
+          rawRole = roleData.value;
         } else if (typeof roleData.value === 'object' && 'role' in roleData.value) {
-          userRole = (roleData.value as any).role;
+          rawRole = (roleData.value as any).role;
         }
       } else if (roleData.status === 'rejected') {
         console.warn('Role lookup failed, using default customer role:', roleData.reason);
       }
+
+      // Map to standardized role
+      const userRole = mapRoleToUserRole(rawRole);
+      console.log('Mapped role:', rawRole, '->', userRole);
 
       // Build user object with safe fallbacks
       const userData: UserType = {
@@ -66,7 +98,7 @@ export const useUserData = () => {
         id: authUser.id,
         email: authUser.email || '',
         name: authUser.user_metadata?.full_name || authUser.email || '',
-        role: 'customer' as any,
+        role: 'customer',
         phone: authUser.user_metadata?.phone || '',
         address: authUser.user_metadata?.address || '',
       };
