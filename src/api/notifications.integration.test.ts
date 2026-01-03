@@ -3,7 +3,7 @@ import { notificationsApi } from './notifications';
 async function runNotificationsIntegrationTests() {
   // 1. Create a notification
   const notification = await notificationsApi.createNotification({
-    user_id: 'test-user',
+    customer_id: 'test-user',
     title: 'Test Notification',
     message: 'This is a test notification',
     read: false,
