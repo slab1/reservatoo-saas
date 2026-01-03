@@ -101,8 +101,8 @@ export function useRestaurantsPage() {
   };
 
   const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/restaurants/${restaurantId}`);
-    announce(`Navigating to ${restaurantName} details`);
+    navigate(`/booking/${restaurantId}`);
+    announce(`Navigating to book at ${restaurantName}`);
   };
 
   const clearFilters = () => {
