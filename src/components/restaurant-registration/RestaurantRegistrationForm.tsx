@@ -32,12 +32,55 @@ const featureOptions = [
 
 const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
+const countries = [
+  { code: "US", name: "United States" },
+  { code: "CA", name: "Canada" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "AU", name: "Australia" },
+  { code: "DE", name: "Germany" },
+  { code: "FR", name: "France" },
+  { code: "IT", name: "Italy" },
+  { code: "ES", name: "Spain" },
+  { code: "NL", name: "Netherlands" },
+  { code: "BE", name: "Belgium" },
+  { code: "NG", name: "Nigeria" },
+  { code: "ZA", name: "South Africa" },
+  { code: "KE", name: "Kenya" },
+  { code: "GH", name: "Ghana" },
+  { code: "IN", name: "India" },
+  { code: "JP", name: "Japan" },
+  { code: "CN", name: "China" },
+  { code: "KR", name: "South Korea" },
+  { code: "SG", name: "Singapore" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "SA", name: "Saudi Arabia" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "AR", name: "Argentina" },
+  { code: "CL", name: "Chile" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "IE", name: "Ireland" },
+  { code: "PT", name: "Portugal" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "FI", name: "Finland" },
+  { code: "PL", name: "Poland" },
+  { code: "AT", name: "Austria" },
+  { code: "CH", name: "Switzerland" },
+  { code: "MY", name: "Malaysia" },
+  { code: "TH", name: "Thailand" },
+  { code: "PH", name: "Philippines" },
+  { code: "ID", name: "Indonesia" },
+];
+
 const locationSchema = z.object({
+  country: z.string().min(2, "Country is required"),
   address: z.string().min(5, "Please provide a complete address"),
   city: z.string().min(2, "City is required"),
-  state: z.string().min(2, "State is required"),
-  zipCode: z.string().min(5, "Valid ZIP code is required"),
-  phone: z.string().min(10, "Valid phone number is required"),
+  state: z.string().optional().or(z.literal("")),
+  postalCode: z.string().optional().or(z.literal("")),
+  phone: z.string().min(6, "Valid phone number is required"),
   email: z.string().email("Valid email is required"),
   website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
   operatingHours: z.object({
@@ -78,6 +121,30 @@ function LocationFields({ idx, form, daysOfWeek }: {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField
           control={form.control}
+          name={`locations.${idx}.country` as const}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Country</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select country" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {countries.map((country) => (
+                    <SelectItem key={country.code} value={country.code}>
+                      {country.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name={`locations.${idx}.address` as const}
           render={({ field }) => (
             <FormItem>
@@ -96,7 +163,7 @@ function LocationFields({ idx, form, daysOfWeek }: {
             <FormItem>
               <FormLabel>City</FormLabel>
               <FormControl>
-                <Input placeholder="New York" {...field} />
+                <Input placeholder="London, Lagos, Toronto..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -107,9 +174,9 @@ function LocationFields({ idx, form, daysOfWeek }: {
           name={`locations.${idx}.state` as const}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>State</FormLabel>
+              <FormLabel>State / Province / Region (Optional)</FormLabel>
               <FormControl>
-                <Input placeholder="NY" {...field} />
+                <Input placeholder="e.g. California, Ontario, Lagos..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -117,12 +184,12 @@ function LocationFields({ idx, form, daysOfWeek }: {
         />
         <FormField
           control={form.control}
-          name={`locations.${idx}.zipCode` as const}
+          name={`locations.${idx}.postalCode` as const}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>ZIP Code</FormLabel>
+              <FormLabel>Postal Code (Optional)</FormLabel>
               <FormControl>
-                <Input placeholder="10001" {...field} />
+                <Input placeholder="e.g. 10001, SW1A 1AA..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -249,10 +316,11 @@ export function RestaurantRegistrationForm({
       termsAccepted: false,
       locations: [
         {
+          country: "",
           address: "",
           city: "",
           state: "",
-          zipCode: "",
+          postalCode: "",
           phone: "",
           email: "",
           website: "",
@@ -293,13 +361,13 @@ export function RestaurantRegistrationForm({
       // Create restaurant locations (multiple)
       const locationsToInsert = data.locations.map((loc) => ({
         restaurant_id: restaurant.id,
-        address: loc.address,
+        country: loc.country,
+        address: { street: loc.address, city: loc.city, state: loc.state, zip: loc.postalCode },
         city: loc.city,
-        state: loc.state,
-        zip: loc.zipCode,
+        state: loc.state || null,
+        zip: loc.postalCode || null,
         phone: loc.phone,
         email: loc.email,
-        website: loc.website,
         operating_hours: loc.operatingHours,
       }));
       const { error: locationError } = await supabase
@@ -508,10 +576,11 @@ export function RestaurantRegistrationForm({
                             field.onChange([
                               ...field.value,
                               {
+                                country: "",
                                 address: "",
                                 city: "",
                                 state: "",
-                                zipCode: "",
+                                postalCode: "",
                                 phone: "",
                                 email: "",
                                 website: "",
