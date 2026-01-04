@@ -318,23 +318,22 @@ export const restaurantSearchApi = {
   // Get trending/popular restaurants
   getTrending: async (limit: number = 10): Promise<Restaurant[]> => {
     try {
-      // Get restaurants with most recent reservations or reviews
+      // Get all restaurants (without location join to avoid filtering out restaurants without locations)
       const { data, error } = await supabase
         .from('restaurants')
-        .select(`
-          *,
-          restaurant_locations (
-            id,
-            address,
-            city,
-            state
-          )
-        `)
-        .order('rating', { ascending: false })
+        .select(`*`)
+        .order('rating', { ascending: false, nullsFirst: false })
         .limit(limit);
 
       if (error) throw error;
-      return (data || []) as unknown as Restaurant[];
+      
+      // Transform data to ensure correct typing with fallback location
+      const restaurants = (data || []).map((restaurant: any) => ({
+        ...restaurant,
+        locations: [] // Empty locations array - will be handled by the card
+      }));
+
+      return restaurants as unknown as Restaurant[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_trending_restaurants',

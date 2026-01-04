@@ -445,6 +445,48 @@ export type Database = {
         }
         Relationships: []
       }
+      combination_table_members: {
+        Row: {
+          combination_id: string
+          created_at: string | null
+          id: string
+          position: number | null
+          table_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          combination_id: string
+          created_at?: string | null
+          id?: string
+          position?: number | null
+          table_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          combination_id?: string
+          created_at?: string | null
+          id?: string
+          position?: number | null
+          table_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combination_table_members_combination_id_fkey"
+            columns: ["combination_id"]
+            isOneToOne: false
+            referencedRelation: "table_combinations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combination_table_members_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compliance_documents: {
         Row: {
           created_at: string | null
@@ -3450,6 +3492,89 @@ export type Database = {
         }
         Relationships: []
       }
+      social_media_posts: {
+        Row: {
+          comments: number | null
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          image_url: string | null
+          likes: number | null
+          platform: string
+          published_at: string | null
+          reach: number | null
+          restaurant_id: string
+          scheduled_at: string | null
+          shares: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          comments?: number | null
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_url?: string | null
+          likes?: number | null
+          platform: string
+          published_at?: string | null
+          reach?: number | null
+          restaurant_id: string
+          scheduled_at?: string | null
+          shares?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          comments?: number | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_url?: string | null
+          likes?: number | null
+          platform?: string
+          published_at?: string | null
+          reach?: number | null
+          restaurant_id?: string
+          scheduled_at?: string | null
+          shares?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_media_posts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "social_media_posts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_media_posts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_media_posts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_levels: {
         Row: {
           current_quantity: number
@@ -5096,6 +5221,15 @@ export type Database = {
           state: string
           updated_at: string
           zip: string
+        }[]
+      }
+      get_table_status_realtime: {
+        Args: { p_date: string; p_location_id: string }
+        Returns: {
+          reservation_date: string
+          reservation_time: string
+          status: string
+          table_id: string
         }[]
       }
       get_unread_notification_count: {
