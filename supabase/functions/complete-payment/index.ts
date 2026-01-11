@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Stripe } from "https://esm.sh/stripe@14.9.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.31.0";
@@ -16,6 +15,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Generic error codes - no internal details exposed
+const ERROR_CODES = {
+  INVALID_REQUEST: { code: 'C001', message: 'Invalid request' },
+  PROCESSING_FAILED: { code: 'C002', message: 'Payment processing failed' },
+} as const;
+
 serve(async (req) => {
   // Handle CORS preflight request
   if (req.method === "OPTIONS") {
@@ -29,8 +34,9 @@ serve(async (req) => {
     const { paymentIntentId } = await req.json();
     
     if (!paymentIntentId) {
+      console.error("Missing paymentIntentId in request");
       return new Response(
-        JSON.stringify({ error: "Payment intent ID is required" }),
+        JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
         { 
           headers: { ...corsHeaders, "Content-Type": "application/json" },
           status: 400 
@@ -38,27 +44,19 @@ serve(async (req) => {
       );
     }
     
-    // In a real implementation, you would verify the payment intent status with Stripe
-    // For demo purposes, we'll simulate that the payment was successful
-    
     // Retrieve the payment intent
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
     
-    // For demonstration, we'll consider it a success regardless of the actual status
-    // In a real app, you would check paymentIntent.status === 'succeeded'
-    
-    // Here you would also update your database with the payment information
-    // For example, create a "partnerships" table entry
-    
+    // Only return safe, non-sensitive information
     return new Response(
       JSON.stringify({ 
-        success: true,
-        message: "Payment processed successfully", 
+        success: paymentIntent.status === 'succeeded',
         paymentIntent: {
           id: paymentIntent.id,
           status: paymentIntent.status,
           amount: paymentIntent.amount / 100, // Convert from cents
-          metadata: paymentIntent.metadata
+          // Only include reservation_id from metadata, nothing else
+          reservationId: paymentIntent.metadata?.reservation_id
         }
       }),
       {
@@ -68,10 +66,9 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("Error completing payment:", error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: ERROR_CODES.PROCESSING_FAILED.message, errorCode: ERROR_CODES.PROCESSING_FAILED.code }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 400,

@@ -10,20 +10,49 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
-  // Check for a simple secret key for security (optional)
-  const url = new URL(req.url)
-  const seedKey = url.searchParams.get('key')
-  if (seedKey !== 'demo-seed-2024') {
-    return new Response(JSON.stringify({ error: 'Invalid seed key' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 401
-    })
-  }
-
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    // SECURITY FIX: Use proper JWT authentication instead of hardcoded key
+    // Initialize Supabase client with user's auth token
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      {
+        global: {
+          headers: { Authorization: req.headers.get('Authorization')! },
+        },
+      }
+    )
+
+    // Verify the user is authenticated
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser()
+    
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: 'Authentication required' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401
+      })
+    }
+
+    // Check if user has admin/superadmin role
+    const { data: userRole, error: roleError } = await supabaseClient
+      .from('user_roles')
+      .select('role_id, roles(name)')
+      .eq('user_id', user.id)
+      .single()
+
+    const roleName = (userRole?.roles as any)?.name?.toLowerCase()
+    const isAdmin = roleName === 'admin' || roleName === 'superadmin'
+
+    if (roleError || !isAdmin) {
+      return new Response(JSON.stringify({ error: 'Admin access required' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 403
+      })
+    }
+
+    // Use service role for data operations (after auth verified)
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, supabaseServiceKey)
 
     // Get existing restaurant IDs
     const { data: restaurants, error: fetchError } = await supabase
@@ -251,39 +280,33 @@ Deno.serve(async (req) => {
         // Lagos Fusion - Sides
         { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Sides'), name: 'Fried Plantains', description: 'Caramelized sweet plantains', price: 8.99, is_available: true },
         { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Sides'), name: 'Moi Moi', description: 'Steamed bean pudding', price: 7.99, is_available: true },
-        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Sides'), name: 'Jollof Rice', description: 'Classic tomato rice', price: 9.99, is_available: true },
+        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Sides'), name: 'Jollof Rice', description: 'Classic Nigerian tomato rice', price: 9.99, is_available: true },
         // Lagos Fusion - Drinks
-        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Chapman', description: 'Nigerian fruit cocktail', price: 12.99, is_available: true },
-        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Palm Wine Sangria', description: 'Tropical twist on classic sangria', price: 14.99, is_available: true },
-        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Hibiscus Martini', description: 'Zobo-infused vodka martini', price: 16.99, is_available: true }
-      ].filter(item => item.category_id) // Only include items with valid category
+        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Lagos Sunset', description: 'Rum, passion fruit, lime, ginger beer', price: 14.99, is_available: true },
+        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Hibiscus Mojito', description: 'Zobo-infused rum, mint, lime, soda', price: 13.99, is_available: true },
+        { restaurant_id: restaurantIds[2], category_id: getCategoryId(restaurantIds[2], 'Drinks'), name: 'Palm Wine Spritz', description: 'Traditional palm wine with prosecco', price: 15.99, is_available: true }
+      ]
 
       const { error: menuError } = await supabase
         .from('menu_items')
-        .upsert(menuItems, { onConflict: 'restaurant_id,name', ignoreDuplicates: true })
+        .upsert(menuItems.filter(i => i.category_id), { onConflict: 'restaurant_id,name', ignoreDuplicates: true })
 
-      if (menuError) console.error('Menu items error:', menuError)
+      if (menuError) console.error('Menu error:', menuError)
     }
 
     return new Response(JSON.stringify({ 
       success: true, 
       message: 'Demo data seeded successfully',
-      data: {
-        restaurants: restaurantIds.length,
-        locations: 3,
-        tables: allTables.length,
-        categories: categoryTemplates.length,
-        menuItems: '50+'
-      }
+      restaurants: restaurantIds.length,
+      seededBy: user.id
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200
     })
 
   } catch (error) {
-    console.error('Seed error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    console.error('Error seeding demo data:', error)
+    return new Response(JSON.stringify({ error: 'Failed to seed demo data' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500
     })

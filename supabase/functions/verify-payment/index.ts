@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Stripe } from "https://esm.sh/stripe@14.9.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -7,6 +6,13 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Generic error codes - no internal details exposed
+const ERROR_CODES = {
+  INVALID_REQUEST: { code: 'V001', message: 'Invalid request' },
+  VERIFICATION_FAILED: { code: 'V002', message: 'Payment verification failed' },
+  PROVIDER_ERROR: { code: 'V003', message: 'Unable to verify payment' },
+} as const;
 
 serve(async (req) => {
   // Handle preflight requests
@@ -18,7 +24,11 @@ serve(async (req) => {
     const { paymentId, provider = "stripe" } = await req.json();
     
     if (!paymentId) {
-      throw new Error("Payment ID is required");
+      console.error("Missing paymentId in request");
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
     }
     
     // Initialize Supabase admin client to bypass RLS
@@ -44,7 +54,8 @@ serve(async (req) => {
         status: paymentIntent.status,
         amount: paymentIntent.amount / 100, // Convert from cents
         currency: paymentIntent.currency,
-        metadata: paymentIntent.metadata,
+        // Only include safe metadata fields
+        reservationId: paymentIntent.metadata?.reservation_id,
       };
     }
     // Verify with Paystack
@@ -57,41 +68,15 @@ serve(async (req) => {
         status: "success",
         amount: 1000, // Demo amount
         currency: "ngn",
-        metadata: { type: "demo_payment" },
         reference: paymentId,
       };
-      
-      // In a real implementation, we would do something like:
-      /*
-      const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
-      const response = await fetch(`https://api.paystack.co/transaction/verify/${paymentId}`, {
-        headers: {
-          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-          "Content-Type": "application/json"
-        }
-      });
-      
-      const paystackResponse = await response.json();
-      if (paystackResponse.status) {
-        const data = paystackResponse.data;
-        paymentDetails = {
-          id: data.reference,
-          status: data.status === "success" ? "succeeded" : data.status,
-          amount: data.amount / 100,
-          currency: data.currency,
-          metadata: data.metadata,
-          reference: data.reference,
-        };
-      } else {
-        throw new Error(paystackResponse.message || "Failed to verify Paystack payment");
-      }
-      */
     } else {
-      throw new Error("Unsupported payment provider");
+      console.error("Unsupported provider:", provider);
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.PROVIDER_ERROR.message, errorCode: ERROR_CODES.PROVIDER_ERROR.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
     }
-    
-    // Update payment status in database if needed
-    // This is just for demonstration purposes
     
     return new Response(JSON.stringify({ 
       payment: paymentDetails,
@@ -103,11 +88,10 @@ serve(async (req) => {
     
   } catch (error) {
     console.error("Error verifying payment:", error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    return new Response(
+      JSON.stringify({ error: ERROR_CODES.VERIFICATION_FAILED.message, errorCode: ERROR_CODES.VERIFICATION_FAILED.code }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+    );
   }
 });
