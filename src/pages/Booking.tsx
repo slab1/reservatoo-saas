@@ -83,7 +83,14 @@ export default function Booking() {
           <p className="text-muted-foreground">
             {restaurant.cuisine} • {restaurant.price} •{" "}
             {restaurant.locations && restaurant.locations[0]
-              ? `${restaurant.locations[0].city}, ${restaurant.locations[0].state}`
+              ? (() => {
+                  const loc = restaurant.locations[0];
+                  // Handle JSONB address structure
+                  const address = loc.address as any;
+                  const city = typeof address === 'object' ? address?.city : loc.city;
+                  const state = typeof address === 'object' ? address?.state : loc.state;
+                  return city ? `${city}${state ? `, ${state}` : ''}` : "Location Available";
+                })()
               : "Multiple Locations"}
           </p>
         </div>
@@ -146,7 +153,14 @@ export default function Booking() {
                       <h3 className="text-lg font-medium mb-1">Address</h3>
                       <p>
                         {restaurant.locations && restaurant.locations[0]
-                          ? `${restaurant.locations[0].address}, ${restaurant.locations[0].city}`
+                          ? (() => {
+                              const loc = restaurant.locations[0];
+                              const address = loc.address as any;
+                              if (typeof address === 'object') {
+                                return `${address?.street || ''}, ${address?.city || ''}`;
+                              }
+                              return `${address || ''}, ${loc.city || ''}`;
+                            })()
                           : "Contact for location details"}
                       </p>
                     </div>

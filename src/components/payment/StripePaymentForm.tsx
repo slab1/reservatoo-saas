@@ -71,7 +71,7 @@ export function StripePaymentForm({
         .order('is_default', { ascending: false });
 
       if (error) throw error;
-      setSavedCards(data || []);
+      setSavedCards((data || []) as any);
     } catch (error) {
       console.error('Error loading saved cards:', error);
     }

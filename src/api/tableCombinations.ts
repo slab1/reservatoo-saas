@@ -294,8 +294,8 @@ export const tableCombinationsApi = {
       // Check all tables exist and belong to the location
       const { data: tables, error } = await supabase
         .from('tables')
-        .select('id, table_number, capacity, section, restaurant_location_id')
-        .in('id', tableIds);
+        .select('id, table_number, capacity, restaurant_id')
+        .in('id', tableIds) as { data: any[] | null; error: any };
 
       if (error) throw error;
 
@@ -304,10 +304,10 @@ export const tableCombinationsApi = {
         return { valid: false, errors };
       }
 
-      // Check all tables belong to the specified location
-      const invalidTables = tables.filter(t => t.restaurant_location_id !== locationId);
+      // Check all tables belong to the specified restaurant
+      const invalidTables = (tables as any[]).filter((t: any) => t.restaurant_id !== locationId);
       if (invalidTables.length > 0) {
-        errors.push(`Tables ${invalidTables.map(t => t.table_number).join(', ')} do not belong to this location`);
+        errors.push(`Tables ${invalidTables.map((t: any) => t.table_number).join(', ')} do not belong to this restaurant`);
       }
 
       // Check for duplicate tables in combination

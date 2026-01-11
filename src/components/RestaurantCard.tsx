@@ -161,7 +161,7 @@ export function RestaurantCard({
             </div>
           </div>
 
-          {restaurant.locations && restaurant.locations.length > 0 && (
+          {restaurant.locations && restaurant.locations.length > 0 ? (
             <div
               className={cn(
                 "flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-muted-foreground",
@@ -171,7 +171,14 @@ export function RestaurantCard({
               <div className="flex items-center gap-1">
                 <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <span>
-                  {restaurant.locations[0].city || "City"}, {restaurant.locations[0].state || "State"}
+                  {(() => {
+                    const loc = restaurant.locations![0];
+                    const address = loc.address as any;
+                    // Handle JSONB address structure
+                    const city = typeof address === 'object' ? address?.city : loc.city;
+                    const state = typeof address === 'object' ? address?.state : loc.state;
+                    return city ? `${city}${state ? `, ${state}` : ''}` : "Location";
+                  })()}
                 </span>
               </div>
               
@@ -184,9 +191,19 @@ export function RestaurantCard({
                 ) : availability?.nextAvailableSlot ? (
                     <span className="text-sm">Next: {availability.nextAvailableSlot}</span>
                 ) : (
-                    <span className="text-sm text-muted-foreground">Not available soon</span>
+                    <span className="text-sm text-muted-foreground">Check availability</span>
                 )}
               </div>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "flex items-center gap-2 text-sm text-muted-foreground",
+                isListView ? "mt-2" : "mt-4"
+              )}
+            >
+              <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span>Click to view details & book</span>
             </div>
           )}
 

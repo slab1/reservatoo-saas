@@ -17,8 +17,8 @@ const ROLE_HIERARCHY: Record<UserRole, number> = {
 const ROLE_GROUPS: Record<UserRole, RoleGroup> = {
   superadmin: 'admin',
   system_admin: 'admin',
-  restaurant_owner: 'partner',
-  restaurant_manager: 'partner',
+  restaurant_owner: 'partners',
+  restaurant_manager: 'partners',
   inventory_manager: 'restaurant_staff',
   restaurant_staff: 'restaurant_staff',
   customer: 'customer',

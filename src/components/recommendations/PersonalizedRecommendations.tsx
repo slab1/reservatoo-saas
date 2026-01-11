@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { optimizedRecommendationService } from "@/services/optimizedRecommendationService";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { ErrorDisplay } from "@/components/ErrorDisplay";
@@ -7,6 +8,7 @@ import { safeAsync } from "@/utils/error-handling";
 import type { Restaurant } from "@/api/types";
 
 export function PersonalizedRecommendations() {
+  const navigate = useNavigate();
   const [recommendations, setRecommendations] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,10 @@ export function PersonalizedRecommendations() {
   useEffect(() => {
     loadRecommendations();
   }, []);
+
+  const handleRestaurantClick = (restaurantId: string) => {
+    navigate(`/booking/${restaurantId}`);
+  };
 
   if (loading) {
     return (
@@ -67,7 +73,11 @@ export function PersonalizedRecommendations() {
       <h2 className="text-2xl font-bold">Recommended for You</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {recommendations.map((restaurant) => (
-          <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+          <RestaurantCard 
+            key={restaurant.id} 
+            restaurant={restaurant} 
+            onClick={() => handleRestaurantClick(restaurant.id)}
+          />
         ))}
       </div>
     </div>

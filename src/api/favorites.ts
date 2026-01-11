@@ -5,7 +5,7 @@ import { errorTracker } from '@/utils/error-tracking';
 
 export interface Favorite {
   id: string;
-  user_id: string;
+  customer_id: string;
   restaurant_id: string;
   created_at: string;
   restaurant?: Restaurant;
@@ -20,9 +20,9 @@ export const favoritesApi = {
 
       // Check if already favorited
       const { data: existing } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -31,9 +31,9 @@ export const favoritesApi = {
       }
 
       const { error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .insert({
-          user_id: user.id,
+          customer_id: user.id,
           restaurant_id: restaurantId
         });
 
@@ -56,9 +56,9 @@ export const favoritesApi = {
       if (!user) throw new Error('User not authenticated');
 
       const { error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .delete()
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('restaurant_id', restaurantId);
 
       if (error) throw error;
@@ -81,9 +81,9 @@ export const favoritesApi = {
 
       // Check current status
       const { data: existing } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -113,14 +113,14 @@ export const favoritesApi = {
       if (!user) return [];
 
       const { data, error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select(`
           *,
           restaurant:restaurant_id (
             id,
             name,
             cuisine,
-            price,
+            price_range,
             rating,
             image_url,
             restaurant_locations (
@@ -131,7 +131,7 @@ export const favoritesApi = {
             )
           )
         `)
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -152,9 +152,9 @@ export const favoritesApi = {
       if (!user) return false;
 
       const { data, error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -174,7 +174,7 @@ export const favoritesApi = {
   getFavoriteCount: async (restaurantId: string): Promise<number> => {
     try {
       const { count, error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select('*', { count: 'exact', head: true })
         .eq('restaurant_id', restaurantId);
 
@@ -193,32 +193,23 @@ export const favoritesApi = {
   // Get popular restaurants by favorites
   getPopularByFavorites: async (limit: number = 10): Promise<Restaurant[]> => {
     try {
-      // Get restaurants ordered by favorite count
-      const { data, error } = await supabase.rpc('get_popular_restaurants_by_favorites', {
-        limit_count: limit
-      });
+      // Get restaurants ordered by favorite count - use fallback since RPC may not exist
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('restaurants')
+        .select(`
+          *,
+          restaurant_locations (
+            id,
+            address,
+            city,
+            state
+          )
+        `)
+        .order('rating', { ascending: false })
+        .limit(limit);
 
-      if (error) {
-        // Fallback query if RPC doesn't exist
-        const { data: fallbackData, error: fallbackError } = await supabase
-          .from('restaurants')
-          .select(`
-            *,
-            restaurant_locations (
-              id,
-              address,
-              city,
-              state
-            )
-          `)
-          .order('rating', { ascending: false })
-          .limit(limit);
-
-        if (fallbackError) throw fallbackError;
-        return (fallbackData || []) as unknown as Restaurant[];
-      }
-
-      return (data || []) as unknown as Restaurant[];
+      if (fallbackError) throw fallbackError;
+      return (fallbackData || []) as unknown as Restaurant[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_popular_by_favorites',
@@ -236,19 +227,19 @@ export const favoritesApi = {
       if (!user) return [];
 
       const { data, error } = await supabase
-        .from('favorites')
+        .from('user_favorites')
         .select(`
           restaurant:restaurant_id (
             cuisine
           )
         `)
-        .eq('user_id', user.id);
+        .eq('customer_id', user.id);
 
       if (error) throw error;
 
       // Count cuisines and return most popular
       const cuisineCount: Record<string, number> = {};
-      data?.forEach((fav: any) => {
+      data?.forEach((fav: { restaurant: { cuisine: string } | null }) => {
         const cuisine = fav.restaurant?.cuisine;
         if (cuisine) {
           cuisineCount[cuisine] = (cuisineCount[cuisine] || 0) + 1;

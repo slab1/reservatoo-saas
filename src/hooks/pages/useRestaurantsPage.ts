@@ -26,7 +26,7 @@ export function useRestaurantsPage() {
   const [mapboxToken, setMapboxToken] = useState<string | null>(null);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   
-  const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds(user?.id);
+  const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds();
 
   const {
     currentPage,
@@ -101,8 +101,8 @@ export function useRestaurantsPage() {
   };
 
   const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/restaurants/${restaurantId}`);
-    announce(`Navigating to ${restaurantName} details`);
+    navigate(`/booking/${restaurantId}`);
+    announce(`Navigating to book at ${restaurantName}`);
   };
 
   const clearFilters = () => {

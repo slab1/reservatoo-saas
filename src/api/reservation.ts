@@ -96,14 +96,14 @@ export const reservationApi = {
   create: async (reservation: ReservationInput) => {
     try {
       // Validate required fields - use restaurant_id (not restaurant_location_id)
-      if (!reservation.user_id || !reservation.restaurant_id) {
+      if (!reservation.customer_id || !reservation.restaurant_id) {
         throw new Error("Missing required fields for reservation");
       }
       
       const { data, error } = await supabase
         .from("reservations")
         .insert({
-          customer_id: reservation.user_id,
+          customer_id: reservation.customer_id,
           restaurant_id: reservation.restaurant_id,
           table_id: reservation.table_id,
           reservation_date: reservation.reservation_date,

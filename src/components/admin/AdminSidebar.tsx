@@ -137,6 +137,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       show: true
     },
     {
+      id: 'quick-book',
+      label: 'Quick Book',
+      icon: CalendarDays,
+      show: user.role === 'superadmin' || user.role === 'system_admin' || user.role === 'restaurant_owner' || user.role === 'restaurant_manager',
+      action: () => navigate('/restaurants')
+    },
+    {
       id: 'users',
       label: 'Users',
       icon: Users,
@@ -149,21 +156,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       show: canManageStaff
     },
     {
-      id: 'restaurant-owners',
-      label: 'Restaurant Owners',
+      id: 'restaurant-owner',
+      label: 'Restaurant Owner',
       icon: Utensils,
-      show: user.role === 'system_admin' || user.role === 'superadmin'
+      show: user.role === 'restaurant_owner' || user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
       id: 'reviews',
       label: 'Reviews',
       icon: TrendingUp,
-      show: user.role === 'system_admin' || user.role === 'superadmin'
-    },
-    {
-      id: 'reports',
-      label: 'Reports',
-      icon: BarChart3,
       show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
@@ -173,14 +174,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       show: user.role === 'system_admin' || user.role === 'superadmin'
     },
     {
-      id: 'promotions',
-      label: 'Promotions',
-      icon: StarOff,
-      show: user.role === 'system_admin' || user.role === 'superadmin'
-    },
-    {
-      id: 'payments',
-      label: 'Payments',
+      id: 'demo-payments',
+      label: 'Demo Payments',
       icon: CreditCard,
       show: canCreateDemoPayments
     },
@@ -235,7 +230,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <SidebarMenuItem key={item.id}>
               <SidebarMenuButton
                 className={activeTab === item.id ? "bg-accent text-accent-foreground" : ""}
-                onClick={() => onTabChange(item.id)}
+                onClick={() => (item as any).action ? (item as any).action() : onTabChange(item.id)}
               >
                 <item.icon className="mr-2 h-4 w-4" />
                 <span>{item.label}</span>

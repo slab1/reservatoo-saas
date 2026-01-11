@@ -1,12 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
-import StaffDashboard from '@/pages/StaffDashboard';
-import RestaurantOwner from '@/pages/RestaurantOwner';
 import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -15,10 +13,14 @@ import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnaly
 import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
 import { RealTimeMetrics } from '@/components/analytics/RealTimeMetrics';
 import { ReservationsTab } from '@/components/restaurant-owner/ReservationsTab';
-import MarketingHub from '@/pages/MarketingHub';
 import { ReviewsList } from '@/components/reviews/ReviewsList';
 import { ErrorHandler } from '@/utils/error-handling';
 import { supabase } from '@/integrations/supabase/client';
+
+// Lazy load components to prevent circular dependencies and module fetch issues
+const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
+const RestaurantOwner = lazy(() => import('@/pages/RestaurantOwner'));
+const MarketingHub = lazy(() => import('@/pages/MarketingHub'));
 
 export default function Admin() {
   const { user } = useAuth();
@@ -159,7 +161,13 @@ export default function Admin() {
               <CardDescription>View and manage staff members</CardDescription>
             </CardHeader>
             <CardContent>
-              <StaffDashboard />
+              <Suspense fallback={
+                <div className="flex items-center justify-center p-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                </div>
+              }>
+                <StaffDashboard />
+              </Suspense>
             </CardContent>
           </Card>
         ) : (
@@ -179,7 +187,13 @@ export default function Admin() {
                 <CardDescription>View and manage restaurant owners</CardDescription>
               </CardHeader>
               <CardContent>
-                <RestaurantOwner />
+                <Suspense fallback={
+                  <div className="flex items-center justify-center p-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                  </div>
+                }>
+                  <RestaurantOwner />
+                </Suspense>
               </CardContent>
             </Card>
           ) : (
@@ -211,7 +225,13 @@ export default function Admin() {
               <CardDescription>Manage marketing campaigns and promotions</CardDescription>
             </CardHeader>
             <CardContent>
-              <MarketingHub />
+              <Suspense fallback={
+                <div className="flex items-center justify-center p-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                </div>
+              }>
+                <MarketingHub />
+              </Suspense>
             </CardContent>
           </Card>
         );
@@ -297,7 +317,7 @@ export default function Admin() {
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider key={user.id}>
       <div className="min-h-screen flex w-full">
         <AdminSidebar
           user={user}

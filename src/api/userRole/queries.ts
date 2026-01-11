@@ -5,6 +5,34 @@ import { UserRole, ApiErrorResponse } from "../types";
 import { UserWithRoleProfile } from "./types";
 import { errorTracker } from "@/utils/error-tracking";
 
+// Map database role values to standardized UserRole types
+const mapDbRoleToUserRole = (dbRole: string | null | undefined, roleId: string | null | undefined): UserRole => {
+  const value = dbRole || roleId;
+  if (!value) return 'customer';
+  
+  const roleMap: Record<string, UserRole> = {
+    // Map display names
+    'Administrator': 'superadmin',
+    'System Admin': 'system_admin',
+    'Restaurant Owner': 'restaurant_owner',
+    'Restaurant Manager': 'restaurant_manager',
+    'Inventory Manager': 'inventory_manager',
+    'Restaurant Staff': 'restaurant_staff',
+    'Customer': 'customer',
+    // Map role_id values
+    'admin': 'superadmin',
+    'superadmin': 'superadmin',
+    'system_admin': 'system_admin',
+    'restaurant_owner': 'restaurant_owner',
+    'restaurant_manager': 'restaurant_manager',
+    'inventory_manager': 'inventory_manager',
+    'restaurant_staff': 'restaurant_staff',
+    'customer': 'customer',
+  };
+  
+  return roleMap[value] || 'customer';
+};
+
 export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErrorResponse> => {
   try {
     // Use security definer function to get highest role
@@ -23,12 +51,12 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
         .maybeSingle();
 
       if (roleError) throw roleError;
-      // Handle both role and role_id columns
-      const userRole = (roleData?.role ?? roleData?.role_id) as UserRole;
-      return userRole || "customer";
+      // Map database role to UserRole type
+      return mapDbRoleToUserRole(roleData?.role, roleData?.role_id);
     }
 
-    return data as UserRole;
+    // Map the returned role to UserRole type
+    return mapDbRoleToUserRole(data, null);
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
       context: 'get_user_role_by_id',
@@ -71,14 +99,14 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
     // Manually join the data with the correct structure and proper type casting
     const transformedData: UserWithRoleProfile[] = rolesData.map((role) => {
       const profile = profilesData?.find(p => p.id === role.customer_id);
-      // Handle both role and role_id columns
-      const userRole = (role.role ?? role.role_id) as UserRole;
+      // Map database role to UserRole type
+      const userRole = mapDbRoleToUserRole(role.role, role.role_id);
       
       return {
         id: role.id,
         user_id: role.customer_id, // For backward compatibility
         customer_id: role.customer_id,
-        role: userRole ?? "customer", // Proper type casting with fallback
+        role: userRole,
         restaurant_id: role.restaurant_id,
         created_at: role.created_at
           ? new Date(role.created_at).toLocaleDateString()
@@ -156,8 +184,8 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
     };
 
     data?.forEach((item) => {
-      // Handle both role and role_id columns
-      const userRole = (item.role ?? item.role_id) as UserRole;
+      // Map database role to UserRole type
+      const userRole = mapDbRoleToUserRole(item.role, item.role_id);
       if (userRole in stats) {
         stats[userRole]++;
       }

@@ -54,13 +54,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!fk_restaurant_locations_restaurant(
-            id,
-            address,
-            city,
-            state,
-            zip
-          )
+          rating
         `)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1);
@@ -130,13 +124,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!fk_restaurant_locations_restaurant(
-            id,
-            address,
-            city,
-            state,
-            zip
-          )
+          rating
         `)
         .order('created_at', { ascending: false })
         .limit(limit);
@@ -189,13 +177,7 @@ class OptimizedRecommendationService {
           created_at,
           updated_at,
           admin_id,
-          restaurant_locations!fk_restaurant_locations_restaurant(
-            id,
-            address,
-            city,
-            state,
-            zip
-          )
+          rating
         `)
         .limit(limit);
 

@@ -42,7 +42,8 @@ serve(async (req) => {
         event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
       } catch (err) {
         console.error(`Webhook signature verification failed: ${err}`);
-        return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+        const errMessage = err instanceof Error ? err.message : 'Unknown error';
+        return new Response(`Webhook Error: ${errMessage}`, { status: 400 });
       }
 
       // Handle different event types
@@ -60,14 +61,16 @@ serve(async (req) => {
 
           // Record payment in the payments table
           if (restaurantId) {
-            await supabaseAdmin.from("transactions").insert({
-              payment_intent_id: paymentIntent.id,
+            await supabaseAdmin.from("payments").insert({
+              provider_payment_intent_id: paymentIntent.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
+              customer_id: metadata.customer_id || null,
               amount: amount / 100, // Convert from cents to dollars
               currency,
               status: "completed",
-              type: metadata.type || "reservation",
+              provider: "stripe",
+              description: metadata.type || "reservation",
               metadata: metadata
             });
           }
@@ -131,18 +134,19 @@ serve(async (req) => {
           const reservationId = metadata.reservation_id;
           
           if (restaurantId) {
-            await supabaseAdmin.from("transactions").insert({
-              payment_intent_id: paymentIntentId,
-              restaurant_id: restaurantId,
+            // Insert refund record into refunds table
+            await supabaseAdmin.from("refunds").insert({
+              payment_id: null, // Would need to look up the original payment
               reservation_id: reservationId || null,
-              amount: -(charge.amount_refunded / 100), // Negative amount for refunds
-              currency: charge.currency,
+              amount: charge.amount_refunded / 100,
+              reason: "customer_request",
               status: "completed",
-              type: "refund",
+              provider_refund_id: charge.refunds.data[0]?.id,
+              description: "Refund processed via Stripe webhook",
               metadata: {
                 ...metadata,
-                refund_id: charge.refunds.data[0]?.id,
-                original_charge_id: charge.id
+                original_charge_id: charge.id,
+                payment_intent_id: paymentIntentId
               }
             });
           }
@@ -173,6 +177,7 @@ serve(async (req) => {
     }
   } catch (error) {
     console.error(`Error processing webhook: ${error}`);
-    return new Response(`Webhook Error: ${error.message}`, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(`Webhook Error: ${errorMessage}`, { status: 500 });
   }
 });

@@ -186,18 +186,32 @@ export interface RestaurantGalleryImage {
   created_at: string;
 }
 
+export interface RestaurantLocationAddress {
+  street?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country?: string;
+}
+
 export interface RestaurantLocation {
   id: string;
   restaurant_id: string;
-  address: string;
-  city: string;
-  state: string;
-  zip: string;
-  phone: string;
+  // Address can be a string or JSONB object
+  address: string | RestaurantLocationAddress;
+  // These may be null if address is JSONB
+  city?: string;
+  state?: string;
+  zip?: string;
+  phone?: string;
   email?: string;
+  contact_info?: Json;
+  coordinates?: string | { latitude?: number; longitude?: number };
+  is_primary?: boolean;
+  timezone?: string;
   operating_hours?: Json;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
   deleted_at?: string;
   restaurant?: Restaurant;
   tables?: Table[];
@@ -358,11 +372,11 @@ export interface WaitlistEntry {
   notification_sent?: boolean;
 }
 
-// Chef Booking types - Updated to match database schema
+// Chef Booking types - Updated to match database schema (uses user_id in DB)
 export interface ChefBooking {
   id: string;
   chef_id: string;
-  customer_id: string;
+  user_id: string;
   booking_date: string;
   booking_time: string;
   duration: number;

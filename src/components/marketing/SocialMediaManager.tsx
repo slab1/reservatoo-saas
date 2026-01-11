@@ -1,11 +1,12 @@
-
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { 
   MessageSquare, 
   Share2, 
@@ -13,12 +14,11 @@ import {
   Eye,
   Calendar,
   Image,
-  Video,
-  Bookmark,
-  TrendingUp,
   Users,
   Plus,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Trash2,
+  Edit
 } from "lucide-react";
 import { 
   Dialog,
@@ -31,9 +31,26 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { format } from "date-fns";
+
+interface SocialPost {
+  id: string;
+  content: string;
+  platform: string;
+  status: string;
+  image_url?: string;
+  scheduled_at?: string;
+  published_at?: string;
+  likes: number;
+  comments: number;
+  shares: number;
+  reach: number;
+  created_at: string;
+}
 
 export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<SocialPost | null>(null);
   const [postData, setPostData] = useState({
     content: "",
     platform: "instagram",
@@ -42,63 +59,140 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   });
 
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  // Mock data for social media posts
-  const socialPosts = [
-    {
-      id: "1",
-      content: "Fresh pasta made daily! 🍝 Come taste the difference at our Italian kitchen.",
-      platform: "instagram",
-      status: "published",
-      likes: 142,
-      comments: 23,
-      shares: 8,
-      reach: 1250,
-      created_at: "2024-01-15",
-      image_url: "/placeholder.svg",
-    },
-    {
-      id: "2",
-      content: "Weekend special: 20% off all wine pairings! 🍷",
-      platform: "facebook",
-      status: "scheduled",
-      likes: 89,
-      comments: 12,
-      shares: 15,
-      reach: 890,
-      created_at: "2024-01-14",
-    },
-    {
-      id: "3",
-      content: "Behind the scenes: Our chef preparing tonight's special!",
-      platform: "tiktok",
-      status: "published",
-      likes: 324,
-      comments: 45,
-      shares: 67,
-      reach: 3200,
-      created_at: "2024-01-13",
-      image_url: "/placeholder.svg",
-    },
-  ];
+  // Fetch posts from database
+  const { data: socialPosts, isLoading } = useQuery({
+    queryKey: ["social-posts", restaurantId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("social_media_posts")
+        .select("*")
+        .eq("restaurant_id", restaurantId)
+        .order("created_at", { ascending: false });
 
-  const socialStats = {
-    instagram: { followers: 2450, engagement: "4.2%" },
-    facebook: { followers: 1890, engagement: "3.8%" },
-    tiktok: { followers: 890, engagement: "6.1%" },
-    twitter: { followers: 567, engagement: "2.9%" },
-  };
+      if (error) throw error;
+      return (data || []) as SocialPost[];
+    },
+  });
 
-  const handleCreatePost = () => {
-    // In a real app, this would save to the database
-    toast({ title: "Post created successfully!" });
-    setIsCreatePostOpen(false);
+  // Create post mutation
+  const createPostMutation = useMutation({
+    mutationFn: async (newPost: typeof postData) => {
+      const { data, error } = await (supabase as any)
+        .from("social_media_posts")
+        .insert({
+          restaurant_id: restaurantId,
+          content: newPost.content,
+          platform: newPost.platform,
+          image_url: newPost.image_url || null,
+          scheduled_at: newPost.schedule_time || null,
+          status: newPost.schedule_time ? "scheduled" : "published",
+          published_at: newPost.schedule_time ? null : new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["social-posts", restaurantId] });
+      toast({ title: "Post created successfully!" });
+      setIsCreatePostOpen(false);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to create post", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Update post mutation
+  const updatePostMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<SocialPost> & { id: string }) => {
+      const { data, error } = await (supabase as any)
+        .from("social_media_posts")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["social-posts", restaurantId] });
+      toast({ title: "Post updated successfully!" });
+      setEditingPost(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to update post", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Delete post mutation
+  const deletePostMutation = useMutation({
+    mutationFn: async (postId: string) => {
+      const { error } = await (supabase as any)
+        .from("social_media_posts")
+        .delete()
+        .eq("id", postId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["social-posts", restaurantId] });
+      toast({ title: "Post deleted successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to delete post", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const resetForm = () => {
     setPostData({
       content: "",
       platform: "instagram",
       schedule_time: "",
       image_url: "",
     });
+  };
+
+  const handleCreatePost = () => {
+    if (!postData.content.trim()) {
+      toast({ title: "Please add content to your post", variant: "destructive" });
+      return;
+    }
+    createPostMutation.mutate(postData);
+  };
+
+  const handleEditPost = (post: SocialPost) => {
+    setEditingPost(post);
+    setPostData({
+      content: post.content,
+      platform: post.platform,
+      schedule_time: post.scheduled_at || "",
+      image_url: post.image_url || "",
+    });
+    setIsCreatePostOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingPost) return;
+    updatePostMutation.mutate({
+      id: editingPost.id,
+      content: postData.content,
+      platform: postData.platform,
+      image_url: postData.image_url || null,
+      scheduled_at: postData.schedule_time || null,
+    });
+  };
+
+  const handleDeletePost = (postId: string) => {
+    if (confirm("Are you sure you want to delete this post?")) {
+      deletePostMutation.mutate(postId);
+    }
   };
 
   const getPlatformIcon = (platform: string) => {
@@ -113,12 +207,41 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "published": return "bg-green-100 text-green-800";
-      case "scheduled": return "bg-blue-100 text-blue-800";
-      case "draft": return "bg-gray-100 text-gray-800";
-      default: return "bg-gray-100 text-gray-800";
+      case "published": return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+      case "scheduled": return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
+      case "draft": return "bg-muted text-muted-foreground";
+      default: return "bg-muted text-muted-foreground";
     }
   };
+
+  // Calculate stats from posts
+  const socialStats = {
+    instagram: { 
+      posts: socialPosts?.filter(p => p.platform === "instagram").length || 0,
+      engagement: socialPosts?.filter(p => p.platform === "instagram").reduce((sum, p) => sum + p.likes + p.comments, 0) || 0
+    },
+    facebook: { 
+      posts: socialPosts?.filter(p => p.platform === "facebook").length || 0,
+      engagement: socialPosts?.filter(p => p.platform === "facebook").reduce((sum, p) => sum + p.likes + p.comments, 0) || 0
+    },
+    tiktok: { 
+      posts: socialPosts?.filter(p => p.platform === "tiktok").length || 0,
+      engagement: socialPosts?.filter(p => p.platform === "tiktok").reduce((sum, p) => sum + p.likes + p.comments, 0) || 0
+    },
+    twitter: { 
+      posts: socialPosts?.filter(p => p.platform === "twitter").length || 0,
+      engagement: socialPosts?.filter(p => p.platform === "twitter").reduce((sum, p) => sum + p.likes + p.comments, 0) || 0
+    },
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <span className="ml-2">Loading social media posts...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -133,7 +256,13 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
           </p>
         </div>
         
-        <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
+        <Dialog open={isCreatePostOpen} onOpenChange={(open) => {
+          setIsCreatePostOpen(open);
+          if (!open) {
+            setEditingPost(null);
+            resetForm();
+          }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -142,9 +271,9 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Create Social Media Post</DialogTitle>
+              <DialogTitle>{editingPost ? "Edit Post" : "Create Social Media Post"}</DialogTitle>
               <DialogDescription>
-                Create engaging content for your social media platforms
+                {editingPost ? "Update your post content" : "Create engaging content for your social media platforms"}
               </DialogDescription>
             </DialogHeader>
             
@@ -203,11 +332,23 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreatePostOpen(false)}>
-                Save as Draft
+              <Button variant="outline" onClick={() => {
+                setIsCreatePostOpen(false);
+                setEditingPost(null);
+                resetForm();
+              }}>
+                Cancel
               </Button>
-              <Button onClick={handleCreatePost}>
-                {postData.schedule_time ? "Schedule Post" : "Post Now"}
+              <Button 
+                onClick={editingPost ? handleSaveEdit : handleCreatePost}
+                disabled={createPostMutation.isPending || updatePostMutation.isPending}
+              >
+                {createPostMutation.isPending || updatePostMutation.isPending 
+                  ? "Saving..." 
+                  : editingPost 
+                    ? "Save Changes" 
+                    : postData.schedule_time ? "Schedule Post" : "Post Now"
+                }
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -224,10 +365,10 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
                 <Badge variant="outline" className="capitalize">{platform}</Badge>
               </div>
               <div className="space-y-1">
-                <p className="text-2xl font-bold">{stats.followers.toLocaleString()}</p>
-                <p className="text-sm text-muted-foreground">Followers</p>
+                <p className="text-2xl font-bold">{stats.posts}</p>
+                <p className="text-sm text-muted-foreground">Posts</p>
                 <p className="text-sm text-green-600 font-medium">
-                  {stats.engagement} engagement
+                  {stats.engagement} engagements
                 </p>
               </div>
             </CardContent>
@@ -238,61 +379,81 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
       {/* Recent Posts */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Posts</CardTitle>
-          <CardDescription>Your latest social media activity</CardDescription>
+          <CardTitle>Your Posts</CardTitle>
+          <CardDescription>Manage your social media content</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6">
-            {socialPosts.map((post) => (
-              <div key={post.id} className="border rounded-lg p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{getPlatformIcon(post.platform)}</span>
-                    <Badge className={getStatusColor(post.status)}>
-                      {post.status}
-                    </Badge>
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(post.created_at).toLocaleDateString()}
-                    </span>
+          {socialPosts?.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No posts yet. Create your first post to get started!</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {socialPosts?.map((post) => (
+                <div key={post.id} className="border rounded-lg p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{getPlatformIcon(post.platform)}</span>
+                      <Badge className={getStatusColor(post.status)}>
+                        {post.status}
+                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        {format(new Date(post.created_at), "MMM d, yyyy")}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => handleEditPost(post)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => handleDeletePost(post.id)}
+                        disabled={deletePostMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </div>
-                  <Button variant="ghost" size="sm">
-                    <LinkIcon className="h-4 w-4" />
-                  </Button>
+                  
+                  <p className="mb-3 text-sm">{post.content}</p>
+                  
+                  {post.image_url && (
+                    <div className="mb-3">
+                      <img
+                        src={post.image_url}
+                        alt="Post content"
+                        className="w-full h-32 object-cover rounded-lg"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
+                  
+                  <div className="grid grid-cols-4 gap-4 text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <Heart className="h-4 w-4 text-red-500" />
+                      <span className="text-sm">{post.likes}</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-1">
+                      <MessageSquare className="h-4 w-4 text-blue-500" />
+                      <span className="text-sm">{post.comments}</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-1">
+                      <Share2 className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">{post.shares}</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-1">
+                      <Eye className="h-4 w-4 text-purple-500" />
+                      <span className="text-sm">{post.reach}</span>
+                    </div>
+                  </div>
                 </div>
-                
-                <p className="mb-3 text-sm">{post.content}</p>
-                
-                {post.image_url && (
-                  <div className="mb-3">
-                    <img
-                      src={post.image_url}
-                      alt="Post content"
-                      className="w-full h-32 object-cover rounded-lg"
-                    />
-                  </div>
-                )}
-                
-                <div className="grid grid-cols-4 gap-4 text-center">
-                  <div className="flex items-center justify-center gap-1">
-                    <Heart className="h-4 w-4 text-red-500" />
-                    <span className="text-sm">{post.likes}</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <MessageSquare className="h-4 w-4 text-blue-500" />
-                    <span className="text-sm">{post.comments}</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <Share2 className="h-4 w-4 text-green-500" />
-                    <span className="text-sm">{post.shares}</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <Eye className="h-4 w-4 text-purple-500" />
-                    <span className="text-sm">{post.reach}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
