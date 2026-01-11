@@ -178,8 +178,19 @@ export function RestaurantsMap({
             {selectedRestaurant.locations && selectedRestaurant.locations[0] && (
               <div className="mt-2">
                 <p className="text-sm">
-                  {selectedRestaurant.locations[0].address}<br />
-                  {selectedRestaurant.locations[0].city}, {selectedRestaurant.locations[0].state}
+                  {(() => {
+                    const loc = selectedRestaurant.locations[0];
+                    const address = loc.address;
+                    const street = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
+                    const city = typeof address === 'object' ? (address as any)?.city || '' : (loc as any).city || '';
+                    const state = typeof address === 'object' ? (address as any)?.state || '' : (loc as any).state || '';
+                    return (
+                      <>
+                        {street}<br />
+                        {city}{state ? `, ${state}` : ''}
+                      </>
+                    );
+                  })()}
                 </p>
                 <Button
                   variant="outline"

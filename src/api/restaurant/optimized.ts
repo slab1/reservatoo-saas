@@ -211,6 +211,8 @@ export const optimizedRestaurantApi = {
         // Check for now
         const dateNow = format(now, 'yyyy-MM-dd');
         const timeNow = format(now, 'HH:mm:ss');
+        
+        // The updated get_available_tables function now handles both location_id and restaurant_id
         const availableTablesNow = await tableApi.getAvailableTables(locationId, dateNow, timeNow, partySize);
 
         if (availableTablesNow.length > 0) {
@@ -229,7 +231,8 @@ export const optimizedRestaurantApi = {
             startCheckTime.setHours(startCheckTime.getHours() + 1, 0, 0, 0);
         }
 
-        for (let i = 0; i < 8; i++) { // Check 8 half-hour slots (4 hours)
+        // Check fewer slots to reduce API calls - only 4 slots (2 hours)
+        for (let i = 0; i < 4; i++) {
             const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
             
             const date = format(timeToCheckDate, 'yyyy-MM-dd');

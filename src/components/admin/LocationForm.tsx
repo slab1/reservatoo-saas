@@ -24,13 +24,33 @@ interface LocationFormProps {
 }
 
 export function LocationForm({ location, restaurants, onClose, onSubmit }: LocationFormProps) {
+  // Handle both string and JSONB address formats
+  const initialAddress = typeof location?.address === 'object' 
+    ? (location.address as any)?.street || '' 
+    : String(location?.address || '');
+  const initialCity = typeof location?.address === 'object' 
+    ? (location.address as any)?.city || '' 
+    : (location as any)?.city || '';
+  const initialState = typeof location?.address === 'object' 
+    ? (location.address as any)?.state || '' 
+    : (location as any)?.state || '';
+  const initialZip = typeof location?.address === 'object' 
+    ? (location.address as any)?.zip || '' 
+    : (location as any)?.zip || '';
+  const initialPhone = typeof (location as any)?.contact_info === 'object'
+    ? (location as any)?.contact_info?.phone || ''
+    : location?.phone || '';
+  const initialEmail = typeof (location as any)?.contact_info === 'object'
+    ? (location as any)?.contact_info?.email || ''
+    : location?.email || '';
+    
   const [restaurantId, setRestaurantId] = useState(location?.restaurant_id || "");
-  const [address, setAddress] = useState(location?.address || "");
-  const [city, setCity] = useState(location?.city || "");
-  const [state, setState] = useState(location?.state || "");
-  const [zip, setZip] = useState(location?.zip || "");
-  const [phone, setPhone] = useState(location?.phone || "");
-  const [email, setEmail] = useState(location?.email || "");
+  const [address, setAddress] = useState(initialAddress);
+  const [city, setCity] = useState(initialCity);
+  const [state, setState] = useState(initialState);
+  const [zip, setZip] = useState(initialZip);
+  const [phone, setPhone] = useState(initialPhone);
+  const [email, setEmail] = useState(initialEmail);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { user } = useAuth();

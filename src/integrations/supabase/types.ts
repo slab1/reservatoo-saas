@@ -62,6 +62,71 @@ export type Database = {
         }
         Relationships: []
       }
+      availability_rules: {
+        Row: {
+          created_at: string
+          end_date: string
+          end_time: string | null
+          id: string
+          modification: Json | null
+          restaurant_id: string
+          rule_type: string
+          start_date: string
+          start_time: string | null
+        }
+        Insert: {
+          created_at?: string
+          end_date: string
+          end_time?: string | null
+          id?: string
+          modification?: Json | null
+          restaurant_id: string
+          rule_type: string
+          start_date: string
+          start_time?: string | null
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          end_time?: string | null
+          id?: string
+          modification?: Json | null
+          restaurant_id?: string
+          rule_type?: string
+          start_date?: string
+          start_time?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_rules_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "availability_rules_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "availability_rules_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "availability_rules_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       capacity_alerts: {
         Row: {
           action_required: boolean | null
@@ -5028,21 +5093,36 @@ export type Database = {
           role: string
         }[]
       }
-      get_available_tables: {
-        Args: {
-          location_id: string
-          party_size: number
-          reservation_date: string
-          reservation_time: string
-        }
-        Returns: {
-          capacity: number
-          id: string
-          restaurant_location_id: string
-          section: string
-          table_number: string
-        }[]
-      }
+      get_available_tables:
+        | {
+            Args: {
+              location_id: string
+              party_size: number
+              reservation_date: string
+              reservation_time: string
+            }
+            Returns: {
+              capacity: number
+              id: string
+              restaurant_location_id: string
+              section: string
+              table_number: string
+            }[]
+          }
+        | {
+            Args: {
+              p_location_id: string
+              p_party_size: number
+              p_reservation_date: string
+              p_reservation_time: string
+            }
+            Returns: {
+              capacity: number
+              section: string
+              table_id: string
+              table_number: string
+            }[]
+          }
       get_available_tables_enhanced:
         | {
             Args: { p_location_id: string; p_party_size: number }

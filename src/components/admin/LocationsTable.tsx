@@ -88,12 +88,22 @@ export function LocationsTable() {
     handleFormClose();
   };
 
-  const filteredLocations = locations.filter(location => 
-    location.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    location.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    location.state.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    location.restaurant?.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredLocations = locations.filter(location => {
+    const addressStr = typeof location.address === 'object' 
+      ? JSON.stringify(location.address) 
+      : String(location.address || '');
+    const cityStr = typeof location.address === 'object' 
+      ? (location.address as any)?.city || '' 
+      : (location as any).city || '';
+    const stateStr = typeof location.address === 'object' 
+      ? (location.address as any)?.state || '' 
+      : (location as any).state || '';
+    
+    return addressStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      cityStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      stateStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      location.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   const isLoading = isLoadingRestaurants || isLoadingLocations;
 
@@ -152,12 +162,18 @@ export function LocationsTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredLocations.map((location) => (
+                filteredLocations.map((location) => {
+                  const address = location.address;
+                  const displayAddress = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
+                  const displayCity = typeof address === 'object' ? (address as any)?.city || '' : (location as any).city || '';
+                  const displayState = typeof address === 'object' ? (address as any)?.state || '' : (location as any).state || '';
+                  
+                  return (
                   <TableRow key={location.id}>
                     <TableCell className="font-medium">{location.restaurant?.name || "Restaurant"}</TableCell>
-                    <TableCell>{location.address}</TableCell>
-                    <TableCell>{location.city}</TableCell>
-                    <TableCell>{location.state}</TableCell>
+                    <TableCell>{displayAddress}</TableCell>
+                    <TableCell>{displayCity}</TableCell>
+                    <TableCell>{displayState}</TableCell>
                     <TableCell>{location.phone}</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
@@ -170,7 +186,8 @@ export function LocationsTable() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
