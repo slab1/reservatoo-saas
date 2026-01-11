@@ -18,7 +18,7 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations!inner(
+          locations:restaurant_locations(
             id,
             restaurant_id,
             address,
@@ -68,7 +68,7 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations!inner(
+          locations:restaurant_locations(
             id,
             restaurant_id,
             address,

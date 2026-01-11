@@ -30,7 +30,18 @@ const featureOptions = [
   "Wheelchair Accessible", "Pet Friendly", "WiFi", "Parking", "Catering", "Brunch"
 ];
 
-const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+type DayOfWeek = (typeof daysOfWeek)[number];
+
+const defaultOperatingHours = {
+  monday: { open: "09:00", close: "21:00", closed: false },
+  tuesday: { open: "09:00", close: "21:00", closed: false },
+  wednesday: { open: "09:00", close: "21:00", closed: false },
+  thursday: { open: "09:00", close: "21:00", closed: false },
+  friday: { open: "09:00", close: "22:00", closed: false },
+  saturday: { open: "09:00", close: "22:00", closed: false },
+  sunday: { open: "10:00", close: "20:00", closed: false },
+} as const;
 
 const countries = [
   { code: "US", name: "United States" },
@@ -82,7 +93,25 @@ const locationSchema = z.object({
   postalCode: z.string().optional().or(z.literal("")),
   phone: z.string().min(6, "Valid phone number is required"),
   email: z.string().email("Valid email is required"),
-  website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
+  website: z.string().optional().or(z.literal("")).transform(val => {
+    if (!val) return val;
+    // Allow domain names without protocol
+    if (!val.startsWith('http://') && !val.startsWith('https://')) {
+      return `https://${val}`;
+    }
+    return val;
+  }).pipe(z.string().refine(
+    (val) => {
+      if (!val) return true; // Allow empty
+      try {
+        new URL(val);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: "Please enter a valid website (e.g., www.example.com or https://example.com)", path: [] }
+  ).optional().or(z.literal(""))),
   operatingHours: z.object({
     monday: z.object({ open: z.string(), close: z.string(), closed: z.boolean().optional() }),
     tuesday: z.object({ open: z.string(), close: z.string(), closed: z.boolean().optional() }),
@@ -110,12 +139,19 @@ type RegistrationFormData = z.infer<typeof registrationSchema>;
 type LocationFormData = z.infer<typeof locationSchema>;
 
 // Subcomponent for rendering all fields for a single location
-function LocationFields({ idx, form, daysOfWeek }: {
+function LocationFields({ idx, form }: {
   idx: number;
   form: ReturnType<typeof useForm<RegistrationFormData>>;
-  defaultOperatingHours: Record<string, { open: string; close: string }>;
-  daysOfWeek: string[];
 }) {
+  const applyToAllDays = () => {
+    const mondayHours = form.getValues(`locations.${idx}.operatingHours.monday`);
+    daysOfWeek.forEach((day) => {
+      if (day !== "monday") {
+        form.setValue(`locations.${idx}.operatingHours.${day}` as const, { ...mondayHours } as any);
+      }
+    });
+  };
+
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -235,54 +271,76 @@ function LocationFields({ idx, form, daysOfWeek }: {
           )}
         />
       </div>
-      <div className="mt-4">
-        <h4 className="font-medium mb-2">Operating Hours</h4>
-        {daysOfWeek.map((day) => (
-          <div key={day} className="grid grid-cols-4 gap-4 items-center mb-2">
-            <label className="capitalize font-medium">{day}</label>
-            <FormField
-              control={form.control}
-              name={`locations.${idx}.operatingHours.${day as "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"}.open` as const}
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input
-                      type="time"
-                      {...field}
-                      value={typeof field.value === "string" ? field.value : ""}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={`locations.${idx}.operatingHours.${day as "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"}.close` as const}
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input type="time" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={`locations.${idx}.operatingHours.${day as "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"}.closed` as const}
-              render={({ field }) => (
-                <FormItem className="flex items-center space-x-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <label className="text-sm">Closed</label>
-                </FormItem>
-              )}
-            />
-          </div>
-        ))}
+      <div className="mt-6 border-t pt-4">
+        <div className="flex justify-between items-center mb-4">
+          <h4 className="font-medium">Operating Hours</h4>
+          <Button 
+            type="button" 
+            variant="ghost" 
+            size="sm" 
+            onClick={applyToAllDays}
+            className="text-xs h-8"
+          >
+            Apply Monday to all days
+          </Button>
+        </div>
+        {daysOfWeek.map((day) => {
+          const isClosed = !!form.watch(`locations.${idx}.operatingHours.${day}.closed` as const);
+          return (
+            <div key={day} className="grid grid-cols-4 gap-4 items-center mb-3">
+              <label className="capitalize text-sm font-medium">{day}</label>
+              <FormField
+                control={form.control}
+                name={`locations.${idx}.operatingHours.${day}.open` as const}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        type="time"
+                        {...field}
+                        disabled={isClosed}
+                        className={isClosed ? "opacity-50" : ""}
+                        value={typeof field.value === "string" ? field.value : ""}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={`locations.${idx}.operatingHours.${day}.close` as const}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input 
+                        type="time" 
+                        {...field} 
+                        disabled={isClosed}
+                        className={isClosed ? "opacity-50" : ""}
+                        value={typeof field.value === "string" ? field.value : ""}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={`locations.${idx}.operatingHours.${day}.closed` as const}
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <label className="text-sm">Closed</label>
+                  </FormItem>
+                )}
+              />
+            </div>
+          );
+        })}
       </div>
     </>
   );
@@ -298,16 +356,6 @@ export function RestaurantRegistrationForm({
   const { toast } = useToast();
   const { user } = useAuth();
   
-  const defaultOperatingHours = {
-    monday: { open: "09:00", close: "21:00" },
-    tuesday: { open: "09:00", close: "21:00" },
-    wednesday: { open: "09:00", close: "21:00" },
-    thursday: { open: "09:00", close: "21:00" },
-    friday: { open: "09:00", close: "22:00" },
-    saturday: { open: "09:00", close: "22:00" },
-    sunday: { open: "10:00", close: "20:00" },
-  };
-
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     defaultValues: {
@@ -343,6 +391,7 @@ export function RestaurantRegistrationForm({
     setIsSubmitting(true);
     try {
       // Create restaurant
+      const slug = data.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const { data: restaurant, error: restaurantError } = await (supabase as any)
         .from("restaurants")
         .insert({
@@ -351,53 +400,60 @@ export function RestaurantRegistrationForm({
           description: data.description,
           price: data.priceRange,
           features: data.features.join(", "),
+          capacity: data.capacity,
+          seating_capacity: data.capacity,
           admin_id: user.id,
+          slug: `${slug}-${Math.random().toString(36).substring(2, 7)}`,
         })
         .select()
         .single();
 
       if (restaurantError) throw restaurantError;
 
-      // Create restaurant locations (multiple)
-      const locationsToInsert = data.locations.map((loc) => ({
+      // Insert locations
+      const locationData = data.locations.map((loc, index) => ({
         restaurant_id: restaurant.id,
         country: loc.country,
         address: { street: loc.address, city: loc.city, state: loc.state, zip: loc.postalCode },
         city: loc.city,
-        state: loc.state || null,
-        zip: loc.postalCode || null,
+        state: loc.state,
+        zip: loc.postalCode,
+        zip_code: loc.postalCode,
         phone: loc.phone,
+        phone_number: loc.phone,
         email: loc.email,
+        website: loc.website,
         operating_hours: loc.operatingHours,
+        is_primary: index === 0, // Set first location as primary
+        is_main_location: index === 0,
       }));
-      const { error: locationError } = await supabase
+
+      const { error: locationsError } = await (supabase as any)
         .from("restaurant_locations")
-        .insert(locationsToInsert);
+        .insert(locationData);
 
-      if (locationError) throw locationError;
+      if (locationsError) throw locationsError;
 
-      // Create marketing opt-in record if user opted in (for all location emails)
+      // Add to marketing if opted in
       if (data.marketingOptIn) {
-        const marketingInserts = data.locations.map((loc) => ({
-          restaurant_id: restaurant.id,
-          email: loc.email,
-          subscribed_at: new Date().toISOString(),
-        }));
-        await supabase.from("marketing_subscribers").insert(marketingInserts);
+        await (supabase as any)
+          .from("marketing_subscribers")
+          .upsert({ email: user.email, source: "restaurant_registration" });
       }
 
       toast({
-        title: "Registration Successful!",
-        description: "Your restaurant has been registered. We'll review your application and get back to you soon.",
+        title: "Registration Successful",
+        description: "Your restaurant application has been submitted for review.",
       });
-
+      
       form.reset();
       setCurrentStepLocal(1);
-    } catch (error) {
+      onSuccess?.();
+    } catch (error: any) {
       console.error("Registration error:", error);
       toast({
         title: "Registration Failed",
-        description: "There was an error registering your restaurant. Please try again.",
+        description: error.message || "There was an error submitting your application. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -405,8 +461,35 @@ export function RestaurantRegistrationForm({
     }
   };
 
-  const nextStep = () => setCurrentStepLocal(prev => Math.min(prev + 1, 4));
-  const prevStep = () => setCurrentStepLocal(prev => Math.max(prev - 1, 1));
+  const nextStep = async () => {
+    let fieldsToValidate: any[] = [];
+    
+    if (currentStep === 1) {
+      fieldsToValidate = ["restaurantName", "cuisine", "description", "capacity", "priceRange"];
+    } else if (currentStep === 2) {
+      fieldsToValidate = ["locations"];
+    } else if (currentStep === 3) {
+      fieldsToValidate = ["features"];
+    }
+
+    const isValid = await form.trigger(fieldsToValidate);
+    
+    if (isValid) {
+      setCurrentStepLocal(prev => Math.min(prev + 1, 4));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      toast({
+        title: "Validation Error",
+        description: "Please check the highlighted fields and try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const prevStep = () => {
+    setCurrentStepLocal(prev => Math.max(prev - 1, 1));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="max-w-4xl mx-auto p-6">
@@ -564,7 +647,7 @@ export function RestaurantRegistrationForm({
                                   }}>Remove</Button>
                                 )}
                               </div>
-                              <LocationFields idx={idx} form={form} defaultOperatingHours={defaultOperatingHours} daysOfWeek={daysOfWeek} />
+                              <LocationFields idx={idx} form={form} />
                             </div>
                           ))}
                         </div>

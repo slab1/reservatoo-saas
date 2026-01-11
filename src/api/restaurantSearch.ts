@@ -47,7 +47,7 @@ export const restaurantSearchApi = {
         .from('restaurants')
         .select(`
           *,
-          restaurant_locations!inner (
+          restaurant_locations (
             id,
             address,
             city,
@@ -258,7 +258,7 @@ export const restaurantSearchApi = {
         .from('restaurants')
         .select(`
           *,
-          restaurant_locations!inner (
+          restaurant_locations (
             id,
             address,
             city,
@@ -318,21 +318,19 @@ export const restaurantSearchApi = {
   // Get trending/popular restaurants
   getTrending: async (limit: number = 10): Promise<Restaurant[]> => {
     try {
-      // Get all restaurants (without location join to avoid filtering out restaurants without locations)
+      // Get all restaurants
       const { data, error } = await supabase
         .from('restaurants')
-        .select(`*`)
-        .order('rating', { ascending: false, nullsFirst: false })
         .select(`
           *,
-          restaurant_locations!inner (
+          restaurant_locations (
             id,
             address,
             city,
             state
           )
         `)
-        .order('rating', { ascending: false })
+        .order('rating', { ascending: false, nullsFirst: false })
         .limit(limit);
 
       if (error) throw error;
