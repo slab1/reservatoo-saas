@@ -59,7 +59,6 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
     "date-fns": "^3.6.0",
-    "date-picker": "^0.5.0",
     "deno": "^2.6.1",
     "embla-carousel-react": "^8.3.0",
     "express": "^5.1.0",
