@@ -171,7 +171,14 @@ export function RestaurantCard({
               <div className="flex items-center gap-1">
                 <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <span>
-                  {restaurant.locations[0].city || "Location"}{restaurant.locations[0].state ? `, ${restaurant.locations[0].state}` : ""}
+                  {(() => {
+                    const loc = restaurant.locations![0];
+                    const address = loc.address as any;
+                    // Handle JSONB address structure
+                    const city = typeof address === 'object' ? address?.city : loc.city;
+                    const state = typeof address === 'object' ? address?.state : loc.state;
+                    return city ? `${city}${state ? `, ${state}` : ''}` : "Location";
+                  })()}
                 </span>
               </div>
               

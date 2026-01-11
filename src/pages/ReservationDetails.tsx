@@ -143,7 +143,15 @@ export default function ReservationDetailsPage() {
                   {reservation.restaurant?.name || "Restaurant"}
                 </CardTitle>
                 <CardDescription>
-                  {reservation.location?.address}, {reservation.location?.city}, {reservation.location?.state}
+                  {(() => {
+                    const loc = reservation.location;
+                    if (!loc) return 'Location details unavailable';
+                    const address = loc.address;
+                    const street = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
+                    const city = typeof address === 'object' ? (address as any)?.city || '' : (loc as any).city || '';
+                    const state = typeof address === 'object' ? (address as any)?.state || '' : (loc as any).state || '';
+                    return `${street}, ${city}, ${state}`;
+                  })()}
                 </CardDescription>
               </div>
               <ReservationStatus status={reservation.status} />
@@ -233,8 +241,21 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Address</p>
                       <p className="text-sm text-muted-foreground">
-                        {reservation.location?.address}<br />
-                        {reservation.location?.city}, {reservation.location?.state} {reservation.location?.zip}
+                        {(() => {
+                          const loc = reservation.location;
+                          if (!loc) return 'Address unavailable';
+                          const address = loc.address;
+                          const street = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
+                          const city = typeof address === 'object' ? (address as any)?.city || '' : (loc as any).city || '';
+                          const state = typeof address === 'object' ? (address as any)?.state || '' : (loc as any).state || '';
+                          const zip = typeof address === 'object' ? (address as any)?.zip || '' : (loc as any).zip || '';
+                          return (
+                            <>
+                              {street}<br />
+                              {city}, {state} {zip}
+                            </>
+                          );
+                        })()}
                       </p>
                     </div>
                   </div>

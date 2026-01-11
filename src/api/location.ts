@@ -102,12 +102,16 @@ export const locationApi = {
   create: async (locationData: Partial<RestaurantLocation>) => {
     try {
       // The database uses JSONB for address and contact_info
-      const addressJson: Json = {
-        street: locationData.address ?? "",
+      const streetValue = typeof locationData.address === 'object' 
+        ? (locationData.address as any)?.street || '' 
+        : String(locationData.address ?? '');
+      
+      const addressJson = {
+        street: streetValue,
         city: locationData.city ?? "",
         state: locationData.state ?? "",
         zip: locationData.zip ?? ""
-      };
+      } as Record<string, string>;
 
       const contactInfoJson: Json = {
         phone: locationData.phone ?? "",

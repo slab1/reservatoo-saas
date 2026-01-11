@@ -352,10 +352,7 @@ export const restaurantSearchApi = {
     limit: number = 20
   ): Promise<Restaurant[]> => {
     try {
-      // Simplified distance calculation (would be better with PostGIS)
-      const latDelta = radiusKm / 111;
-      const lonDelta = radiusKm / (111 * Math.cos(latitude * Math.PI / 180));
-
+      // Fetch all restaurants with locations
       const { data, error } = await supabase
         .from('restaurants')
         .select(`
@@ -363,26 +360,45 @@ export const restaurantSearchApi = {
           restaurant_locations (
             id,
             address,
-            city,
-            state,
-            latitude,
-            longitude
+            coordinates
           )
         `)
-        .gte('restaurant_locations.latitude', latitude - latDelta)
-        .lte('restaurant_locations.latitude', latitude + latDelta)
-        .gte('restaurant_locations.longitude', longitude - lonDelta)
-        .lte('restaurant_locations.longitude', longitude + lonDelta)
         .order('rating', { ascending: false })
-        .limit(limit);
+        .limit(limit * 2); // Fetch more to filter by distance
 
       if (error) throw error;
 
-      // Calculate actual distances and sort by proximity
-      const restaurantsWithDistance = (data || []).map(restaurant => ({
-        ...restaurant,
-        distance: calculateDistance(restaurant.restaurant_locations?.[0], latitude, longitude)
-      })).sort((a, b) => (a.distance || 0) - (b.distance || 0));
+      // Filter and calculate actual distances using coordinates (POINT type)
+      const restaurantsWithDistance = (data || [])
+        .map(restaurant => {
+          const loc = restaurant.restaurant_locations?.[0];
+          // Parse coordinates from POINT type (stored as string like "(lon,lat)")
+          let locLat: number | undefined;
+          let locLon: number | undefined;
+          
+          if (loc?.coordinates) {
+            // Coordinates stored as POINT type - format is (x,y) where x=lon, y=lat
+            const coordStr = String(loc.coordinates);
+            const match = coordStr.match(/\(([^,]+),([^)]+)\)/);
+            if (match) {
+              locLon = parseFloat(match[1]);
+              locLat = parseFloat(match[2]);
+            }
+          }
+          
+          const distance = locLat && locLon 
+            ? calculateDistance({ latitude: locLat, longitude: locLon }, latitude, longitude)
+            : undefined;
+            
+          return {
+            ...restaurant,
+            locations: restaurant.restaurant_locations,
+            distance
+          };
+        })
+        .filter(r => r.distance === undefined || r.distance <= radiusKm)
+        .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
+        .slice(0, limit);
 
       return restaurantsWithDistance as unknown as Restaurant[];
     } catch (error) {
