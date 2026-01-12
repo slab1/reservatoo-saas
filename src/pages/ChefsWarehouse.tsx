@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChefHat, MapPin, Star, Clock, DollarSign, Users, Calendar, Phone, Mail, User, Plus } from 'lucide-react';
 import { ChefBookingDialog } from '@/components/waitlist/ChefBookingDialog';
+import { JoinChefForm } from '@/components/chefs/JoinChefForm';
 import { Chef } from '@/api/types';
 import { useInputValidation } from '@/hooks/use-input-validation';
 import { useInputSanitization } from '@/hooks/use-security';
@@ -22,6 +23,7 @@ export default function ChefsWarehouse() {
   const navigate = useNavigate();
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedChef, setSelectedChef] = useState<Chef | null>(null);
   const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
   const [isJoinDialogOpen, setIsJoinDialogOpen] = useState(false);
@@ -30,17 +32,6 @@ export default function ChefsWarehouse() {
   const [specialtyFilter, setSpecialtyFilter] = useState('');
   const { validateInput } = useInputValidation();
   const { sanitizeInput } = useInputSanitization();
-  const [joinFormData, setJoinFormData] = useState({
-    name: '',
-    specialty: '',
-    location: '',
-    years_experience: 0,
-    hourly_rate: 0,
-    bio: '',
-    signature_dishes: [] as string[],
-    languages: [] as string[],
-    image: ''
-  });
 
   useEffect(() => {
     fetchChefs();
@@ -49,24 +40,19 @@ export default function ChefsWarehouse() {
   const fetchChefs = async () => {
     try {
       setLoading(true);
-      // Use secure public view for chef data - using 'chefs' table since chefs_public_secure might not exist
-      const { data, error } = await (supabase as any)
+      // Fetch all required chef data from the main table
+      const { data, error } = await supabase
         .from('chefs')
-        .select('id, name, image, specialty, bio, years_experience, location')
+        .select('id, name, image, specialty, bio, years_experience, location, hourly_rate, signature_dishes, languages')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       
-      // Map data to Chef type
+      // Map data to Chef type - hourly_rate is now included
       const mappedChefs = (data || []).map((chef: any) => ({
-        id: chef.id,
-        name: chef.name,
-        image: chef.image,
-        specialty: chef.specialty,
-        bio: chef.bio,
-        years_experience: chef.years_experience,
+        ...chef,
         location: chef.location || 'Location not specified',
-        hourly_rate: 0, // Hide actual rates in public view
+        hourly_rate: chef.hourly_rate || 0,
         available_dates: [],
         user_id: '' // Don't expose user_id in public view
       }));
@@ -90,46 +76,18 @@ export default function ChefsWarehouse() {
     setIsBookingDialogOpen(true);
   };
 
-  const handleJoinAsChef = async () => {
+  const handleJoinAsChef = async (formData: any) => {
     if (!user) {
       toast.error('Please sign in to join as a chef');
       navigate('/login');
       return;
     }
 
-    // Validate inputs
-    const validationRules = {
-      name: { required: true, minLength: 2, maxLength: 100, noScripts: true },
-      specialty: { required: true, minLength: 2, maxLength: 100, noScripts: true },
-      location: { required: true, minLength: 2, maxLength: 100, noScripts: true },
-      bio: { maxLength: 1000, noScripts: true },
-    };
-
-    const nameValidation = validateInput(joinFormData.name, validationRules.name);
-    const specialtyValidation = validateInput(joinFormData.specialty, validationRules.specialty);
-    const locationValidation = validateInput(joinFormData.location, validationRules.location);
-
-    if (!nameValidation.isValid || !specialtyValidation.isValid || !locationValidation.isValid) {
-      toast.error('Please check your input fields for errors');
-      return;
-    }
-
     try {
+      setIsSubmitting(true);
       const chefData = {
         user_id: user.id,
-        name: sanitizeInput(joinFormData.name),
-        specialty: sanitizeInput(joinFormData.specialty),
-        location: sanitizeInput(joinFormData.location),
-        years_experience: joinFormData.years_experience,
-        hourly_rate: joinFormData.hourly_rate,
-        bio: sanitizeInput(joinFormData.bio),
-        signature_dishes: joinFormData.signature_dishes
-          .filter(dish => dish.trim() !== '')
-          .map(dish => sanitizeInput(dish)),
-        languages: joinFormData.languages
-          .filter(lang => lang.trim() !== '')
-          .map(lang => sanitizeInput(lang)),
-        image: joinFormData.image
+        ...formData
       };
 
       const { error } = await supabase
@@ -140,21 +98,12 @@ export default function ChefsWarehouse() {
 
       toast.success('Successfully joined as a chef!');
       setIsJoinDialogOpen(false);
-      setJoinFormData({
-        name: '',
-        specialty: '',
-        location: '',
-        years_experience: 0,
-        hourly_rate: 0,
-        bio: '',
-        signature_dishes: [],
-        languages: [],
-        image: ''
-      });
       fetchChefs();
     } catch (error) {
       console.error('Error joining as chef:', error);
       toast.error('Failed to join as chef');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -216,122 +165,11 @@ export default function ChefsWarehouse() {
                 Share your culinary expertise and connect with food lovers
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="chef-name">Full Name *</Label>
-                  <Input
-                    id="chef-name"
-                    value={joinFormData.name}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="Enter your full name"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="chef-specialty">Specialty *</Label>
-                  <Input
-                    id="chef-specialty"
-                    value={joinFormData.specialty}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, specialty: e.target.value }))}
-                    placeholder="e.g., Italian Cuisine, Molecular Gastronomy"
-                  />
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="chef-location">Location *</Label>
-                  <Input
-                    id="chef-location"
-                    value={joinFormData.location}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, location: e.target.value }))}
-                    placeholder="City, State"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="chef-experience">Years of Experience *</Label>
-                  <Input
-                    id="chef-experience"
-                    type="number"
-                    min="0"
-                    value={joinFormData.years_experience}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, years_experience: parseInt(e.target.value) || 0 }))}
-                    placeholder="Years of professional experience"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="chef-rate">Hourly Rate ($) *</Label>
-                  <Input
-                    id="chef-rate"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={joinFormData.hourly_rate}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, hourly_rate: parseFloat(e.target.value) || 0 }))}
-                    placeholder="Your hourly rate"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="chef-image">Profile Image URL</Label>
-                  <Input
-                    id="chef-image"
-                    value={joinFormData.image}
-                    onChange={(e) => setJoinFormData(prev => ({ ...prev, image: e.target.value }))}
-                    placeholder="Link to your professional photo"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="chef-bio">Bio</Label>
-                <Textarea
-                  id="chef-bio"
-                  value={joinFormData.bio}
-                  onChange={(e) => setJoinFormData(prev => ({ ...prev, bio: e.target.value }))}
-                  placeholder="Tell us about your culinary journey, training, and philosophy..."
-                  rows={3}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="signature-dishes">Signature Dishes</Label>
-                <Textarea
-                  id="signature-dishes"
-                  value={joinFormData.signature_dishes.join(', ')}
-                  onChange={(e) => setJoinFormData(prev => ({ 
-                    ...prev, 
-                    signature_dishes: e.target.value.split(',').map(dish => dish.trim()) 
-                  }))}
-                  placeholder="Beef Wellington, Truffle Risotto, Chocolate Soufflé (comma-separated)"
-                  rows={2}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="languages">Languages Spoken</Label>
-                <Textarea
-                  id="languages"
-                  value={joinFormData.languages.join(', ')}
-                  onChange={(e) => setJoinFormData(prev => ({ 
-                    ...prev, 
-                    languages: e.target.value.split(',').map(lang => lang.trim()) 
-                  }))}
-                  placeholder="English, Spanish, French (comma-separated)"
-                  rows={1}
-                />
-              </div>
-
-              <Button 
-                onClick={handleJoinAsChef} 
-                className="w-full"
-                disabled={!joinFormData.name || !joinFormData.specialty || !joinFormData.location || joinFormData.years_experience === 0 || joinFormData.hourly_rate === 0}
-              >
-                Join as Chef
-              </Button>
-            </div>
+            <JoinChefForm 
+              onSubmit={handleJoinAsChef} 
+              onCancel={() => setIsJoinDialogOpen(false)} 
+              isSubmitting={isSubmitting} 
+            />
           </DialogContent>
         </Dialog>
       </div>

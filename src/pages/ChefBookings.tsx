@@ -52,17 +52,22 @@ export default function ChefBookings() {
   }, [user?.id]);
   
   const filteredBookings = bookings.filter(booking => {
+    const bookingDateTime = new Date(`${booking.booking_date}T${booking.booking_time || '00:00:00'}`);
+    const now = new Date();
+
     if (activeTab === 'all') return true;
     if (activeTab === 'upcoming') {
-      return ['pending', 'confirmed'].includes(booking.status) && 
-        new Date(booking.booking_date) >= new Date();
+      return ['pending', 'confirmed'].includes(booking.status) && bookingDateTime >= now;
     }
     if (activeTab === 'past') {
-      return booking.status === 'completed' || 
-        new Date(booking.booking_date) < new Date();
+      return booking.status === 'completed' || (booking.status !== 'cancelled' && bookingDateTime < now);
     }
     if (activeTab === 'cancelled') return booking.status === 'cancelled';
     return true;
+  }).sort((a, b) => {
+    const dateA = new Date(`${a.booking_date}T${a.booking_time || '00:00:00'}`);
+    const dateB = new Date(`${b.booking_date}T${b.booking_time || '00:00:00'}`);
+    return activeTab === 'past' ? dateB.getTime() - dateA.getTime() : dateA.getTime() - dateB.getTime();
   });
   
   const getStatusBadgeColor = (status: string) => {
