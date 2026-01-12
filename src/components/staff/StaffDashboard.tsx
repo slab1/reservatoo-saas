@@ -260,7 +260,7 @@ export default function StaffDashboard() {
         <Button
           aria-label="Next page"
           onClick={() => setPage(p => p + 1)}
-          disabled={staff.length < PAGE_SIZE}
+          disabled={page * PAGE_SIZE >= totalCount}
         >
           Next
         </Button>

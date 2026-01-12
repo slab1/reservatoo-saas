@@ -1,110 +1,206 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { locationApi } from "@/api/location";
 import { Reservation, RestaurantLocation } from "@/api/types";
+import { useQuery } from "@tanstack/react-query";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Calendar, Clock, Users, User, MapPin, AlertCircle } from "lucide-react";
+import { format } from "date-fns";
 
 export function ReservationsTab() {
   const { user } = useAuth();
-  const [locations, setLocations] = useState<RestaurantLocation[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<string>("");
-  const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function fetchLocations() {
-      if (!user) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await locationApi.getByRestaurant(user.id);
-        if (Array.isArray(data)) setLocations(data);
-      } catch (err) {
-        setError("Failed to load locations");
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchLocations();
-  }, [user]);
+  const { data: locations, isLoading: locationsLoading, error: locationsError } = useQuery({
+    queryKey: ['restaurant-locations', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const data = await locationApi.getByRestaurant(user.id);
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: !!user
+  });
 
-  useEffect(() => {
-    async function fetchReservations() {
-      if (!selectedLocation) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await reservationApi.getByRestaurantId(selectedLocation);
-        if (Array.isArray(data)) {
-          setReservations(data);
-        }
-      } catch (err) {
-        setError("Failed to load reservations");
-      } finally {
-        setLoading(false);
-      }
+  const { data: reservations, isLoading: reservationsLoading, error: reservationsError } = useQuery({
+    queryKey: ['location-reservations', selectedLocation],
+    queryFn: async () => {
+      if (!selectedLocation) return [];
+      const data = await reservationApi.getByRestaurantId(selectedLocation);
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: !!selectedLocation
+  });
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      pending: "secondary",
+      confirmed: "default",
+      seated: "outline",
+      completed: "secondary",
+      cancelled: "destructive",
+      no_show: "destructive"
+    };
+    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+  };
+
+  const formatAddress = (address: any) => {
+    if (typeof address === 'string') return address;
+    if (typeof address === 'object' && address !== null) {
+      const parts = [address.street, address.city, address.state].filter(Boolean);
+      return parts.join(', ') || 'Unnamed Location';
     }
-    fetchReservations();
-  }, [selectedLocation]);
+    return 'Unnamed Location';
+  };
+
+  if (locationsLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-full max-w-xs" />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-72" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Reservations Management</CardTitle>
-        <CardDescription>Manage your restaurant reservations</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {error && <div className="text-red-600 mb-2">{error}</div>}
-        {loading && <div>Loading...</div>}
-        <div className="mb-4">
-          <label className="block mb-1 font-medium">Select Location:</label>
-          <select
-            className="border px-2 py-1 rounded"
-            value={selectedLocation}
-            onChange={e => setSelectedLocation(e.target.value)}
-          >
-            <option value="">-- Select a location --</option>
-            {locations.map(loc => (
-              <option key={loc.id} value={loc.id}>
-                {typeof loc.address === 'object' ? JSON.stringify(loc.address) : loc.address}
-              </option>
-            ))}
-          </select>
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <div className="w-full max-w-xs">
+          <label className="text-sm font-medium mb-2 block">Filter by Location</label>
+          <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select a location" />
+            </SelectTrigger>
+            <SelectContent>
+              {locations?.map((loc) => (
+                <SelectItem key={loc.id} value={loc.id}>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span>{formatAddress(loc.address)}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        {selectedLocation && (
-          <div>
-            <h3 className="font-semibold mb-2">Reservations</h3>
-            {reservations.length === 0 ? (
-              <div>No reservations found for this location.</div>
-            ) : (
-              <table className="min-w-full border mb-4">
-                <thead>
-                  <tr>
-                    <th className="border px-2 py-1">Date</th>
-                    <th className="border px-2 py-1">Time</th>
-                    <th className="border px-2 py-1">Guests</th>
-                    <th className="border px-2 py-1">Status</th>
-                    <th className="border px-2 py-1">Customer</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reservations.map(res => (
-                    <tr key={res.id}>
-                      <td className="border px-2 py-1">{res.reservation_date}</td>
-                      <td className="border px-2 py-1">{res.reservation_time}</td>
-                      <td className="border px-2 py-1">{res.guest_count}</td>
-                      <td className="border px-2 py-1">{res.status}</td>
-                      <td className="border px-2 py-1">{res.user?.first_name} {res.user?.last_name}</td>
-                    </tr>
+      </div>
+
+      {(locationsError || reservationsError) && (
+        <Card className="border-destructive bg-destructive/5">
+          <CardContent className="p-4 flex items-center gap-2 text-destructive">
+            <AlertCircle className="h-5 w-5" />
+            <p>Failed to load data. Please try again later.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Reservations</CardTitle>
+          <CardDescription>
+            {selectedLocation 
+              ? `Showing reservations for the selected location` 
+              : "Please select a location to view reservations"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!selectedLocation ? (
+            <div className="text-center py-12 bg-muted/20 rounded-lg border-2 border-dashed">
+              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
+              <p className="text-muted-foreground font-medium">No Location Selected</p>
+              <p className="text-sm text-muted-foreground">Select a location from the dropdown above to view its reservations.</p>
+            </div>
+          ) : reservationsLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : !reservations || reservations.length === 0 ? (
+            <div className="text-center py-12 bg-muted/20 rounded-lg border-2 border-dashed">
+              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
+              <p className="text-muted-foreground font-medium">No Reservations Found</p>
+              <p className="text-sm text-muted-foreground">There are no reservations for this location at the moment.</p>
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Time</TableHead>
+                    <TableHead>Party Size</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reservations.map((res) => (
+                    <TableRow key={res.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium">
+                            {res.user?.first_name} {res.user?.last_name}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span>{res.reservation_date}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <span>{res.reservation_time}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <span>{res.guest_count} guests</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{getStatusBadge(res.status)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

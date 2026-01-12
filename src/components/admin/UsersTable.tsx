@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -206,67 +207,69 @@ export function UsersTable() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Users & Permissions</h2>
-      </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Users & Permissions</CardTitle>
+        <CardDescription>Manage platform users and their access roles</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <UserSearchInput 
+          searchTerm={searchTerm} 
+          onSearchChange={setSearchTerm} 
+        />
 
-      <UserSearchInput 
-        searchTerm={searchTerm} 
-        onSearchChange={setSearchTerm} 
-      />
-
-      {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      ) : (
-        <div className="border rounded-md overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Join Date</TableHead>
-                <TableHead className="w-[240px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.length === 0 ? (
+        {isLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : (
+          <div className="border rounded-md overflow-hidden">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
-                    No users found
-                  </TableCell>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Join Date</TableHead>
+                  <TableHead className="w-[240px]">Actions</TableHead>
                 </TableRow>
-              ) : (
-                filteredUsers.map((user: UserWithRole) => (
-                  <UserTableRow
-                    key={user.user_id}
-                    user={user}
-                    currentUserRole={currentUser?.role}
-                    manageableRoles={manageableRoles}
-                    onViewDetails={handleViewDetails}
-                    onRoleChange={handleRoleChange}
-                    getRoleBadgeStyles={getRoleBadgeStyles}
-                  />
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center">
+                      No users found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredUsers.map((user: UserWithRole) => (
+                    <UserTableRow
+                      key={user.user_id}
+                      user={user}
+                      currentUserRole={currentUser?.role}
+                      manageableRoles={manageableRoles}
+                      onViewDetails={handleViewDetails}
+                      onRoleChange={handleRoleChange}
+                      getRoleBadgeStyles={getRoleBadgeStyles}
+                    />
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
-      {updateSuccess && (
-        <Alert className="mt-4 bg-green-50 border-green-200">
-          <AlertDescription className="text-green-700">
-            User role updated successfully!
-          </AlertDescription>
-        </Alert>
-      )}
-    </div>
+        {updateSuccess && (
+          <Alert className="mt-4 bg-green-50 border-green-200">
+            <AlertDescription className="text-green-700">
+              User role updated successfully!
+            </AlertDescription>
+          </Alert>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, Dispatch, SetStateAction } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -97,7 +97,7 @@ function LocationFields({ idx, form }: {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Country</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select country" />
@@ -312,6 +312,11 @@ export function RestaurantRegistrationForm({
         },
       ],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "locations",
   });
 
   const onSubmit = async (data: RegistrationFormData) => {
@@ -564,53 +569,43 @@ export function RestaurantRegistrationForm({
                     <MapPin className="h-5 w-5" />
                     Location(s) & Contact
                   </h3>
-                  <FormField
-                    control={form.control}
-                    name="locations"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="space-y-8">
-                          {field.value.map((_: LocationFormData, idx: number) => (
-                            <div key={idx} className="border rounded-lg p-4 relative bg-muted/30">
-                              <div className="absolute top-2 right-2">
-                                {field.value.length > 1 && (
-                                  <Button type="button" size="sm" variant="destructive" onClick={() => {
-                                    const updated = field.value.filter((_: LocationFormData, i: number) => i !== idx);
-                                    field.onChange(updated);
-                                  }}>Remove</Button>
-                                )}
-                              </div>
-                              <LocationFields idx={idx} form={form} />
-                            </div>
-                          ))}
+                  <div className="space-y-8">
+                    {fields.map((field, idx) => (
+                      <div key={field.id} className="border rounded-lg p-4 relative bg-muted/30">
+                        <div className="absolute top-2 right-2">
+                          {fields.length > 1 && (
+                            <Button 
+                              type="button" 
+                              size="sm" 
+                              variant="destructive" 
+                              onClick={() => remove(idx)}
+                            >
+                              Remove
+                            </Button>
+                          )}
                         </div>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="mt-4"
-                          onClick={() => {
-                            field.onChange([
-                              ...field.value,
-                              {
-                                country: "",
-                                address: "",
-                                city: "",
-                                state: "",
-                                postalCode: "",
-                                phone: "",
-                                email: "",
-                                website: "",
-                                operatingHours: DEFAULT_OPERATING_HOURS,
-                              },
-                            ]);
-                          }}
-                        >
-                          Add Location
-                        </Button>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                        <LocationFields idx={idx} form={form} />
+                      </div>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="mt-4"
+                    onClick={() => append({
+                      country: "",
+                      address: "",
+                      city: "",
+                      state: "",
+                      postalCode: "",
+                      phone: "",
+                      email: "",
+                      website: "",
+                      operatingHours: DEFAULT_OPERATING_HOURS,
+                    })}
+                  >
+                    Add Location
+                  </Button>
                 </div>
               )}
 

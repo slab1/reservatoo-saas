@@ -24,23 +24,28 @@ interface Reservation {
 
 interface OverviewTabProps {
   restaurants: Restaurant[];
+  selectedRestaurantId?: string;
   totalLocations: number;
   totalReservations: number;
   pendingReservations: number;
   reservations?: Reservation[];
   onTabChange: (tab: string) => void;
+  onRestaurantSelect?: (restaurant: Restaurant) => void;
 }
 
 export function OverviewTab({
   restaurants,
+  selectedRestaurantId,
   totalLocations,
   totalReservations,
   pendingReservations,
   reservations = [],
-  onTabChange
+  onTabChange,
+  onRestaurantSelect
 }: OverviewTabProps) {
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'year'>('week');
-  const [analyticsView, setAnalyticsView] = useState<'basic' | 'detailed'>('basic');
+  
+  const currentRestaurantId = selectedRestaurantId || (restaurants.length > 0 ? restaurants[0].id : '');
   
   return (
     <div className="space-y-6">
@@ -52,7 +57,6 @@ export function OverviewTab({
       />
       
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Analytics Dashboard</h2>
         <div className="flex items-center space-x-2">
           <Tabs value={timeRange} onValueChange={(val) => setTimeRange(val as 'week' | 'month' | 'year')}>
             <TabsList>
@@ -61,15 +65,6 @@ export function OverviewTab({
               <TabsTrigger value="year">Year</TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex items-center"
-            onClick={() => setAnalyticsView(analyticsView === 'basic' ? 'detailed' : 'basic')}
-          >
-            <BarChart3 className="mr-1 h-4 w-4" />
-            {analyticsView === 'basic' ? 'Detailed View' : 'Simple View'}
-          </Button>
         </div>
       </div>
       
@@ -79,7 +74,7 @@ export function OverviewTab({
       />
       
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <WaitlistManagement restaurantId={restaurants.length > 0 ? restaurants[0].id : ''} />
+        <WaitlistManagement restaurantId={currentRestaurantId} />
         
         <div className="space-y-4">
           <Card>
@@ -109,7 +104,14 @@ export function OverviewTab({
                           {(restaurant.locations?.length || 0)} location{(restaurant.locations?.length || 0) !== 1 ? 's' : ''}
                         </p>
                       </div>
-                      <Button variant="ghost" size="sm">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => {
+                          if (onRestaurantSelect) onRestaurantSelect(restaurant);
+                          onTabChange("settings");
+                        }}
+                      >
                         <Settings className="h-4 w-4" />
                         <span className="sr-only">Settings</span>
                       </Button>
@@ -118,7 +120,7 @@ export function OverviewTab({
                   
                   {restaurants.length > 3 && (
                     <div className="text-center">
-                      <Button variant="link" onClick={() => onTabChange("restaurants")}>
+                      <Button variant="link" onClick={() => onTabChange("overview")}> {/* This is a bit redundant but okay */}
                         View all {restaurants.length} restaurants
                       </Button>
                     </div>
@@ -126,7 +128,11 @@ export function OverviewTab({
                 </div>
               )}
               
-              <Button className="w-full" variant="outline">
+              <Button 
+                className="w-full" 
+                variant="outline"
+                onClick={() => onTabChange("settings")}
+              >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add New Restaurant
               </Button>

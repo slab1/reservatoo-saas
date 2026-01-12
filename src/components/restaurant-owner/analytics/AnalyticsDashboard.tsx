@@ -37,30 +37,40 @@ export function AnalyticsDashboard({
         reservationsData={reservationsData}
       />
       
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="reservations">Reservations Over Time</TabsTrigger>
-          <TabsTrigger value="partySize">Party Sizes</TabsTrigger>
-          <TabsTrigger value="status">Status Breakdown</TabsTrigger>
-          <TabsTrigger value="timeOfDay">Time Distribution</TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="reservations" className="p-0">
-          <ReservationsChart reservationsData={reservationsData} timeRange={timeRange} />
-        </TabsContent>
-        
-        <TabsContent value="partySize" className="p-0">
-          <PartySizePieChart reservationsData={reservationsData} />
-        </TabsContent>
-        
-        <TabsContent value="status" className="p-0">
-          <StatusPieChart reservationsData={reservationsData} />
-        </TabsContent>
-        
-        <TabsContent value="timeOfDay" className="p-0">
-          <TimeDistributionChart reservationsData={reservationsData} />
-        </TabsContent>
-      </Tabs>
+      <Card>
+        <CardHeader>
+          <CardTitle>Analytics Insights</CardTitle>
+          <CardDescription>
+            Detailed visualization of your restaurant's performance
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="mb-4">
+              <TabsTrigger value="reservations">Reservations Over Time</TabsTrigger>
+              <TabsTrigger value="partySize">Party Sizes</TabsTrigger>
+              <TabsTrigger value="status">Status Breakdown</TabsTrigger>
+              <TabsTrigger value="timeOfDay">Time Distribution</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="reservations" className="p-0">
+              <ReservationsChart reservationsData={reservationsData} timeRange={timeRange} />
+            </TabsContent>
+            
+            <TabsContent value="partySize" className="p-0">
+              <PartySizePieChart reservationsData={reservationsData} />
+            </TabsContent>
+            
+            <TabsContent value="status" className="p-0">
+              <StatusPieChart reservationsData={reservationsData} />
+            </TabsContent>
+            
+            <TabsContent value="timeOfDay" className="p-0">
+              <TimeDistributionChart reservationsData={reservationsData} />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,13 +1,27 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, Clock, Users, TrendingUp, AlertCircle, CheckCircle, XCircle, UserCheck } from 'lucide-react';
+import { 
+  Calendar, 
+  Clock, 
+  Users, 
+  TrendingUp, 
+  AlertCircle, 
+  CheckCircle, 
+  XCircle, 
+  UserCheck,
+  RefreshCw,
+  MapPin,
+  CalendarDays
+} from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { TableManagementDashboard } from '@/components/admin/TableManagementDashboard';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface StaffStats {
   totalReservations: number;
@@ -31,41 +45,76 @@ interface Reservation {
   table_number?: string;
 }
 
+const DashboardSkeleton = () => (
+  <div className="space-y-8 animate-pulse">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {[1, 2, 3, 4].map((i) => (
+        <Card key={i}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-4 rounded-full" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-8 w-16 mb-2" />
+            <Skeleton className="h-3 w-32" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-6 w-48" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex justify-between items-center border rounded-lg p-4">
+            <div className="flex gap-4">
+              <Skeleton className="h-10 w-10 rounded" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
+            <Skeleton className="h-8 w-20 rounded" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  </div>
+);
+
 export default function StaffDashboard() {
   const { user } = useAuth();
-  const [stats, setStats] = useState<StaffStats>({
-    totalReservations: 0,
-    todaysReservations: 0,
-    upcomingReservations: 0,
-    completedToday: 0,
-    averagePartySize: 0,
-    popularTimes: []
-  });
-  const [todaysReservations, setTodaysReservations] = useState<Reservation[]>([]);
-  const [upcomingReservations, setUpcomingReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
 
-  const loadStats = useCallback(async () => {
-    try {
-      // Get user's restaurant assignments
-      const { data: staffData, error: staffError } = await supabase
+  // Fetch staff assignments and restaurant/location IDs
+  const { data: staffContext, isLoading: contextLoading } = useQuery({
+    queryKey: ['staff-context', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
         .from('restaurant_staff')
-        .select('restaurant_id')
-        .eq('user_id', user?.id);
+        .select('restaurant_id, location_id')
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      return data?.[0] || null;
+    },
+    enabled: !!user
+  });
 
-      if (staffError || !staffData?.length) {
-        console.log('No restaurant assignments found');
-        return;
-      }
+  // Fetch dashboard data
+  const { data: dashboardData, isLoading: dataLoading, error: dataError, refetch } = useQuery({
+    queryKey: ['staff-dashboard-data', staffContext?.restaurant_id, selectedDate],
+    queryFn: async () => {
+      if (!staffContext?.restaurant_id) return null;
 
-      const restaurantIds = staffData.map(s => s.restaurant_id);
-
-      // Get reservations for assigned restaurants
       const today = new Date().toISOString().split('T')[0];
       const weekFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-      const { data: reservations, error: resError } = await supabase
+      // Fetch all reservations for stats
+      const { data: allRes, error: allResError } = await supabase
         .from('reservations')
         .select(`
           id,
@@ -73,26 +122,70 @@ export default function StaffDashboard() {
           reservation_time,
           guest_count,
           status,
-          created_at
+          customer_id,
+          table_id
         `)
-        .in('restaurant_id', restaurantIds);
+        .eq('restaurant_id', staffContext.restaurant_id);
 
-      if (resError) throw resError;
+      if (allResError) throw allResError;
+
+      // Fetch today's detailed reservations with profiles and tables
+      const { data: todayDetailed, error: todayError } = await supabase
+        .from('reservations')
+        .select(`
+          id,
+          customer_id,
+          reservation_date,
+          reservation_time,
+          guest_count,
+          status,
+          special_requests,
+          table_id,
+          profiles:customer_id (first_name, last_name),
+          tables:table_id (table_number)
+        `)
+        .eq('restaurant_id', staffContext.restaurant_id)
+        .eq('reservation_date', selectedDate)
+        .order('reservation_time', { ascending: true });
+
+      if (todayError) throw todayError;
+
+      // Fetch upcoming reservations
+      const { data: upcomingRes, error: upcomingError } = await supabase
+        .from('reservations')
+        .select(`
+          id,
+          customer_id,
+          reservation_date,
+          reservation_time,
+          guest_count,
+          status,
+          profiles:customer_id (first_name, last_name)
+        `)
+        .eq('restaurant_id', staffContext.restaurant_id)
+        .gte('reservation_date', today)
+        .lte('reservation_date', weekFromNow)
+        .eq('status', 'confirmed')
+        .order('reservation_date', { ascending: true })
+        .order('reservation_time', { ascending: true })
+        .limit(10);
+
+      if (upcomingError) throw upcomingError;
 
       // Calculate statistics
-      const todaysRes = reservations?.filter(r => r.reservation_date === today) || [];
-      const upcomingRes = reservations?.filter(r =>
+      const todaysRes = allRes?.filter(r => r.reservation_date === today) || [];
+      const upcomingWeekRes = allRes?.filter(r =>
         r.reservation_date >= today && r.reservation_date <= weekFromNow
       ) || [];
 
-      const totalReservations = reservations?.length || 0;
-      const todaysReservations = todaysRes.length;
-      const upcomingReservations = upcomingRes.length;
+      const totalReservations = allRes?.length || 0;
+      const todaysReservationsCount = todaysRes.length;
+      const upcomingReservationsCount = upcomingWeekRes.length;
       const completedToday = todaysRes.filter(r => r.status === 'completed').length;
-      const totalGuests: number = todaysRes.reduce((sum: number, r) => sum + r.guest_count, 0);
+      const totalGuests = todaysRes.reduce((sum, r) => sum + r.guest_count, 0);
       const averagePartySize = todaysRes.length > 0 ? totalGuests / todaysRes.length : 0;
 
-      // Find popular times (simplified)
+      // Find popular times
       const timeSlots = todaysRes.reduce((acc, r) => {
         const hour = r.reservation_time.split(':')[0];
         acc[hour] = (acc[hour] || 0) + 1;
@@ -104,148 +197,47 @@ export default function StaffDashboard() {
         .slice(0, 3)
         .map(([hour]) => `${hour}:00`);
 
-      setStats({
-        totalReservations,
-        todaysReservations,
-        upcomingReservations,
-        completedToday,
-        averagePartySize: Number((averagePartySize as number).toFixed(1)),
-        popularTimes
-      });
-    } catch (error) {
-      console.error('Error loading stats:', error);
-    }
-  }, [user?.id]);
+      return {
+        stats: {
+          totalReservations,
+          todaysReservations: todaysReservationsCount,
+          upcomingReservations: upcomingReservationsCount,
+          completedToday,
+          averagePartySize: Number(averagePartySize.toFixed(1)),
+          popularTimes
+        },
+        todaysReservations: (todayDetailed || []).map((res: any) => ({
+          ...res,
+          customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest',
+          table_number: res.tables?.table_number
+        })),
+        upcomingReservations: (upcomingRes || []).map((res: any) => ({
+          ...res,
+          customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest'
+        }))
+      };
+    },
+    enabled: !!staffContext?.restaurant_id
+  });
 
-  const loadTodaysReservations = useCallback(async () => {
-    try {
-      const today = selectedDate;
-
-      const { data: staffData } = await supabase
-        .from('restaurant_staff')
-        .select('restaurant_id')
-        .eq('user_id', user?.id);
-
-      if (!staffData?.length) return;
-
-      const restaurantIds = staffData.map(s => s.restaurant_id);
-
-      const { data, error } = await supabase
-        .from('reservations')
-        .select(`
-          id,
-          customer_id,
-          reservation_date,
-          reservation_time,
-          guest_count,
-          status,
-          special_requests,
-          table_id
-        `)
-        .in('restaurant_id', restaurantIds)
-        .eq('reservation_date', today)
-        .order('reservation_time', { ascending: true });
-
-      if (error) throw error;
-
-      const formattedReservations = ((data || []) as any[]).map((res: any) => ({
-        ...res,
-        customer_name: 'Guest',
-        table_number: res.table_id
-      }));
-
-      setTodaysReservations(formattedReservations);
-    } catch (error) {
-      console.error('Error loading today\'s reservations:', error);
-    }
-  }, [user?.id, selectedDate]);
-
-  const loadUpcomingReservations = useCallback(async () => {
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-
-      const { data: staffData } = await supabase
-        .from('restaurant_staff')
-        .select('restaurant_id')
-        .eq('user_id', user?.id);
-
-      if (!staffData?.length) return;
-
-      const restaurantIds = staffData.map(s => s.restaurant_id);
-
-      const { data, error } = await supabase
-        .from('reservations')
-        .select(`
-          id,
-          customer_id,
-          reservation_date,
-          reservation_time,
-          guest_count,
-          status
-        `)
-        .in('restaurant_id', restaurantIds)
-        .gte('reservation_date', today)
-        .lte('reservation_date', nextWeek)
-        .eq('status', 'confirmed')
-        .order('reservation_date', { ascending: true })
-        .order('reservation_time', { ascending: true })
-        .limit(10);
-
-      if (error) throw error;
-
-      const formattedReservations = ((data || []) as any[]).map((res: any) => ({
-        ...res,
-        customer_name: 'Guest'
-      }));
-
-      setUpcomingReservations(formattedReservations);
-    } catch (error) {
-      console.error('Error loading upcoming reservations:', error);
-    }
-  }, [user?.id]);
-
-  const loadDashboardData = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Load statistics
-      await loadStats();
-
-      // Load today's reservations
-      await loadTodaysReservations();
-
-      // Load upcoming reservations
-      await loadUpcomingReservations();
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
-      toast.error('Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
-  }, [loadStats, loadTodaysReservations, loadUpcomingReservations]);
-
-  useEffect(() => {
-    if (user) {
-      loadDashboardData();
-    }
-  }, [user, selectedDate, loadDashboardData]);
-
-  const updateReservationStatus = async (reservationId: string, newStatus: string) => {
-    try {
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ reservationId, newStatus }: { reservationId: string, newStatus: string }) => {
       const { error } = await supabase
         .from('reservations')
         .update({ status: newStatus, updated_at: new Date().toISOString() })
         .eq('id', reservationId);
 
       if (error) throw error;
-
-      toast.success(`Reservation ${newStatus}`);
-      loadDashboardData(); // Refresh data
-    } catch (error) {
+    },
+    onSuccess: (_, variables) => {
+      toast.success(`Reservation ${variables.newStatus}`);
+      queryClient.invalidateQueries({ queryKey: ['staff-dashboard-data'] });
+    },
+    onError: (error) => {
       console.error('Error updating reservation:', error);
       toast.error('Failed to update reservation');
     }
-  };
+  });
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
@@ -287,13 +279,78 @@ export default function StaffDashboard() {
     );
   }
 
+  if (contextLoading || (dataLoading && !dashboardData)) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="mb-8 flex justify-between items-center">
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-64" />
+              <Skeleton className="h-4 w-96" />
+            </div>
+          </div>
+          <DashboardSkeleton />
+        </div>
+      </div>
+    );
+  }
+
+  if (!staffContext) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-6 text-center">
+            <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">No Restaurant Assigned</h2>
+            <p className="text-gray-600 mb-4">
+              You haven't been assigned to any restaurant yet. Please contact your manager.
+            </p>
+            <Button variant="outline" onClick={() => refetch()}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Check Again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (dataError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Card className="w-full max-w-md border-destructive">
+          <CardContent className="p-6 text-center">
+            <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Dashboard Error</h2>
+            <p className="text-gray-600 mb-4">
+              {(dataError as Error).message || "Failed to load dashboard data."}
+            </p>
+            <Button onClick={() => refetch()}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const { stats, todaysReservations, upcomingReservations } = dashboardData!;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Staff Dashboard</h1>
-          <p className="text-gray-600 mt-2">Manage reservations and monitor restaurant operations</p>
+        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Staff Dashboard</h1>
+            <p className="text-gray-600 mt-2">Manage reservations and monitor restaurant operations</p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => refetch()} variant="outline" size="sm">
+              <RefreshCw className={`h-4 w-4 mr-2 ${dataLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {/* Stats Overview */}
@@ -353,7 +410,7 @@ export default function StaffDashboard() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList>
+          <TabsList className="bg-white border p-1 h-auto flex-wrap">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="today">Today's Schedule</TabsTrigger>
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
@@ -366,13 +423,20 @@ export default function StaffDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Popular Reservation Times Today</CardTitle>
+                  <CardDescription>Based on today's confirmed bookings</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-4">
                     {stats.popularTimes.map((time, index) => (
-                      <Badge key={time} variant="outline" className="text-lg px-3 py-1">
-                        #{index + 1} {time}
-                      </Badge>
+                      <div key={time} className="flex items-center gap-3 bg-muted/50 px-4 py-3 rounded-lg border">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
+                          {index + 1}
+                        </div>
+                        <div>
+                          <div className="text-lg font-semibold">{time}</div>
+                          <div className="text-xs text-muted-foreground">Peak hour</div>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </CardContent>
@@ -386,21 +450,21 @@ export default function StaffDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Button variant="outline" className="h-20 flex-col">
-                    <Calendar className="h-6 w-6 mb-2" />
-                    New Reservation
+                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                    <CalendarDays className="h-6 w-6 text-primary" />
+                    <span>New Reservation</span>
                   </Button>
-                  <Button variant="outline" className="h-20 flex-col">
-                    <Users className="h-6 w-6 mb-2" />
-                    Walk-in Guest
+                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                    <Users className="h-6 w-6 text-primary" />
+                    <span>Walk-in Guest</span>
                   </Button>
-                  <Button variant="outline" className="h-20 flex-col">
-                    <Clock className="h-6 w-6 mb-2" />
-                    Table Status
+                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                    <MapPin className="h-6 w-6 text-primary" />
+                    <span>Table Layout</span>
                   </Button>
-                  <Button variant="outline" className="h-20 flex-col">
-                    <TrendingUp className="h-6 w-6 mb-2" />
-                    Reports
+                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                    <TrendingUp className="h-6 w-6 text-primary" />
+                    <span>Quick Report</span>
                   </Button>
                 </div>
               </CardContent>
@@ -410,58 +474,76 @@ export default function StaffDashboard() {
           <TabsContent value="today" className="space-y-6">
             <Card>
               <CardHeader>
-                <div className="flex justify-between items-center">
-                  <CardTitle>Today's Reservations</CardTitle>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div>
+                    <CardTitle>Schedule for {selectedDate === new Date().toISOString().split('T')[0] ? 'Today' : selectedDate}</CardTitle>
+                    <CardDescription>{todaysReservations.length} reservations scheduled</CardDescription>
+                  </div>
                   <div className="flex gap-2">
                     <input
                       type="date"
                       value={selectedDate}
                       onChange={(e) => setSelectedDate(e.target.value)}
-                      className="px-3 py-1 border rounded"
+                      className="px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 {todaysReservations.length === 0 ? (
-                  <p className="text-center text-gray-500 py-8">No reservations for today</p>
+                  <div className="text-center py-12 border-2 border-dashed rounded-lg bg-muted/20">
+                    <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
+                    <p className="text-muted-foreground font-medium">No reservations for this date</p>
+                    <p className="text-sm text-muted-foreground mt-1">Change the date or check back later</p>
+                  </div>
                 ) : (
                   <div className="space-y-4">
                     {todaysReservations.map((reservation) => (
-                      <div key={reservation.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div className="flex items-center gap-4">
-                          <div className="text-center">
-                            <div className="text-lg font-semibold">{reservation.reservation_time}</div>
-                            <div className="text-sm text-gray-500">{reservation.guest_count} guests</div>
+                      <div key={reservation.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 border rounded-xl hover:shadow-md transition-shadow bg-white gap-4">
+                        <div className="flex items-center gap-5">
+                          <div className="bg-primary/5 p-3 rounded-lg text-center min-w-[80px]">
+                            <div className="text-xl font-bold text-primary">{reservation.reservation_time}</div>
+                            <div className="text-[10px] uppercase tracking-wider font-semibold text-primary/60">{reservation.guest_count} guests</div>
                           </div>
                           <div>
-                            <div className="font-medium">{reservation.customer_name}</div>
-                            {reservation.table_number && (
-                              <div className="text-sm text-gray-600">Table {reservation.table_number}</div>
-                            )}
-                            {reservation.special_requests && (
-                              <div className="text-sm text-orange-600">Special requests</div>
-                            )}
+                            <div className="font-bold text-lg">{reservation.customer_name}</div>
+                            <div className="flex items-center gap-3 mt-1">
+                              {reservation.table_number ? (
+                                <Badge variant="secondary" className="font-normal">
+                                  Table {reservation.table_number}
+                                </Badge>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">No table assigned</span>
+                              )}
+                              {reservation.special_requests && (
+                                <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50 font-normal">
+                                  <AlertCircle className="h-3 w-3 mr-1" />
+                                  Special requests
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 pt-4 sm:pt-0 border-t sm:border-0">
                           {getStatusBadge(reservation.status)}
 
-                          <div className="flex gap-1">
+                          <div className="flex gap-2">
                             {reservation.status === 'confirmed' && (
                               <Button
                                 size="sm"
-                                onClick={() => updateReservationStatus(reservation.id, 'seated')}
+                                onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'seated' })}
+                                className="shadow-sm"
                               >
-                                Seat
+                                Seat Guest
                               </Button>
                             )}
                             {reservation.status === 'seated' && (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => updateReservationStatus(reservation.id, 'completed')}
+                                onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'completed' })}
+                                className="border-green-200 hover:bg-green-50 hover:text-green-700"
                               >
                                 Complete
                               </Button>
@@ -469,8 +551,9 @@ export default function StaffDashboard() {
                             {['confirmed', 'pending'].includes(reservation.status) && (
                               <Button
                                 size="sm"
-                                variant="outline"
-                                onClick={() => updateReservationStatus(reservation.id, 'cancelled')}
+                                variant="ghost"
+                                onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'cancelled' })}
+                                className="text-destructive hover:bg-destructive/10"
                               >
                                 Cancel
                               </Button>
@@ -489,29 +572,33 @@ export default function StaffDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Upcoming Reservations (Next 7 Days)</CardTitle>
+                <CardDescription>Only confirmed reservations are shown</CardDescription>
               </CardHeader>
               <CardContent>
                 {upcomingReservations.length === 0 ? (
-                  <p className="text-center text-gray-500 py-8">No upcoming reservations</p>
+                  <div className="text-center py-12 border-2 border-dashed rounded-lg bg-muted/20">
+                    <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
+                    <p className="text-muted-foreground font-medium">No upcoming reservations</p>
+                  </div>
                 ) : (
                   <div className="space-y-4">
                     {upcomingReservations.map((reservation) => (
-                      <div key={reservation.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div key={reservation.id} className="flex items-center justify-between p-4 border rounded-lg bg-white">
                         <div className="flex items-center gap-4">
-                          <div className="text-center">
-                            <div className="text-sm text-gray-600">{reservation.reservation_date}</div>
-                            <div className="text-lg font-semibold">{reservation.reservation_time}</div>
+                          <div className="text-center min-w-[100px] border-r pr-4">
+                            <div className="text-xs text-muted-foreground font-medium">{new Date(reservation.reservation_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+                            <div className="text-lg font-bold">{reservation.reservation_time}</div>
                           </div>
                           <div>
-                            <div className="font-medium">{reservation.customer_name}</div>
-                            <div className="text-sm text-gray-600">{reservation.guest_count} guests</div>
+                            <div className="font-semibold">{reservation.customer_name}</div>
+                            <div className="text-sm text-muted-foreground">{reservation.guest_count} guests</div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-3">
                           {getStatusBadge(reservation.status)}
-                          <Button size="sm" variant="outline">
-                            View Details
+                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                            <RefreshCw className="h-4 w-4 text-muted-foreground" />
                           </Button>
                         </div>
                       </div>
@@ -524,8 +611,8 @@ export default function StaffDashboard() {
 
           <TabsContent value="tables" className="space-y-6">
             <TableManagementDashboard
-              restaurantId="current-restaurant" // This should be dynamically determined
-              locationId="current-location" // This should be dynamically determined
+              restaurantId={staffContext.restaurant_id}
+              locationId={staffContext.location_id || ''}
             />
           </TabsContent>
         </Tabs>

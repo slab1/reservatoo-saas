@@ -10,7 +10,8 @@ import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCu
 import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
-import { CalendarDays, Menu, CreditCard, Settings } from "lucide-react";
+import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
+import { CalendarDays, Menu, CreditCard, Settings, BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
@@ -19,6 +20,7 @@ import { reviewsApi } from "@/api/reviews";
 import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
 import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
 import { useNavigate } from 'react-router-dom';
+import { Reservation } from "@/api/types";
 
 // Import the new smaller components
 import { OverviewCards } from "@/components/restaurant-owner/OverviewCards";
@@ -34,11 +36,14 @@ export default function RestaurantOwnerDashboard() {
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [overviewStats, setOverviewStats] = useState({
     reservations: 0,
+    pendingReservations: 0,
     menuItems: 0,
     revenue: 0,
     rating: null as number | null,
+    totalLocations: 0
   });
 
   const { subscription, loading: subscriptionLoading, refreshSubscription } = usePartnerSubscription();
@@ -49,11 +54,16 @@ export default function RestaurantOwnerDashboard() {
       
       try {
         setLoading(true);
-        const allRestaurants = await restaurantApi.getAll();
-        const userRestaurants = allRestaurants.filter(r => r.admin_id === user.id);
+        // Fetch only restaurants owned by the current user
+        const { data: userRestaurants, error } = await supabase
+          .from('restaurants')
+          .select('*, locations:restaurant_locations(*)')
+          .eq('admin_id', user.id);
         
-        setRestaurants(userRestaurants);
-        if (userRestaurants.length > 0) {
+        if (error) throw error;
+        
+        setRestaurants(userRestaurants || []);
+        if (userRestaurants && userRestaurants.length > 0) {
           setSelectedRestaurant(userRestaurants[0]);
         }
       } catch (error) {
@@ -70,19 +80,23 @@ export default function RestaurantOwnerDashboard() {
     async function fetchOverviewStats() {
       if (!selectedRestaurant) return;
       try {
-        const reservations = await reservationApi.getByRestaurantId(selectedRestaurant.id);
+        const reservationsData = await reservationApi.getByRestaurantId(selectedRestaurant.id);
         const menuItems = await menuItemApi.getByRestaurantId(selectedRestaurant.id);
         const revenueMetrics = await paymentApi.getRevenueMetrics(selectedRestaurant.id, "all");
         const reviews = await reviewsApi.getByRestaurantId(selectedRestaurant.id);
         
+        setReservations(reservationsData);
         setOverviewStats({
-          reservations: reservations.length,
+          reservations: reservationsData.length,
+          pendingReservations: reservationsData.filter(r => r.status === 'pending').length,
           menuItems: menuItems.length,
           revenue: revenueMetrics?.totalRevenue || 0,
           rating: reviews.length > 0 ? (reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length) : null,
+          totalLocations: (selectedRestaurant as any).locations?.length || 0
         });
       } catch (err) {
-        setOverviewStats({ reservations: 0, menuItems: 0, revenue: 0, rating: null });
+        setOverviewStats({ reservations: 0, pendingReservations: 0, menuItems: 0, revenue: 0, rating: null, totalLocations: 0 });
+        setReservations([]);
       }
     }
 
@@ -216,8 +230,17 @@ export default function RestaurantOwnerDashboard() {
               />
             </div>
             
-            <OverviewCards stats={overviewStats} />
-            
+            <OverviewTab 
+              restaurants={restaurants}
+              selectedRestaurantId={selectedRestaurant?.id}
+              totalLocations={overviewStats.totalLocations}
+              totalReservations={overviewStats.reservations}
+              pendingReservations={overviewStats.pendingReservations}
+              reservations={reservations as any}
+              onTabChange={setActiveTab}
+              onRestaurantSelect={setSelectedRestaurant}
+            />
+
             <QuickActions
               onAddMenuItems={handleAddMenuItems}
               onSetAvailability={handleSetAvailability}

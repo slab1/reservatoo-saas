@@ -36,30 +36,46 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
   const { data: marketingStats, isLoading, error } = useQuery({
     queryKey: ["marketing-stats", restaurantId],
     queryFn: async () => {
-      // Fetch marketing statistics
-      const [campaignsResult, promotionsResult, subscribersResult] = await Promise.all([
-        (supabase as any)
+      // Fetch marketing statistics and restaurant details
+      const [campaignsResult, promotionsResult, subscribersResult, restaurantResult] = await Promise.all([
+        supabase
           .from("marketing_campaigns")
           .select("*")
           .eq("restaurant_id", restaurantId),
-        (supabase as any)
+        supabase
           .from("promotions")
           .select("*")
           .eq("restaurant_id", restaurantId),
-        (supabase as any)
+        supabase
           .from("marketing_subscribers")
           .select("*")
-          .eq("restaurant_id", restaurantId)
+          .eq("restaurant_id", restaurantId),
+        supabase
+          .from("restaurants")
+          .select("price")
+          .eq("id", restaurantId)
+          .single()
       ]);
 
       if (campaignsResult.error) throw campaignsResult.error;
       if (promotionsResult.error) throw promotionsResult.error;
       if (subscribersResult.error) throw subscribersResult.error;
+      if (restaurantResult.error && restaurantResult.error.code !== 'PGRST116') throw restaurantResult.error;
+
+      // Calculate estimated value per conversion based on restaurant price range
+      const priceRange = restaurantResult.data?.price || '$$';
+      const priceMap: Record<string, number> = {
+        '$': 25,
+        '$$': 50,
+        '$$$': 75,
+        '$$$$': 100
+      };
+      const estimatedValuePerConversion = priceMap[priceRange] || 50;
 
       // Calculate real metrics (mocked for now but structure is real)
       const campaigns = (campaignsResult.data || []).map((c: any) => ({
         ...c,
-        metrics: {
+        metrics: c.metrics || {
           impressions: Math.floor(Math.random() * 1000) + 100,
           clicks: Math.floor(Math.random() * 100) + 10,
           conversions: Math.floor(Math.random() * 20) + 2
@@ -68,15 +84,15 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
 
       // Calculate ROI
       // ROI = ((Total Conversions * Estimated Value) - Total Budget) / Total Budget
-      const totalBudget = campaigns.reduce((sum: number, c: any) => sum + (c.budget || 0), 0);
-      const totalConversions = campaigns.reduce((sum: number, c: any) => sum + (c.metrics.conversions || 0), 0);
-      const estimatedValuePerConversion = 45; // Average meal value
+      const totalBudget = campaigns.reduce((sum: number, c: any) => sum + (Number(c.budget) || 0), 0);
+      const totalConversions = campaigns.reduce((sum: number, c: any) => sum + (c.metrics?.conversions || 0), 0);
       
       let roi = "0%";
       let roiStatus: 'positive' | 'negative' | 'neutral' = 'neutral';
       
+      const revenue = totalConversions * estimatedValuePerConversion;
+      
       if (totalBudget > 0) {
-        const revenue = totalConversions * estimatedValuePerConversion;
         const roiValue = ((revenue - totalBudget) / totalBudget) * 100;
         roi = `${roiValue > 0 ? "+" : ""}${roiValue.toFixed(1)}%`;
         roiStatus = roiValue > 0 ? 'positive' : roiValue < 0 ? 'negative' : 'neutral';
@@ -93,7 +109,8 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
         roiStatus,
         totalConversions,
         totalBudget,
-        revenue: totalConversions * estimatedValuePerConversion
+        revenue,
+        estimatedValuePerConversion
       };
     },
   });
@@ -207,11 +224,16 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Marketing Hub</h1>
-          <p className="text-muted-foreground">
-            Manage campaigns, promotions, and customer engagement
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Target className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold">Marketing Hub</h1>
+            <p className="text-muted-foreground">
+              Manage campaigns, promotions, and customer engagement
+            </p>
+          </div>
         </div>
       </div>
 
@@ -272,9 +294,17 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
                     </div>
                   ))}
                   {(!marketingStats?.campaigns || marketingStats.campaigns.length === 0) && (
-                    <p className="text-muted-foreground text-center py-4">
-                      No campaigns yet
-                    </p>
+                    <div className="text-center py-6">
+                      <Megaphone className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                      <p className="text-muted-foreground">No campaigns yet</p>
+                      <Button 
+                        variant="link" 
+                        size="sm" 
+                        onClick={() => setActiveTab("campaigns")}
+                      >
+                        Create your first campaign
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
@@ -308,9 +338,17 @@ export function MarketingDashboard({ restaurantId }: { restaurantId: string }) {
                     ))}
                   {(!marketingStats?.promotions || 
                     marketingStats.promotions.filter((p: any) => p.status === "active").length === 0) && (
-                    <p className="text-muted-foreground text-center py-4">
-                      No active promotions
-                    </p>
+                    <div className="text-center py-6">
+                      <Gift className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                      <p className="text-muted-foreground">No active promotions</p>
+                      <Button 
+                        variant="link" 
+                        size="sm" 
+                        onClick={() => setActiveTab("promotions")}
+                      >
+                        Create a promotion
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
