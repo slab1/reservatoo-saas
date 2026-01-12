@@ -18,18 +18,18 @@ interface TransactionData {
   ingredients?: {
     name?: string;
     category?: string;
-    unit_of_measure?: string;
+    unit?: string;
   };
 }
 
 interface StockLevelData {
   id: string;
   current_quantity: number;
+  unit_cost?: number;
   ingredients?: {
     name?: string;
     category?: string;
-    unit_of_measure?: string;
-    cost_per_unit?: number;
+    unit?: string;
   };
 }
 
@@ -327,7 +327,7 @@ async function getUsageReport(from: Date, to: Date) {
     .from('stock_transactions')
     .select(`
       *,
-      ingredients:ingredient_id (name, category, unit_of_measure)
+      ingredients:ingredient_id (name, category, unit)
     `)
     .eq('transaction_type', 'out')
     .gte('created_at', from.toISOString())
@@ -346,7 +346,7 @@ async function getUsageReport(from: Date, to: Date) {
           id: transaction.ingredient_id,
           name: transaction.ingredients?.name,
           category: transaction.ingredients?.category,
-          unit: transaction.ingredients?.unit_of_measure,
+          unit: transaction.ingredients?.unit,
           totalUsed: Math.abs(transaction.quantity_change),
           totalValue: Math.abs(transaction.quantity_change) * (transaction.unit_cost || 0),
         });
@@ -364,18 +364,18 @@ async function getValuationReport() {
     .from('stock_levels')
     .select(`
       *,
-      ingredients:ingredient_id (name, category, unit_of_measure, cost_per_unit)
+      ingredients:ingredient_id (name, category, unit)
     `);
 
   const stockLevels = (data || []) as StockLevelData[];
 
   const totalValue = stockLevels.reduce((sum, item) => 
-    sum + (item.current_quantity * (item.ingredients?.cost_per_unit || 0)), 0);
+    sum + (item.current_quantity * (item.unit_cost || 0)), 0);
 
   const categoryValue = stockLevels
     .reduce((acc: any[], item) => {
       const category = item.ingredients?.category || 'Other';
-      const value = item.current_quantity * (item.ingredients?.cost_per_unit || 0);
+      const value = item.current_quantity * (item.unit_cost || 0);
       
       const existing = acc.find(cat => cat.name === category);
       if (existing) {
@@ -391,9 +391,9 @@ async function getValuationReport() {
     .map(item => ({
       name: item.ingredients?.name,
       quantity: item.current_quantity,
-      unit: item.ingredients?.unit_of_measure,
-      unitCost: item.ingredients?.cost_per_unit || 0,
-      totalValue: item.current_quantity * (item.ingredients?.cost_per_unit || 0),
+      unit: item.ingredients?.unit,
+      unitCost: item.unit_cost || 0,
+      totalValue: item.current_quantity * (item.unit_cost || 0),
     }))
     .sort((a: any, b: any) => b.totalValue - a.totalValue)
     .slice(0, 10);
@@ -402,15 +402,107 @@ async function getValuationReport() {
 }
 
 async function getTrendsReport(from: Date, to: Date) {
-  // This would require more complex queries to track stock levels over time
-  // For now, return mock data structure
+  // 1. Get top 5 ingredients by stock level
+  const { data: topStock } = await (supabase as any)
+    .from('stock_levels')
+    .select('ingredient_id, current_quantity, ingredients(name)')
+    .order('current_quantity', { ascending: false })
+    .limit(5);
+
+  if (!topStock?.length) return { 
+    stockTrends: [], 
+    ingredients: [], 
+    averageTurnover: 0, 
+    turnoverTrend: 0, 
+    stockOuts: 0, 
+    reorderFrequency: 0 
+  };
+
+  const ingredientIds = topStock.map((i: any) => i.ingredient_id);
+  const ingredientNames = topStock.reduce((acc: any, curr: any) => {
+    acc[curr.ingredient_id] = curr.ingredients?.name;
+    return acc;
+  }, {});
+
+  // 2. Get transactions for these ingredients since 'from' (fetching up to NOW to calculate backwards)
+  const { data: transactions } = await (supabase as any)
+    .from('stock_transactions')
+    .select('ingredient_id, quantity_change, created_at')
+    .in('ingredient_id', ingredientIds)
+    .gte('created_at', from.toISOString())
+    .order('created_at', { ascending: false }); // Newest first
+
+  const allTransactions = (transactions || []) as any[];
+  
+  // Map of ingredient -> current quantity
+  const currentStocks: Record<string, number> = {};
+  topStock.forEach((item: any) => {
+    currentStocks[item.ingredient_id] = item.current_quantity;
+  });
+
+  const dataPoints: any[] = [];
+  const fmtDate = (d: Date) => d.toISOString().split('T')[0];
+  
+  let txIndex = 0;
+  const loopDate = new Date(); // Start from today
+  loopDate.setHours(23, 59, 59, 999);
+  
+  const fromDate = new Date(from);
+  fromDate.setHours(0, 0, 0, 0);
+  
+  const toDate = new Date(to);
+  toDate.setHours(23, 59, 59, 999);
+  
+  // Tracking stock state as we rewind
+  const trackingStock = { ...currentStocks };
+
+  while (loopDate >= fromDate) {
+    const dateStr = fmtDate(loopDate);
+    
+    // Capture state if within requested range
+    if (loopDate <= toDate) {
+        const point: any = { date: dateStr };
+        ingredientIds.forEach((id: string) => {
+            point[ingredientNames[id]] = Number(trackingStock[id].toFixed(2));
+        });
+        dataPoints.unshift(point);
+    }
+    
+    // Reverse transactions of this day
+    const dayStart = new Date(loopDate);
+    dayStart.setHours(0,0,0,0);
+    
+    while(txIndex < allTransactions.length) {
+        const tx = allTransactions[txIndex];
+        const txDate = new Date(tx.created_at);
+        
+        if (txDate > loopDate) {
+             txIndex++; // Should have been processed already or is future relative to loop (unlikely if loop starts now)
+             continue;
+        }
+        if (txDate < dayStart) {
+            break; // Belongs to previous day
+        }
+        
+        // Reverse the transaction: previous = current - change
+        if (trackingStock[tx.ingredient_id] !== undefined) {
+            trackingStock[tx.ingredient_id] -= tx.quantity_change;
+        }
+        
+        txIndex++;
+    }
+    
+    // Move to previous day
+    loopDate.setDate(loopDate.getDate() - 1);
+  }
+
   return {
-    stockTrends: [],
-    ingredients: [],
-    averageTurnover: 7.5,
-    turnoverTrend: -2.3,
-    stockOuts: 3,
-    reorderFrequency: 2.1,
+    stockTrends: dataPoints,
+    ingredients: Object.values(ingredientNames),
+    averageTurnover: 0, // Placeholder
+    turnoverTrend: 0,
+    stockOuts: 0,
+    reorderFrequency: 0,
   };
 }
 

@@ -40,13 +40,13 @@ export function PaymentProcessor({ restaurantId, onPaymentComplete }: PaymentPro
       const paymentAmount = parseFloat(amount);
 
       if (paymentType === 'demo') {
-        result = await restaurantPaymentApi.createDemoPayment(paymentAmount, description);
+        result = await restaurantPaymentApi.createDemoPayment(restaurantId, paymentAmount, description);
       } else if (paymentType === 'memo') {
         if (!memo.trim()) {
           toast.error('Please enter a memo for memo payments');
           return;
         }
-        result = await restaurantPaymentApi.createMemoPayment(paymentAmount, description, memo);
+        result = await restaurantPaymentApi.createMemoPayment(restaurantId, paymentAmount, description, memo);
       }
 
       toast.dismiss();

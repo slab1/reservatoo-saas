@@ -5,6 +5,7 @@ import { StaffProfile, StaffRole } from "@/api/types";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SystemStatusIndicator } from "@/components/common/SystemStatusIndicator";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CalendarDays, Clock, TrendingUp, Users, AlertTriangle, UserCheck } from "lucide-react";
@@ -203,7 +204,8 @@ export default function StaffDashboard() {
           <h1 className="text-3xl font-bold text-foreground">Staff Management Dashboard</h1>
           <p className="text-muted-foreground">Monitor staff performance, schedules, and analytics</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <SystemStatusIndicator />
           <Button asChild variant="outline" aria-label="Go to staff management">
             <Link to="/staff">
               <Users className="h-4 w-4 mr-2" />

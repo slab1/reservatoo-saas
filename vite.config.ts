@@ -21,12 +21,8 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  optimizeDeps: {
-    exclude: ['mapbox-gl']
-  },
   build: {
     rollupOptions: {
-      external: mode === 'development' ? [] : ['mapbox-gl'],
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],

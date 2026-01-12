@@ -2,7 +2,6 @@
 import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { RestaurantsMap } from "@/components/maps/RestaurantsMap";
-import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { CustomPagination } from "@/components/ui/pagination";
 import { Restaurant } from "@/api/types";
@@ -16,9 +15,7 @@ interface RestaurantsContentProps {
   hasNextPage: boolean;
   currentPage: number;
   totalPages: number;
-  mapboxToken: string | null;
   onRestaurantClick: (restaurant: Restaurant) => void;
-  onMapboxTokenSet: (token: string) => void;
   onPageChange: (page: number) => void;
   clearFilters: () => void;
 }
@@ -32,23 +29,18 @@ export function RestaurantsContent({
   hasNextPage,
   currentPage,
   totalPages,
-  mapboxToken,
   onRestaurantClick,
-  onMapboxTokenSet,
   onPageChange,
   clearFilters
 }: RestaurantsContentProps) {
   if (viewMode === 'map') {
     return (
       <div className="space-y-4">
-        <MapboxTokenInput onTokenSet={onMapboxTokenSet} />
-        {mapboxToken && (
-          <RestaurantsMap 
-            restaurants={restaurants}
-            onRestaurantClick={onRestaurantClick}
-            height="600px"
-          />
-        )}
+        <RestaurantsMap 
+          restaurants={restaurants}
+          onRestaurantClick={onRestaurantClick}
+          height="600px"
+        />
       </div>
     );
   }

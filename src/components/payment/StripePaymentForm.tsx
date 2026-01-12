@@ -239,7 +239,8 @@ export function StripePaymentForm({
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) return;
 
-      const { error } = await supabase
+      // 1. Record the payment
+      const { error: paymentError } = await supabase
         .from('payments')
         .insert({
           reservation_id: reservationId,
@@ -255,7 +256,19 @@ export function StripePaymentForm({
           completed_at: new Date().toISOString()
         });
 
-      if (error) throw error;
+      if (paymentError) throw paymentError;
+
+      // 2. Update the reservation status to 'confirmed'
+      const { error: reservationError } = await supabase
+        .from('reservations')
+        .update({ status: 'confirmed' })
+        .eq('id', reservationId)
+        .eq('status', 'pending');
+
+      if (reservationError) {
+        console.error('Error updating reservation status:', reservationError);
+        // We don't throw here as the payment was already successful
+      }
     } catch (error) {
       console.error('Error recording payment:', error);
     }

@@ -23,11 +23,14 @@ import {
   CreditCard as CreditCardIcon, 
   DollarSign, 
   FileText,
-  Receipt
+  Receipt,
+  Store
 } from "lucide-react";
-import api from "@/api";
 import { useAuth } from "@/hooks/use-auth";
-import { roleApi } from "@/api/role";
+import { restaurantApi } from "@/api/restaurant";
+import { restaurantPaymentApi } from "@/api/restaurant/payment";
+import { Restaurant } from "@/api/types";
+import { StripePaymentForm } from "../payment/StripePaymentForm";
 
 export function MemoPaymentForm() {
   const [amount, setAmount] = useState("10.00");
@@ -41,7 +44,25 @@ export function MemoPaymentForm() {
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [activeTab, setActiveTab] = useState("create");
   const [generatedReceipt, setGeneratedReceipt] = useState<any>(null);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("");
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchRestaurants = async () => {
+      try {
+        const data = await restaurantApi.getAll();
+        setRestaurants(data);
+        if (data.length > 0) {
+          setSelectedRestaurantId(data[0].id);
+        }
+      } catch (error) {
+        console.error("Error fetching restaurants:", error);
+      }
+    };
+    fetchRestaurants();
+  }, []);
 
   // Check if user has permission to create payments - allow all admin and staff roles
   const canCreatePayments = user?.role === 'system_admin' || user?.role === 'superadmin' || user?.role === 'restaurant_manager' || user?.role === 'restaurant_staff';
@@ -49,6 +70,11 @@ export function MemoPaymentForm() {
   const handleCreatePayment = async () => {
     if (!canCreatePayments) {
       toast.error("You don't have permission to create payments");
+      return;
+    }
+
+    if (!selectedRestaurantId) {
+      toast.error("Please select a restaurant");
       return;
     }
 
@@ -62,41 +88,59 @@ export function MemoPaymentForm() {
         return;
       }
 
-      // Create a receipt first for the demo payment
-      const receiptData = {
-        amount: numericAmount,
-        description: description || "Demo payment",
-        memo: memo || "",
-        payment_type: paymentType,
-        payment_provider: paymentProvider,
-        payment_method: paymentMethod,
-        transaction_id: `DEMO-${Date.now().toString().slice(-8)}`,
-        date: new Date().toISOString(),
-        status: "successful",
-        customer: user?.name || "Demo Customer",
-        customer_email: user?.email || "customer@example.com",
-      };
+      let result;
+      if (paymentType === 'demoPayment') {
+        result = await restaurantPaymentApi.createDemoPayment(selectedRestaurantId, numericAmount, description || "Demo payment");
+      } else if (paymentType === 'memoPayment') {
+        result = await restaurantPaymentApi.createMemoPayment(selectedRestaurantId, numericAmount, description || "Memo payment", memo);
+      } else {
+        // Reservation payment - simplified for this form
+        toast.info("For reservation payments, please use the reservation form.");
+        return;
+      }
 
-      setGeneratedReceipt(receiptData);
-      
-      // For actual implementations, call the appropriate API
-      // For demo purposes, simulate a successful payment
-      setIsSuccess(true);
-      setPaymentUrl(`#/payment-success?id=${receiptData.transaction_id}`);
-      toast.success(`${paymentType === "memoPayment" ? "Memo" : "Demo"} payment created successfully`);
-      
-      // Reset form after success
-      setTimeout(() => {
-        setDescription("");
-        setMemo("");
-        setAmount("10.00");
-      }, 2000);
+      if (result && result.clientSecret) {
+        setClientSecret(result.clientSecret);
+        toast.success("Payment intent created successfully. Please complete the payment.");
+      } else {
+        toast.error("Failed to create payment intent");
+      }
     } catch (error) {
       console.error("Error creating payment:", error);
       toast.error(`Failed to create ${paymentType === "memoPayment" ? "memo" : "demo"} payment`);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handlePaymentSuccess = (paymentData: any) => {
+    setIsSuccess(true);
+    setClientSecret(null);
+    
+    const receiptData = {
+      amount: parseFloat(amount),
+      description: description || "Demo payment",
+      memo: memo || "",
+      payment_type: paymentType,
+      payment_provider: paymentProvider,
+      payment_method: paymentMethod,
+      transaction_id: paymentData.paymentIntent.id,
+      date: new Date().toISOString(),
+      status: "successful",
+      customer: user?.name || "Customer",
+      customer_email: user?.email || "customer@example.com",
+    };
+
+    setGeneratedReceipt(receiptData);
+    setPaymentUrl(`#/payment-success?id=${receiptData.transaction_id}`);
+    toast.success("Payment successful!");
+    
+    // Reset form after success
+    setTimeout(() => {
+      setDescription("");
+      setMemo("");
+      setAmount("10.00");
+    }, 2000);
   };
 
   return (
@@ -117,6 +161,27 @@ export function MemoPaymentForm() {
           </TabsList>
           
           <TabsContent value="create" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="restaurant">Restaurant</Label>
+              <Select 
+                value={selectedRestaurantId} 
+                onValueChange={setSelectedRestaurantId} 
+                disabled={isLoading || !canCreatePayments || restaurants.length === 0}
+              >
+                <SelectTrigger id="restaurant">
+                  <div className="flex items-center gap-2">
+                    <Store className="h-4 w-4" />
+                    <SelectValue placeholder="Select restaurant" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  {restaurants.map(r => (
+                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="paymentProvider">Payment Provider</Label>
               <Select 
@@ -215,9 +280,9 @@ export function MemoPaymentForm() {
             
             {isSuccess && (
               <div className="bg-green-50 p-4 rounded-md border border-green-200">
-                <h3 className="font-medium text-green-700 mb-2">Payment Created Successfully</h3>
+                <h3 className="font-medium text-green-700 mb-2">Payment Completed Successfully</h3>
                 <p className="text-sm text-green-600 mb-2">
-                  Your {paymentType === "memoPayment" ? "memo" : "demo"} payment has been created.
+                  Your {paymentType === "memoPayment" ? "memo" : "demo"} payment has been processed.
                 </p>
                 <div className="border border-green-100 rounded-md p-3 bg-green-50 text-green-800 text-sm mt-2 font-mono">
                   <p>Transaction ID: {generatedReceipt?.transaction_id}</p>
@@ -236,6 +301,23 @@ export function MemoPaymentForm() {
                     View Receipt
                   </Button>
                 )}
+              </div>
+            )}
+
+            {clientSecret && !isSuccess && (
+              <div className="mt-6 border rounded-md p-4 bg-muted/30">
+                <h3 className="font-medium mb-4 flex items-center gap-2">
+                  <CreditCardIcon className="h-4 w-4" />
+                  Complete Payment
+                </h3>
+                <StripePaymentForm 
+                  amount={parseFloat(amount)}
+                  restaurantId={selectedRestaurantId}
+                  reservationId={`ADMIN-${Date.now()}`}
+                  description={description || `${paymentType === "memoPayment" ? "Memo" : "Demo"} payment`}
+                  onPaymentSuccess={handlePaymentSuccess}
+                  onPaymentError={(err) => console.error("Payment error:", err)}
+                />
               </div>
             )}
           </TabsContent>
@@ -387,13 +469,22 @@ export function MemoPaymentForm() {
         </Tabs>
       </CardContent>
       <CardFooter>
-        {activeTab === "create" && (
+        {activeTab === "create" && !clientSecret && !isSuccess && (
           <Button 
             onClick={handleCreatePayment} 
             disabled={isLoading || !canCreatePayments}
             className="w-full"
           >
-            {isLoading ? "Creating Payment..." : `Create ${paymentType === "memoPayment" ? "Memo" : "Demo"} Payment`}
+            {isLoading ? "Initializing..." : `Initialize ${paymentType === "memoPayment" ? "Memo" : "Demo"} Payment`}
+          </Button>
+        )}
+        {clientSecret && !isSuccess && (
+          <Button 
+            variant="ghost" 
+            onClick={() => setClientSecret(null)} 
+            className="w-full"
+          >
+            Cancel and Reset
           </Button>
         )}
       </CardFooter>

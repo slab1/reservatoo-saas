@@ -16,12 +16,19 @@ const supabaseAdmin = createClient(
   { auth: { persistSession: false } }
 );
 
-// Helper to extract restaurant ID from metadata
-const getRestaurantIdFromMetadata = (metadata: Record<string, unknown>) => {
+// Helper to extract restaurant ID from metadata or lookup via reservation
+const getRestaurantId = async (supabase: any, metadata: Record<string, any>) => {
   if (metadata?.restaurant_id) return metadata.restaurant_id;
+  
   if (metadata?.reservation_id) {
-    // In a real implementation, you would look up the restaurant ID from the reservation ID
-    return "restaurant-lookup-needed";
+    const { data, error } = await supabase
+      .from("reservations")
+      .select("restaurant_id")
+      .eq("id", metadata.reservation_id)
+      .single();
+    
+    if (data && !error) return data.restaurant_id;
+    console.error(`Could not find restaurant for reservation ${metadata.reservation_id}:`, error);
   }
   return null;
 };
@@ -54,8 +61,8 @@ serve(async (req) => {
           
           // Record the successful payment in the database
           const metadata = paymentIntent.metadata || {};
-          const restaurantId = getRestaurantIdFromMetadata(metadata);
           const reservationId = metadata.reservation_id;
+          const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           const amount = paymentIntent.amount;
           const currency = paymentIntent.currency;
 
@@ -68,10 +75,11 @@ serve(async (req) => {
               customer_id: metadata.customer_id || null,
               amount: amount / 100, // Convert from cents to dollars
               currency,
-              status: "completed",
+              status: "succeeded",
               provider: "stripe",
               description: metadata.type || "reservation",
-              metadata: metadata
+              metadata: metadata,
+              completed_at: new Date().toISOString()
             });
           }
           
@@ -87,24 +95,26 @@ serve(async (req) => {
         }
           
         case "payment_intent.payment_failed": {
-          const failedPayment = event.data.object;
+          const failedPayment = event.data.object as Stripe.PaymentIntent;
           console.log(`Payment failed: ${failedPayment.id}`);
           
           // Record the failed payment
           const metadata = failedPayment.metadata || {};
-          const restaurantId = getRestaurantIdFromMetadata(metadata);
           const reservationId = metadata.reservation_id;
+          const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           
           // Record failed payment
           if (restaurantId) {
             await supabaseAdmin.from("payments").insert({
-              payment_intent_id: failedPayment.id,
+              provider_payment_intent_id: failedPayment.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
+              customer_id: metadata.customer_id || null,
               amount: failedPayment.amount / 100,
               currency: failedPayment.currency,
               status: "failed",
-              type: metadata.type || "reservation",
+              provider: "stripe",
+              description: metadata.type || "reservation",
               metadata: metadata,
               error_message: failedPayment.last_payment_error?.message || "Payment failed"
             });
@@ -121,27 +131,27 @@ serve(async (req) => {
         }
           
         case "charge.refunded": {
-          const charge = event.data.object;
+          const charge = event.data.object as Stripe.Charge;
           console.log(`Charge refunded: ${charge.id}`);
           
           // Record the refund in the transactions table
-          const paymentIntentId = charge.payment_intent;
+          const paymentIntentId = charge.payment_intent as string;
           
           // Get the payment intent to extract metadata
           const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
           const metadata = paymentIntent.metadata || {};
-          const restaurantId = getRestaurantIdFromMetadata(metadata);
           const reservationId = metadata.reservation_id;
+          const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           
           if (restaurantId) {
             // Insert refund record into refunds table
             await supabaseAdmin.from("refunds").insert({
-              payment_id: null, // Would need to look up the original payment
+              payment_id: null, // Would need to look up the original payment record id
               reservation_id: reservationId || null,
               amount: charge.amount_refunded / 100,
               reason: "customer_request",
               status: "completed",
-              provider_refund_id: charge.refunds.data[0]?.id,
+              provider_refund_id: charge.refunds?.data[0]?.id,
               description: "Refund processed via Stripe webhook",
               metadata: {
                 ...metadata,
@@ -149,6 +159,11 @@ serve(async (req) => {
                 payment_intent_id: paymentIntentId
               }
             });
+
+            // Also update the original payment status if found
+            await supabaseAdmin.from("payments").update({
+              status: "refunded"
+            }).eq("provider_payment_intent_id", paymentIntentId);
           }
           
           // Update reservation if needed

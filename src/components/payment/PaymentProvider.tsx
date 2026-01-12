@@ -1,52 +1,20 @@
-import React, { ReactNode, useState, useEffect } from 'react';
+import React, { ReactNode } from 'react';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements } from '@stripe/react-stripe-js';
 
-// Conditionally load Stripe components to avoid import errors
-let StripeProvider: any = null;
-let Elements: any = null;
-let loadStripe: any = null;
-let stripeLoaded = false;
-
-const loadStripeComponents = async () => {
-  if (stripeLoaded) return;
-
-  try {
-    // Try to import Stripe components - will fail if not installed
-    const [stripeModule, stripeReactModule] = await Promise.all([
-      import('@stripe/stripe-js'),
-      import('@stripe/react-stripe-js')
-    ]);
-
-    loadStripe = stripeModule.loadStripe;
-    StripeProvider = stripeReactModule.Elements;
-    Elements = stripeReactModule.Elements;
-    stripeLoaded = true;
-  } catch (error) {
-    // Stripe not available, provide fallback
-    console.warn('Stripe dependencies not installed. Payment features will be disabled.');
-    stripeLoaded = true; // Don't try again
-  }
-};
+// Default test publishable key - in production this should be in .env
+const DEFAULT_STRIPE_KEY = 'pk_test_51PXXXXXXXXXXXX'; // Placeholder test key
+const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || DEFAULT_STRIPE_KEY;
+const stripePromise = loadStripe(stripeKey);
 
 interface PaymentProviderProps {
   children: ReactNode;
-  stripePublishableKey?: string;
 }
 
-export function PaymentProvider({ children, stripePublishableKey }: PaymentProviderProps) {
-  // If Stripe is not available, render children without Stripe context
-  if (!StripeProvider || !loadStripe || !stripePublishableKey) {
-    return <>{children}</>;
-  }
-
-  // Load Stripe with publishable key
-  const stripePromise = loadStripe(stripePublishableKey);
-
+export function PaymentProvider({ children }: PaymentProviderProps) {
   return (
-    <StripeProvider stripe={stripePromise}>
+    <Elements stripe={stripePromise}>
       {children}
-    </StripeProvider>
+    </Elements>
   );
 }
-
-// Export Stripe components conditionally
-export { Elements };

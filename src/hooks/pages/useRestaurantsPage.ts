@@ -23,7 +23,6 @@ export function useRestaurantsPage() {
   const [filters, setFilters] = useState<RestaurantFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
-  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   
   const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds();
@@ -120,10 +119,6 @@ export function useRestaurantsPage() {
     announce("Retrying to load restaurants");
   };
 
-  const handleMapboxToken = (token: string) => {
-    setMapboxToken(token);
-  };
-
   useEffect(() => {
     if (restaurantData?.totalCount !== undefined) {
       announce(`${restaurantData.totalCount} restaurants found`);
@@ -137,7 +132,6 @@ export function useRestaurantsPage() {
     filters,
     viewMode,
     useInfiniteScrollMode,
-    mapboxToken,
     isFilterSheetOpen,
     restaurantData,
     isLoading: isContentLoading,
@@ -151,7 +145,6 @@ export function useRestaurantsPage() {
     handleRestaurantClick,
     clearFilters,
     handleRetry,
-    handleMapboxToken,
     setUseInfiniteScrollMode,
     setIsFilterSheetOpen,
     goToPage,

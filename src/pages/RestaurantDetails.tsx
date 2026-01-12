@@ -8,11 +8,10 @@ import { Restaurant, MenuItem, RestaurantLocation } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
 import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel";
 import { RestaurantLocationMap } from "@/components/maps/RestaurantLocationMap";
-import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
-import { RestaurantSearch } from "@/components/RestaurantSearch";
+import { RestaurantGalleryCarousel } from "@/components/restaurants/RestaurantGalleryCarousel";
 import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
+import { RestaurantSearch } from "@/components/RestaurantSearch";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RestaurantDetails() {
@@ -22,7 +21,6 @@ export default function RestaurantDetails() {
   const [locations, setLocations] = useState<RestaurantLocation[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeTab, setActiveTab] = useState("overview");
-  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchRestaurantDetails() {
@@ -72,10 +70,6 @@ export default function RestaurantDetails() {
 
     fetchRestaurantDetails();
   }, [id]);
-
-  const handleMapboxToken = (token: string) => {
-    setMapboxToken(token);
-  };
 
   if (loading) {
     return (
@@ -295,12 +289,13 @@ export default function RestaurantDetails() {
             <TabsContent value="locations" className="mt-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Locations</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <MapPin className="h-5 w-5" />
+                    Our Locations
+                  </CardTitle>
                   <CardDescription>Visit us at one of our locations</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <MapboxTokenInput onTokenSet={handleMapboxToken} />
-                  
                   {locations.length === 0 ? (
                     <p className="text-muted-foreground text-center py-4">
                       No locations available yet.
@@ -327,15 +322,13 @@ export default function RestaurantDetails() {
                             {city} Location
                           </h3>
                           
-                          {mapboxToken && (
-                            <div className="mb-4">
-                              <RestaurantLocationMap 
-                                location={location} 
-                                height="250px"
-                                showPopup={true}
-                              />
-                            </div>
-                          )}
+                          <div className="mb-4">
+                            <RestaurantLocationMap 
+                              location={location} 
+                              height="250px"
+                              showPopup={true}
+                            />
+                          </div>
                           
                           <div className="flex flex-col space-y-2">
                             <div className="flex items-start">

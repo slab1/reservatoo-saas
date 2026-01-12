@@ -28,7 +28,11 @@ export const stockTransactionsApi = {
     try {
       const { data, error } = await supabase
         .from('stock_transactions')
-        .select('*')
+        .select(`
+          *,
+          ingredients:ingredient_id (name),
+          profiles:created_by (first_name, last_name)
+        `)
         .order('created_at', { ascending: false })
         .limit(limit);
       if (error) throw error;

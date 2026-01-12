@@ -1,0 +1,219 @@
+
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Restaurant, RestaurantLocation } from '@/api/types';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
+// Fix Leaflet icon issue
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIconRetina from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
+const DefaultIcon = L.icon({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIconRetina,
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41]
+});
+
+L.Marker.prototype.options.icon = DefaultIcon;
+
+interface FreeMapProps {
+  locations?: RestaurantLocation[];
+  restaurants?: Restaurant[];
+  center?: [number, number];
+  zoom?: number;
+  height?: string;
+  onLocationClick?: (location: RestaurantLocation) => void;
+  onRestaurantClick?: (restaurant: Restaurant) => void;
+}
+
+// Helper component to update map view
+function MapAutoCenter({ center }: { center: [number, number] }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+}
+
+export function FreeMap({
+  locations,
+  restaurants,
+  center = [40.7128, -74.0060], // Default NYC
+  zoom = 13,
+  height = '400px',
+  onLocationClick,
+  onRestaurantClick
+}: FreeMapProps) {
+  const [coords, setCoords] = useState<{[key: string]: [number, number]}>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const geocodeAll = async () => {
+      setLoading(true);
+      const newCoords: {[key: string]: [number, number]} = {};
+      
+      const itemsToGeocode: {id: string, address: string}[] = [];
+      
+      if (locations) {
+        locations.forEach(loc => {
+          if (loc.latitude && loc.longitude) {
+            newCoords[loc.id] = [loc.latitude, loc.longitude];
+          } else {
+            const addr = typeof loc.address === 'string' 
+              ? `${loc.address}, ${loc.city}, ${loc.state} ${loc.zip}`
+              : `${loc.address?.street}, ${loc.address?.city}, ${loc.address?.state} ${loc.address?.zip}`;
+            itemsToGeocode.push({ id: loc.id, address: addr });
+          }
+        });
+      }
+      
+      if (restaurants) {
+        restaurants.forEach(res => {
+          const locs = res.locations || res.restaurant_locations;
+          if (locs) {
+            locs.forEach(loc => {
+              if (loc.latitude && loc.longitude) {
+                newCoords[`${res.id}-${loc.id}`] = [loc.latitude, loc.longitude];
+              } else {
+                const addr = typeof loc.address === 'string'
+                  ? `${loc.address}, ${loc.city}, ${loc.state} ${loc.zip}`
+                  : `${loc.address?.street}, ${loc.address?.city}, ${loc.address?.state} ${loc.address?.zip}`;
+                itemsToGeocode.push({ id: `${res.id}-${loc.id}`, address: addr });
+              }
+            });
+          }
+        });
+      }
+
+      // Geocode each address using Nominatim (with a delay to respect rate limits)
+      for (const item of itemsToGeocode) {
+        try {
+          // Check if we already have coordinates in the location object
+          // (Implementation detail: if the backend starts providing lat/lng)
+          
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(item.address)}&limit=1`,
+            {
+              headers: {
+                'Accept-Language': 'en'
+              }
+            }
+          );
+          const data = await response.json();
+          if (data && data.length > 0) {
+            newCoords[item.id] = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+          }
+        } catch (error) {
+          console.error(`Geocoding failed for ${item.address}:`, error);
+        }
+        // Small delay to be nice to Nominatim
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+
+      setCoords(newCoords);
+      setLoading(false);
+    };
+
+    geocodeAll();
+  }, [locations, restaurants]);
+
+  // Determine initial center based on first geocoded result
+  const mapCenter = Object.values(coords).length > 0 ? Object.values(coords)[0] : center;
+
+  return (
+    <div style={{ height, width: '100%', position: 'relative' }} className="rounded-lg overflow-hidden border">
+      {loading && (
+        <div className="absolute inset-0 z-[1000] bg-background/50 flex items-center justify-center">
+          <div className="bg-background p-3 rounded-md shadow-md flex items-center gap-2">
+            <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+            <span className="text-sm font-medium">Updating map...</span>
+          </div>
+        </div>
+      )}
+      
+      <MapContainer 
+        center={mapCenter} 
+        zoom={zoom} 
+        style={{ height: '100%', width: '100%' }}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        
+        <MapAutoCenter center={mapCenter} />
+
+        {locations?.map(loc => coords[loc.id] && (
+          <Marker 
+            key={loc.id} 
+            position={coords[loc.id]}
+            eventHandlers={{
+              click: () => onLocationClick?.(loc)
+            }}
+          >
+            <Popup>
+              <div className="p-1">
+                <h3 className="font-semibold">{loc.address}</h3>
+                <p className="text-xs text-muted-foreground">{loc.city}, {loc.state}</p>
+                <div className="mt-2">
+                  <a 
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${loc.address}, ${loc.city}, ${loc.state}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-600 hover:underline"
+                  >
+                    Get Directions
+                  </a>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {restaurants?.map(res => {
+                  const locs = res.locations || res.restaurant_locations;
+                  return locs?.map(loc => {
+                    const id = `${res.id}-${loc.id}`;
+                    return coords[id] && (
+                      <Marker 
+                        key={id} 
+                        position={coords[id]}
+                        eventHandlers={{
+                          click: () => onRestaurantClick?.(res)
+                        }}
+                      >
+                        <Popup>
+                          <div className="p-1">
+                            <h3 className="font-semibold">{res.name}</h3>
+                            <p className="text-xs text-muted-foreground">
+                              {typeof loc.address === 'string' ? loc.address : loc.address?.street}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {typeof loc.address === 'string' ? `${loc.city}, ${loc.state}` : `${loc.address?.city}, ${loc.address?.state}`}
+                            </p>
+                            <Button 
+                              variant="link" 
+                              size="sm" 
+                              className="h-auto p-0 mt-1 text-xs"
+                              onClick={() => onRestaurantClick?.(res)}
+                            >
+                              View Details
+                            </Button>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    );
+                  });
+                })}
+      </MapContainer>
+    </div>
+  );
+}

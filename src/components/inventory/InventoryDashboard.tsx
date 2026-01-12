@@ -19,9 +19,9 @@ interface StockLevelItem {
   id: string;
   current_quantity: number;
   ingredient_id: string;
+  unit_cost: number | null;
   ingredients?: {
-    minimum_stock_level?: number;
-    cost_per_unit?: number;
+    reorder_threshold?: number;
   };
 }
 
@@ -53,8 +53,7 @@ export function InventoryDashboard() {
         .select(`
           *,
           ingredients:ingredient_id (
-            minimum_stock_level,
-            cost_per_unit
+            reorder_threshold
           )
         `);
 
@@ -63,17 +62,17 @@ export function InventoryDashboard() {
       const items = (stockData || []) as StockLevelItem[];
       const totalItems = items.length;
       const lowStockItems = items.filter(item => {
-        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
+        const minimumLevel = item.ingredients?.reorder_threshold || 10;
         return item.current_quantity <= minimumLevel;
       }).length;
 
       const totalValue = items.reduce((sum, item) => {
-        const cost = item.ingredients?.cost_per_unit || 0;
+        const cost = item.unit_cost || 0;
         return sum + (item.current_quantity * cost);
       }, 0);
 
       const criticalItems = items.filter(item => {
-        const minimumLevel = item.ingredients?.minimum_stock_level || 10;
+        const minimumLevel = item.ingredients?.reorder_threshold || 10;
         return item.current_quantity <= minimumLevel * 0.5;
       }).length;
 

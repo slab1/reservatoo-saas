@@ -20,6 +20,7 @@ const ingredientSchema = z.object({
   minimum_stock_level: z.number().min(0).optional(),
   maximum_stock_level: z.number().min(0).optional(),
   cost_per_unit: z.number().min(0).optional(),
+  initial_quantity: z.number().min(0).optional(),
 });
 
 type IngredientFormData = z.infer<typeof ingredientSchema>;
@@ -66,6 +67,7 @@ export function IngredientForm() {
       minimum_stock_level: 0,
       maximum_stock_level: 0,
       cost_per_unit: 0,
+      initial_quantity: 0,
     },
   });
 
@@ -75,9 +77,10 @@ export function IngredientForm() {
         name: data.name,
         category: data.category,
         unit: data.unit_of_measure,
-        quantity: 0,
+        quantity: data.initial_quantity || 0,
         min_stock: data.minimum_stock_level || 0,
         max_stock: data.maximum_stock_level || 0,
+        unit_cost: data.cost_per_unit || 0,
         is_active: true,
       });
       if (!created) throw new Error('Failed to create ingredient');

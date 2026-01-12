@@ -25,35 +25,47 @@ interface Transaction {
 export const restaurantPaymentApi = {
   getRevenueAnalytics: async (restaurantId: string, period: string): Promise<RevenueAnalytics> => {
     try {
-      // Mock data for now - in real implementation, this would query actual payment data
-      const mockData: RevenueAnalytics = {
-        totalRevenue: 15420.50,
-        reservationRevenue: 12336.40,
-        averageTransaction: 65.25,
-        transactionCount: 236,
-        refunds: 485.60,
-        dailyRevenue: [
-          { name: "Mon", value: 1200 },
-          { name: "Tue", value: 1800 },
-          { name: "Wed", value: 2200 },
-          { name: "Thu", value: 1900 },
-          { name: "Fri", value: 2800 },
-          { name: "Sat", value: 3200 },
-          { name: "Sun", value: 2300 },
-        ],
-        monthlyRevenue: [
-          { name: "Jan", value: 12000 },
-          { name: "Feb", value: 15000 },
-          { name: "Mar", value: 18000 },
-        ],
+      // Query real payment data from Supabase
+      const { data: payments, error } = await supabase
+        .from('payments')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .eq('status', 'succeeded');
+
+      if (error) throw error;
+
+      const totalRevenue = payments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const transactionCount = payments.length;
+      const averageTransaction = transactionCount > 0 ? totalRevenue / transactionCount : 0;
+      
+      // Calculate daily revenue for the last 7 days
+      const last7Days = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        return d.toISOString().split('T')[0];
+      });
+
+      const dailyRevenue = last7Days.map(date => {
+        const dayRevenue = payments
+          .filter(p => p.completed_at?.startsWith(date))
+          .reduce((sum, p) => sum + Number(p.amount), 0);
+        
+        const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
+        return { name: dayName, value: dayRevenue };
+      });
+
+      return {
+        totalRevenue,
+        reservationRevenue: totalRevenue, // Assuming all payments are for reservations for now
+        averageTransaction,
+        transactionCount,
+        refunds: 0, // Need to query refunds table if implemented
+        dailyRevenue,
+        monthlyRevenue: [], // Could be implemented similarly
         transactionsByType: [
-          { name: "Reservations", value: 180 },
-          { name: "Deposits", value: 45 },
-          { name: "Refunds", value: 11 },
+          { name: "Reservations", value: transactionCount },
         ]
       };
-      
-      return mockData;
     } catch (error) {
       handleApiError(error);
       return {
@@ -77,27 +89,37 @@ export const restaurantPaymentApi = {
     type?: string
   ): Promise<Transaction[]> => {
     try {
-      // Mock data for now
-      const mockTransactions: Transaction[] = [
-        {
-          id: "txn_001",
-          amount: 85.50,
-          date: new Date().toISOString(),
-          status: "completed",
-          type: "reservation",
-          customer: "John Doe"
-        },
-        {
-          id: "txn_002",
-          amount: -25.00,
-          date: new Date(Date.now() - 86400000).toISOString(),
-          status: "completed",
-          type: "refund",
-          customer: "Jane Smith"
-        }
-      ];
-      
-      return mockTransactions;
+      let query = supabase
+        .from('payments')
+        .select(`
+          id,
+          amount,
+          completed_at,
+          status,
+          description,
+          customer_id
+        `)
+        .eq('restaurant_id', restaurantId)
+        .order('completed_at', { ascending: false });
+
+      if (startDate) query = query.gte('completed_at', startDate);
+      if (endDate) query = query.lte('completed_at', endDate);
+      if (status) query = query.eq('status', status);
+
+      const { data: payments, error } = await query;
+
+      if (error) throw error;
+
+      // In a real app, you'd join with profiles to get customer names
+      // For now, we'll use a placeholder or the customer_id
+      return (payments || []).map(p => ({
+        id: p.id,
+        amount: Number(p.amount),
+        date: p.completed_at || new Date().toISOString(),
+        status: p.status === 'succeeded' ? 'completed' : (p.status === 'failed' ? 'failed' : 'pending'),
+        type: 'reservation',
+        customer: `Customer ${p.customer_id.slice(0, 5)}`
+      }));
     } catch (error) {
       handleApiError(error);
       return [];
@@ -130,13 +152,23 @@ export const restaurantPaymentApi = {
     }
   },
 
-  // Add missing payment methods
-  createDemoPayment: async (amount: number, description: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
+  // Process a real payment via Stripe Edge Function
+  createDemoPayment: async (restaurantId: string, amount: number, description: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
     try {
-      // Mock demo payment creation
+      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
+        body: {
+          amount: Math.round(amount * 100),
+          currency: 'usd',
+          restaurant_id: restaurantId,
+          description: description,
+          metadata: { type: 'demo' }
+        }
+      });
+
+      if (error) throw error;
       return {
-        clientSecret: `pi_mock_${Math.random().toString(36).substr(2, 9)}`,
-        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+        clientSecret: data.clientSecret,
+        paymentIntentId: data.paymentIntentId
       };
     } catch (error) {
       handleApiError(error);
@@ -144,12 +176,22 @@ export const restaurantPaymentApi = {
     }
   },
 
-  createMemoPayment: async (amount: number, description: string, memo: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
+  createMemoPayment: async (restaurantId: string, amount: number, description: string, memo: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
     try {
-      // Mock memo payment creation
+      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
+        body: {
+          amount: Math.round(amount * 100),
+          currency: 'usd',
+          restaurant_id: restaurantId,
+          description: description,
+          metadata: { type: 'memo', memo: memo }
+        }
+      });
+
+      if (error) throw error;
       return {
-        clientSecret: `pi_memo_${Math.random().toString(36).substr(2, 9)}`,
-        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+        clientSecret: data.clientSecret,
+        paymentIntentId: data.paymentIntentId
       };
     } catch (error) {
       handleApiError(error);
@@ -163,10 +205,18 @@ export const restaurantPaymentApi = {
     currency: string
   ): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
     try {
-      // Mock reservation payment processing
+      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
+        body: {
+          amount: Math.round(amount * 100),
+          currency,
+          reservation_id: reservationId
+        }
+      });
+
+      if (error) throw error;
       return {
-        clientSecret: `pi_reservation_${Math.random().toString(36).substr(2, 9)}`,
-        paymentIntentId: `pi_${Math.random().toString(36).substr(2, 9)}`
+        clientSecret: data.clientSecret,
+        paymentIntentId: data.paymentIntentId
       };
     } catch (error) {
       handleApiError(error);
@@ -179,10 +229,14 @@ export const restaurantPaymentApi = {
     paymentIntentId: string
   ): Promise<{ success: boolean; message: string } | null> => {
     try {
-      // Mock payment confirmation
+      const { data, error } = await supabase.functions.invoke('complete-payment', {
+        body: { paymentIntentId, reservationId }
+      });
+
+      if (error) throw error;
       return {
-        success: true,
-        message: "Payment confirmed successfully"
+        success: data.success,
+        message: data.success ? "Payment confirmed successfully" : "Payment confirmation pending"
       };
     } catch (error) {
       handleApiError(error);

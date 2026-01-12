@@ -4,6 +4,7 @@ import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
+import { AuditLogsTable } from "@/components/admin/AuditLogsTable";
 import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
 import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
@@ -19,6 +20,7 @@ import { SystemHealthSummary } from '@/components/admin/dashboard/SystemHealthSu
 import { ErrorHandler } from '@/utils/error-handling';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { SystemConfig } from '@/components/admin/SystemConfig';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -177,6 +179,28 @@ export default function Admin() {
 
       case 'health':
         return <SystemHealthDashboard />;
+
+      case 'audit-logs':
+        return canManageDatabase ? <AuditLogsTable /> : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to view audit logs</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+      case 'system-config':
+        return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
+          <SystemConfig />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to manage system configuration</CardDescription>
+            </CardHeader>
+          </Card>
+        );
 
       default:
         return (

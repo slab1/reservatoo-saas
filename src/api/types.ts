@@ -207,6 +207,8 @@ export interface RestaurantLocation {
   phone?: string;
   email?: string;
   contact_info?: Json;
+  latitude?: number;
+  longitude?: number;
   coordinates?: string | { latitude?: number; longitude?: number };
   is_primary?: boolean;
   timezone?: string;

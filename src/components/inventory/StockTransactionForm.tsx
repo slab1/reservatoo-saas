@@ -27,7 +27,7 @@ type TransactionFormData = z.infer<typeof transactionSchema>;
 interface Ingredient {
   id: string;
   name: string;
-  unit_of_measure?: string;
+  unit?: string;
 }
 
 export function StockTransactionForm() {
@@ -52,7 +52,7 @@ export function StockTransactionForm() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from('ingredients')
-        .select('id, name, unit_of_measure')
+        .select('id, name, unit')
         .order('name');
 
       if (error) throw error;
@@ -64,20 +64,62 @@ export function StockTransactionForm() {
     mutationFn: async (data: TransactionFormData) => {
       if (!user) throw new Error('User not authenticated');
 
-      const { error } = await (supabase as any)
+      const quantityChange = data.transaction_type === 'out' ? -data.quantity_change : data.quantity_change;
+
+      // 1. Get or Create Stock Level
+      let stockLevelId: string;
+      
+      // First, get the current level
+      const { data: currentLevels, error: fetchError } = await (supabase as any)
+        .from('stock_levels')
+        .select('id, current_quantity')
+        .eq('ingredient_id', data.ingredient_id)
+        .eq('location_id', 'default');
+
+      if (fetchError) throw fetchError;
+
+      if (currentLevels && currentLevels.length > 0) {
+        const currentLevel = currentLevels[0];
+        stockLevelId = currentLevel.id;
+        const newQuantity = (currentLevel.current_quantity || 0) + quantityChange;
+        
+        const { error: updateError } = await (supabase as any)
+          .from('stock_levels')
+          .update({ current_quantity: newQuantity })
+          .eq('id', stockLevelId);
+        
+        if (updateError) throw updateError;
+      } else {
+        // If no stock level entry exists, create one
+        const { data: newLevel, error: insertError } = await (supabase as any)
+          .from('stock_levels')
+          .insert([{
+            ingredient_id: data.ingredient_id,
+            current_quantity: quantityChange,
+            location_id: 'default'
+          }])
+          .select()
+          .single();
+        
+        if (insertError) throw insertError;
+        stockLevelId = newLevel.id;
+      }
+
+      // 2. Record the transaction
+      const { error: txError } = await (supabase as any)
         .from('stock_transactions')
         .insert([{
           ingredient_id: data.ingredient_id,
-          restaurant_location_id: 'default',
+          stock_level_id: stockLevelId,
           transaction_type: data.transaction_type,
-          quantity_change: data.transaction_type === 'out' ? -data.quantity_change : data.quantity_change,
+          quantity_change: quantityChange,
           unit_cost: data.unit_cost || null,
           reason: data.reason,
           notes: data.notes || null,
           created_by: user.id,
         }]);
 
-      if (error) throw error;
+      if (txError) throw txError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
@@ -118,7 +160,7 @@ export function StockTransactionForm() {
                 <SelectContent>
                   {ingredients?.map((ingredient) => (
                     <SelectItem key={ingredient.id} value={ingredient.id}>
-                      {ingredient.name} ({ingredient.unit_of_measure || 'units'})
+                      {ingredient.name} ({ingredient.unit || 'units'})
                     </SelectItem>
                   ))}
                 </SelectContent>

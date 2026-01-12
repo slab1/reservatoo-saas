@@ -17,7 +17,6 @@ export function RestaurantsPageLayout({
   filters,
   viewMode,
   useInfiniteScrollMode,
-  mapboxToken,
   isFilterSheetOpen,
   restaurantData,
   isFetching,
@@ -28,7 +27,6 @@ export function RestaurantsPageLayout({
   handleViewModeChange,
   handleRestaurantClick,
   clearFilters,
-  handleMapboxToken,
   setUseInfiniteScrollMode,
   setIsFilterSheetOpen,
   goToPage,
@@ -100,9 +98,7 @@ export function RestaurantsPageLayout({
                   hasNextPage={hasNextPage}
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  mapboxToken={mapboxToken}
                   onRestaurantClick={handleRestaurantClick}
-                  onMapboxTokenSet={handleMapboxToken}
                   onPageChange={goToPage}
                   clearFilters={clearFilters}
                 />

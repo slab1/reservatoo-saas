@@ -7,13 +7,15 @@ import { RestaurantCard } from "@/components/RestaurantCard";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { ErrorDisplay } from "@/components/restaurants/ErrorDisplay";
 import { Button } from "@/components/ui/button";
-import { MapPin } from "lucide-react";
+import { MapPin, Map as MapIcon, List } from "lucide-react";
 import { testDatabaseConnection } from "@/integrations/supabase/client";
+import { RestaurantsMap } from "@/components/maps/RestaurantsMap";
 
 export default function NearbyRestaurants() {
   const navigate = useNavigate();
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -156,19 +158,50 @@ export default function NearbyRestaurants() {
                 </p>
               </div>
             )}
+
+            <div className="flex justify-center mt-8">
+              <div className="inline-flex rounded-md shadow-sm" role="group">
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'outline'}
+                  className="rounded-r-none"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <List className="h-4 w-4 mr-2" />
+                  Grid View
+                </Button>
+                <Button
+                  variant={viewMode === 'map' ? 'default' : 'outline'}
+                  className="rounded-l-none"
+                  onClick={() => setViewMode('map')}
+                >
+                  <MapIcon className="h-4 w-4 mr-2" />
+                  Map View
+                </Button>
+              </div>
+            </div>
           </div>
 
           {restaurants && restaurants.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {restaurants.map((restaurant) => (
-                <RestaurantCard 
-                  key={restaurant.id}
-                  restaurant={restaurant} 
-                  viewMode="grid"
-                  onClick={() => handleRestaurantClick(restaurant)}
+            viewMode === 'grid' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {restaurants.map((restaurant) => (
+                  <RestaurantCard 
+                    key={restaurant.id}
+                    restaurant={restaurant} 
+                    viewMode="grid"
+                    onClick={() => handleRestaurantClick(restaurant)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-card rounded-xl border shadow-sm overflow-hidden h-[600px]">
+                <RestaurantsMap 
+                  restaurants={restaurants} 
+                  onRestaurantClick={handleRestaurantClick}
+                  height="100%"
                 />
-              ))}
-            </div>
+              </div>
+            )
           ) : (
             <div className="text-center py-12">
               <h3 className="text-xl font-semibold mb-2">No restaurants found</h3>

@@ -101,7 +101,9 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
               {recentTransactions.map((transaction: StockTransaction) => (
                 <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
                   <div>
-                    <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
+                    <p className="font-medium">
+                      {transaction.ingredients?.name || `Ingredient ID: ${transaction.ingredient_id}`}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
                       {transaction.notes ? ` (${transaction.notes})` : ''}
@@ -173,7 +175,14 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
                   <p className="text-sm font-medium">Minimum Level</p>
                   <p className="text-lg">{minimumLevel}</p>
                 </div>
-                {/* No unit cost or total value fields in InventoryItem, so these are omitted */}
+                <div>
+                  <p className="text-sm font-medium">Unit Cost</p>
+                  <p className="text-lg">${(item.unit_cost || 0).toFixed(2)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Total Value</p>
+                  <p className="text-lg">${((item.quantity || 0) * (item.unit_cost || 0)).toFixed(2)}</p>
+                </div>
               </div>
 
               <div className="space-y-2">
