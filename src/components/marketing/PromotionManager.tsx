@@ -73,6 +73,23 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied!",
+      description: "Promo code copied to clipboard.",
+    });
+  };
+
+  const generatePromoCode = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setFormData({ ...formData, promo_code: code });
+  };
+
   const { data: promotions, isLoading } = useQuery({
     queryKey: ["promotions", restaurantId],
     queryFn: async () => {
@@ -220,7 +237,13 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   };
 
   if (isLoading) {
-    return <div>Loading promotions...</div>;
+    return (
+      <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+          <Card key={i} className="animate-pulse h-48 bg-muted" />
+        ))}
+      </div>
+    );
   }
 
   return (

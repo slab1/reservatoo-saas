@@ -12,8 +12,9 @@ export default function Favorites() {
   const { favoriteRestaurants, isLoading, error, refetch } = useFavoritesList();
   const navigate = useNavigate();
 
-  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/restaurants/${restaurantId}`);
+  const handleRestaurantClick = (restaurant: any) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/restaurants/${identifier}`);
   };
 
   if (!user) {

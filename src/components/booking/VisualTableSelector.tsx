@@ -21,11 +21,11 @@ const TABLE_POSITIONS: Record<string, { x: number; y: number }> = {
   '3': { x: 20, y: 80 },
   '4': { x: 80, y: 80 },
   '5': { x: 50, y: 50 },
-  '6': { x: 20, y: 140 },
-  '7': { x: 80, y: 140 },
-  '8': { x: 140, y: 20 },
-  '9': { x: 140, y: 80 },
-  '10': { x: 140, y: 140 },
+  '6': { x: 20, y: 50 },
+  '7': { x: 80, y: 50 },
+  '8': { x: 50, y: 20 },
+  '9': { x: 50, y: 80 },
+  '10': { x: 35, y: 35 },
 };
 
 // Sample sections for restaurant
@@ -58,8 +58,8 @@ export function VisualTableSelector({
     const tablesWithPositions = availableTables.map(table => {
       // Use predefined positions or default to random positions within bounds
       const position = TABLE_POSITIONS[table.table_number] || {
-        x: Math.floor(Math.random() * 140) + 10,
-        y: Math.floor(Math.random() * 140) + 10
+        x: Math.floor(Math.random() * 80) + 10,
+        y: Math.floor(Math.random() * 80) + 10
       };
 
       return {
@@ -89,7 +89,8 @@ export function VisualTableSelector({
     : tables;
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <TooltipProvider>
+      <div className={cn("space-y-4", className)}>
       {sections.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
           <div className="text-sm font-medium mr-2 flex items-center">Sections:</div>
@@ -128,7 +129,7 @@ export function VisualTableSelector({
           <div className="absolute bottom-0 left-0 h-1 w-full bg-primary/20 rounded"></div>
           
           {/* Bar area indication */}
-          <div className="absolute top-5 right-5 h-30 w-60 bg-muted/40 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
+          <div className="absolute top-5 right-5 h-20 w-40 bg-muted/40 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
             Bar Area
           </div>
           
@@ -142,9 +143,8 @@ export function VisualTableSelector({
             const isSelected = table.id === selectedTable;
             
             return (
-              <TooltipProvider key={table.id}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
+              <Tooltip key={table.id}>
+                <TooltipTrigger asChild>
                     <button
                       className={cn(
                         "absolute transform -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-200",
@@ -176,8 +176,7 @@ export function VisualTableSelector({
                       )}
                     </div>
                   </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              </Tooltip>
             );
           })}
         </div>
@@ -199,5 +198,6 @@ export function VisualTableSelector({
         Select a table on the map to reserve. Table size indicates seating capacity.
       </div>
     </div>
+    </TooltipProvider>
   );
 }

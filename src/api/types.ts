@@ -176,6 +176,7 @@ export interface Restaurant {
   restaurant_locations?: RestaurantLocation[];
   menuCategories?: MenuCategory[];
   gallery?: RestaurantGalleryImage[];
+  settings?: RestaurantSettings;
 }
 
 export interface RestaurantGalleryImage {

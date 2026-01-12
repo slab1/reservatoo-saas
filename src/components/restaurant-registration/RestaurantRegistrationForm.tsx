@@ -13,77 +13,13 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Upload, MapPin, Clock, Users, Star } from "lucide-react";
+import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
 
 type RestaurantRegistrationFormProps = {
   onSuccess: () => void;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setCurrentStep: React.Dispatch<React.SetStateAction<number>>;
 };
-
-const cuisineTypes = [
-  "American", "Italian", "Chinese", "Japanese", "Mexican", "Indian", "Thai", "French",
-  "Mediterranean", "Greek", "Korean", "Vietnamese", "Spanish", "Middle Eastern", "Other"
-];
-
-const featureOptions = [
-  "Outdoor Seating", "Delivery", "Takeout", "Bar", "Live Music", "Private Dining",
-  "Wheelchair Accessible", "Pet Friendly", "WiFi", "Parking", "Catering", "Brunch"
-];
-
-const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
-type DayOfWeek = (typeof daysOfWeek)[number];
-
-const defaultOperatingHours = {
-  monday: { open: "09:00", close: "21:00", closed: false },
-  tuesday: { open: "09:00", close: "21:00", closed: false },
-  wednesday: { open: "09:00", close: "21:00", closed: false },
-  thursday: { open: "09:00", close: "21:00", closed: false },
-  friday: { open: "09:00", close: "22:00", closed: false },
-  saturday: { open: "09:00", close: "22:00", closed: false },
-  sunday: { open: "10:00", close: "20:00", closed: false },
-} as const;
-
-const countries = [
-  { code: "US", name: "United States" },
-  { code: "CA", name: "Canada" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "AU", name: "Australia" },
-  { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" },
-  { code: "IT", name: "Italy" },
-  { code: "ES", name: "Spain" },
-  { code: "NL", name: "Netherlands" },
-  { code: "BE", name: "Belgium" },
-  { code: "NG", name: "Nigeria" },
-  { code: "ZA", name: "South Africa" },
-  { code: "KE", name: "Kenya" },
-  { code: "GH", name: "Ghana" },
-  { code: "IN", name: "India" },
-  { code: "JP", name: "Japan" },
-  { code: "CN", name: "China" },
-  { code: "KR", name: "South Korea" },
-  { code: "SG", name: "Singapore" },
-  { code: "AE", name: "United Arab Emirates" },
-  { code: "SA", name: "Saudi Arabia" },
-  { code: "BR", name: "Brazil" },
-  { code: "MX", name: "Mexico" },
-  { code: "AR", name: "Argentina" },
-  { code: "CL", name: "Chile" },
-  { code: "NZ", name: "New Zealand" },
-  { code: "IE", name: "Ireland" },
-  { code: "PT", name: "Portugal" },
-  { code: "SE", name: "Sweden" },
-  { code: "NO", name: "Norway" },
-  { code: "DK", name: "Denmark" },
-  { code: "FI", name: "Finland" },
-  { code: "PL", name: "Poland" },
-  { code: "AT", name: "Austria" },
-  { code: "CH", name: "Switzerland" },
-  { code: "MY", name: "Malaysia" },
-  { code: "TH", name: "Thailand" },
-  { code: "PH", name: "Philippines" },
-  { code: "ID", name: "Indonesia" },
-];
 
 const locationSchema = z.object({
   country: z.string().min(2, "Country is required"),
@@ -145,7 +81,7 @@ function LocationFields({ idx, form }: {
 }) {
   const applyToAllDays = () => {
     const mondayHours = form.getValues(`locations.${idx}.operatingHours.monday`);
-    daysOfWeek.forEach((day) => {
+    DAYS_OF_WEEK.forEach((day) => {
       if (day !== "monday") {
         form.setValue(`locations.${idx}.operatingHours.${day}` as const, { ...mondayHours } as any);
       }
@@ -168,7 +104,7 @@ function LocationFields({ idx, form }: {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {countries.map((country) => (
+                  {COUNTRIES.map((country) => (
                     <SelectItem key={country.code} value={country.code}>
                       {country.name}
                     </SelectItem>
@@ -284,7 +220,7 @@ function LocationFields({ idx, form }: {
             Apply Monday to all days
           </Button>
         </div>
-        {daysOfWeek.map((day) => {
+        {DAYS_OF_WEEK.map((day) => {
           const isClosed = !!form.watch(`locations.${idx}.operatingHours.${day}.closed` as const);
           return (
             <div key={day} className="grid grid-cols-4 gap-4 items-center mb-3">
@@ -372,7 +308,7 @@ export function RestaurantRegistrationForm({
           phone: "",
           email: "",
           website: "",
-          operatingHours: defaultOperatingHours,
+          operatingHours: DEFAULT_OPERATING_HOURS,
         },
       ],
     },
@@ -399,7 +335,7 @@ export function RestaurantRegistrationForm({
           cuisine: data.cuisine,
           description: data.description,
           price: data.priceRange,
-          features: data.features.join(", "),
+          features: data.features,
           capacity: data.capacity,
           seating_capacity: data.capacity,
           admin_id: user.id,
@@ -417,14 +353,11 @@ export function RestaurantRegistrationForm({
         address: { street: loc.address, city: loc.city, state: loc.state, zip: loc.postalCode },
         city: loc.city,
         state: loc.state,
-        zip: loc.postalCode,
         zip_code: loc.postalCode,
-        phone: loc.phone,
         phone_number: loc.phone,
         email: loc.email,
         website: loc.website,
         operating_hours: loc.operatingHours,
-        is_primary: index === 0, // Set first location as primary
         is_main_location: index === 0,
       }));
 
@@ -548,7 +481,7 @@ export function RestaurantRegistrationForm({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {cuisineTypes.map((cuisine) => (
+                            {CUISINE_TYPES.map((cuisine) => (
                               <SelectItem key={cuisine} value={cuisine}>
                                 {cuisine}
                               </SelectItem>
@@ -667,7 +600,7 @@ export function RestaurantRegistrationForm({
                                 phone: "",
                                 email: "",
                                 website: "",
-                                operatingHours: defaultOperatingHours,
+                                operatingHours: DEFAULT_OPERATING_HOURS,
                               },
                             ]);
                           }}
@@ -694,7 +627,7 @@ export function RestaurantRegistrationForm({
                       <FormItem>
                         <FormLabel>Restaurant Features</FormLabel>
                         <div className="grid grid-cols-3 gap-4">
-                          {featureOptions.map((feature) => (
+                          {FEATURE_OPTIONS.map((feature) => (
                             <FormField
                               key={feature}
                               control={form.control}

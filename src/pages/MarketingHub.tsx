@@ -5,29 +5,39 @@ import { useNavigate } from "react-router-dom";
 import { MarketingDashboard } from "@/components/marketing/MarketingDashboard";
 import restaurantApi from "@/api/restaurant";
 import { toast } from "sonner";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { Store } from "lucide-react";
 
 export default function MarketingHub() {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
+  const [userRestaurants, setUserRestaurants] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchUserRestaurant = async () => {
+    const fetchUserRestaurants = async () => {
       if (!user) return;
       
       try {
         const restaurants = await restaurantApi.getAll();
-        const userRestaurant = restaurants.find(r => r.admin_id === user.id);
+        const owned = restaurants.filter(r => r.admin_id === user.id);
         
-        if (userRestaurant) {
-          setRestaurantId(userRestaurant.id);
+        setUserRestaurants(owned);
+        if (owned.length > 0) {
+          setRestaurantId(owned[0].id);
         } else {
           toast.error("No restaurant found. Please register your restaurant first.");
           navigate("/restaurant-registration");
         }
       } catch (error) {
-        console.error("Error fetching restaurant:", error);
+        console.error("Error fetching restaurants:", error);
         toast.error("Failed to load restaurant data");
       } finally {
         setLoading(false);
@@ -35,7 +45,7 @@ export default function MarketingHub() {
     };
 
     if (!isLoading && user) {
-      fetchUserRestaurant();
+      fetchUserRestaurants();
     } else if (!isLoading && !user) {
       navigate("/login");
     }
@@ -72,7 +82,37 @@ export default function MarketingHub() {
   }
 
   return (
-    <div className="container mx-auto py-8">
+    <div className="container mx-auto py-8 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Marketing Hub</h1>
+          <p className="text-muted-foreground">
+            Manage your campaigns, promotions, and customer engagement.
+          </p>
+        </div>
+        
+        {userRestaurants.length > 1 && (
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+              <Store className="h-4 w-4" />
+              Switch Restaurant:
+            </span>
+            <Select value={restaurantId || ""} onValueChange={setRestaurantId}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Select restaurant" />
+              </SelectTrigger>
+              <SelectContent>
+                {userRestaurants.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+
       <MarketingDashboard restaurantId={restaurantId} />
     </div>
   );

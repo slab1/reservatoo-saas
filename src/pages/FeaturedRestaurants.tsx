@@ -39,8 +39,9 @@ export default function FeaturedRestaurants() {
     }
   });
 
-  const handleRestaurantClick = (restaurantId: string) => {
-    navigate(`/booking/${restaurantId}`);
+  const handleRestaurantClick = (restaurant: any) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/booking/${identifier}`);
   };
 
   const handleRetry = () => {
@@ -101,7 +102,7 @@ export default function FeaturedRestaurants() {
                   restaurant={restaurant} 
                   viewMode="grid"
                   featured={true}
-                  onClick={() => handleRestaurantClick(restaurant.id)}
+                  onClick={() => handleRestaurantClick(restaurant)}
                 />
               ))}
             </div>

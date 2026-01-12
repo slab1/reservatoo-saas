@@ -284,7 +284,10 @@ export default function ReservationDetailsPage() {
                   </Button>
                 )}
                 
-                <Button variant="outline" onClick={() => navigate(`/restaurants/${reservation.restaurant?.id}`)}>
+                <Button variant="outline" onClick={() => {
+                  const identifier = reservation.restaurant?.slug || reservation.restaurant?.id;
+                  navigate(`/restaurants/${identifier}`);
+                }}>
                   View Restaurant
                 </Button>
               </div>

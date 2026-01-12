@@ -35,8 +35,9 @@ export function PersonalizedRecommendations() {
     loadRecommendations();
   }, []);
 
-  const handleRestaurantClick = (restaurantId: string) => {
-    navigate(`/booking/${restaurantId}`);
+  const handleRestaurantClick = (restaurant: Restaurant) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/booking/${identifier}`);
   };
 
   if (loading) {
@@ -76,7 +77,7 @@ export function PersonalizedRecommendations() {
           <RestaurantCard 
             key={restaurant.id} 
             restaurant={restaurant} 
-            onClick={() => handleRestaurantClick(restaurant.id)}
+            onClick={() => handleRestaurantClick(restaurant)}
           />
         ))}
       </div>

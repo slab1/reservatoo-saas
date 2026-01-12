@@ -8,10 +8,14 @@ import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Textarea } from "@/components/ui/textarea";
 import { RestaurantGallery } from "./RestaurantGallery";
-import { Image, Upload } from "lucide-react";
+import { Image, Upload, Info } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureStorageBuckets } from "@/integrations/supabase/setupStorage";
+import { CUISINE_TYPES, FEATURE_OPTIONS, DEFAULT_OPERATING_HOURS } from "@/api/restaurant/constants";
+import { Checkbox } from "@/components/ui/checkbox";
+import { OperatingHoursEditor } from "../restaurant-owner/OperatingHoursEditor";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -25,7 +29,16 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
   const [cuisine, setCuisine] = useState(restaurant?.cuisine || "");
   const [price, setPrice] = useState(restaurant?.price || "$$");
-  const [features, setFeatures] = useState(restaurant?.features || "");
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>(
+    Array.isArray(restaurant?.features) 
+      ? restaurant.features 
+      : (typeof restaurant?.features === 'string' 
+          ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
+          : [])
+  );
+  const [openingHours, setOpeningHours] = useState<any>(
+    restaurant?.opening_hours || DEFAULT_OPERATING_HOURS
+  );
   const [rating, setRating] = useState(restaurant?.rating?.toString() || "4.0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
@@ -101,10 +114,10 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
         image_url: finalImageUrl || "/placeholder.svg",
         cuisine: cuisine.trim(),
         price: price || "$$",
-        features: features.trim() || "Great atmosphere, Friendly service",
+        features: selectedFeatures,
         rating: parseFloat(rating) || 4.0,
         admin_id: adminId,
-        opening_hours: restaurant?.opening_hours || {}
+        opening_hours: openingHours
       };
 
       if (restaurant) {
@@ -157,13 +170,18 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           
           <div className="space-y-2">
             <Label htmlFor="cuisine">Cuisine Type *</Label>
-            <Input
-              id="cuisine"
-              value={cuisine}
+            <select 
+              id="cuisine" 
+              value={cuisine} 
               onChange={(e) => setCuisine(e.target.value)}
-              placeholder="e.g., Italian, Asian, Mexican"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
-            />
+            >
+              <option value="">Select a cuisine</option>
+              {CUISINE_TYPES.map((type) => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
           </div>
           
           <div className="space-y-2">
@@ -206,13 +224,50 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
             />
           </div>
           
-          <div className="space-y-2">
-            <Label htmlFor="features">Features</Label>
-            <Input
-              id="features"
-              value={features}
-              onChange={(e) => setFeatures(e.target.value)}
-              placeholder="e.g., Outdoor seating, Live music, Family friendly"
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Label>Restaurant Features</Label>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Select all features that apply</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            <div className="grid grid-cols-2 gap-2 p-4 border rounded-md bg-muted/10">
+              {FEATURE_OPTIONS.map((feature) => (
+                <div key={feature} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`feature-${feature}`}
+                    checked={selectedFeatures.includes(feature)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSelectedFeatures([...selectedFeatures, feature]);
+                      } else {
+                        setSelectedFeatures(selectedFeatures.filter(f => f !== feature));
+                      }
+                    }}
+                  />
+                  <Label 
+                    htmlFor={`feature-${feature}`}
+                    className="text-sm font-normal cursor-pointer"
+                  >
+                    {feature}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-4 pt-4 border-t">
+            <Label className="text-base font-semibold">Operating Hours</Label>
+            <OperatingHoursEditor 
+              value={openingHours} 
+              onChange={setOpeningHours} 
             />
           </div>
           

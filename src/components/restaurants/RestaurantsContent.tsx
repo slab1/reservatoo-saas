@@ -17,7 +17,7 @@ interface RestaurantsContentProps {
   currentPage: number;
   totalPages: number;
   mapboxToken: string | null;
-  onRestaurantClick: (restaurantId: string, restaurantName: string) => void;
+  onRestaurantClick: (restaurant: Restaurant) => void;
   onMapboxTokenSet: (token: string) => void;
   onPageChange: (page: number) => void;
   clearFilters: () => void;
@@ -45,7 +45,7 @@ export function RestaurantsContent({
         {mapboxToken && (
           <RestaurantsMap 
             restaurants={restaurants}
-            onRestaurantClick={(restaurant) => onRestaurantClick(restaurant.id, restaurant.name)}
+            onRestaurantClick={onRestaurantClick}
             height="600px"
           />
         )}

@@ -19,13 +19,14 @@ interface MultistepBookingFormProps {
   locationId: string;
   restaurantId: string;
   restaurantName: string;
+  restaurant?: any; // Add restaurant object
   className?: string;
 }
 
-const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, className }: MultistepBookingFormProps) => {
+const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restaurant, className }: MultistepBookingFormProps) => {
   const [step, setStep] = useState(1);
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [time, setTime] = useState<string>('19:00');
+  const [time, setTime] = useState<string>('');
   const [guests, setGuests] = useState<string>('2');
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -36,11 +37,61 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Available times for the DateTimeStep
-  const availableTimes = [
-    '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', 
-    '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'
-  ];
+  // Dynamically generate available times based on restaurant operating hours
+  const getAvailableTimes = React.useCallback(() => {
+    if (!restaurant || !date) {
+      return ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
+    }
+
+    let openingHours = restaurant.opening_hours;
+    if (typeof openingHours === 'string') {
+      try {
+        openingHours = JSON.parse(openingHours);
+      } catch (e) {
+        console.error("Error parsing opening hours:", e);
+        return ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
+      }
+    }
+
+    if (!openingHours) {
+      return ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
+    }
+
+    const dayName = format(date, 'eeee').toLowerCase();
+    const hours = openingHours[dayName];
+
+    if (!hours || hours.closed) {
+      return [];
+    }
+
+    const times = [];
+    let current = hours.open || '09:00';
+    const end = hours.close || '22:00';
+
+    while (current <= end) {
+      times.push(current);
+      const [h, m] = current.split(':').map(Number);
+      const nextM = m + 30;
+      const nextH = h + Math.floor(nextM / 60);
+      current = `${String(nextH).padStart(2, '0')}:${String(nextM % 60).padStart(2, '0')}`;
+      if (current > end) break;
+    }
+
+    return times;
+  }, [restaurant, date]);
+
+  const availableTimes = getAvailableTimes();
+
+  // Ensure a valid time is selected when date or restaurant changes
+  React.useEffect(() => {
+    if (availableTimes.length > 0) {
+      if (!time || !availableTimes.includes(time)) {
+        setTime(availableTimes[0]);
+      }
+    } else {
+      setTime('');
+    }
+  }, [availableTimes, time]);
 
   const checkAvailability = async () => {
     if (!date) {
@@ -172,8 +223,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
       }
       case 2: {
         const guestCount = parseInt(guests);
-        if (isNaN(guestCount) || guestCount < 1 || guestCount > 20) {
-          toast.error('Please select a valid number of guests (1-20)');
+        const maxPartySize = restaurant?.settings?.max_party_size || 20;
+        if (isNaN(guestCount) || guestCount < 1 || guestCount > maxPartySize) {
+          toast.error(`Please select a valid number of guests (1-${maxPartySize})`);
           return false;
         }
         return true;
@@ -190,13 +242,20 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
     }
   };
 
-  const nextStep = () => {
+  const nextStep = async () => {
     if (!validateStep(step)) {
       return;
     }
 
+    if (step === 2) {
+      setStep(3);
+      // Automatically check availability when moving to step 3
+      await checkAvailability();
+      return;
+    }
+
     if (step === 3 && availableTables.length === 0) {
-      checkAvailability();
+      await checkAvailability();
       return;
     }
     setStep(prev => Math.min(prev + 1, 5));
@@ -274,6 +333,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
             selectedTable={selectedTable}
             setSelectedTable={setSelectedTable}
             checkAvailability={checkAvailability}
+            isSubmitting={isSubmitting}
           />
         )}
 
@@ -286,7 +346,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, classN
             selectedTable={selectedTable}
             availableTables={availableTables}
             restaurantName={restaurantName}
-            depositAmount={25}
+            depositAmount={restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0)}
           />
         )}
 

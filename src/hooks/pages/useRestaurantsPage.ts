@@ -100,9 +100,10 @@ export function useRestaurantsPage() {
     announce(`View changed to ${mode} layout`);
   };
 
-  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/booking/${restaurantId}`);
-    announce(`Navigating to book at ${restaurantName}`);
+  const handleRestaurantClick = (restaurant: any) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/booking/${identifier}`);
+    announce(`Navigating to book at ${restaurant.name}`);
   };
 
   const clearFilters = () => {

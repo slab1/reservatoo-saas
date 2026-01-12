@@ -17,8 +17,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 
+import { Restaurant } from '@/api/types';
+
 interface SpecialEventBookingProps {
   restaurantId: string;
+  restaurant?: Restaurant | null;
   className?: string;
 }
 
@@ -38,14 +41,77 @@ const eventTypes = [
   { value: 'other', label: 'Other Special Occasion' },
 ];
 
-export function SpecialEventBooking({ restaurantId, className }: SpecialEventBookingProps) {
+export function SpecialEventBooking({ restaurantId, restaurant, className }: SpecialEventBookingProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   
   const [eventDate, setEventDate] = useState<Date>();
-  const [eventTime, setEventTime] = useState<string>('18:00');
+  const [eventTime, setEventTime] = useState<string>('');
   const [eventType, setEventType] = useState<string>('corporate');
   const [guestCount, setGuestCount] = useState<string>('15');
+  
+  // Dynamic time slots based on restaurant operating hours
+  const getAvailableTimes = () => {
+    if (!restaurant) return ['17:00', '18:00', '19:00', '20:00', '21:00'];
+    
+    let openingHours = restaurant.opening_hours;
+    if (typeof openingHours === 'string') {
+      try {
+        openingHours = JSON.parse(openingHours);
+      } catch (e) {
+        console.error("Error parsing opening hours:", e);
+        return ['17:00', '18:00', '19:00', '20:00', '21:00'];
+      }
+    }
+
+    if (!openingHours || typeof openingHours !== 'object') {
+      return ['17:00', '18:00', '19:00', '20:00', '21:00'];
+    }
+
+    // Use current day of week or default to Monday
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const dayName = eventDate ? dayNames[eventDate.getDay()] : 'monday';
+    const hours = (openingHours as Record<string, any>)[dayName];
+
+    if (!hours || hours.closed) {
+      return ['17:00', '18:00', '19:00', '20:00', '21:00'];
+    }
+
+    const [openH, openM] = hours.open.split(':').map(Number);
+    const [closeH, closeM] = hours.close.split(':').map(Number);
+
+    const times = [];
+    let currentH = openH;
+    let currentM = openM;
+
+    // Special events usually start on the hour or half-hour
+    while (currentH < closeH || (currentH === closeH && currentM < closeM)) {
+      const timeStr = `${currentH.toString().padStart(2, '0')}:${currentM.toString().padStart(2, '0')}`;
+      times.push(timeStr);
+      
+      currentM += 60; // Special events usually start on the hour
+      if (currentM >= 60) {
+        currentH += Math.floor(currentM / 60);
+        currentM %= 60;
+      }
+    }
+
+    return times.length > 0 ? times : ['17:00', '18:00', '19:00', '20:00', '21:00'];
+  };
+
+  const timeSlots = getAvailableTimes();
+
+  // Ensure a valid time is selected when date or restaurant changes
+  useEffect(() => {
+    if (timeSlots.length > 0) {
+      if (!eventTime || !timeSlots.includes(eventTime)) {
+        setEventTime(timeSlots[0]);
+      }
+    } else {
+      setEventTime('');
+    }
+  }, [timeSlots, eventTime]);
+
   const [contactName, setContactName] = useState<string>('');
   const [contactEmail, setContactEmail] = useState<string>('');
   const [contactPhone, setContactPhone] = useState<string>('');
@@ -68,6 +134,18 @@ export function SpecialEventBooking({ restaurantId, className }: SpecialEventBoo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [depositAmount, setDepositAmount] = useState(100);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+
+  // Scale deposit based on restaurant price level
+  useEffect(() => {
+    if (restaurant) {
+      let baseDeposit = 100;
+      if (restaurant.price === '$') baseDeposit = 50;
+      if (restaurant.price === '$$') baseDeposit = 100;
+      if (restaurant.price === '$$$') baseDeposit = 250;
+      if (restaurant.price === '$$$$') baseDeposit = 500;
+      setDepositAmount(baseDeposit);
+    }
+  }, [restaurant]);
   const [quoteEstimate, setQuoteEstimate] = useState<number | null>(null);
   
   useEffect(() => {
@@ -84,20 +162,27 @@ export function SpecialEventBooking({ restaurantId, className }: SpecialEventBoo
   const calculateQuoteEstimate = () => {
     if (!guestCount) return;
     
-    let baseRate = parseInt(guestCount) * 45; // $45 per person base rate
+    // Determine base rate per person based on restaurant price level
+    let perPersonRate = 45; // Default for $$
+    if (restaurant?.price === '$') perPersonRate = 25;
+    if (restaurant?.price === '$$$') perPersonRate = 75;
+    if (restaurant?.price === '$$$$') perPersonRate = 120;
+    
+    let baseRate = parseInt(guestCount) * perPersonRate;
     
     // Additional costs based on event type
     if (eventType === 'wedding') baseRate *= 1.5;
     if (eventType === 'corporate') baseRate *= 1.2;
     
-    // Additional services
-    if (specialServices.privateSpace) baseRate += 250;
-    if (specialServices.customMenu) baseRate += 300;
-    if (specialServices.audioVisual) baseRate += 150;
-    if (specialServices.decorations) baseRate += 200;
-    if (specialServices.entertainment) baseRate += 350;
+    // Additional services with rates scaled by restaurant level
+    const scaleFactor = perPersonRate / 45;
+    if (specialServices.privateSpace) baseRate += 250 * scaleFactor;
+    if (specialServices.customMenu) baseRate += 300 * scaleFactor;
+    if (specialServices.audioVisual) baseRate += 150 * scaleFactor;
+    if (specialServices.decorations) baseRate += 200 * scaleFactor;
+    if (specialServices.entertainment) baseRate += 350 * scaleFactor;
     
-    setQuoteEstimate(baseRate);
+    setQuoteEstimate(Math.round(baseRate));
     
     // Deposit is 20% of estimated total
     setDepositAmount(Math.round(baseRate * 0.2));
@@ -169,11 +254,6 @@ export function SpecialEventBooking({ restaurantId, className }: SpecialEventBoo
       title: 'Entertainment Options',
       description: 'Ask about our entertainment packages for your special occasion.',
     },
-  ];
-  
-  const timeSlots = [
-    '10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
-    '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'
   ];
   
   return (
@@ -474,10 +554,9 @@ export function SpecialEventBooking({ restaurantId, className }: SpecialEventBoo
         <PaymentModal
           open={showPaymentModal}
           onClose={() => setShowPaymentModal(false)}
-          amount={depositAmount}
-          reservationId={`event-${Date.now()}`}
-          restaurantName="Special Event Booking"
           onSuccess={handlePaymentCompleted}
+          amount={depositAmount}
+          restaurantName={restaurant?.name || "Special Event Booking"}
         />
       )}
     </div>

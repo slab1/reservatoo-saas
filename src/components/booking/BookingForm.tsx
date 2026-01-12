@@ -29,6 +29,7 @@ export const BookingForm = ({ restaurant, className }: BookingFormProps) => {
         locationId={locationId}
         restaurantId={restaurant.id}
         restaurantName={restaurantName} 
+        restaurant={restaurant}
         className={className} 
       />
     </ErrorBoundary>

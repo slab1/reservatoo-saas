@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +17,7 @@ type ViewMode = 'grid' | 'list';
 type SortBy = 'date_added' | 'rating' | 'distance' | 'name' | 'cuisine';
 
 export default function EnhancedFavorites() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [loading, setLoading] = useState(true);
@@ -303,7 +305,10 @@ export default function EnhancedFavorites() {
                   <RestaurantCard
                     restaurant={favorite.restaurant!}
                     viewMode={viewMode}
-                    onClick={() => window.location.href = `/restaurants/${favorite.restaurant_id}`}
+                    onClick={() => {
+                      const identifier = favorite.restaurant?.slug || favorite.restaurant_id;
+                      navigate(`/restaurants/${identifier}`);
+                    }}
                   />
 
                   {/* Favorite metadata overlay */}

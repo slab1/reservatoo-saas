@@ -13,7 +13,11 @@ import { toast } from "sonner";
 import { Restaurant } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import restaurantApi from "@/api/restaurant";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Info } from "lucide-react";
+import { CUISINE_TYPES, FEATURE_OPTIONS, DEFAULT_OPERATING_HOURS } from "@/api/restaurant/constants";
+import { OperatingHoursEditor } from "./OperatingHoursEditor";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const restaurantFormSchema = z.object({
   name: z.string().min(2, { message: "Restaurant name must be at least 2 characters." }),
@@ -21,8 +25,8 @@ const restaurantFormSchema = z.object({
   cuisine: z.string().min(1, { message: "Please select a cuisine type." }),
   price: z.string().min(1, { message: "Please select a price range." }),
   image_url: z.string().url({ message: "Please enter a valid URL for the image." }).optional().or(z.literal("")),
-  features: z.string().optional(),
-  opening_hours: z.string().optional(),
+  features: z.array(z.string()).default([]),
+  opening_hours: z.record(z.any()).optional(),
 });
 
 type RestaurantFormValues = z.infer<typeof restaurantFormSchema>;
@@ -31,13 +35,6 @@ interface RestaurantProfileEditorProps {
   restaurant: Restaurant;
   onUpdate?: () => void;
 }
-
-// Available cuisine types
-const cuisineTypes = [
-  "American", "Italian", "Chinese", "Mexican", "Japanese", 
-  "Indian", "French", "Thai", "Mediterranean", "Greek",
-  "Spanish", "Korean", "Vietnamese", "Middle Eastern", "Fusion"
-];
 
 export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProfileEditorProps) {
   const { user } = useAuth();
@@ -52,10 +49,12 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
       cuisine: restaurant?.cuisine || "",
       price: restaurant?.price || "",
       image_url: restaurant?.image_url || "",
-      features: restaurant?.features ? 
-        (typeof restaurant.features === 'string' ? restaurant.features : JSON.stringify(restaurant.features)) 
-        : "",
-      opening_hours: restaurant?.opening_hours ? JSON.stringify(restaurant.opening_hours) : "",
+      features: Array.isArray(restaurant?.features) 
+        ? restaurant.features 
+        : (typeof restaurant?.features === 'string' 
+            ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
+            : []),
+      opening_hours: (restaurant?.opening_hours as any) || DEFAULT_OPERATING_HOURS,
     },
   });
 
@@ -68,36 +67,14 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
     setIsSubmitting(true);
 
     try {
-      // Parse features from string to JSON if necessary
-      let featuresData = undefined;
-      if (data.features) {
-        try {
-          // Check if it's already a JSON string
-          featuresData = JSON.parse(data.features);
-        } catch {
-          // If it's not a JSON string, store it as a regular string
-          featuresData = data.features;
-        }
-      }
-
-      // Parse opening hours from string to JSON if necessary
-      let openingHoursData = undefined;
-      if (data.opening_hours) {
-        try {
-          openingHoursData = JSON.parse(data.opening_hours);
-        } catch {
-          openingHoursData = data.opening_hours;
-        }
-      }
-
       await restaurantApi.update(restaurant.id, {
         name: data.name,
         description: data.description || null,
         cuisine: data.cuisine,
         price: data.price,
         image_url: data.image_url || null,
-        features: featuresData,
-        opening_hours: openingHoursData,
+        features: data.features,
+        opening_hours: data.opening_hours,
       });
 
       toast.success("Restaurant updated successfully");
@@ -113,32 +90,14 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
   }
 
   // Function to handle auto-save of individual fields
-  const handleAutoSave = async (field: keyof RestaurantFormValues, value: string) => {
+  const handleAutoSave = async (field: keyof RestaurantFormValues, value: any) => {
     if (!user || !restaurant) return;
     
     setIsSaving(true);
     
     try {
-      let updateData: any = { [field]: value };
-      
-      if (field === "features") {
-        try {
-          updateData.features = JSON.parse(value);
-        } catch {
-          updateData.features = value;
-        }
-      }
-      
-      if (field === "opening_hours") {
-        try {
-          updateData.opening_hours = JSON.parse(value);
-        } catch {
-          updateData.opening_hours = value;
-        }
-      }
-      
-      await restaurantApi.update(restaurant.id, updateData);
-      toast.success(`${field.charAt(0).toUpperCase() + field.slice(1)} updated`);
+      await restaurantApi.update(restaurant.id, { [field]: value });
+      toast.success(`${field.charAt(0).toUpperCase() + field.slice(1).replace('_', ' ')} updated`);
       
       if (onUpdate) {
         onUpdate();
@@ -272,7 +231,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {cuisineTypes.map((cuisine) => (
+                        {CUISINE_TYPES.map((cuisine) => (
                           <SelectItem key={cuisine} value={cuisine}>
                             {cuisine}
                           </SelectItem>
@@ -318,33 +277,49 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
             <FormField
               control={form.control}
               name="features"
-              render={({ field }) => (
+              render={() => (
                 <FormItem>
-                  <FormLabel>Restaurant Features</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Textarea 
-                        placeholder='["Outdoor Seating", "Live Music", "Pet Friendly"]' 
-                        className="h-20 font-mono text-sm" 
-                        {...field} 
-                        onBlur={() => {
-                          if (field.value !== (typeof restaurant.features === 'string' ? 
-                              restaurant.features : 
-                              JSON.stringify(restaurant.features))) {
-                            handleAutoSave("features", field.value);
-                          }
-                        }}
+                  <div className="flex items-center gap-2 mb-2">
+                    <FormLabel>Restaurant Features</FormLabel>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Select all features that apply to your restaurant</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 border rounded-md bg-muted/10">
+                    {FEATURE_OPTIONS.map((feature) => (
+                      <FormField
+                        key={feature}
+                        control={form.control}
+                        name="features"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(feature)}
+                                onCheckedChange={(checked) => {
+                                  const updatedFeatures = checked
+                                    ? [...field.value, feature]
+                                    : field.value?.filter((value) => value !== feature);
+                                  field.onChange(updatedFeatures);
+                                  handleAutoSave("features", updatedFeatures);
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="text-sm font-normal cursor-pointer">
+                              {feature}
+                            </FormLabel>
+                          </FormItem>
+                        )}
                       />
-                      {isSaving && field.name === "features" && (
-                        <div className="absolute right-3 top-3">
-                          <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
-                  </FormControl>
-                  <FormDescription>
-                    Enter features as a JSON array or plain text
-                  </FormDescription>
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -354,32 +329,30 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
               control={form.control}
               name="opening_hours"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Opening Hours</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Textarea 
-                        placeholder='{"Monday": "9:00-22:00", "Tuesday": "9:00-22:00"}' 
-                        className="h-24 font-mono text-sm" 
-                        {...field} 
-                        onBlur={() => {
-                          if (field.value !== (restaurant.opening_hours ? 
-                              JSON.stringify(restaurant.opening_hours) : 
-                              "")) {
-                            handleAutoSave("opening_hours", field.value);
-                          }
-                        }}
-                      />
-                      {isSaving && field.name === "opening_hours" && (
-                        <div className="absolute right-3 top-3">
-                          <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
-                  </FormControl>
-                  <FormDescription>
-                    Enter opening hours as a JSON object mapping days to hours
+                <FormItem className="border rounded-md p-6 bg-muted/5">
+                  <FormLabel className="text-base">Operating Hours</FormLabel>
+                  <FormDescription className="mb-4">
+                    Set your restaurant's weekly schedule.
                   </FormDescription>
+                  <FormControl>
+                    <OperatingHoursEditor 
+                      value={field.value as any} 
+                      onChange={(newValue) => {
+                        field.onChange(newValue);
+                        // We don't auto-save hours on every change to avoid too many requests
+                      }}
+                    />
+                  </FormControl>
+                  <div className="mt-4 flex justify-end">
+                    <Button 
+                      type="button" 
+                      variant="secondary" 
+                      size="sm"
+                      onClick={() => handleAutoSave("opening_hours", field.value)}
+                    >
+                      Save Schedule
+                    </Button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

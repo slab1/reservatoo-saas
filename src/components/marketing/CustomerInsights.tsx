@@ -23,6 +23,7 @@ interface CustomerInsightsData {
   customerSegments: { name: string; value: number; color: string }[];
   visitFrequency: { month: string; visits: number }[];
   peakHours: { hour: string; customers: number }[];
+  marketingGrowth: { month: string; subscribers: number }[];
   topCuisinePreference: { name: string; percentage: number }[];
   feedbackTrends: { category: string; rating: number }[];
 }
@@ -46,9 +47,18 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
         .eq("restaurant_id", restaurantId);
 
       if (revError) console.error("Reviews error:", revError);
+      
+      // Fetch marketing subscribers
+      const { data: subscribers, error: subError } = await (supabase as any)
+        .from("marketing_subscribers")
+        .select("id, subscribed_at")
+        .eq("restaurant_id", restaurantId);
+
+      if (subError) console.error("Subscribers error:", subError);
 
       const reservationData = (reservations || []) as any[];
       const reviewData = (reviews || []) as any[];
+      const subscriberData = (subscribers || []) as any[];
 
       // Calculate unique customers
       const uniqueCustomerIds = new Set(reservationData.map((r: any) => r.customer_id).filter(Boolean));
@@ -117,6 +127,24 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
         });
       }
 
+      // Marketing growth by month
+      const marketingGrowth = [];
+      for (let i = 5; i >= 0; i--) {
+        const monthDate = subMonths(now, i);
+        const monthStart = startOfMonth(monthDate);
+        const monthEnd = endOfMonth(monthDate);
+        
+        const count = subscriberData.filter((s: any) => {
+          const date = new Date(s.subscribed_at || '');
+          return date <= monthEnd; // Cumulative growth
+        }).length;
+        
+        marketingGrowth.push({
+          month: format(monthDate, "MMM"),
+          subscribers: count
+        });
+      }
+
       // Peak hours analysis
       const hourCounts: Record<string, number> = {};
       reservationData.forEach((r: any) => {
@@ -164,6 +192,7 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
         customerSegments,
         visitFrequency,
         peakHours: finalPeakHours,
+        marketingGrowth,
         topCuisinePreference: [],
         feedbackTrends
       };
@@ -325,6 +354,24 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
               <YAxis />
               <Tooltip />
               <Bar dataKey="customers" fill="hsl(var(--secondary))" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Marketing List Growth</CardTitle>
+          <CardDescription>Cumulative subscribers over the last 6 months</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={insights?.marketingGrowth}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="subscribers" fill="hsl(var(--accent))" />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>

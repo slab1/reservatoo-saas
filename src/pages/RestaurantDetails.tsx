@@ -6,11 +6,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookingForm } from "@/components/BookingForm";
 import { Restaurant, MenuItem, RestaurantLocation } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
-import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel";
 import { RestaurantLocationMap } from "@/components/maps/RestaurantLocationMap";
 import { MapboxTokenInput } from "@/components/maps/MapboxTokenInput";
+import { RestaurantSearch } from "@/components/RestaurantSearch";
+import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
@@ -26,23 +29,39 @@ export default function RestaurantDetails() {
       if (!id) return;
       
       try {
-        const restaurantData = await restaurantApi.getById(id);
-        setRestaurant(restaurantData);
+        setLoading(true);
         
-        if (restaurantData.locations) {
-          setLocations(restaurantData.locations);
+        // Try to fetch by ID first if it looks like a UUID
+        let restaurantData = null;
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        if (uuidRegex.test(id)) {
+          restaurantData = await restaurantApi.getById(id);
         }
         
-        const allMenuItems: MenuItem[] = [];
-        if (restaurantData.menuCategories) {
-          restaurantData.menuCategories.forEach(category => {
-            const items = category.menu_items || category.items;
-            if (items) {
-              allMenuItems.push(...items);
-            }
-          });
+        // If not found by ID or not a UUID, try by slug
+        if (!restaurantData) {
+          restaurantData = await restaurantApi.getBySlug(id);
         }
-        setMenuItems(allMenuItems);
+
+        if (restaurantData) {
+          setRestaurant(restaurantData);
+          
+          if (restaurantData.locations) {
+            setLocations(restaurantData.locations);
+          }
+          
+          const allMenuItems: MenuItem[] = [];
+          if (restaurantData.menuCategories) {
+            restaurantData.menuCategories.forEach(category => {
+              const items = category.menu_items || category.items;
+              if (items) {
+                allMenuItems.push(...items);
+              }
+            });
+          }
+          setMenuItems(allMenuItems);
+        }
         
       } catch (error) {
         console.error("Error fetching restaurant details:", error);
@@ -71,12 +90,50 @@ export default function RestaurantDetails() {
 
   if (!restaurant) {
     return (
-      <main className="container mx-auto py-20 text-center">
-        <h1 className="text-3xl font-bold">Restaurant not found</h1>
-        <p className="mt-4">The restaurant you're looking for doesn't exist.</p>
-        <Button asChild className="mt-6">
-          <Link to="/restaurants">View All Restaurants</Link>
-        </Button>
+      <main className="container mx-auto py-20 px-4">
+        <div className="max-w-4xl mx-auto space-y-8">
+          <div className="text-center space-y-4">
+            <div className="inline-flex items-center justify-center p-4 bg-muted rounded-full mb-4">
+              <Utensils className="h-12 w-12 text-muted-foreground" />
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight">Restaurant Not Found</h1>
+            <p className="text-muted-foreground text-lg max-w-md mx-auto">
+              We couldn't find the restaurant you're looking for. It might have been moved, renamed, or is currently unavailable.
+            </p>
+            <div className="flex justify-center gap-4">
+              <Button asChild variant="outline">
+                <Link to="/restaurants">
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Restaurants
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to="/">
+                  Home Page
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <Card className="border-dashed">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Search className="h-5 w-5" />
+                Discover other options
+              </CardTitle>
+              <CardDescription>
+                Search for your favorite cuisine or location to find a new dining experience.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RestaurantSearch />
+            </CardContent>
+          </Card>
+
+          <div className="pt-8">
+            <PersonalizedRecommendations />
+          </div>
+        </div>
       </main>
     );
   }

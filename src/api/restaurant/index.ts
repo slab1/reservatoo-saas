@@ -68,17 +68,9 @@ export const restaurantApi = {
         .from("restaurants")
         .select(`
           *,
-          locations:restaurant_locations(
-            id,
-            restaurant_id,
-            address,
-            contact_info,
-            coordinates,
-            is_primary,
-            timezone,
-            created_at
-          ),
-          gallery:restaurant_gallery(*)
+          locations:restaurant_locations(*),
+          gallery:restaurant_gallery(*),
+          settings:restaurant_settings(*)
         `)
         .eq("id", id)
         .single();
@@ -91,8 +83,39 @@ export const restaurantApi = {
     }
   },
 
-  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">): Promise<Restaurant | null> => {
+  getBySlug: async (slug: string): Promise<Restaurant | null> => {
     try {
+      // Test database connection first
+      const isConnected = await testDatabaseConnection();
+      if (!isConnected) {
+        console.warn('Database connection failed, returning null');
+        return null;
+      }
+
+      const { data, error } = await supabase
+        .from("restaurants")
+        .select(`
+          *,
+          locations:restaurant_locations(*),
+          gallery:restaurant_gallery(*),
+          settings:restaurant_settings(*)
+        `)
+        .ilike("slug", slug)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as unknown as Restaurant;
+    } catch (error) {
+      console.warn('Failed to fetch restaurant by slug:', error);
+      return null;
+    }
+  },
+
+  create: async (restaurant: Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery"> & { slug?: string }): Promise<Restaurant | null> => {
+    try {
+      const slug = restaurant.slug || 
+        `${restaurant.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Math.random().toString(36).substring(2, 7)}`;
+
       const restaurantData = {
         name: restaurant.name,
         cuisine: restaurant.cuisine,
@@ -102,7 +125,8 @@ export const restaurantApi = {
         rating: restaurant.rating,
         features: restaurant.features,
         opening_hours: restaurant.opening_hours,
-        admin_id: restaurant.admin_id
+        admin_id: restaurant.admin_id,
+        slug
       };
 
       const { data, error } = await (supabase as any)

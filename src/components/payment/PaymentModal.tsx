@@ -11,7 +11,8 @@ interface PaymentModalProps {
   open: boolean;
   onClose: () => void;
   amount: number;
-  reservationId: string;
+  reservationId?: string;
+  restaurantId?: string;
   restaurantName: string;
   onSuccess: (paymentData?: any) => void;
   onError?: (error: any) => void;
@@ -49,9 +50,13 @@ export function PaymentModal({
       setIsProcessing(true);
       toast.loading('Processing payment...');
 
+      // If we don't have a reservationId, this might be a special event request
+      // In a real app, we'd create the request record first or handle it differently
+      const targetId = reservationId || `event_${Date.now()}`;
+
       // Process the reservation payment
       const paymentResult = await restaurantPaymentApi.processReservationPayment(
-        reservationId,
+        targetId,
         amount * 100, // Convert to cents
         'usd'
       );
@@ -63,7 +68,7 @@ export function PaymentModal({
 
         // Confirm the payment
         const confirmResult = await restaurantPaymentApi.confirmReservationPayment(
-          reservationId,
+          targetId,
           paymentResult.paymentIntentId
         );
 

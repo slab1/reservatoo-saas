@@ -64,9 +64,11 @@ export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({
                         <span className="font-medium">Special Requests:</span> {specialRequests}
                     </p>
                 )}
-                <p>
-                  <span className="font-medium">Deposit Amount:</span> <Badge>{depositAmount} $</Badge>
-                </p>
+                {depositAmount > 0 && (
+                  <p>
+                    <span className="font-medium">Deposit Amount:</span> <Badge>{depositAmount} $</Badge>
+                  </p>
+                )}
             </div>
         </div>
     );

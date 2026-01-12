@@ -11,7 +11,7 @@ interface RestaurantListProps {
   restaurants: Restaurant[];
   clearFilters: () => void;
   viewMode?: 'grid' | 'list';
-  onRestaurantClick?: (restaurantId: string, restaurantName: string) => void;
+  onRestaurantClick?: (restaurant: Restaurant) => void;
 }
 
 export function RestaurantList({
@@ -87,7 +87,7 @@ export function RestaurantList({
             key={restaurant.id}
             restaurant={restaurant} 
             viewMode={viewMode}
-            onClick={() => onRestaurantClick?.(restaurant.id, restaurant.name)}
+            onClick={() => onRestaurantClick?.(restaurant)}
           />
         ) : null
       ))}

@@ -62,8 +62,9 @@ export default function NearbyRestaurants() {
     }
   });
 
-  const handleRestaurantClick = (restaurantId: string, restaurantName: string) => {
-    navigate(`/restaurants/${restaurantId}`);
+  const handleRestaurantClick = (restaurant: any) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/booking/${identifier}`);
   };
 
   const handleRetry = () => {
@@ -164,7 +165,7 @@ export default function NearbyRestaurants() {
                   key={restaurant.id}
                   restaurant={restaurant} 
                   viewMode="grid"
-                  onClick={() => handleRestaurantClick(restaurant.id, restaurant.name)}
+                  onClick={() => handleRestaurantClick(restaurant)}
                 />
               ))}
             </div>

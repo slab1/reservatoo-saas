@@ -1,5 +1,5 @@
 import React from 'react';
-import { format } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ export const DateSelector = ({ date, setDate }: DateSelectorProps) => {
             selected={date}
             onSelect={setDate}
             initialFocus
-            disabled={(date) => date < new Date()}
+            disabled={(date) => date < startOfDay(new Date())}
             className="pointer-events-auto"
           />
         </PopoverContent>

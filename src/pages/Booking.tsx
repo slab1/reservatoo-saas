@@ -1,17 +1,19 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { Restaurant } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import MultistepBookingForm from "@/components/booking/MultistepBookingForm";
 import { SpecialEventBooking } from "@/components/booking/SpecialEventBooking";
-import { CalendarDays, Users, CalendarClock } from "lucide-react";
+import { CalendarDays, Users, CalendarClock, Search, ArrowLeft, Utensils } from "lucide-react";
+import { RestaurantSearch } from "@/components/RestaurantSearch";
+import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
 
 export default function Booking() {
-  const { id } = useParams<{ id: string }>();
+  const { restaurantId: paramId } = useParams<{ restaurantId: string }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>("regular");
@@ -19,9 +21,22 @@ export default function Booking() {
   useEffect(() => {
     const fetchRestaurant = async () => {
       try {
-        if (id) {
+        if (paramId) {
           setLoading(true);
-          const data = await restaurantApi.getById(id);
+          
+          // Try to fetch by ID first if it looks like a UUID
+          let data = null;
+          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          
+          if (uuidRegex.test(paramId)) {
+            data = await restaurantApi.getById(paramId);
+          }
+          
+          // If not found by ID or not a UUID, try by slug
+          if (!data) {
+            data = await restaurantApi.getBySlug(paramId);
+          }
+          
           setRestaurant(data);
         }
       } catch (error) {
@@ -32,7 +47,7 @@ export default function Booking() {
     };
 
     fetchRestaurant();
-  }, [id]);
+  }, [paramId]);
 
   if (loading) {
     return (
@@ -55,17 +70,79 @@ export default function Booking() {
   if (!restaurant) {
     return (
       <div className="container mx-auto py-10 px-4">
-        <Card className="max-w-6xl mx-auto">
-          <CardContent className="py-10 text-center">
-            <h2 className="text-2xl font-bold mb-2">Restaurant Not Found</h2>
-            <p className="text-muted-foreground mb-4">
-              We couldn't find the restaurant you're looking for.
+        <div className="max-w-4xl mx-auto space-y-8">
+          <div className="text-center space-y-4">
+            <div className="inline-flex items-center justify-center p-4 bg-muted rounded-full mb-4">
+              <Utensils className="h-12 w-12 text-muted-foreground" />
+            </div>
+            <h2 className="text-3xl font-bold tracking-tight">Restaurant Not Found</h2>
+            <p className="text-muted-foreground text-lg max-w-md mx-auto">
+              We couldn't find the restaurant you're looking for. It might have been moved, renamed, or is currently unavailable.
             </p>
-            <Button asChild>
-              <a href="/restaurants">Browse Restaurants</a>
-            </Button>
-          </CardContent>
-        </Card>
+            <div className="flex justify-center gap-4">
+              <Button asChild variant="outline">
+                <Link to="/restaurants">
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Restaurants
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to="/">
+                  Home Page
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <Card className="border-dashed">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Search className="h-5 w-5" />
+                Find another restaurant
+              </CardTitle>
+              <CardDescription>
+                Search for your favorite cuisine or location to find a new dining experience.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RestaurantSearch />
+            </CardContent>
+          </Card>
+
+          <div className="pt-4">
+            <PersonalizedRecommendations />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Popular Cuisines</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {["Italian", "Japanese", "Mexican", "French", "Indian"].map((cuisine) => (
+                  <Button key={cuisine} variant="secondary" size="sm" asChild>
+                    <Link to={`/restaurants?cuisine=${cuisine.toLowerCase()}`}>
+                      {cuisine}
+                    </Link>
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Need Help?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  If you think this is a mistake, please contact our support team or check our help center.
+                </p>
+                <Button variant="link" asChild className="p-0 h-auto">
+                  <Link to="/help">Visit Help Center</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     );
   }
@@ -173,13 +250,17 @@ export default function Booking() {
                   locationId={locationId}
                   restaurantId={restaurantId}
                   restaurantName={restaurantName}
+                  restaurant={restaurant}
                 />
               </div>
             </div>
           </TabsContent>
           
           <TabsContent value="special">
-            <SpecialEventBooking restaurantId={restaurant.id} />
+            <SpecialEventBooking 
+              restaurantId={restaurant.id} 
+              restaurant={restaurant} 
+            />
           </TabsContent>
           
           <TabsContent value="recurring">

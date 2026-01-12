@@ -115,8 +115,9 @@ export default function EnhancedRestaurants() {
     }
   };
 
-  const handleRestaurantClick = (restaurantId: string) => {
-    navigate(`/booking/${restaurantId}`);
+  const handleRestaurantClick = (restaurant: any) => {
+    const identifier = restaurant.slug || restaurant.id;
+    navigate(`/booking/${identifier}`);
   };
 
   return (
@@ -185,7 +186,7 @@ export default function EnhancedRestaurants() {
                     onToggleFavorite={handleToggleFavorite}
                     onCompare={handleCompare}
                     showCompare={true}
-                    onClick={() => handleRestaurantClick(restaurant.id)}
+                    onClick={() => handleRestaurantClick(restaurant)}
                   />
                 ))}
               </div>
@@ -207,7 +208,7 @@ export default function EnhancedRestaurants() {
                     isFavorite={favorites.has(restaurant.id)}
                     onToggleFavorite={handleToggleFavorite}
                     showCompare={true}
-                    onClick={() => handleRestaurantClick(restaurant.id)}
+                    onClick={() => handleRestaurantClick(restaurant)}
                   />
                 ))}
               </div>
@@ -227,7 +228,7 @@ export default function EnhancedRestaurants() {
                     isFavorite={favorites.has(restaurant.id)}
                     onToggleFavorite={handleToggleFavorite}
                     showCompare={true}
-                    onClick={() => handleRestaurantClick(restaurant.id)}
+                    onClick={() => handleRestaurantClick(restaurant)}
                   />
                 ))}
               </div>

@@ -4,26 +4,25 @@ import { Table as TableIcon, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/api/table';
 import { TableSelector } from './TableSelector';
-import { useBookingForm } from '@/hooks/use-booking-form';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { tableApi } from '@/api/table';
 
 interface TableSelectionStepProps {
   availableTables: Table[];
   selectedTable: string | null;
   setSelectedTable: (tableId: string | null) => void;
   checkAvailability: () => Promise<void>;
+  isSubmitting?: boolean;
 }
 
 export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
   availableTables,
   selectedTable,
   setSelectedTable,
-  checkAvailability
+  checkAvailability,
+  isSubmitting = false
 }) => {
-  const { isSubmitting } = useBookingForm();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [hasCheckedAvailability, setHasCheckedAvailability] = React.useState(false);
 
