@@ -11,6 +11,9 @@ export type UserType = {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  avatar_url?: string;
   role: UserRole;
   phone?: string;
   address?: string;
@@ -32,7 +35,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
-  updateUserProfile: (profile: Partial<UserType>) => Promise<void>;
+  updateUserProfile: (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => Promise<void>;
   isLoading: boolean;
   isUserDataLoading: boolean;
 }

@@ -13,15 +13,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
-import { LoyaltyProgramSummary } from '@/components/profile/LoyaltyProgramSummary';
+import { LoyaltyProgramSummary } from '@/components/profile/LoyaltyProgramSummary';   
 import { Reservation } from '@/api/types';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 
+import { ImageUpload } from '@/components/ui/image-upload';
+
 const profileSchema = z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters long' }),
+  firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
+  lastName: z.string().min(2, { message: 'Last name must be at least 2 characters long' }),
   email: z.string().email({ message: 'Please enter a valid email address' }),
-  phone: z.string().optional(),
+  phone: z.string().regex(/^(\+?\d{1,3}[- ]?)?\d{10}$/, { message: 'Please enter a valid 10-digit phone number' }).optional().or(z.literal('')),
   address: z.string().optional(),
   avatar_url: z.string().url().optional().or(z.literal('')),
 });
@@ -66,7 +69,8 @@ export default function Profile() {
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: '',
+      firstName: '',
+      lastName: '',
       email: '',
       phone: '',
       address: '',
@@ -97,8 +101,10 @@ export default function Profile() {
     // If we have user data, set up the form
     if (user) {
       console.log("User data available, setting up form");
+      const nameParts = user.name?.split(' ') || [];
       form.reset({
-        name: user.name || '',
+        firstName: (user as any).first_name || nameParts[0] || '',
+        lastName: (user as any).last_name || nameParts.slice(1).join(' ') || '',
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
@@ -285,27 +291,51 @@ export default function Profile() {
                       
                       <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                          <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Full Name</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
-                                    <Input
-                                      placeholder="Enter your name"
-                                      className="pl-10"
-                                      disabled={isLoading}
-                                      {...field}
-                                    />
-                                  </div>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="firstName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>First Name</FormLabel>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                                      <Input
+                                        placeholder="First name"
+                                        className="pl-10"
+                                        disabled={isLoading}
+                                        {...field}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="lastName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Last Name</FormLabel>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                                      <Input
+                                        placeholder="Last name"
+                                        className="pl-10"
+                                        disabled={isLoading}
+                                        {...field}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                           
                           <FormField
                             control={form.control}
@@ -371,13 +401,14 @@ export default function Profile() {
                             name="avatar_url"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Avatar URL</FormLabel>
+                                <FormLabel>Profile Picture</FormLabel>
                                 <FormControl>
-                                  <Input
-                                    type="url"
-                                    placeholder="https://example.com/avatar.jpg"
-                                    disabled={isLoading}
-                                    {...field}
+                                  <ImageUpload
+                                    storageBucket="avatars"
+                                    storagePath={user?.id || 'anonymous'}
+                                    initialImageUrl={field.value}
+                                    onImageUrlChange={(url) => field.onChange(url || '')}
+                                    className="w-32 h-32 mx-auto md:mx-0"
                                   />
                                 </FormControl>
                                 <FormMessage />

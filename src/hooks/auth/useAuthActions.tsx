@@ -150,7 +150,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     }
   }, [user?.id]);
 
-  const updateUserProfile = useCallback(async (profile: Partial<UserType>) => {
+  const updateUserProfile = useCallback(async (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => {
     try {
       if (!user) {
         throw new Error('No user logged in');
@@ -158,9 +158,13 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
 
       console.log('Attempting profile update for user:', user.id);
 
+      const fullName = profile.name || `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
+
       const { error: authError } = await supabase.auth.updateUser({
         data: {
-          full_name: profile.name,
+          full_name: fullName,
+          first_name: profile.firstName,
+          last_name: profile.lastName,
           phone: profile.phone || null,
           address: profile.address,
         },
@@ -171,26 +175,22 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         throw authError;
       }
 
-      if (profile.name) {
-        const nameParts = profile.name.split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-        
-        await profileApi.update(user.id, {
-          first_name: firstName,
-          last_name: lastName,
-          phone: profile.phone || '',
-          email: user.email,
-          id: user.id,
-          address: profile.address || '',
-          created_at: '',
-          updated_at: ''
-        });
-      }
+      await profileApi.update(user.id, {
+        first_name: profile.firstName || (profile.name?.split(' ')[0] ?? ''),
+        last_name: profile.lastName || (profile.name?.split(' ').slice(1).join(' ') ?? ''),
+        phone: profile.phone || '',
+        email: user.email,
+        id: user.id,
+        address: profile.address || '',
+        avatar_url: profile.avatar_url || '',
+        created_at: '',
+        updated_at: ''
+      });
 
       setUser({
         ...user,
         ...profile,
+        name: fullName,
       });
 
       console.log('Profile updated successfully for user:', user.id);

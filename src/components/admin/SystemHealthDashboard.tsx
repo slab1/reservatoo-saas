@@ -272,7 +272,7 @@ export function SystemHealthDashboard() {
                     <div className="text-center p-4 border rounded-lg">
                       <div className="text-lg font-semibold">Hit Rate</div>
                       <div className="text-2xl font-bold text-green-600">
-                        {cacheStats.hitRate.toFixed(1)}%
+                        {cacheStats.hitRate?.toFixed(1) ?? '0.0'}%
                       </div>
                     </div>
                     <div className="text-center p-4 border rounded-lg">
