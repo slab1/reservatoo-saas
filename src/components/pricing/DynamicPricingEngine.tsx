@@ -68,11 +68,7 @@ export function DynamicPricingEngine({ restaurantId }: DynamicPricingEngineProps
     demandLevel: 'medium' as 'low' | 'medium' | 'high'
   });
 
-  useEffect(() => {
-    calculateCurrentPricing();
-  }, [rules, basePrice, enabled]);
-
-  const calculateCurrentPricing = () => {
+  const calculateCurrentPricing = useCallback(() => {
     if (!enabled) {
       setCurrentPricing({
         currentPrice: basePrice,
@@ -97,18 +93,20 @@ export function DynamicPricingEngine({ restaurantId }: DynamicPricingEngineProps
       let shouldApply = false;
       
       switch (rule.type) {
-        case 'time_based':
+        case 'time_based': {
           const startHour = parseInt(rule.conditions.startTime.split(':')[0]);
           const endHour = parseInt(rule.conditions.endTime.split(':')[0]);
           const isWeekend = currentDay === 5 || currentDay === 6;
           shouldApply = currentHour >= startHour && currentHour <= endHour && isWeekend;
           break;
+        }
           
-        case 'demand_based':
+        case 'demand_based': {
           // Simulate occupancy check
           const occupancy = Math.random() * 100;
           shouldApply = occupancy > rule.conditions.occupancyThreshold;
           break;
+        }
           
         case 'event_based':
           // Simulate event detection
@@ -136,7 +134,11 @@ export function DynamicPricingEngine({ restaurantId }: DynamicPricingEngineProps
       projectedRevenue: Math.round(finalPrice * 45 * 100) / 100, // Assume slight reduction in covers due to higher price
       demandLevel
     });
-  };
+  }, [basePrice, enabled, rules]);
+
+  useEffect(() => {
+    calculateCurrentPricing();
+  }, [calculateCurrentPricing]);
 
   const toggleRule = (ruleId: string) => {
     setRules(prev => prev.map(rule => 

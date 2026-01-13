@@ -39,10 +39,11 @@ export function useSecurity(): SecurityHookResult {
 export function useInputSanitization() {
   const sanitizeInput = useCallback((input: string, type: 'html' | 'url' | 'text' = 'text') => {
     switch (type) {
-      case 'html':
+      case 'html': {
         const div = document.createElement('div');
         div.textContent = input;
         return div.innerHTML;
+      }
       case 'url':
         try {
           const url = new URL(input);
@@ -51,7 +52,7 @@ export function useInputSanitization() {
           return '#';
         }
       default:
-        return input.replace(/[<>\"'&]/g, (char) => {
+        return input.replace(/[<>"'&]/g, (char) => {
           const entities: Record<string, string> = {
             '<': '&lt;',
             '>': '&gt;',

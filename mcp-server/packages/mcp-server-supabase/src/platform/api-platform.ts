@@ -541,18 +541,21 @@ export function createSupabaseApiPlatform(
       projectId: string,
       options: DeployEdgeFunctionOptions
     ) {
-      let {
+      const parsedOptions = deployEdgeFunctionOptionsSchema.parse(options);
+      const {
         name,
         entrypoint_path,
-        import_map_path,
         verify_jwt,
         files: inputFiles,
-      } = deployEdgeFunctionOptionsSchema.parse(options);
+      } = parsedOptions;
+      let { import_map_path } = parsedOptions;
 
       let existingEdgeFunction: EdgeFunction | undefined;
       try {
         existingEdgeFunction = await functions.getEdgeFunction(projectId, name);
-      } catch (error) {}
+      } catch (error) {
+        // Ignore error if function doesn't exist
+      }
 
       const import_map_file = inputFiles.find((file) =>
         ['deno.json', 'import_map.json'].includes(file.name)

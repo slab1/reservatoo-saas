@@ -120,7 +120,7 @@ export class EnhancedErrorHandler {
       return;
     }
 
-    let userMessage = this.getUserFriendlyMessage(message);
+    const userMessage = this.getUserFriendlyMessage(message);
     
     switch (severity) {
       case 'critical':

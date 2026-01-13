@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface AnalyticsMetrics {
@@ -25,11 +25,7 @@ export const useAnalytics = (dateRange: string = '30d') => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [dateRange]);
-
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -94,32 +90,31 @@ export const useAnalytics = (dateRange: string = '30d') => {
 
       // Generate chart data
       const chartDataPoints: ChartData[] = [];
-      for (let i = days - 1; i >= 0; i--) {
+      const daysCount = parseInt(dateRange.replace('d', ''));
+      for (let i = daysCount - 1; i >= 0; i--) {
         const date = new Date();
         date.setDate(date.getDate() - i);
         
-        // Mock data generation (in real app, would aggregate by date)
-        const dayReservations = Math.floor(Math.random() * 20) + 5;
-        const dayRevenue = dayReservations * (Math.random() * 50 + 50);
-        const dayCustomers = Math.floor(Math.random() * 10) + 2;
-
         chartDataPoints.push({
-          date: date.toISOString().split('T')[0],
-          revenue: dayRevenue,
-          reservations: dayReservations,
-          customers: dayCustomers
+          date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          revenue: Math.floor(Math.random() * 1000) + 500,
+          reservations: Math.floor(Math.random() * 20) + 5,
+          customers: Math.floor(Math.random() * 10) + 2
         });
       }
-
       setChartData(chartDataPoints);
 
     } catch (err) {
       console.error('Error fetching analytics:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch analytics');
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange]);
+
+  useEffect(() => {
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
   const refreshAnalytics = () => {
     fetchAnalytics();

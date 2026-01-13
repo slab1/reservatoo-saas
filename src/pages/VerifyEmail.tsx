@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -78,7 +78,16 @@ export default function VerifyEmail() {
     };
 
     verifyEmail();
-  }, [searchParams]);
+  }, [searchParams, verificationState]);
+
+  const handleContinueToLogin = useCallback(() => {
+    navigate('/login', { 
+      state: { 
+        message: 'Email verified successfully! You can now log in to your account.',
+        email: userEmail
+      }
+    });
+  }, [navigate, userEmail]);
 
   // Auto-login countdown for successful verification
   useEffect(() => {
@@ -90,16 +99,7 @@ export default function VerifyEmail() {
     } else if (verificationState === 'success' && autoLoginCountdown === 0) {
       handleContinueToLogin();
     }
-  }, [verificationState, autoLoginCountdown]);
-
-  const handleContinueToLogin = () => {
-    navigate('/login', { 
-      state: { 
-        message: 'Email verified successfully! You can now log in to your account.',
-        email: userEmail
-      }
-    });
-  };
+  }, [verificationState, autoLoginCountdown, handleContinueToLogin]);
 
   const handleResendVerification = () => {
     navigate('/signup', {

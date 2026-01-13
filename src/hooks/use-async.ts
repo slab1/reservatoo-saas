@@ -52,7 +52,8 @@ export function useAsync<T>(
         onError?.(errorObj);
       }
     }
-  }, deps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asyncFunction, onSuccess, onError, ...deps]);
 
   useEffect(() => {
     if (immediate) {

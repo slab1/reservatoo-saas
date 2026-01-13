@@ -74,7 +74,7 @@ class MemoryOptimizer {
     const originalSetInterval = window.setInterval.bind(window);
     
     // Override in a way that preserves type safety
-    const timeoutTracker = (handler: Function, timeout?: number, ...args: any[]) => {
+    const timeoutTracker = (handler: (...args: any[]) => void, timeout?: number, ...args: any[]) => {
       const timeoutId = originalSetTimeout(() => {
         this.timeouts.delete(timeoutId as any);
         handler(...args);
@@ -84,7 +84,7 @@ class MemoryOptimizer {
       return timeoutId;
     };
 
-    const intervalTracker = (handler: Function, timeout?: number, ...args: any[]) => {
+    const intervalTracker = (handler: (...args: any[]) => void, timeout?: number, ...args: any[]) => {
       const intervalId = originalSetInterval(handler, timeout, ...args);
       this.intervals.add(intervalId as any);
       return intervalId;

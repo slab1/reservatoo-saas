@@ -16,12 +16,16 @@ import { toast } from 'sonner';
 interface WaitlistEntry {
   id: string;
   name: string;
+  restaurant_id: string;
+  user_id: strimg;
   phone: string;
+  position: strimg;
   party_size: number;
   estimated_wait_time?: number;
   special_requests?: string;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   created_at: string;
+  update_at: string;
 }
 
 interface WaitlistManagementProps {
@@ -41,10 +45,10 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
   const queryClient = useQueryClient();
 
   const { data: waitlistEntries = [], isLoading } = useQuery({
-    queryKey: ['waitlist', restaurantId],
+    queryKey: ['waitlist_entries', restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist_entries')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .eq('status', 'waiting')
@@ -59,7 +63,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
   const addToWaitlistMutation = useMutation({
     mutationFn: async (entry: typeof newEntry) => {
       const { data, error } = await supabase
-        .from('waitlist')
+        .from('waitlist_entries')
         .insert({
           restaurant_id: restaurantId,
           name: entry.name,
@@ -76,7 +80,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['waitlist_entries', restaurantId] });
       setIsAddDialogOpen(false);
       setNewEntry({
         name: '',
@@ -85,30 +89,30 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         estimated_wait_time: 30,
         special_requests: ''
       });
-      toast.success('Added to waitlist successfully');
+      toast.success('Added to waitlist_entries successfully');
     },
     onError: (error) => {
-      toast.error('Failed to add to waitlist: ' + error.message);
+      toast.error('Failed to add to waitlist_entries: ' + error.message);
     }
   });
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: WaitlistEntry['status'] }) => {
       const { error } = await supabase
-        .from('waitlist')
+        .from('waitlist_entries')
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id);
 
       if (error) throw error;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['waitlist_entries', restaurantId] });
       const statusMsg = variables.status === 'seated' ? 'seated' : 
                        variables.status === 'cancelled' ? 'cancelled' : 'marked as no-show';
       toast.success(`Customer ${statusMsg} successfully`);
     },
     onError: (error) => {
-      toast.error('Failed to update waitlist: ' + error.message);
+      toast.error('Failed to update waitlist_entries: ' + error.message);
     }
   });
 
@@ -219,7 +223,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
           </Dialog>
         </CardTitle>
         <CardDescription>
-          Manage customer waitlist and seating
+          Manage customer waitlist_entries and seating
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -241,7 +245,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         ) : waitlistEntries.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Clock className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
-            <p>No customers on waitlist</p>
+            <p>No customers on waitlist_entries</p>
             <p className="text-sm">Add customers as they arrive</p>
           </div>
         ) : (

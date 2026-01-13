@@ -39,12 +39,15 @@ export const ensureStorageBuckets = async () => {
 
         }
         console.log('Created restaurant-images bucket:', data);
-      } catch (storageError) { throw storageError; }
+      } catch (storageError) { 
+        // Log and re-throw the storage-specific error
+        console.error('Storage bucket creation failed:', storageError);
+        throw storageError; 
+      }
     }
   } catch (error) {
-    // Re-throw the error, this is not for the row level error,
-    // since that is handled above
-    console.error('Error checking or creating storage buckets:', error);
+    // Already logged in the inner catch or above, but we log the final failure here
+    console.error('Error in ensureStorageBuckets:', error);
     throw error;
   }
 };

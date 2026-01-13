@@ -168,7 +168,7 @@ class SecurityHardening {
 
     try {
       for (const key in localStorage) {
-        if (localStorage.hasOwnProperty(key)) {
+        if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
           const isSensitive = sensitivePatterns.some(pattern => 
             pattern.test(key) || pattern.test(localStorage[key] || '')
           );

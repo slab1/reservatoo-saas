@@ -57,7 +57,7 @@ export function AdvancedRestaurantSearch({
   const { latitude, longitude, requestLocation, calculateDistance } = useGeolocation();
 
   const filteredRestaurants = useMemo(() => {
-    let results = restaurants.filter(restaurant => {
+    const results = restaurants.filter(restaurant => {
       // Text search
       if (filters.query) {
         const query = filters.query.toLowerCase();

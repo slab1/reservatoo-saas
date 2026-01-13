@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+import { supabase } from "@/integerations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Container } from "@/components/ui/container";
@@ -237,6 +238,8 @@ export default function RestaurantOwnerDashboard() {
               totalReservations={overviewStats.reservations}
               pendingReservations={overviewStats.pendingReservations}
               reservations={reservations as any}
+              onRestaurantSelect={(restaurant) =>
+                setSelectedRestaurant(restaurant)}
               onTabChange={setActiveTab}
               onRestaurantSelect={setSelectedRestaurant}
             />

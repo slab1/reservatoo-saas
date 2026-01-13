@@ -397,7 +397,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
                     render={({ field }) => (
                       <FormItem className="flex flex-col">
                         <FormLabel>Start Date</FormLabel>
-                        <DatePicker date={field.value} setDate={(date) => field.onChange(date || new Date())} />
+                        <DatePicker date={field.value} onSelect={(date) => field.onChange(date || new Date())} />
                         <FormMessage />
                       </FormItem>
                     )}

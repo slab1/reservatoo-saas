@@ -19,7 +19,7 @@ export function usePagination({
     if (initialPage !== currentPage) {
       setCurrentPage(initialPage);
     }
-  }, [initialPage]);
+  }, [initialPage, currentPage]);
 
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 

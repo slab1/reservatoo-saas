@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,7 +51,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   const [guestCount, setGuestCount] = useState<string>('15');
   
   // Dynamic time slots based on restaurant operating hours
-  const getAvailableTimes = () => {
+  const timeSlots = useMemo(() => {
     if (!restaurant) return ['17:00', '18:00', '19:00', '20:00', '21:00'];
     
     let openingHours = restaurant.opening_hours;
@@ -97,9 +97,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     }
 
     return times.length > 0 ? times : ['17:00', '18:00', '19:00', '20:00', '21:00'];
-  };
-
-  const timeSlots = getAvailableTimes();
+  }, [restaurant, eventDate]);
 
   // Ensure a valid time is selected when date or restaurant changes
   useEffect(() => {
@@ -148,18 +146,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   }, [restaurant]);
   const [quoteEstimate, setQuoteEstimate] = useState<number | null>(null);
   
-  useEffect(() => {
-    // Auto-fill contact info if user is logged in
-    if (user) {
-      setContactName(user.name || '');
-      setContactEmail(user.email || '');
-    }
-    
-    // Calculate estimated quote based on selections
-    calculateQuoteEstimate();
-  }, [user, guestCount, eventType, specialServices]);
-  
-  const calculateQuoteEstimate = () => {
+  const calculateQuoteEstimate = useCallback(() => {
     if (!guestCount) return;
     
     // Determine base rate per person based on restaurant price level
@@ -186,7 +173,18 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     
     // Deposit is 20% of estimated total
     setDepositAmount(Math.round(baseRate * 0.2));
-  };
+  }, [guestCount, restaurant, eventType, specialServices]);
+
+  useEffect(() => {
+    // Auto-fill contact info if user is logged in
+    if (user) {
+      setContactName(user.name || '');
+      setContactEmail(user.email || '');
+    }
+    
+    // Calculate estimated quote based on selections
+    calculateQuoteEstimate();
+  }, [user, calculateQuoteEstimate]);
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

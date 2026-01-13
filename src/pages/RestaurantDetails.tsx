@@ -9,7 +9,7 @@ import restaurantApi from "@/api/restaurant";
 import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { RestaurantLocationMap } from "@/components/maps/RestaurantLocationMap";
-import { RestaurantGalleryCarousel } from "@/components/restaurants/RestaurantGalleryCarousel";
+import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel.tsx";
 import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
 import { RestaurantSearch } from "@/components/RestaurantSearch";
 import { Skeleton } from "@/components/ui/skeleton";

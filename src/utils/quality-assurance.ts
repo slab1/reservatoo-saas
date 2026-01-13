@@ -332,8 +332,8 @@ class QualityAssurance {
     try {
       let totalSize = 0;
       for (const key in localStorage) {
-        if (localStorage.hasOwnProperty(key)) {
-          totalSize += localStorage[key].length + key.length;
+        if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
+          totalSize += (localStorage[key]?.length || 0) + key.length;
         }
       }
 

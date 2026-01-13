@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -50,16 +50,16 @@ export function VisualTableSelector({
   onSelectTable,
   className
 }: VisualTableSelectorProps) {
-  const [tables, setTables] = useState<(Table & { x: number; y: number })[]>([]);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
 
   // Assign positions to tables
-  useEffect(() => {
-    const tablesWithPositions = availableTables.map(table => {
+  const tables = useMemo(() => {
+    return availableTables.map(table => {
       // Use predefined positions or default to random positions within bounds
+      // Use a seed-based approach or fixed mapping to avoid re-randomizing on every render
       const position = TABLE_POSITIONS[table.table_number] || {
-        x: Math.floor(Math.random() * 80) + 10,
-        y: Math.floor(Math.random() * 80) + 10
+        x: Math.floor(Math.abs(Math.sin(parseInt(table.id.substring(0, 8), 16) || 0)) * 80) + 10,
+        y: Math.floor(Math.abs(Math.cos(parseInt(table.id.substring(0, 8), 16) || 0)) * 80) + 10
       };
 
       return {
@@ -68,17 +68,18 @@ export function VisualTableSelector({
         y: position.y
       };
     });
-    
-    setTables(tablesWithPositions);
-    
-    // Set initial section if we have tables
-    if (tablesWithPositions.length > 0 && !selectedSection) {
-      const sections = Array.from(new Set(tablesWithPositions.map(t => t.section).filter(Boolean)));
-      if (sections.length > 0) {
-        setSelectedSection(sections[0]);
+  }, [availableTables]);
+
+  // Set initial section if we have tables
+  useEffect(() => {
+    if (tables.length > 0 && !selectedSection) {
+      const availableSections = Array.from(new Set(tables.map(t => t.section).filter(Boolean)));
+      if (availableSections.length > 0) {
+        setSelectedSection(availableSections[0] as string);
       }
     }
-  }, [availableTables]);
+    // Only run when tables change to set initial section if none selected
+  }, [tables, selectedSection]);
 
   // Get unique sections from tables
   const sections = Array.from(new Set(tables.map(t => t.section).filter(Boolean)));

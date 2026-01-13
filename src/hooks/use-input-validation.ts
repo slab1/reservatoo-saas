@@ -51,8 +51,8 @@ export function useInputValidation() {
       
       // Phone validation
       if (rules.phone) {
-        const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-        if (!phoneRegex.test(value.replace(/[\s\-\(\)]/g, ''))) {
+        const phoneRegex = /^[+]?[1-9][\d]{0,15}$/;
+        if (!phoneRegex.test(value.replace(/[\s\-()]/g, ''))) {
           errors.push('Invalid phone number format');
         }
       }

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { Restaurant } from '@/api/types';
 import { tableApi } from '@/api/table';
@@ -23,14 +23,7 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
   const [reservationId, setReservationId] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'completed' | 'failed'>('pending');
   
-  // Check availability when date, time, or guests change
-  useEffect(() => {
-    if (date && time && guests && step >= 3) {
-      checkAvailability();
-    }
-  }, [date, time, guests, step]);
-  
-  const checkAvailability = async () => {
+  const checkAvailability = useCallback(async () => {
     if (!date) {
       toast.error('Please select a date');
       return;
@@ -63,7 +56,14 @@ export const useReservationForm = ({ restaurant }: UseReservationFormProps) => {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [date, time, guests, restaurant.locations]);
+
+  // Check availability when date, time, or guests change
+  useEffect(() => {
+    if (date && time && guests && step >= 3) {
+      checkAvailability();
+    }
+  }, [date, time, guests, step, checkAvailability]);
   
   const nextStep = () => {
     if (step === 3 && availableTables.length === 0) {

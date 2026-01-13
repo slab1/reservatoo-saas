@@ -114,7 +114,7 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
         image_url: finalImageUrl || "/placeholder.svg",
         cuisine: cuisine.trim(),
         price: price || "$$",
-        features: selectedFeatures,
+        features: selectedFeatures.join('.'),
         rating: parseFloat(rating) || 4.0,
         admin_id: adminId,
         opening_hours: openingHours

@@ -73,7 +73,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
         cuisine: data.cuisine,
         price: data.price,
         image_url: data.image_url || null,
-        features: data.features,
+        features: data.features,jion('.'),
         opening_hours: data.opening_hours,
       });
 

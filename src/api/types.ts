@@ -162,6 +162,7 @@ export interface Profile {
 export interface Restaurant {
   id: string;
   name: string;
+  slug?: string;
   cuisine: string;
   description?: string;
   price: string;
@@ -718,4 +719,18 @@ export interface StripePaymentMethod {
       country?: string;
     };
   };
+}
+
+export interface WaitlistEntry{
+  id: string;
+  restaurant: string;
+  user_id?: string;
+  customer_id?: string;
+  party_size: number;
+  phone?: string;
+  position?: number;
+  estimated_wait_time?: number;
+  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
+  create_at: string;
+  update_at?: string;
 }

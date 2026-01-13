@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,11 +30,7 @@ export function TransactionHistory({ restaurantId }: TransactionHistoryProps) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
 
-  useEffect(() => {
-    loadTransactions();
-  }, [restaurantId, statusFilter, typeFilter]);
-
-  const loadTransactions = async () => {
+  const loadTransactions = useCallback(async () => {
     try {
       setLoading(true);
       const data = await restaurantPaymentApi.getTransactionHistory(
@@ -58,7 +54,11 @@ export function TransactionHistory({ restaurantId }: TransactionHistoryProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [restaurantId, statusFilter, typeFilter]);
+
+  useEffect(() => {
+    loadTransactions();
+  }, [loadTransactions]);
 
   const filteredTransactions = transactions.filter(transaction =>
     transaction.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TrendingUp, TrendingDown, DollarSign, CreditCard, RefreshCw } from "lucide-react";
@@ -27,11 +27,7 @@ export function RevenueMetrics({ restaurantId }: RevenueMetricsProps) {
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadRevenueData();
-  }, [restaurantId, period]);
-
-  const loadRevenueData = async () => {
+  const loadRevenueData = useCallback(async () => {
     try {
       setLoading(true);
       const data = await restaurantPaymentApi.getRevenueAnalytics(restaurantId, period);
@@ -49,7 +45,11 @@ export function RevenueMetrics({ restaurantId }: RevenueMetricsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [restaurantId, period]);
+
+  useEffect(() => {
+    loadRevenueData();
+  }, [loadRevenueData]);
 
   if (loading) {
     return (

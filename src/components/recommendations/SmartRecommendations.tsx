@@ -32,11 +32,7 @@ export const SmartRecommendations: React.FC<RecommendationProps> = ({
   const [recommendations, setRecommendations] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchRecommendations();
-  }, [userId]);
-
-  const fetchRecommendations = async () => {
+  const fetchRecommendations = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -100,24 +96,31 @@ export const SmartRecommendations: React.FC<RecommendationProps> = ({
         },
         {
           id: '6',
-          name: 'Taco Libre',
-          cuisine: 'Mexican',
+          name: 'The Burger Joint',
+          cuisine: 'American',
           rating: 4.4,
           image_url: '/api/placeholder/300/200',
           price: '$',
-          distance: '0.7 miles',
+          distance: '0.3 miles',
           estimated_wait: '5-10 min',
-          recommendation_reason: 'Quick bite, perfect for lunch'
+          recommendation_reason: 'Quick bite near you'
         }
       ];
 
+      // Simulate network delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
       setRecommendations(mockRecommendations.slice(0, limit));
     } catch (error) {
       console.error('Error fetching recommendations:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [limit]);
+
+  useEffect(() => {
+    fetchRecommendations();
+  }, [userId, fetchRecommendations]);
 
   const getRecommendationIcon = (reason: string) => {
     if (reason.includes('trending') || reason.includes('Trending')) {

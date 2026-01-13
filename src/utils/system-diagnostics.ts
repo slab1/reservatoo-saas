@@ -82,8 +82,8 @@ class SystemDiagnostics {
     const getStorageSize = (storage: Storage) => {
       let total = 0;
       for (const key in storage) {
-        if (storage.hasOwnProperty(key)) {
-          total += storage[key].length + key.length;
+        if (Object.prototype.hasOwnProperty.call(storage, key)) {
+          total += (storage[key]?.length || 0) + key.length;
         }
       }
       return total;

@@ -198,13 +198,13 @@ export function useRealtimeNotifications() {
           filter: `user_id=eq.${user.id}`
         },
         (payload) => {
-          const { new: newRecord, old: oldRecord } = payload;
+          const { new: newRecord } = payload;
           
-          if (newRecord.owner_response && !oldRecord.owner_response) {
+          if (newRecord.response && !payload.old.response) {
             addNotification({
               type: 'review_response',
-              title: 'Restaurant Responded to Your Review',
-              message: 'The restaurant owner has responded to your review.',
+              title: 'New Response to Your Review',
+              message: `A restaurant has responded to your review.`,
               data: newRecord
             });
           }
@@ -217,7 +217,7 @@ export function useRealtimeNotifications() {
       supabase.removeChannel(waitlistChannel);
       supabase.removeChannel(reviewChannel);
     };
-  }, [user, addNotification]);
+  }, [user, addNotification, requestNotificationPermission]);
 
   return {
     notifications,
