@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { supabase } from "@/integerations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Container } from "@/components/ui/container";
@@ -241,7 +240,6 @@ export default function RestaurantOwnerDashboard() {
               onRestaurantSelect={(restaurant) =>
                 setSelectedRestaurant(restaurant)}
               onTabChange={setActiveTab}
-              onRestaurantSelect={setSelectedRestaurant}
             />
 
             <QuickActions
