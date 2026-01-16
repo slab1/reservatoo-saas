@@ -62,9 +62,18 @@ export default function RestaurantOwnerDashboard() {
         
         if (error) throw error;
         
-        setRestaurants(userRestaurants || []);
-        if (userRestaurants && userRestaurants.length > 0) {
-          setSelectedRestaurant(userRestaurants[0]);
+        // Transform data to match Restaurant type
+        const transformedRestaurants = (userRestaurants || []).map((r: any) => ({
+          ...r,
+          locations: r.locations?.map((loc: any) => ({
+            ...loc,
+            address: loc.address as string | { street?: string; city?: string; state?: string; zip?: string; country?: string }
+          }))
+        })) as Restaurant[];
+        
+        setRestaurants(transformedRestaurants);
+        if (transformedRestaurants.length > 0) {
+          setSelectedRestaurant(transformedRestaurants[0]);
         }
       } catch (error) {
         console.error("Error fetching restaurants:", error);
@@ -237,8 +246,10 @@ export default function RestaurantOwnerDashboard() {
               totalReservations={overviewStats.reservations}
               pendingReservations={overviewStats.pendingReservations}
               reservations={reservations as any}
-              onRestaurantSelect={(restaurant) =>
-                setSelectedRestaurant(restaurant)}
+              onRestaurantSelect={(restaurant) => {
+                const fullRestaurant = restaurants.find(r => r.id === restaurant.id);
+                if (fullRestaurant) setSelectedRestaurant(fullRestaurant);
+              }}
               onTabChange={setActiveTab}
             />
 

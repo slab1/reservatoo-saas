@@ -63,18 +63,30 @@ export const waitlistApi = {
   },
 
   // Create a new waitlist entry
-  create: async (entry: Omit<WaitlistEntry, "id" | "jion_time" | "seated_time">): Promise<WaitlistEntry | null> => {
+  create: async (entry: Partial<WaitlistEntry> & { restaurant_id: string; party_size: number; status: WaitlistEntry['status'] }): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await (supabase as any)
-        .from("waitlist")
-        .insert({ ...entry, status: "waiting" })
+      const { data, error } = await supabase
+        .from("waitlist_entries")
+        .insert({ 
+          restaurant_id: entry.restaurant_id,
+          party_size: entry.party_size,
+          phone: entry.phone_number,
+          estimated_wait_time: entry.quoted_wait_time,
+          customer_id: entry.customer_id,
+          status: entry.status || "waiting"
+        })
         .select()
         .single();
 
       if (error) throw error;
       return data ? {
-        ...data,
-        status: data.status as WaitlistEntry['status']
+        id: data.id,
+        restaurant_id: data.restaurant_id,
+        customer_id: data.customer_id,
+        party_size: data.party_size,
+        status: data.status as WaitlistEntry['status'],
+        quoted_wait_time: data.estimated_wait_time,
+        phone_number: data.phone
       } : null;
     } catch (error) {
       handleApiError(error);

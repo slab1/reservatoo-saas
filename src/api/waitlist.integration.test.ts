@@ -9,8 +9,7 @@ async function runWaitlistIntegrationTests() {
     party_size: 2,
     status: 'waiting',
     quoted_wait_time: 15,
-    notification_sent: false,
-    notes: 'Test entry',
+    phone_number: '555-1234'
   });
   console.log('Create:', entry);
 
