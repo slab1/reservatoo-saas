@@ -15,17 +15,18 @@ import { toast } from 'sonner';
 
 interface WaitlistEntry {
   id: string;
-  name: string;
+  name?: string;
   restaurant_id: string;
-  user_id: strimg;
-  phone: string;
-  position: strimg;
+  user_id?: string;
+  customer_id?: string;
+  phone?: string;
+  position?: number;
   party_size: number;
   estimated_wait_time?: number;
   special_requests?: string;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   created_at: string;
-  update_at: string;
+  updated_at?: string;
 }
 
 interface WaitlistManagementProps {

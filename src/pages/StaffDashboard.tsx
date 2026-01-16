@@ -95,7 +95,7 @@ export default function StaffDashboard() {
       if (!user) return null;
       const { data, error } = await supabase
         .from('restaurant_staff')
-        .select('restaurant_id, location_id')
+        .select('restaurant_id')
         .eq('user_id', user.id);
       
       if (error) throw error;
@@ -612,7 +612,7 @@ export default function StaffDashboard() {
           <TabsContent value="tables" className="space-y-6">
             <TableManagementDashboard
               restaurantId={staffContext.restaurant_id}
-              locationId={staffContext.location_id || ''}
+              locationId={''}
             />
           </TabsContent>
         </Tabs>

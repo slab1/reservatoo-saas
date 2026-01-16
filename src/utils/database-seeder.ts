@@ -153,7 +153,7 @@ export class DatabaseSeeder {
       return;
     }
 
-    const { error } = await supabase.from(tableName).upsert(data);
+    const { error } = await (supabase as any).from(tableName).upsert(data);
     
     if (error) {
       this.log(`Error seeding ${tableName}: ${error.message}`);
