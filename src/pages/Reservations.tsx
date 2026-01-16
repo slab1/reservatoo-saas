@@ -1,22 +1,25 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { Reservation } from "@/api/types";
 import { ReservationStatus } from "@/components/ReservationStatus";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Users, MapPin } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
 
 export default function ReservationsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const { 
     data: reservationsData = [], 
@@ -126,7 +129,7 @@ export default function ReservationsPage() {
                   <div className="flex justify-between items-start">
                     <div>
                       <CardTitle className="text-xl">
-                        {reservation.location?.restaurant?.name || "Restaurant"}
+                        {reservation.restaurant?.name || "Restaurant"}
                       </CardTitle>
                       <CardDescription>
                         Reservation ID: {reservation.id.slice(0, 8)}...
@@ -192,12 +195,35 @@ export default function ReservationsPage() {
                     </p>
                     
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => navigate(`/reservation/${reservation.id}`)}
+                      >
                         View Details
                       </Button>
-                      {reservation.status === "pending" && (
-                        <Button variant="destructive" size="sm">
-                          Cancel
+                      {(reservation.status === "pending" || reservation.status === "confirmed") && (
+                        <Button 
+                          variant="destructive" 
+                          size="sm"
+                          disabled={cancellingId === reservation.id}
+                          onClick={async () => {
+                            if (window.confirm("Are you sure you want to cancel this reservation?")) {
+                              setCancellingId(reservation.id);
+                              try {
+                                await reservationApi.cancel(reservation.id);
+                                toast.success("Reservation cancelled successfully");
+                                refetch();
+                              } catch (error) {
+                                console.error("Error cancelling reservation:", error);
+                                toast.error("Failed to cancel reservation");
+                              } finally {
+                                setCancellingId(null);
+                              }
+                            }
+                          }}
+                        >
+                          {cancellingId === reservation.id ? "Cancelling..." : "Cancel"}
                         </Button>
                       )}
                     </div>
