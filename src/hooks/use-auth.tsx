@@ -19,6 +19,7 @@ export type UserType = {
   address?: string;
   reservations?: any[];
   createdAt?: string;
+  is_admin?: boolean;
 } | null;
 
 // Export UserType as UserDetailsType for backward compatibility

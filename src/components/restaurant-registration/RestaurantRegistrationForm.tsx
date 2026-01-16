@@ -12,8 +12,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { Upload, MapPin, Clock, Users, Star } from "lucide-react";
+import { Upload, MapPin, Clock, Users, Star, Info } from "lucide-react";
 import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
+import { ImageUpload } from "@/components/ui/image-upload";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type RestaurantRegistrationFormProps = {
   onSuccess: () => void;
@@ -22,6 +24,7 @@ type RestaurantRegistrationFormProps = {
 };
 
 const locationSchema = z.object({
+  locationName: z.string().min(2, "Location name is required (e.g. Main, Downtown)"),
   country: z.string().min(2, "Country is required"),
   address: z.string().min(5, "Please provide a complete address"),
   city: z.string().min(2, "City is required"),
@@ -61,6 +64,7 @@ const locationSchema = z.object({
 
 const registrationSchema = z.object({
   restaurantName: z.string().min(2, "Restaurant name must be at least 2 characters"),
+  imageUrl: z.string().optional().or(z.literal("")),
   cuisine: z.string().min(1, "Please select a cuisine type"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   capacity: z.number().min(1, "Capacity must be at least 1"),
@@ -91,6 +95,31 @@ function LocationFields({ idx, form }: {
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name={`locations.${idx}.locationName` as const}
+          render={({ field }) => (
+            <FormItem className="md:col-span-2">
+              <FormLabel className="flex items-center gap-2">
+                Location Name
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-4 w-4 text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>e.g. Main Branch, Downtown, North Side</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. Main Location" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name={`locations.${idx}.country` as const}
@@ -295,12 +324,19 @@ export function RestaurantRegistrationForm({
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     defaultValues: {
+      restaurantName: "",
+      imageUrl: "",
+      cuisine: "",
+      description: "",
+      capacity: 50,
+      priceRange: "$$",
       features: [],
       marketingOptIn: true,
       termsAccepted: false,
       locations: [
         {
-          country: "",
+          locationName: "Main Location",
+          country: "US",
           address: "",
           city: "",
           state: "",
@@ -330,21 +366,37 @@ export function RestaurantRegistrationForm({
     }
 
     setIsSubmitting(true);
+    setLoading(true);
     try {
       // Create restaurant
-      const slug = data.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const { data: restaurant, error: restaurantError } = await (supabase as any)
+      const baseSlug = data.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
+      
+      // Use the first location as the primary contact info for the restaurant
+      const primaryLoc = data.locations[0];
+      
+      const { data: restaurant, error: restaurantError } = await supabase
         .from("restaurants")
         .insert({
           name: data.restaurantName,
           cuisine: data.cuisine,
+          cuisine_type: data.cuisine,
+          cuisine_type_raw: [data.cuisine],
           description: data.description,
           price: data.priceRange,
-          features: data.features,
+          features: data.features.join(','),
           capacity: data.capacity,
           seating_capacity: data.capacity,
+          image_url: data.imageUrl || null,
           admin_id: user.id,
-          slug: `${slug}-${Math.random().toString(36).substring(2, 7)}`,
+          slug: slug,
+          is_active: true,
+          // Add primary location info to restaurant record for redundancy/easy access
+          phone: primaryLoc.phone,
+          email: primaryLoc.email,
+          website: primaryLoc.website,
+          country_code: primaryLoc.country,
+          address: primaryLoc.address,
         })
         .select()
         .single();
@@ -354,19 +406,31 @@ export function RestaurantRegistrationForm({
       // Insert locations
       const locationData = data.locations.map((loc, index) => ({
         restaurant_id: restaurant.id,
+        location_name: loc.locationName,
         country: loc.country,
-        address: { street: loc.address, city: loc.city, state: loc.state, zip: loc.postalCode },
+        address: { 
+          street: loc.address, 
+          city: loc.city, 
+          state: loc.state, 
+          zip: loc.postalCode,
+          country: loc.country 
+        },
         city: loc.city,
         state: loc.state,
+        zip: loc.postalCode,
         zip_code: loc.postalCode,
+        phone: loc.phone,
         phone_number: loc.phone,
         email: loc.email,
         website: loc.website,
-        operating_hours: loc.operatingHours,
+        operating_hours: loc.operatingHours as any,
+        opening_hours: loc.operatingHours as any,
         is_main_location: index === 0,
+        is_primary: index === 0,
+        admin_id: user.id,
       }));
 
-      const { error: locationsError } = await (supabase as any)
+      const { error: locationsError } = await supabase
         .from("restaurant_locations")
         .insert(locationData);
 
@@ -374,9 +438,13 @@ export function RestaurantRegistrationForm({
 
       // Add to marketing if opted in
       if (data.marketingOptIn) {
-        await (supabase as any)
+        await supabase
           .from("marketing_subscribers")
-          .upsert({ email: user.email, source: "restaurant_registration" });
+          .upsert({ 
+            email: user.email, 
+            source: "restaurant_registration",
+            restaurant_id: restaurant.id,
+          });
       }
 
       toast({
@@ -386,6 +454,7 @@ export function RestaurantRegistrationForm({
       
       form.reset();
       setCurrentStepLocal(1);
+      setCurrentStep(1);
       onSuccess?.();
     } catch (error: any) {
       console.error("Registration error:", error);
@@ -396,6 +465,7 @@ export function RestaurantRegistrationForm({
       });
     } finally {
       setIsSubmitting(false);
+      setLoading(false);
     }
   };
 
@@ -410,10 +480,12 @@ export function RestaurantRegistrationForm({
       fieldsToValidate = ["features"];
     }
 
-    const isValid = await form.trigger(fieldsToValidate);
+    const isValid = await form.trigger(fieldsToValidate as any);
     
     if (isValid) {
-      setCurrentStepLocal(prev => Math.min(prev + 1, 4));
+      const next = Math.min(currentStep + 1, 4);
+      setCurrentStepLocal(next);
+      setCurrentStep(next);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       toast({
@@ -425,7 +497,9 @@ export function RestaurantRegistrationForm({
   };
 
   const prevStep = () => {
-    setCurrentStepLocal(prev => Math.max(prev - 1, 1));
+    const prev = Math.max(currentStep - 1, 1);
+    setCurrentStepLocal(prev);
+    setCurrentStep(prev);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -459,44 +533,73 @@ export function RestaurantRegistrationForm({
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold">Basic Information</h3>
                   
-                  <FormField
-                    control={form.control}
-                    name="restaurantName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Restaurant Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter your restaurant name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex flex-col md:flex-row gap-6">
+                    <div className="w-full md:w-1/3 space-y-2">
+                      <FormLabel>Restaurant Image</FormLabel>
+                      <FormField
+                        control={form.control}
+                        name="imageUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <ImageUpload
+                                storageBucket="restaurant-images"
+                                storagePath="restaurants"
+                                onImageUrlChange={field.onChange}
+                                initialImageUrl={field.value}
+                                className="w-full"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Upload a high-quality photo of your restaurant or a representative dish.
+                      </p>
+                    </div>
 
-                  <FormField
-                    control={form.control}
-                    name="cuisine"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cuisine Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select cuisine type" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {CUISINE_TYPES.map((cuisine) => (
-                              <SelectItem key={cuisine} value={cuisine}>
-                                {cuisine}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <div className="flex-1 space-y-6">
+                      <FormField
+                        control={form.control}
+                        name="restaurantName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Restaurant Name</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Enter your restaurant name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="cuisine"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cuisine Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select cuisine type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {CUISINE_TYPES.map((cuisine) => (
+                                  <SelectItem key={cuisine} value={cuisine}>
+                                    {cuisine}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
 
                   <FormField
                     control={form.control}
@@ -660,6 +763,22 @@ export function RestaurantRegistrationForm({
                     <Star className="h-5 w-5" />
                     Final Steps
                   </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-lg border border-dashed">
+                    <div>
+                      <h4 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Restaurant Info</h4>
+                      <p className="font-medium">{form.getValues("restaurantName")}</p>
+                      <p className="text-sm">{form.getValues("cuisine")} • {form.getValues("priceRange")}</p>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{form.getValues("description")}</p>
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Locations</h4>
+                      <p className="text-sm font-medium">{form.getValues("locations").length} Location(s)</p>
+                      <p className="text-sm text-muted-foreground">
+                        {form.getValues("locations")[0].city}, {form.getValues("locations")[0].country}
+                      </p>
+                    </div>
+                  </div>
 
                   <FormField
                     control={form.control}

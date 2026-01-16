@@ -1,10 +1,9 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User, Mail, Calendar, LogOut } from 'lucide-react';
+import { User, Mail, Calendar, LogOut, Loader2 } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -15,8 +14,10 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { LoyaltyProgramSummary } from '@/components/profile/LoyaltyProgramSummary';   
 import { Reservation } from '@/api/types';
+import { reservationApi } from '@/api/reservation';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ImageUpload } from '@/components/ui/image-upload';
 
@@ -55,16 +56,10 @@ const ProfileSkeleton = () => (
 
 export default function Profile() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, session, logout, updateUserProfile, isLoading: authLoading, isUserDataLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
-  console.log("Profile page - Auth state:", { 
-    user: !!user, 
-    session: !!session, 
-    authLoading,
-    isUserDataLoading
-  });
   
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -77,38 +72,45 @@ export default function Profile() {
       avatar_url: '',
     },
   });
+
+  const { data: reservations = [], isLoading: reservationsLoading } = useQuery({
+    queryKey: ['user-reservations', user?.id],
+    queryFn: () => user?.id ? reservationApi.getByUserId(user.id) : Promise.resolve([]),
+    enabled: !!user?.id,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => reservationApi.cancel(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-reservations', user?.id] });
+      toast.success('Reservation cancelled successfully');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to cancel reservation');
+    },
+  });
   
   useEffect(() => {
-    console.log("Profile useEffect - Checking auth:", { 
-      user: !!user, 
-      session: !!session, 
-      authLoading,
-      isUserDataLoading
-    });
-    
     // Wait for auth to finish loading
-    if (authLoading) {
+    if (authLoading || isUserDataLoading) {
       return;
     }
     
     // If no session at all, redirect to login
     if (!session) {
-      console.log("No session found, redirecting to login");
       navigate('/login');
       return;
     }
     
-    // If we have user data, set up the form
-    if (user) {
-      console.log("User data available, setting up form");
-      const nameParts = user.name?.split(' ') || [];
+    // If we have user data, set up the form (only if not dirty to avoid overwriting user input)
+    if (user && !form.formState.isDirty) {
       form.reset({
-        firstName: (user as any).first_name || nameParts[0] || '',
-        lastName: (user as any).last_name || nameParts.slice(1).join(' ') || '',
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
-        avatar_url: (user as any).avatar_url || '',
+        avatar_url: user.avatar_url || '',
       });
     }
   }, [user, session, authLoading, isUserDataLoading, navigate, form]);
@@ -119,6 +121,7 @@ export default function Profile() {
     
     try {
       await updateUserProfile(data);
+      form.reset(data); // Mark form as not dirty after successful save
       toast.success('Profile updated successfully!');
     } catch (err) {
       const error = err as Error;
@@ -135,8 +138,14 @@ export default function Profile() {
     navigate('/');
   };
 
+  const handleCancelReservation = (id: string) => {
+    if (window.confirm('Are you sure you want to cancel this reservation?')) {
+      cancelMutation.mutate(id);
+    }
+  };
+
   // Show loading while auth is still loading
-  if (authLoading) {
+  if (authLoading || isUserDataLoading) {
     return (
       <div className="container max-w-4xl mx-auto py-10 px-4">
         <ProfileSkeleton />
@@ -163,22 +172,6 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  // Show user data loading state if still fetching profile
-  if (isUserDataLoading) {
-    return (
-      <div className="container max-w-4xl mx-auto py-10 px-4">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">My Profile</h1>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
-        </div>
-        <ProfileSkeleton />
       </div>
     );
   }
@@ -229,9 +222,9 @@ export default function Profile() {
               <CardContent>
                 <div className="flex flex-col space-y-4">
                   <div className="flex items-center space-x-4">
-                    {(user as any)?.avatar_url ? (
+                    {user.avatar_url ? (
                       <img 
-                        src={(user as any).avatar_url} 
+                        src={user.avatar_url} 
                         alt="Profile avatar" 
                         className="h-12 w-12 rounded-full object-cover"
                       />
@@ -241,20 +234,20 @@ export default function Profile() {
                       </div>
                     )}
                     <div>
-                      <p className="font-medium">{user?.name || user?.email}</p>
-                      <p className="text-sm text-muted-foreground">{user?.role || 'User'}</p>
+                      <p className="font-medium">{user.name || user.email}</p>
+                      <p className="text-sm text-muted-foreground capitalize">{user.role?.replace('_', ' ') || 'User'}</p>
                     </div>
                   </div>
                   
                   <div className="flex items-center pt-4">
                     <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{user?.email}</span>
+                    <span className="text-sm">{user.email}</span>
                   </div>
                   
-                  {user?.phone && (
+                  {user.createdAt && (
                     <div className="flex items-center">
                       <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Member since {new Date(user?.createdAt || '').toLocaleDateString()}</span>
+                      <span className="text-sm">Member since {new Date(user.createdAt).toLocaleDateString()}</span>
                     </div>
                   )}
                 </div>
@@ -405,7 +398,7 @@ export default function Profile() {
                                 <FormControl>
                                   <ImageUpload
                                     storageBucket="avatars"
-                                    storagePath={user?.id || 'anonymous'}
+                                    storagePath={user.id}
                                     initialImageUrl={field.value}
                                     onImageUrlChange={(url) => field.onChange(url || '')}
                                     className="w-32 h-32 mx-auto md:mx-0"
@@ -417,7 +410,12 @@ export default function Profile() {
                           />
                           
                           <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? "Updating profile..." : "Update profile"}
+                            {isLoading ? (
+                              <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Updating profile...
+                              </>
+                            ) : "Update profile"}
                           </Button>
                         </form>
                       </Form>
@@ -436,14 +434,21 @@ export default function Profile() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      {user.reservations && user.reservations.length > 0 ? (
+                      {reservationsLoading ? (
                         <div className="space-y-4">
-                          {user.reservations.map((reservation: Reservation) => (
+                          <Skeleton className="h-24 w-full" />
+                          <Skeleton className="h-24 w-full" />
+                        </div>
+                      ) : reservations.length > 0 ? (
+                        <div className="space-y-4">
+                          {reservations.map((reservation: Reservation) => (
                             <Card key={reservation.id}>
                               <CardContent className="p-4">
                                 <div className="flex items-start justify-between">
                                   <div>
-                                    <h3 className="font-medium">{reservation.location?.restaurant?.name || "Unknown Restaurant"}</h3>
+                                    <h3 className="font-medium">
+                                      {reservation.restaurant?.name || reservation.location?.restaurant?.name || "Unknown Restaurant"}
+                                    </h3>
                                     <div className="flex items-center text-sm text-muted-foreground mt-1">
                                       <Calendar className="mr-2 h-4 w-4" />
                                       {new Date(reservation.reservation_date).toLocaleDateString()} at {reservation.reservation_time}
@@ -451,10 +456,28 @@ export default function Profile() {
                                     <p className="text-sm mt-1">
                                       {reservation.guest_count} {reservation.guest_count === 1 ? 'person' : 'people'}
                                     </p>
+                                    <div className="mt-2">
+                                      <span className={`text-xs px-2 py-1 rounded-full ${
+                                        reservation.status === 'confirmed' ? 'bg-green-100 text-green-700' :
+                                        reservation.status === 'cancelled' ? 'bg-red-100 text-red-700' :
+                                        'bg-yellow-100 text-yellow-700'
+                                      }`}>
+                                        {reservation.status}
+                                      </span>
+                                    </div>
                                   </div>
-                                  <Button variant="outline" size="sm">
-                                    Cancel
-                                  </Button>
+                                  {reservation.status !== 'cancelled' && (
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm"
+                                      onClick={() => handleCancelReservation(reservation.id)}
+                                      disabled={cancelMutation.isPending}
+                                    >
+                                      {cancelMutation.isPending && cancelMutation.variables === reservation.id ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                      ) : 'Cancel'}
+                                    </Button>
+                                  )}
                                 </div>
                               </CardContent>
                             </Card>

@@ -24,18 +24,19 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
   isSubmitting = false
 }) => {
   const [isRefreshing, setIsRefreshing] = React.useState(false);
-  const [hasCheckedAvailability, setHasCheckedAvailability] = React.useState(false);
+
+  // Automatically check availability if not already done and we have the necessary info
+  React.useEffect(() => {
+    const tableCount = availableTables?.length || 0;
+    if (tableCount === 0 && !isSubmitting && !isRefreshing) {
+      checkAvailability();
+    }
+  }, [availableTables?.length, isSubmitting, isRefreshing, checkAvailability]);
 
   const handleCheckAvailability = async () => {
     try {
       setIsRefreshing(true);
-      setHasCheckedAvailability(true);
       await checkAvailability();
-      if (availableTables.length === 0) {
-        toast.error("No tables available for the selected criteria");
-      } else {
-        toast.success(`Found ${availableTables.length} available tables`);
-      }
     } catch (error) {
       console.error("Error checking availability:", error);
       toast.error("Failed to check availability. Please try again.");
@@ -51,7 +52,7 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
         Table Selection
       </h3>
 
-      {isRefreshing && hasCheckedAvailability ? (
+      {isSubmitting || isRefreshing ? (
         <Card className="p-6">
           <div className="space-y-4">
             <Skeleton className="h-4 w-48" />
@@ -62,24 +63,23 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
             </div>
           </div>
         </Card>
-      ) : !availableTables.length ? (
-        <Card className="p-6 text-center">
+      ) : (!availableTables || availableTables.length === 0) ? (
+        <Card className="p-6 text-center border-dashed">
           <div className="flex flex-col items-center gap-4">
-            <TableIcon className="h-12 w-12 text-muted-foreground" />
+            <TableIcon className="h-12 w-12 text-muted-foreground/50" />
             <div>
-              <h4 className="font-medium mb-1">Check Table Availability</h4>
+              <h4 className="font-medium mb-1">No Tables Available</h4>
               <p className="mb-4 text-sm text-muted-foreground">
-                See which tables are available for your selected date, time, and party size.
+                We couldn't find any available tables for your selected time and party size.
               </p>
             </div>
             <Button
+              variant="outline"
               onClick={handleCheckAvailability}
-              disabled={isSubmitting || isRefreshing}
               className="w-full sm:w-auto"
-              isLoading={isRefreshing}
             >
-              {!isRefreshing && <RefreshCw className="h-4 w-4 mr-2" />}
-              Check Available Tables
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Try Again
             </Button>
           </div>
         </Card>

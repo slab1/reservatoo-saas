@@ -31,7 +31,7 @@ export function TableSelector({
 
   const handleSelectTable = (tableId: string) => {
     setSelectedTable(tableId);
-    const selectedTableInfo = availableTables.find(table => table.id === tableId);
+    const selectedTableInfo = (availableTables || []).find(table => table && table.id === tableId);
     
     if (selectedTableInfo) {
       toast({
@@ -83,7 +83,7 @@ export function TableSelector({
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {availableTables.map((table) => (
+          {(availableTables || []).filter(Boolean).map((table) => (
             <Card 
               key={table.id}
               className={`cursor-pointer transition-all hover:border-primary ${

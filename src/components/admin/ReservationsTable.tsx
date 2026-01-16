@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { reservationApi } from "@/api/reservation";
 import { Reservation, Profile } from "@/api/types";
-import { handleApiError } from "@/api/utils";
+import { handleApiError, isApiError } from "@/api/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { 
   Table, 
@@ -19,45 +19,6 @@ import { ReservationDialogs } from "./ReservationDialogs";
 import { ReservationTableRow } from "./ReservationTableRow";
 import { sendReservationConfirmationEmail } from "@/api/reservation/email";
 import { ErrorHandler } from "@/utils/error-handling";
-
-const extendedReservationApi = {
-  ...reservationApi,
-  getAll: async (): Promise<Reservation[]> => {
-    try {
-      const { data, error } = await supabase
-        .from("reservations")
-        .select("*, user:user_id(*), location:restaurant_location_id(*, restaurant:restaurant_id(*)), table:table_id(*)");
-      
-      if (error) {
-        throw error;
-      }
-      
-      return data as unknown as Reservation[];
-    } catch (error) {
-      console.error("Error fetching all reservations:", error);
-      handleApiError(error);
-      return [];
-    }
-  },
-  updateStatus: async (id: string, status: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("reservations")
-        .update({ status })
-        .eq("id", id)
-        .select();
-      
-      if (error) {
-        throw error;
-      }
-      
-      return data;
-    } catch (error) {
-      console.error("Error updating reservation status:", error);
-      throw error;
-    }
-  }
-};
 
 export function ReservationsTable() {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -76,7 +37,13 @@ export function ReservationsTable() {
     refetch 
   } = useQuery({
     queryKey: ["reservations"],
-    queryFn: () => extendedReservationApi.getAll(),
+    queryFn: async () => {
+      const result = await reservationApi.getAll();
+      if (isApiError(result)) {
+        throw new Error(result.error);
+      }
+      return result;
+    },
   });
 
   useEffect(() => {
@@ -105,7 +72,11 @@ export function ReservationsTable() {
   const handleStatusChange = async (id: string, newStatus: string, reason?: string) => {
     return ErrorHandler.withErrorHandling(async () => {
       setIsSubmitting(true);
-      await extendedReservationApi.updateStatus(id, newStatus);
+      const result = await reservationApi.updateStatus(id, newStatus);
+      
+      if (isApiError(result)) {
+        throw new Error(result.error);
+      }
       
       if (newStatus === 'confirmed') {
         try {
@@ -119,6 +90,8 @@ export function ReservationsTable() {
         toast.success(`Reservation cancelled. ${reason ? 'Reason noted.' : ''}`);
       } else if (newStatus === 'completed') {
         toast.success('Reservation marked as completed.');
+      } else {
+        toast.success(`Reservation status updated to ${newStatus}`);
       }
       
       setSelectedReservation(null);

@@ -73,12 +73,12 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     const dayName = eventDate ? dayNames[eventDate.getDay()] : 'monday';
     const hours = (openingHours as Record<string, any>)[dayName];
 
-    if (!hours || hours.closed) {
+    if (!hours || hours.closed || !hours.open || !hours.close) {
       return ['17:00', '18:00', '19:00', '20:00', '21:00'];
     }
 
-    const [openH, openM] = hours.open.split(':').map(Number);
-    const [closeH, closeM] = hours.close.split(':').map(Number);
+    const [openH, openM] = String(hours.open).split(':').map(Number);
+    const [closeH, closeM] = String(hours.close).split(':').map(Number);
 
     const times = [];
     let currentH = openH;

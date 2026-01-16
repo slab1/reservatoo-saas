@@ -82,10 +82,14 @@ export const useUserData = () => {
         name: profile ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim() : 
               authUser.user_metadata?.full_name || 
               authUser.email || '',
+        firstName: profile?.first_name || authUser.user_metadata?.first_name || authUser.user_metadata?.full_name?.split(' ')[0] || '',
+        lastName: profile?.last_name || authUser.user_metadata?.last_name || authUser.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
+        avatar_url: profile?.avatar_url || authUser.user_metadata?.avatar_url || '',
         role: userRole,
         phone: profile?.phone || authUser.user_metadata?.phone || '',
         address: profile?.address || authUser.user_metadata?.address || '',
-        createdAt: authUser.created_at
+        createdAt: authUser.created_at,
+        is_admin: userRole === 'superadmin' || userRole === 'system_admin'
       };
 
       console.log('Setting user data:', userData);
@@ -97,9 +101,13 @@ export const useUserData = () => {
         id: authUser.id,
         email: authUser.email || '',
         name: authUser.user_metadata?.full_name || authUser.email || '',
+        firstName: authUser.user_metadata?.first_name || authUser.user_metadata?.full_name?.split(' ')[0] || '',
+        lastName: authUser.user_metadata?.last_name || authUser.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
+        avatar_url: authUser.user_metadata?.avatar_url || '',
         role: 'customer',
         phone: authUser.user_metadata?.phone || '',
         address: authUser.user_metadata?.address || '',
+        is_admin: false
       };
       setUser(basicUser);
     } finally {

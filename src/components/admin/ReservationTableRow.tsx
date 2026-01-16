@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Check, X } from "lucide-react";
 import { Reservation, Profile } from "@/api/types";
+import { format } from "date-fns";
 
 interface ReservationTableRowProps {
   reservation: Reservation;
@@ -24,8 +25,10 @@ export function ReservationTableRow({
         return 'bg-yellow-100 text-yellow-800';
       case 'cancelled':
         return 'bg-red-100 text-red-800';
-      default:
+      case 'completed':
         return 'bg-blue-100 text-blue-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -36,26 +39,31 @@ export function ReservationTableRow({
           <div className="font-medium">
             {typeof reservation.user === 'object' && reservation.user ? 
               `${(reservation.user as Profile).first_name} ${(reservation.user as Profile).last_name}` : 
-              "Unknown"}
+              "Guest"}
           </div>
           <div className="text-sm text-muted-foreground">
             {typeof reservation.user === 'object' && reservation.user ? 
-              (reservation.user as Profile).email : ""}
+              (reservation.user as Profile).email : (reservation.contact_info as any)?.email || ""}
           </div>
         </div>
       </TableCell>
       <TableCell>
-        <div className="font-medium">{reservation.reservation_date}</div>
+        <div className="font-medium">
+          {format(new Date(reservation.reservation_date), "MMM d, yyyy")}
+        </div>
         <div className="text-sm text-muted-foreground">{reservation.reservation_time}</div>
       </TableCell>
       <TableCell>{reservation.guest_count}</TableCell>
       <TableCell>
-        {typeof reservation.location === 'object' && reservation.location ? 
-          (reservation.location as any).restaurant?.name || "Unknown Restaurant" : 
-          "Unknown Restaurant"}
+        <div>
+          <div className="font-medium">{reservation.restaurant?.name || "Unknown Restaurant"}</div>
+          <div className="text-xs text-muted-foreground">
+            {reservation.location?.location_name || reservation.location?.city || ""}
+          </div>
+        </div>
       </TableCell>
       <TableCell>
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(reservation.status)}`}>
+        <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadgeClass(reservation.status)}`}>
           {reservation.status}
         </span>
       </TableCell>
@@ -66,17 +74,19 @@ export function ReservationTableRow({
               <Button
                 size="sm"
                 variant="default"
+                className="h-8"
                 onClick={() => onConfirm(reservation)}
               >
-                <Check className="h-4 w-4 mr-1" />
+                <Check className="h-3.5 w-3.5 mr-1" />
                 Confirm
               </Button>
               <Button
                 size="sm"
                 variant="destructive"
+                className="h-8"
                 onClick={() => onCancel(reservation)}
               >
-                <X className="h-4 w-4 mr-1" />
+                <X className="h-3.5 w-3.5 mr-1" />
                 Cancel
               </Button>
             </>
@@ -85,6 +95,7 @@ export function ReservationTableRow({
             <Button
               size="sm"
               variant="outline"
+              className="h-8"
               onClick={() => onMarkComplete(reservation.id)}
             >
               Mark Complete

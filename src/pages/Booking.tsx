@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import MultistepBookingForm from "@/components/booking/MultistepBookingForm";
 import { SpecialEventBooking } from "@/components/booking/SpecialEventBooking";
 import { CalendarDays, Users, CalendarClock, Search, ArrowLeft, Utensils } from "lucide-react";
@@ -147,10 +148,34 @@ export default function Booking() {
     );
   }
 
-  // Use the first location if available, or create a mock location ID
   const locationId = restaurant.locations?.[0]?.id || restaurant.id;
   const restaurantId = restaurant.id;
   const restaurantName = restaurant.name;
+
+  // Standardized address formatting
+  const formatAddress = (loc: any) => {
+    if (!loc) return "Location Available";
+    const address = loc.address as any;
+    if (typeof address === 'object') {
+      const parts = [
+        address?.street || address?.address || loc.address,
+        address?.city || loc.city,
+        address?.state || loc.state,
+        address?.zip_code || loc.zip_code
+      ].filter(Boolean);
+      return parts.join(', ') || "Location Available";
+    }
+    const parts = [loc.address, loc.city, loc.state, loc.zip_code].filter(Boolean);
+    return parts.join(', ') || "Location Available";
+  };
+
+  const getShortAddress = (loc: any) => {
+    if (!loc) return "Location Available";
+    const address = loc.address as any;
+    const city = typeof address === 'object' ? address?.city : loc.city;
+    const state = typeof address === 'object' ? address?.state : loc.state;
+    return city ? `${city}${state ? `, ${state}` : ''}` : "Location Available";
+  };
 
   return (
     <div className="container mx-auto py-10 px-4">
@@ -159,16 +184,7 @@ export default function Booking() {
           <h1 className="text-3xl font-bold mb-2">{restaurant.name}</h1>
           <p className="text-muted-foreground">
             {restaurant.cuisine} • {restaurant.price} •{" "}
-            {restaurant.locations && restaurant.locations[0]
-              ? (() => {
-                  const loc = restaurant.locations[0];
-                  // Handle JSONB address structure
-                  const address = loc.address as any;
-                  const city = typeof address === 'object' ? address?.city : loc.city;
-                  const state = typeof address === 'object' ? address?.state : loc.state;
-                  return city ? `${city}${state ? `, ${state}` : ''}` : "Location Available";
-                })()
-              : "Multiple Locations"}
+            {getShortAddress(restaurant.locations?.[0])}
           </p>
         </div>
 
@@ -185,6 +201,7 @@ export default function Booking() {
             <TabsTrigger value="recurring" className="flex items-center">
               <CalendarClock className="h-4 w-4 mr-2" />
               Recurring Booking
+              <Badge variant="secondary" className="ml-2 text-[10px] h-4 px-1 uppercase">Soon</Badge>
             </TabsTrigger>
           </TabsList>
 
@@ -229,16 +246,7 @@ export default function Booking() {
                     <div>
                       <h3 className="text-lg font-medium mb-1">Address</h3>
                       <p>
-                        {restaurant.locations && restaurant.locations[0]
-                          ? (() => {
-                              const loc = restaurant.locations[0];
-                              const address = loc.address as any;
-                              if (typeof address === 'object') {
-                                return `${address?.street || ''}, ${address?.city || ''}`;
-                              }
-                              return `${address || ''}, ${loc.city || ''}`;
-                            })()
-                          : "Contact for location details"}
+                        {formatAddress(restaurant.locations?.[0])}
                       </p>
                     </div>
                   </div>

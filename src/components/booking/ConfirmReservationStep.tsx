@@ -3,6 +3,7 @@ import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Table } from '@/api/table';
+import { Calendar, Clock, Users, Utensils, MessageSquare, CreditCard } from 'lucide-react';
 
 interface ConfirmReservationStepProps {
   date: Date | undefined;
@@ -15,11 +16,6 @@ interface ConfirmReservationStepProps {
   restaurantName: string;
 }
 
-/**
- * ConfirmReservationStep component displays the reservation details for confirmation.
- * @param {ConfirmReservationStepProps} props - The properties for the component.
- * @returns {JSX.Element} The rendered component.
- */
 export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ 
   date, 
   time, 
@@ -35,41 +31,94 @@ export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({
       if (table) {
         return `Table ${table.table_number} (${table.section || 'Main Area'})`;
       }
-      return 'N/A';
+      return 'Selected by Restaurant';
     };
+    
     const formattedDate = date ? format(date, 'EEEE, MMMM dd, yyyy') : 'N/A';
+    
     return (
-        <div className="space-y-4">
-            <h3 className="text-lg font-medium">Confirm Your Reservation Details</h3>
-            <div className="space-y-2">
-                <p>
-                    <span className="font-medium">Restaurant:</span> {restaurantName}
-                </p>
-                <p>
-                    <span className="font-medium">Date:</span> {formattedDate}
-                </p>
-                <p>
-                    <span className="font-medium">Time:</span> {time}
-                </p>
-                <p>
-                    <span className="font-medium">Party Size:</span> {guests} guests
-                </p>
-                {selectedTable && (
-                    <p>
-                        <span className="font-medium">Table:</span> {getTableName(selectedTable, availableTables)}
-                    </p>
-                )}
-                {specialRequests && (
-                    <p>
-                        <span className="font-medium">Special Requests:</span> {specialRequests}
-                    </p>
-                )}
-                {depositAmount > 0 && (
-                  <p>
-                    <span className="font-medium">Deposit Amount:</span> <Badge>{depositAmount} $</Badge>
-                  </p>
-                )}
+        <div className="space-y-6">
+            <div className="bg-muted/30 p-4 rounded-lg border">
+                <h3 className="text-lg font-medium mb-4 flex items-center">
+                    <Utensils className="mr-2 h-5 w-5 text-primary" />
+                    {restaurantName}
+                </h3>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-background p-2 rounded-md border shadow-sm">
+                            <Calendar className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">Date</p>
+                            <p className="text-sm font-medium">{formattedDate}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                        <div className="bg-background p-2 rounded-md border shadow-sm">
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">Time</p>
+                            <p className="text-sm font-medium">{time}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                        <div className="bg-background p-2 rounded-md border shadow-sm">
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">Party Size</p>
+                            <p className="text-sm font-medium">{guests} {parseInt(guests) === 1 ? 'Guest' : 'Guests'}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                        <div className="bg-background p-2 rounded-md border shadow-sm">
+                            <Utensils className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">Table</p>
+                            <p className="text-sm font-medium">{getTableName(selectedTable, availableTables)}</p>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            {specialRequests && (
+                <div className="bg-muted/30 p-4 rounded-lg border">
+                    <div className="flex items-start gap-3">
+                        <div className="bg-background p-2 rounded-md border shadow-sm mt-1">
+                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase font-semibold">Special Requests</p>
+                            <p className="text-sm italic">"{specialRequests}"</p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {depositAmount > 0 && (
+                <div className="bg-primary/5 p-4 rounded-lg border border-primary/20 flex justify-between items-center">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-primary/10 p-2 rounded-md">
+                            <CreditCard className="h-4 w-4 text-primary" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-primary/80 uppercase font-semibold">Required Deposit</p>
+                            <p className="text-sm font-bold text-primary">${depositAmount.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    <Badge variant="outline" className="bg-background">Payment on next step</Badge>
+                </div>
+            )}
+            
+            <p className="text-xs text-muted-foreground text-center px-4">
+                By confirming, you agree to our reservation terms and the restaurant's cancellation policy.
+            </p>
         </div>
     );
 };

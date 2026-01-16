@@ -36,9 +36,9 @@ export function CalendarIntegration({
   const formattedDate = format(reservationDate, "yyyy-MM-dd");
   
   // Parse reservation time and create start/end times
-  const timeParts = reservationTime.split(':');
-  const hours = parseInt(timeParts[0]);
-  const minutes = parseInt(timeParts[1]);
+  const timeParts = String(reservationTime || '19:00').split(':');
+  const hours = parseInt(timeParts[0] || '19');
+  const minutes = parseInt(timeParts[1] || '00');
   
   // Create Date objects for start and end (assuming 2 hour reservation)
   const startDateTime = new Date(reservationDate);
@@ -84,7 +84,8 @@ Enjoy your meal!
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `reservation_${restaurantName.replace(/\s+/g, '_')}.ics`;
+    const safeRestaurantName = String(restaurantName || 'restaurant').replace(/\s+/g, '_');
+    link.download = `reservation_${safeRestaurantName}.ics`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

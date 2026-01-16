@@ -146,11 +146,22 @@ export default function ReservationDetailsPage() {
                   {(() => {
                     const loc = reservation.location;
                     if (!loc) return 'Location details unavailable';
-                    const address = loc.address;
-                    const street = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
-                    const city = typeof address === 'object' ? (address as any)?.city || '' : (loc as any).city || '';
-                    const state = typeof address === 'object' ? (address as any)?.state || '' : (loc as any).state || '';
-                    return `${street}, ${city}, ${state}`;
+                    
+                    const city = loc.city || '';
+                    const state = loc.state || '';
+                    const zip = loc.zip_code || '';
+                    
+                    let street = '';
+                    if (loc.address) {
+                      if (typeof loc.address === 'object') {
+                        street = (loc.address as any).street || '';
+                      } else {
+                        street = String(loc.address);
+                      }
+                    }
+                    
+                    const parts = [street, city, state, zip].filter(Boolean);
+                    return parts.join(', ') || 'No address provided';
                   })()}
                 </CardDescription>
               </div>
@@ -212,25 +223,13 @@ export default function ReservationDetailsPage() {
                 <h3 className="text-lg font-medium">Restaurant Contact</h3>
                 
                 <div className="space-y-3">
-                  {reservation.location?.phone && (
+                  {(reservation.location as any)?.phone_number && (
                     <div className="flex items-center gap-3">
                       <Phone className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium">Phone</p>
                         <p className="text-sm text-muted-foreground">
-                          {reservation.location.phone}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {reservation.location?.email && (
-                    <div className="flex items-center gap-3">
-                      <Mail className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="font-medium">Email</p>
-                        <p className="text-sm text-muted-foreground">
-                          {reservation.location.email}
+                          {(reservation.location as any).phone_number}
                         </p>
                       </div>
                     </div>
@@ -244,11 +243,20 @@ export default function ReservationDetailsPage() {
                         {(() => {
                           const loc = reservation.location;
                           if (!loc) return 'Address unavailable';
-                          const address = loc.address;
-                          const street = typeof address === 'object' ? (address as any)?.street || '' : String(address || '');
-                          const city = typeof address === 'object' ? (address as any)?.city || '' : (loc as any).city || '';
-                          const state = typeof address === 'object' ? (address as any)?.state || '' : (loc as any).state || '';
-                          const zip = typeof address === 'object' ? (address as any)?.zip || '' : (loc as any).zip || '';
+                          
+                          const city = loc.city || '';
+                          const state = loc.state || '';
+                          const zip = loc.zip_code || '';
+                          
+                          let street = '';
+                          if (loc.address) {
+                            if (typeof loc.address === 'object') {
+                              street = (loc.address as any).street || '';
+                            } else {
+                              street = String(loc.address);
+                            }
+                          }
+                          
                           return (
                             <>
                               {street}<br />
@@ -285,10 +293,14 @@ export default function ReservationDetailsPage() {
                 )}
                 
                 <Button variant="outline" onClick={() => {
-                  const identifier = reservation.restaurant?.slug || reservation.restaurant?.id;
-                  navigate(`/restaurants/${identifier}`);
+                  const identifier = (reservation.restaurant as any)?.slug || reservation.restaurant?.id;
+                  if (identifier) {
+                    navigate(`/restaurants/${identifier}`);
+                  } else {
+                    navigate('/restaurants');
+                  }
                 }}>
-                  View Restaurant
+                  Go to Restaurant
                 </Button>
               </div>
             </div>

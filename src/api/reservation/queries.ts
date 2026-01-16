@@ -15,6 +15,15 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
           name,
           image_url
         ),
+        location:restaurant_location_id (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code,
+          phone_number
+        ),
         table:table_id (
           id,
           table_number,
@@ -74,10 +83,27 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
       .from("reservations")
       .select(`
         *,
+        user:customer_id (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone
+        ),
         restaurant:restaurant_id (
           id,
           name,
-          image_url
+          image_url,
+          description
+        ),
+        location:restaurant_location_id (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code,
+          phone_number
         ),
         table:table_id (
           id,
@@ -106,11 +132,26 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
       .from("reservations")
       .select(`
         *,
+        user:customer_id (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone
+        ),
         restaurant:restaurant_id (
           id,
           name,
           image_url,
           description
+        ),
+        location:restaurant_location_id (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code
         ),
         table:table_id (*)
       `)

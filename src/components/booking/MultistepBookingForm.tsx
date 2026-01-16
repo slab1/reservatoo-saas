@@ -99,7 +99,8 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       return;
     }
 
-    if (!locationId) {
+    const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
+    if (!finalLocationId) {
       toast.error('Restaurant location not available');
       return;
     }
@@ -108,7 +109,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     
     try {
       setIsSubmitting(true);
-      console.log('Checking availability for:', { locationId, formattedDate, time, guests });
+      console.log('Checking availability for:', { finalLocationId, formattedDate, time, guests });
       
       // Validate inputs before making API call
       const guestCount = parseInt(guests);
@@ -116,7 +117,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         throw new Error('Invalid number of guests');
       }
       
-      const tables = await tableApi.getAvailableTables(locationId, formattedDate, time, guestCount);
+      const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
       console.log('Available tables:', tables);
       
       if (!Array.isArray(tables)) {
@@ -154,7 +155,8 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       return;
     }
 
-    if (!locationId) {
+    const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
+    if (!finalLocationId) {
       toast.error('Restaurant location not available');
       return;
     }
@@ -166,6 +168,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       const reservationData = {
         customer_id: user.id,
         restaurant_id: restaurantId,
+        restaurant_location_id: finalLocationId, // Add location ID
         table_id: selectedTable,
         reservation_date: format(date, 'yyyy-MM-dd'),
         reservation_time: time,
