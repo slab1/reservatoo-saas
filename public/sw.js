@@ -6,41 +6,26 @@ const MAX_CACHE_SIZE = 50; // Limit cache size for memory efficiency
 
 const urlsToCache = [
   '/',
+  '/index.html',
   '/manifest.json',
   '/favicon.ico',
-  '/src/index.css'
+  '/offline.html',
+  '/placeholder.svg'
 ];
 
 // Security headers to add to all responses
 const securityHeaders = {
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'X-XSS-Protection': '1; mode=block',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
-  'Cross-Origin-Embedder-Policy': 'require-corp',
-  'Cross-Origin-Opener-Policy': 'same-origin'
+  'Referrer-Policy': 'strict-origin-when-cross-origin'
 };
-
-// Memory-efficient cache management
-async function addToCache(cacheName, request, response) {
-  const cache = await caches.open(cacheName);
-  const cachedRequests = await cache.keys();
-  
-  // If cache is full, remove oldest entries
-  if (cachedRequests.length >= MAX_CACHE_SIZE) {
-    const oldestRequest = cachedRequests[0];
-    await cache.delete(oldestRequest);
-  }
-  
-  await cache.put(request, response);
-}
 
 // Add security headers to response
 function addSecurityHeaders(response) {
-  const newHeaders = new Headers(response.headers);
+  if (!response) return response;
   
+  const newHeaders = new Headers(response.headers);
   Object.entries(securityHeaders).forEach(([key, value]) => {
     newHeaders.set(key, value);
   });
@@ -57,50 +42,77 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
       .then(cache => {
-        console.log('Opened cache');
+        console.log('Opened cache and adding assets');
         return cache.addAll(urlsToCache);
       })
+      .then(() => self.skipWaiting())
   );
 });
 
-// Enhanced fetch event with security headers
+// Fetch event with optimized strategies
 self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        // Cache hit - return response with security headers
-        if (response) {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Skip non-GET requests
+  if (request.method !== 'GET') return;
+
+  // Navigation requests (HTML) - Network First
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           return addSecurityHeaders(response);
+        })
+        .catch(() => {
+          return caches.match(request)
+            .then(response => response || caches.match('/offline.html'))
+            .then(addSecurityHeaders);
+        })
+    );
+    return;
+  }
+
+  // Static assets - Cache First
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.match(/\.(js|css|png|jpg|jpeg|svg|woff2|ico)$/) || urlsToCache.includes(url.pathname))
+  ) {
+    event.respondWith(
+      caches.match(request).then(cachedResponse => {
+        if (cachedResponse) {
+          return addSecurityHeaders(cachedResponse);
         }
 
-        return fetch(event.request).then(
-          response => {
-            // Check if valid response
-            if (!response || response.status !== 200) {
-              return addSecurityHeaders(response);
-            }
-
-            // Clone the response
-            const responseToCache = response.clone();
-            const secureResponse = addSecurityHeaders(response);
-
-            // Only cache GET requests and limit cache size
-            if (event.request.method === 'GET') {
-              addToCache(CACHE_NAME, event.request, responseToCache);
-            }
-
-            return secureResponse;
+        return fetch(request).then(response => {
+          if (!response || response.status !== 200) {
+            return addSecurityHeaders(response);
           }
-        ).catch(error => {
-          console.error('Fetch failed:', error);
-          // Return a basic error response with security headers
-          return addSecurityHeaders(new Response('Network error', { status: 503 }));
+          const copy = response.clone();
+          caches.open(STATIC_CACHE).then(cache => cache.put(request, copy));
+          return addSecurityHeaders(response);
+        });
+      })
+    );
+    return;
+  }
+
+  // API requests and others - Network First
+  event.respondWith(
+    fetch(request)
+      .then(addSecurityHeaders)
+      .catch(() => {
+        return caches.match(request).then(cachedResponse => {
+          if (cachedResponse) return addSecurityHeaders(cachedResponse);
+          return addSecurityHeaders(new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
         });
       })
   );
 });
 
-// Enhanced activate event with memory cleanup
+// Activate event with memory cleanup
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(cacheNames => {
@@ -112,49 +124,17 @@ self.addEventListener('activate', event => {
           }
         })
       );
-    }).then(() => {
-      // Claim all clients to ensure immediate control
-      return self.clients.claim();
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
-// Background sync for offline reservations
+// Background sync for offline reservations - using simple fallback since localStorage is not available
 self.addEventListener('sync', event => {
   if (event.tag === 'reservation-sync') {
-    event.waitUntil(syncReservations());
+    console.log('Syncing reservations...');
+    // In a real app, you would use IndexedDB here
   }
 });
-
-async function syncReservations() {
-  try {
-    // Get pending reservations from IndexedDB or localStorage
-    const pendingReservations = JSON.parse(localStorage.getItem('sync_reservation-sync') || '[]');
-    
-    for (const reservation of pendingReservations) {
-      try {
-        const response = await fetch('/api/reservations', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(reservation)
-        });
-
-        if (response.ok) {
-          console.log('Reservation synced successfully');
-          // Remove from pending list
-          const updated = pendingReservations.filter(r => r.id !== reservation.id);
-          localStorage.setItem('sync_reservation-sync', JSON.stringify(updated));
-        }
-      } catch (error) {
-        console.error('Failed to sync reservation:', error);
-      }
-    }
-  } catch (error) {
-    console.error('Background sync failed:', error);
-  }
-}
 
 // Push notification handling
 self.addEventListener('push', event => {

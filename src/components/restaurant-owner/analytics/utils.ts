@@ -49,12 +49,14 @@ export const processDataByPartySize = (reservationsData: any[]) => {
   const partySizeCounts = new Map();
   
   reservationsData.forEach(reservation => {
-    const partySize = reservation.party_size;
+    const partySize = reservation.guest_count || reservation.party_size;
     
-    if (partySizeCounts.has(partySize)) {
-      partySizeCounts.set(partySize, partySizeCounts.get(partySize) + 1);
-    } else {
-      partySizeCounts.set(partySize, 1);
+    if (partySize) {
+      if (partySizeCounts.has(partySize)) {
+        partySizeCounts.set(partySize, partySizeCounts.get(partySize) + 1);
+      } else {
+        partySizeCounts.set(partySize, 1);
+      }
     }
   });
   

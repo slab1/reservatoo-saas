@@ -173,6 +173,23 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
+  chef_bio?: string;
+  chef_name?: string;
+  history?: string;
+  social_links?: {
+    instagram?: string;
+    facebook?: string;
+    twitter?: string;
+    tiktok?: string;
+    website?: string;
+  };
+  testimonials?: {
+    id: string;
+    author: string;
+    text: string;
+    rating: number;
+    date: string;
+  }[];
   locations?: RestaurantLocation[];
   restaurant_locations?: RestaurantLocation[];
   menuCategories?: MenuCategory[];
@@ -185,6 +202,7 @@ export interface RestaurantGalleryImage {
   restaurant_id: string;
   url: string;
   caption?: string;
+  category?: 'food' | 'ambiance' | 'special_events' | 'other';
   created_at: string;
 }
 
@@ -200,7 +218,7 @@ export interface RestaurantLocation {
   id: string;
   restaurant_id: string;
   // Address can be a string or JSONB object
-  address: string | RestaurantLocationAddress;
+  address: string | RestaurantLocationAddress | Json;
   // These may be null if address is JSONB
   city?: string;
   state?: string;
@@ -214,6 +232,8 @@ export interface RestaurantLocation {
   is_primary?: boolean;
   timezone?: string;
   operating_hours?: Json;
+  landmarks?: string[];
+  parking_info?: string;
   created_at: string;
   updated_at?: string;
   deleted_at?: string;
@@ -244,6 +264,8 @@ export interface MenuItem {
   category_id?: string;
   restaurant_id?: string;
   is_available: boolean;
+  is_seasonal?: boolean;
+  dietary_info?: string[]; // e.g., ['vegetarian', 'gluten-free', 'vegan']
   created_at: string;
   updated_at: string;
   category?: MenuCategory;

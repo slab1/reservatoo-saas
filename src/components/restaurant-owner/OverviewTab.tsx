@@ -3,24 +3,15 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, ChevronRight, PlusCircle, Utensils, Settings, BarChart3, Clock, Users } from "lucide-react";
+import { CalendarDays, ChevronRight, PlusCircle, Utensils, Settings, BarChart3, Clock, Users, ShieldAlert, History } from "lucide-react";
+import { RestaurantValidationSummary } from "@/components/validation/RestaurantValidationSummary";
+import { performFullValidation } from "@/lib/validation/restaurantDataQuality";
+import { monitoringApi } from "@/api/monitoring";
+import { cn } from "@/lib/utils";
+import { Restaurant, Reservation } from "@/api/types";
 import { StatsOverview } from "./StatsOverview";
 import { AnalyticsDashboard } from "./analytics";
 import { WaitlistManagement } from "./WaitlistManagement";
-
-interface Restaurant {
-  id: string;
-  name: string;
-  locations?: unknown[];
-}
-
-interface Reservation {
-  id: string;
-  party_size: number;
-  reservation_date: string;
-  reservation_time: string;
-  status: string;
-}
 
 interface OverviewTabProps {
   restaurants: Restaurant[];
@@ -77,6 +68,77 @@ export function OverviewTab({
         <WaitlistManagement restaurantId={currentRestaurantId} />
         
         <div className="space-y-4">
+          {restaurants.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg flex items-center">
+                    <ShieldAlert className="mr-2 h-5 w-5 text-amber-500" />
+                    Data Quality Health
+                  </CardTitle>
+                </div>
+                <CardDescription>
+                  Overall data completeness and accuracy for {restaurants.find(r => r.id === currentRestaurantId)?.name}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {(() => {
+                  const r = restaurants.find(r => r.id === currentRestaurantId);
+                  if (!r) return null;
+                  const validation = performFullValidation(r as any, (r as any).locations || []);
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium">Health Score</span>
+                        <span className={cn(
+                          "text-2xl font-bold",
+                          validation.overallScore >= 90 ? "text-green-500" : 
+                          validation.overallScore >= 70 ? "text-amber-500" : "text-red-500"
+                        )}>
+                          {validation.overallScore}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
+                        <div 
+                          className={cn(
+                            "h-full transition-all duration-500",
+                            validation.overallScore >= 90 ? "bg-green-500" : 
+                            validation.overallScore >= 70 ? "bg-amber-500" : "bg-red-500"
+                          )}
+                          style={{ width: `${validation.overallScore}%` }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pt-2">
+                        <div className="p-2 border rounded-md text-center">
+                          <div className="text-xs text-muted-foreground uppercase">Errors</div>
+                          <div className="text-lg font-semibold text-red-500">
+                            {validation.core.issues.filter(i => i.severity === 'error').length + 
+                             validation.locations.reduce((acc, l) => acc + l.issues.filter(i => i.severity === 'error').length, 0)}
+                          </div>
+                        </div>
+                        <div className="p-2 border rounded-md text-center">
+                          <div className="text-xs text-muted-foreground uppercase">Warnings</div>
+                          <div className="text-lg font-semibold text-amber-500">
+                            {validation.core.issues.filter(i => i.severity === 'warning').length + 
+                             validation.locations.reduce((acc, l) => acc + l.issues.filter(i => i.severity === 'warning').length, 0)}
+                          </div>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => onTabChange('settings')} // Assuming settings has the editor
+                      >
+                        Improve Quality
+                      </Button>
+                    </div>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Your Restaurants</CardTitle>
@@ -162,7 +224,7 @@ export function OverviewTab({
                     >
                       <div>
                         <p className="font-medium">
-                          {reservation.party_size} {reservation.party_size === 1 ? 'person' : 'people'}
+                          {reservation.guest_count} {reservation.guest_count === 1 ? 'person' : 'people'}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {reservation.reservation_date}, {reservation.reservation_time}

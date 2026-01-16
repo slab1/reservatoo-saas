@@ -6,13 +6,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookingForm } from "@/components/BookingForm";
 import { Restaurant, MenuItem, RestaurantLocation } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
-import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft, Instagram, Facebook, Twitter, Globe, Quote, ChefHat, History as HistoryIcon } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import { RestaurantLocationMap } from "@/components/maps/RestaurantLocationMap";
-import { RestaurantGalleryCarousel } from "@/components/RestaurantGalleryCarousel.tsx";
+import { InteractiveRestaurantMap } from "@/components/restaurants/InteractiveRestaurantMap";
+import { ComprehensiveGallery } from "@/components/restaurants/ComprehensiveGallery";
+import { DigitalMenu } from "@/components/restaurants/DigitalMenu";
 import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
 import { RestaurantSearch } from "@/components/RestaurantSearch";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
@@ -132,7 +135,7 @@ export default function RestaurantDetails() {
     );
   }
 
-  const { name, description, image_url, cuisine, price, rating, features } = restaurant;
+  const { name, description, image_url, cuisine, price, rating, features, chef_name, chef_bio, history, social_links, testimonials } = restaurant;
 
   const formatFeatures = (features: string | undefined) => {
     if (!features) return [];
@@ -155,267 +158,248 @@ export default function RestaurantDetails() {
   return (
     <main className="container mx-auto py-6 px-4">
       {/* Hero section */}
-      <div className="relative h-72 md:h-96 w-full rounded-xl overflow-hidden mb-8">
+      <div className="relative h-[400px] md:h-[500px] w-full rounded-2xl overflow-hidden mb-8 shadow-xl">
         <img
-          src={image_url || "https://placehold.co/1200x400?text=No+Image+Available"}
+          src={image_url || "https://placehold.co/1200x600?text=No+Image+Available"}
           alt={name}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-6">
-          <div className="max-w-4xl">
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{name}</h1>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {cuisine && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
-                  <Utensils className="h-3 w-3 mr-1" />
-                  {cuisine}
-                </span>
-              )}
-              {price && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
-                  <DollarSign className="h-3 w-3 mr-1" />
-                  {price}
-                </span>
-              )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end p-8 md:p-12">
+          <div className="max-w-4xl space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Badge className="bg-primary hover:bg-primary/90 text-white border-none px-3 py-1">
+                {cuisine}
+              </Badge>
+              <Badge variant="outline" className="bg-white/10 text-white border-white/20 backdrop-blur-md px-3 py-1">
+                {price}
+              </Badge>
               {rating && (
-                <span className="bg-primary/70 text-white text-sm px-2 py-1 rounded-full flex items-center">
-                  <Star className="h-3 w-3 mr-1" fill="currentColor" />
+                <Badge variant="outline" className="bg-white/10 text-white border-white/20 backdrop-blur-md px-3 py-1 flex items-center gap-1">
+                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
                   {rating.toFixed(1)}
-                </span>
+                </Badge>
               )}
             </div>
-            <p className="text-white/90 text-sm md:text-base line-clamp-2 max-w-2xl">
+            <h1 className="text-4xl md:text-6xl font-bold text-white tracking-tight">{name}</h1>
+            <p className="text-white/80 text-lg md:text-xl max-w-2xl leading-relaxed">
               {description}
             </p>
+            
+            <div className="flex gap-4 pt-4">
+              {social_links?.instagram && (
+                <a href={social_links.instagram} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
+                  <Instagram className="h-6 w-6" />
+                </a>
+              )}
+              {social_links?.facebook && (
+                <a href={social_links.facebook} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
+                  <Facebook className="h-6 w-6" />
+                </a>
+              )}
+              {social_links?.twitter && (
+                <a href={social_links.twitter} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
+                  <Twitter className="h-6 w-6" />
+                </a>
+              )}
+              {social_links?.website && (
+                <a href={social_links.website} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
+                  <Globe className="h-6 w-6" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full grid grid-cols-4">
-              <TabsTrigger value="overview" className="flex items-center gap-1.5">
-                <Utensils className="h-4 w-4" /> Overview
-              </TabsTrigger>
-              <TabsTrigger value="menu" className="flex items-center gap-1.5">
-                <DollarSign className="h-4 w-4" /> Menu
-              </TabsTrigger>
-              <TabsTrigger value="locations" className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" /> Locations
-              </TabsTrigger>
-              <TabsTrigger value="gallery" className="flex items-center gap-1.5">
-                <Image className="h-4 w-4" /> Gallery
-              </TabsTrigger>
+            <TabsList className="w-full grid grid-cols-4 bg-muted/50 p-1 rounded-xl">
+              <TabsTrigger value="overview" className="rounded-lg">Overview</TabsTrigger>
+              <TabsTrigger value="menu" className="rounded-lg">Menu</TabsTrigger>
+              <TabsTrigger value="locations" className="rounded-lg">Locations</TabsTrigger>
+              <TabsTrigger value="gallery" className="rounded-lg">Gallery</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="overview" className="mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>About {name}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-muted-foreground">{description}</p>
-                  
-                  {hasFeatures && (
-                    <div>
-                      <h3 className="font-semibold mb-2">Features</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {Array.isArray(displayFeatures) ? (
-                          displayFeatures.map((feature, index) => (
-                            <span key={index} className="bg-muted px-3 py-1 rounded-full text-sm">
-                              {feature}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="bg-muted px-3 py-1 rounded-full text-sm">
-                            {String(displayFeatures)}
-                          </span>
-                        )}
+            <TabsContent value="overview" className="mt-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <Card className="border-none shadow-sm bg-muted/30">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ChefHat className="h-5 w-5 text-primary" />
+                      Meet the Chef
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-16 w-16 border-2 border-primary/20">
+                        <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${chef_name || name}`} />
+                        <AvatarFallback>{chef_name?.[0] || 'C'}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h4 className="font-bold text-lg">{chef_name || "Chef de Cuisine"}</h4>
+                        <p className="text-sm text-muted-foreground">Executive Chef</p>
                       </div>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="menu" className="mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Menu</CardTitle>
-                  <CardDescription>What we have to offer</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {menuItems.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">
-                      No menu items available yet.
+                    <p className="text-muted-foreground leading-relaxed">
+                      {chef_bio || `${name}'s culinary team is led by our executive chef, who brings years of experience from Michelin-starred kitchens to your table. Every dish is a testament to our commitment to flavor and presentation.`}
                     </p>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {menuItems.map((item) => (
-                        <Card key={item.id} className="overflow-hidden hover:shadow-md transition-all">
-                          {item.image_url && (
-                            <div className="h-36">
-                              <img
-                                src={item.image_url}
-                                alt={item.name}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          )}
-                          <CardContent className="p-4">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <h3 className="font-semibold">{item.name}</h3>
-                                {item.description && (
-                                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                                    {item.description}
-                                  </p>
-                                )}
-                              </div>
-                              <span className="font-semibold">
-                                {formatCurrency(item.price)}
-                              </span>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="locations" className="mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MapPin className="h-5 w-5" />
-                    Our Locations
-                  </CardTitle>
-                  <CardDescription>Visit us at one of our locations</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {locations.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">
-                      No locations available yet.
+                  </CardContent>
+                </Card>
+
+                <Card className="border-none shadow-sm bg-muted/30">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <HistoryIcon className="h-5 w-5 text-primary" />
+                      Our Story
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {history || `Founded with a passion for exceptional dining, ${name} has been serving the community with dedication and style. Our journey began with a simple idea: to create a space where food and ambiance meet in perfect harmony.`}
                     </p>
-                  ) : (
-                    <div className="space-y-6">
-                      {locations.map((location) => {
-                        // Parse address from JSONB (can be object or string)
-                        const addressObj = (location.address as unknown) as Record<string, string> | null;
-                        const street = addressObj?.street || '';
-                        const city = addressObj?.city || '';
-                        const state = addressObj?.state || '';
-                        const zip = addressObj?.zip || '';
-                        
-                        // Parse contact_info from JSONB
-                        const loc = location as unknown as Record<string, unknown>;
-                        const contactInfo = loc.contact_info as Record<string, string> | null;
-                        const phone = contactInfo?.phone || '';
-                        const email = contactInfo?.email || '';
-                        
-                        return (
-                        <div key={location.id} className="space-y-4 pb-6 border-b last:border-0">
-                          <h3 className="font-semibold text-lg">
-                            {city} Location
-                          </h3>
-                          
-                          <div className="mb-4">
-                            <RestaurantLocationMap 
-                              location={location} 
-                              height="250px"
-                              showPopup={true}
-                            />
-                          </div>
-                          
-                          <div className="flex flex-col space-y-2">
-                            <div className="flex items-start">
-                              <MapPin className="h-5 w-5 mr-2 mt-0.5 text-muted-foreground" />
-                              <span>
-                                {street}{street && city ? ', ' : ''}{city}{(city || street) && state ? ', ' : ''}{state} {zip}
-                              </span>
-                            </div>
-                            {phone && (
-                              <div className="flex items-center">
-                                <Phone className="h-5 w-5 mr-2 text-muted-foreground" />
-                                <a href={`tel:${phone}`} className="text-blue-600 hover:text-blue-800">
-                                  {phone}
-                                </a>
-                              </div>
-                            )}
-                            {email && (
-                              <div className="flex items-center">
-                                <Mail className="h-5 w-5 mr-2 text-muted-foreground" />
-                                <a href={`mailto:${email}`} className="text-blue-600 hover:text-blue-800">
-                                  {email}
-                                </a>
-                              </div>
-                            )}
-                            {location.operating_hours && (
-                              <div className="flex items-start">
-                                <Clock className="h-5 w-5 mr-2 mt-0.5 text-muted-foreground" />
-                                <div>
-                                  {Object.entries(location.operating_hours).map(([day, hours]) => (
-                                    <div key={day} className="grid grid-cols-2">
-                                      <span className="font-medium capitalize">{day}:</span>
-                                      <span>{String(hours)}</span>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {hasFeatures && (
+                <div className="space-y-4">
+                  <h3 className="text-xl font-bold">Amenities & Features</h3>
+                  <div className="flex flex-wrap gap-3">
+                    {Array.isArray(displayFeatures) ? (
+                      displayFeatures.map((feature, index) => (
+                        <Badge key={index} variant="secondary" className="px-4 py-1.5 rounded-full text-sm font-medium bg-white border shadow-sm">
+                          {feature}
+                        </Badge>
+                      ))
+                    ) : (
+                      <Badge variant="secondary" className="px-4 py-1.5 rounded-full text-sm font-medium bg-white border shadow-sm">
+                        {String(displayFeatures)}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Testimonials */}
+              <div className="space-y-6">
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  <Star className="h-5 w-5 text-primary fill-primary" />
+                  What Our Guests Say
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(testimonials || [
+                    { id: '1', author: 'Sarah J.', text: 'Absolutely incredible experience. The service was impeccable and the food was out of this world.', rating: 5, date: '2 days ago' },
+                    { id: '2', author: 'Michael R.', text: 'Best dining experience in the city. The ambiance is perfect for a romantic evening.', rating: 5, date: '1 week ago' }
+                  ]).map((t) => (
+                    <Card key={t.id} className="border-none shadow-sm bg-white">
+                      <CardContent className="pt-6">
+                        <Quote className="h-8 w-8 text-primary/10 mb-2" />
+                        <p className="italic text-muted-foreground mb-4">"{t.text}"</p>
+                        <div className="flex items-center justify-between">
+                          <div className="font-semibold">{t.author}</div>
+                          <div className="flex gap-0.5">
+                            {[...Array(t.rating)].map((_, i) => (
+                              <Star key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                            ))}
                           </div>
                         </div>
-                      );
-                      })}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="gallery" className="mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Gallery</CardTitle>
-                  <CardDescription>Images of our restaurant</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <RestaurantGalleryCarousel 
-                    images={restaurant.gallery || []} 
-                    fallbackImage={image_url || "https://placehold.co/1200x800?text=No+Images+Available"}
-                  />
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
-
-        <div>
-          <Card className="sticky top-6">
-            <CardHeader>
-              <CardTitle>Make a Reservation</CardTitle>
-              <CardDescription>Book your table now</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-muted/40 rounded-lg p-4 mb-4 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <CalendarRange className="h-4 w-4 text-primary" />
-                  <span>Tables available today</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <Users className="h-4 w-4 text-primary" />
-                  <span>For parties up to 8 people</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span>Usually responds within 10 minutes</span>
+                      </CardContent>
+                    </Card>
+                  ))}
                 </div>
               </div>
-              
-              <BookingForm restaurant={restaurant} />
+            </TabsContent>
+            
+            <TabsContent value="menu" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <DigitalMenu 
+                categories={restaurant.menuCategories || []} 
+                restaurantName={name}
+              />
+            </TabsContent>
+            
+            <TabsContent value="locations" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="space-y-12">
+                {locations.length === 0 ? (
+                  <Card className="border-dashed py-12 text-center">
+                    <CardContent>
+                      <MapPin className="h-12 w-12 mx-auto text-muted-foreground/30 mb-4" />
+                      <p className="text-muted-foreground">No locations available yet.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  locations.map((location) => (
+                    <InteractiveRestaurantMap 
+                      key={location.id}
+                      location={location}
+                      height="400px"
+                    />
+                  ))
+                )}
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="gallery" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <ComprehensiveGallery 
+                images={restaurant.gallery || []} 
+                fallbackImage={image_url}
+              />
+            </TabsContent>
+          </Tabs>
+
+          <Separator className="my-12" />
+          
+          <div className="space-y-6">
+            <h3 className="text-2xl font-bold">Recommended for You</h3>
+            <PersonalizedRecommendations />
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="sticky top-6 border-none shadow-xl overflow-hidden rounded-2xl">
+            <div className="bg-primary p-6 text-white">
+              <CardTitle className="text-2xl">Book Your Table</CardTitle>
+              <CardDescription className="text-white/80">Experience the finest dining today</CardDescription>
+            </div>
+            <CardContent className="p-6">
+              <BookingForm 
+                restaurant={restaurant} 
+              />
+            </CardContent>
+          </Card>
+          
+          <Card className="border-none shadow-sm bg-muted/30">
+            <CardHeader>
+              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Quick Info</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shadow-sm">
+                  <Clock className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Today's Hours</p>
+                  <p className="text-sm font-medium">11:00 AM - 10:00 PM</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shadow-sm">
+                  <Users className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Perfect for</p>
+                  <p className="text-sm font-medium">Romantic Dinners, Business Meetings</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shadow-sm">
+                  <DollarSign className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Average Price</p>
+                  <p className="text-sm font-medium">{price} per person</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>

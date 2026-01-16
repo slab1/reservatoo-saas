@@ -62,9 +62,10 @@ export default function RestaurantOwnerDashboard() {
         
         if (error) throw error;
         
-        setRestaurants(userRestaurants || []);
-        if (userRestaurants && userRestaurants.length > 0) {
-          setSelectedRestaurant(userRestaurants[0]);
+        const typedRestaurants = (userRestaurants as any) as Restaurant[];
+        setRestaurants(typedRestaurants || []);
+        if (typedRestaurants && typedRestaurants.length > 0) {
+          setSelectedRestaurant(typedRestaurants[0]);
         }
       } catch (error) {
         console.error("Error fetching restaurants:", error);

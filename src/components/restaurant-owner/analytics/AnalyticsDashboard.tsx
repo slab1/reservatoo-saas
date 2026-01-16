@@ -22,7 +22,7 @@ export function AnalyticsDashboard({
   // Calculate metrics for the MetricsCards component
   const totalReservations = reservationsData.length;
   const averagePartySize = totalReservations > 0 
-    ? Math.round(reservationsData.reduce((sum, res) => sum + res.party_size, 0) / totalReservations * 10) / 10 
+    ? Math.round(reservationsData.reduce((sum, res) => sum + (res.guest_count || res.party_size || 0), 0) / totalReservations * 10) / 10 
     : 0;
   const pendingCount = reservationsData.filter(res => res.status === 'pending').length;
   const confirmedCount = reservationsData.filter(res => res.status === 'confirmed').length;

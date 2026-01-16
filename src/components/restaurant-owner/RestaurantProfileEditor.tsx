@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -13,11 +12,16 @@ import { toast } from "sonner";
 import { Restaurant } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import restaurantApi from "@/api/restaurant";
-import { Check, Loader2, Info } from "lucide-react";
+import { monitoringApi } from "@/api/monitoring";
+import { cn } from "@/lib/utils";
+import { Check, Loader2, Info, Globe, AlertCircle, Clock } from "lucide-react";
 import { CUISINE_TYPES, FEATURE_OPTIONS, DEFAULT_OPERATING_HOURS } from "@/api/restaurant/constants";
 import { OperatingHoursEditor } from "./OperatingHoursEditor";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ImageUpload } from "@/components/ui/image-upload";
+import { RestaurantValidationSummary } from "@/components/validation/RestaurantValidationSummary";
+import { performFullValidation } from "@/lib/validation/restaurantDataQuality";
 
 const restaurantFormSchema = z.object({
   name: z.string().min(2, { message: "Restaurant name must be at least 2 characters." }),
@@ -27,6 +31,7 @@ const restaurantFormSchema = z.object({
   image_url: z.string().url({ message: "Please enter a valid URL for the image." }).optional().or(z.literal("")),
   features: z.array(z.string()).default([]),
   opening_hours: z.record(z.any()).optional(),
+  languages: z.array(z.string()).default(['en']),
 });
 
 type RestaurantFormValues = z.infer<typeof restaurantFormSchema>;
@@ -40,6 +45,16 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [showValidation, setShowValidation] = useState(false);
+
+  // Calculate validation results
+  const validationResults = useMemo(() => {
+    return performFullValidation(
+      restaurant, 
+      restaurant.locations || [], 
+      [] // We'd need to fetch menu items separately for full validation
+    );
+  }, [restaurant]);
 
   const form = useForm<RestaurantFormValues>({
     resolver: zodResolver(restaurantFormSchema),
@@ -55,6 +70,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
             ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
             : []),
       opening_hours: (restaurant?.opening_hours as any) || DEFAULT_OPERATING_HOURS,
+      languages: ['en'], // Default to English
     },
   });
 
@@ -77,6 +93,16 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
         opening_hours: data.opening_hours,
       });
 
+      // Log the modification
+      await monitoringApi.logAction({
+        target_id: restaurant.id,
+        target_type: 'restaurant',
+        action: 'update',
+        performed_by: user.id,
+        severity: 'info',
+        new_data: data
+      });
+
       toast.success("Restaurant updated successfully");
       if (onUpdate) {
         onUpdate();
@@ -93,10 +119,25 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
   const handleAutoSave = async (field: keyof RestaurantFormValues, value: any) => {
     if (!user || !restaurant) return;
     
+    // Don't auto-save if value hasn't changed
+    const currentValue = restaurant[field as keyof Restaurant];
+    if (JSON.stringify(currentValue) === JSON.stringify(value)) return;
+
     setIsSaving(true);
     
     try {
       await restaurantApi.update(restaurant.id, { [field]: value });
+      
+      // Log the modification
+      await monitoringApi.logAction({
+        target_id: restaurant.id,
+        target_type: 'restaurant',
+        action: 'update',
+        performed_by: user.id,
+        severity: 'info',
+        new_data: { [field]: value }
+      });
+
       toast.success(`${field.charAt(0).toUpperCase() + field.slice(1).replace('_', ' ')} updated`);
       
       if (onUpdate) {
@@ -111,208 +152,214 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
   };
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Restaurant Name</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input 
-                          placeholder="Enter restaurant name" 
-                          {...field} 
-                          onBlur={() => {
-                            if (field.value !== restaurant?.name) {
-                              handleAutoSave("name", field.value);
-                            }
-                          }}
-                        />
-                        {isSaving && field.name === "name" && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-                          </div>
-                        )}
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Restaurant Profile</h2>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => setShowValidation(!showValidation)}
+          className={cn(validationResults.overallScore < 80 ? "text-amber-500 border-amber-500 hover:bg-amber-50" : "")}
+        >
+          {showValidation ? "Hide Quality Check" : "Check Data Quality"}
+          {validationResults.overallScore < 100 && (
+            <AlertCircle className="ml-2 h-4 w-4" />
+          )}
+        </Button>
+      </div>
 
-              <FormField
-                control={form.control}
-                name="image_url"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Restaurant Image URL</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input 
-                          placeholder="https://example.com/image.jpg" 
-                          {...field} 
-                          onBlur={() => {
-                            if (field.value !== restaurant?.image_url) {
-                              handleAutoSave("image_url", field.value);
-                            }
-                          }}
-                        />
-                        {isSaving && field.name === "image_url" && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-                          </div>
-                        )}
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Enter a URL for your restaurant's main image
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+      {showValidation && (
+        <RestaurantValidationSummary results={validationResults} className="mb-6" />
+      )}
 
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Textarea 
-                        placeholder="Describe your restaurant..." 
-                        className="h-24" 
-                        {...field} 
-                        onBlur={() => {
-                          if (field.value !== restaurant?.description) {
-                            handleAutoSave("description", field.value);
-                          }
-                        }}
-                      />
-                      {isSaving && field.name === "description" && (
-                        <div className="absolute right-3 top-3">
-                          <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
-                  </FormControl>
-                  <FormDescription>
-                    A brief description of your restaurant to attract customers
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="cuisine"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cuisine Type</FormLabel>
-                    <Select 
-                      value={field.value} 
-                      onValueChange={(value) => {
-                        field.onChange(value);
-                        handleAutoSave("cuisine", value);
+      <Card>
+        <CardContent className="pt-6">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <div className="space-y-6">
+                <div className="flex flex-col md:flex-row gap-6">
+                  <div className="w-full md:w-1/3">
+                    <FormLabel className="mb-2 block">Restaurant Photo</FormLabel>
+                    <ImageUpload
+                      storageBucket="restaurant-images"
+                      storagePath={restaurant.id}
+                      initialImageUrl={restaurant.image_url}
+                      onImageUrlChange={(url) => {
+                        form.setValue('image_url', url || '');
+                        handleAutoSave('image_url', url);
                       }}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select cuisine type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {CUISINE_TYPES.map((cuisine) => (
-                          <SelectItem key={cuisine} value={cuisine}>
-                            {cuisine}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Price Range</FormLabel>
-                    <Select 
-                      value={field.value} 
-                      onValueChange={(value) => {
-                        field.onChange(value);
-                        handleAutoSave("price", value);
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select price range" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="$">$ (Inexpensive)</SelectItem>
-                        <SelectItem value="$$">$$ (Moderate)</SelectItem>
-                        <SelectItem value="$$$">$$$ (Expensive)</SelectItem>
-                        <SelectItem value="$$$$">$$$$ (Very Expensive)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="features"
-              render={() => (
-                <FormItem>
-                  <div className="flex items-center gap-2 mb-2">
-                    <FormLabel>Restaurant Features</FormLabel>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Select all features that apply to your restaurant</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                      aspectRatio="video"
+                    />
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 border rounded-md bg-muted/10">
+                  
+                  <div className="flex-1 space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Restaurant Name</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input 
+                                placeholder="Enter restaurant name" 
+                                {...field} 
+                                onBlur={() => handleAutoSave("name", field.value)}
+                              />
+                              {isSaving && field.name === "name" && (
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                  <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
+                                </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="cuisine"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Cuisine Type</FormLabel>
+                          <Select 
+                            value={field.value} 
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              handleAutoSave("cuisine", value);
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select cuisine type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {CUISINE_TYPES.map((cuisine) => (
+                                <SelectItem key={cuisine} value={cuisine}>
+                                  {cuisine}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Textarea 
+                            placeholder="Describe your restaurant..." 
+                            className="h-24" 
+                            {...field} 
+                            onBlur={() => handleAutoSave("description", field.value)}
+                          />
+                          {isSaving && field.name === "description" && (
+                            <div className="absolute right-3 top-3">
+                              <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
+                            </div>
+                          )}
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        A brief description of your restaurant to attract customers
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Price Range</FormLabel>
+                        <Select 
+                          value={field.value} 
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            handleAutoSave("price", value);
+                          }}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select price range" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="$">$ - Budget</SelectItem>
+                            <SelectItem value="$$">$$ - Moderate</SelectItem>
+                            <SelectItem value="$$$">$$$ - Upscale</SelectItem>
+                            <SelectItem value="$$$$">$$$$ - Luxury</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormItem>
+                    <FormLabel>Supported Languages</FormLabel>
+                    <div className="flex flex-wrap gap-3 p-3 border rounded-md">
+                      {['en', 'fr', 'es', 'de', 'it'].map((lang) => (
+                        <div key={lang} className="flex items-center space-x-2">
+                          <Checkbox 
+                            id={`lang-${lang}`}
+                            checked={form.watch('languages').includes(lang)}
+                            onCheckedChange={(checked) => {
+                              const current = form.getValues('languages');
+                              const next = checked 
+                                ? [...current, lang]
+                                : current.filter(l => l !== lang);
+                              form.setValue('languages', next);
+                              // In a real app, we'd save this to a restaurant_languages table
+                            }}
+                          />
+                          <label htmlFor={`lang-${lang}`} className="text-sm uppercase font-medium">{lang}</label>
+                        </div>
+                      ))}
+                    </div>
+                    <FormDescription>Select languages your restaurant supports</FormDescription>
+                  </FormItem>
+                </div>
+
+                <div className="space-y-4">
+                  <FormLabel>Features & Amenities</FormLabel>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     {FEATURE_OPTIONS.map((feature) => (
                       <FormField
                         key={feature}
                         control={form.control}
                         name="features"
                         render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                             <FormControl>
                               <Checkbox
                                 checked={field.value?.includes(feature)}
                                 onCheckedChange={(checked) => {
-                                  const updatedFeatures = checked
-                                    ? [...field.value, feature]
-                                    : field.value?.filter((value) => value !== feature);
-                                  field.onChange(updatedFeatures);
-                                  handleAutoSave("features", updatedFeatures);
+                                  const current = field.value || [];
+                                  const next = checked
+                                    ? [...current, feature]
+                                    : current.filter((value) => value !== feature);
+                                  field.onChange(next);
+                                  handleAutoSave("features", next.join('.'));
                                 }}
                               />
                             </FormControl>
-                            <FormLabel className="text-sm font-normal cursor-pointer">
+                            <FormLabel className="text-sm font-normal">
                               {feature}
                             </FormLabel>
                           </FormItem>
@@ -320,60 +367,54 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                       />
                     ))}
                   </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                </div>
 
-            <FormField
-              control={form.control}
-              name="opening_hours"
-              render={({ field }) => (
-                <FormItem className="border rounded-md p-6 bg-muted/5">
-                  <FormLabel className="text-base">Operating Hours</FormLabel>
-                  <FormDescription className="mb-4">
-                    Set your restaurant's weekly schedule.
-                  </FormDescription>
-                  <FormControl>
-                    <OperatingHoursEditor 
-                      value={field.value as any} 
-                      onChange={(newValue) => {
-                        field.onChange(newValue);
-                        // We don't auto-save hours on every change to avoid too many requests
-                      }}
-                    />
-                  </FormControl>
-                  <div className="mt-4 flex justify-end">
-                    <Button 
-                      type="button" 
-                      variant="secondary" 
-                      size="sm"
-                      onClick={() => handleAutoSave("opening_hours", field.value)}
-                    >
-                      Save Schedule
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <div className="pt-4 border-t">
+                  <h4 className="font-medium mb-4 flex items-center">
+                    <Clock className="mr-2 h-4 w-4" />
+                    Operating Hours
+                  </h4>
+                  <FormField
+                    control={form.control}
+                    name="opening_hours"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <OperatingHoursEditor 
+                            value={field.value} 
+                            onChange={(val) => {
+                              field.onChange(val);
+                              handleAutoSave("opening_hours", val);
+                            }} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
 
-            <div className="flex justify-end">
-              {isSubmitting ? (
-                <Button disabled>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving Changes
+              <div className="flex justify-end space-x-4">
+                <Button 
+                  type="submit" 
+                  disabled={isSubmitting}
+                  className="w-full md:w-auto"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save All Changes"
+                  )}
                 </Button>
-              ) : (
-                <Button type="submit">
-                  <Check className="mr-2 h-4 w-4" />
-                  Save All Changes
-                </Button>
-              )}
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

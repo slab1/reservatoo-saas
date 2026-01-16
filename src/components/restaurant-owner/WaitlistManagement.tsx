@@ -15,17 +15,17 @@ import { toast } from 'sonner';
 
 interface WaitlistEntry {
   id: string;
-  name: string;
+  name?: string;
   restaurant_id: string;
-  user_id: strimg;
+  user_id: string;
   phone: string;
-  position: strimg;
+  position: number;
   party_size: number;
   estimated_wait_time?: number;
   special_requests?: string;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   created_at: string;
-  update_at: string;
+  updated_at: string;
 }
 
 interface WaitlistManagementProps {
@@ -254,7 +254,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
               <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-medium">#{index + 1} {entry.name}</span>
+                    <span className="font-medium">#{index + 1} {entry.name || 'Anonymous'}</span>
                     <Badge variant={getStatusBadgeVariant(entry.status)}>
                       {entry.status}
                     </Badge>
