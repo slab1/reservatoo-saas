@@ -25,13 +25,15 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
 }) => {
   const [isRefreshing, setIsRefreshing] = React.useState(false);
 
-  // Automatically check availability if not already done and we have the necessary info
+  // Automatically check availability if not already done
   React.useEffect(() => {
     const tableCount = availableTables?.length || 0;
+    // Only check if we are in this step and have no tables yet
     if (tableCount === 0 && !isSubmitting && !isRefreshing) {
+      console.log("TableSelectionStep: Triggering initial availability check");
       checkAvailability();
     }
-  }, [availableTables?.length, isSubmitting, isRefreshing, checkAvailability]);
+  }, []); // Only run once on mount to avoid infinite loops or redundant calls during re-renders
 
   const handleCheckAvailability = async () => {
     try {

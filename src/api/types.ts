@@ -1,3 +1,32 @@
+export interface SpecialEvent {
+  id: string;
+  restaurant_id: string;
+  location_id?: string;
+  user_id?: string;
+  event_type: string;
+  event_date: string;
+  event_time: string;
+  guest_count: number;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  event_details?: string;
+  dietary_requirements?: string;
+  special_services: {
+    privateSpace: boolean;
+    customMenu: boolean;
+    audioVisual: boolean;
+    decorations: boolean;
+    entertainment: boolean;
+  };
+  deposit_amount: number;
+  quote_estimate?: number;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  payment_status: 'unpaid' | 'deposit_paid' | 'fully_paid';
+  created_at: string;
+  updated_at: string;
+}
+
 // Loyalty Programs types
 export interface LoyaltyProgram {
   id: string;

@@ -21,6 +21,7 @@ import { ErrorHandler } from '@/utils/error-handling';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { SystemConfig } from '@/components/admin/SystemConfig';
+import { TestingPanel } from '@/components/admin/TestingPanel';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -198,6 +199,18 @@ export default function Admin() {
             <CardHeader>
               <CardTitle>Access Denied</CardTitle>
               <CardDescription>You don't have permission to manage system configuration</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+      case 'testing-panel':
+        return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
+          <TestingPanel />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to access the testing panel</CardDescription>
             </CardHeader>
           </Card>
         );

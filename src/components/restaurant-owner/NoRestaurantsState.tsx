@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Utensils, Plus } from "lucide-react";
 import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
+import { useNavigate } from "react-router-dom";
 
 interface NoRestaurantsStateProps {
   subscription: any;
@@ -15,6 +16,8 @@ export const NoRestaurantsState = ({
   onUpgrade, 
   onManage 
 }: NoRestaurantsStateProps) => {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -42,7 +45,7 @@ export const NoRestaurantsState = ({
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
-            <Button size="lg">
+            <Button size="lg" onClick={() => navigate("/restaurant-registration")}>
               <Plus className="mr-2 h-4 w-4" />
               Create Restaurant
             </Button>

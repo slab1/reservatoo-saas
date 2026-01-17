@@ -30,6 +30,7 @@ const config: Config.InitialOptions = {
     }
   },
   moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     '\\.(jpg|jpeg|png|gif|svg)$': '<rootDir>/src/test/__mocks__/fileMock.ts'
   },
@@ -37,7 +38,18 @@ const config: Config.InitialOptions = {
     '^.+\\.tsx?$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.app.json'
+        tsconfig: 'tsconfig.app.json',
+        diagnostics: {
+          ignoreCodes: [1343]
+        },
+        astTransformers: {
+          before: [
+            {
+              path: 'node_modules/ts-jest-mock-import-meta',
+              options: { metaObjectReplacement: { env: { DEV: true } } }
+            }
+          ]
+        }
       }
     ]
   },
@@ -46,11 +58,6 @@ const config: Config.InitialOptions = {
   transformIgnorePatterns: [
     'node_modules/(?!(@supabase|date-fns)/)'
   ],
-  globals: {
-    'ts-jest': {
-      isolatedModules: true
-    }
-  }
 };
 
 export default config;

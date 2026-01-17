@@ -1,11 +1,13 @@
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
+import { notificationsApi } from '@/api/notifications';
+import { Notification as DbNotification } from '@/api/types';
 
 // PWA Push Notification Setup
-const setupPushNotifications = async () => {
+const setupPushNotifications = async (userId: string) => {
   if ('serviceWorker' in navigator && 'PushManager' in window) {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
@@ -27,7 +29,7 @@ const setupPushNotifications = async () => {
 
         // Send subscription to server
         await supabase.from('push_subscriptions').upsert({
-          user_id: (await supabase.auth.getUser()).data.user?.id,
+          customer_id: userId,
           subscription: JSON.stringify(subscription),
           user_agent: navigator.userAgent,
           created_at: new Date().toISOString()
@@ -58,9 +60,11 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
+export type RealtimeNotificationType = 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response' | 'new_booking' | 'reservation_reminder' | 'system_announcement';
+
 export interface RealtimeNotification {
   id: string;
-  type: 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response';
+  type: RealtimeNotificationType;
   title: string;
   message: string;
   data?: any;
@@ -72,16 +76,67 @@ export function useRealtimeNotifications() {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<RealtimeNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const isInitialFetchDone = useRef(false);
 
-  const addNotification = useCallback((notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>) => {
+  // Convert DB notification to UI notification
+  const mapDbToRealtime = useCallback((n: DbNotification): RealtimeNotification => ({
+    id: n.id,
+    type: n.type as RealtimeNotificationType,
+    title: n.title,
+    message: n.message,
+    data: n.data,
+    timestamp: new Date(n.created_at),
+    read: n.read
+  }), []);
+
+  // Fetch initial notifications
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return;
+    
+    const dbNotifications = await notificationsApi.getUserNotifications(user.id);
+    const mapped = dbNotifications.map(mapDbToRealtime);
+    
+    setNotifications(mapped);
+    setUnreadCount(mapped.filter(n => !n.read).length);
+    isInitialFetchDone.current = true;
+  }, [user, mapDbToRealtime]);
+
+  const addNotification = useCallback(async (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist = true) => {
+    if (!user) return;
+
+    let id = Date.now().toString();
+    let timestamp = new Date();
+
+    if (persist) {
+      const dbResult = await notificationsApi.createNotification({
+        customer_id: user.id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        data: notification.data,
+        read: false
+      });
+      
+      if (dbResult) {
+        id = dbResult.id;
+        timestamp = new Date(dbResult.created_at);
+      }
+    }
+
     const newNotification: RealtimeNotification = {
       ...notification,
-      id: Date.now().toString(),
-      timestamp: new Date(),
+      id,
+      timestamp,
       read: false
     };
 
-    setNotifications(prev => [newNotification, ...prev.slice(0, 49)]); // Keep last 50
+    // Only add to state if it doesn't exist (to avoid duplicates from realtime listener)
+    setNotifications(prev => {
+      if (prev.some(n => n.id === id)) return prev;
+      const updated = [newNotification, ...prev.slice(0, 49)];
+      return updated;
+    });
+    
     setUnreadCount(prev => prev + 1);
 
     // Show toast notification
@@ -90,29 +145,47 @@ export function useRealtimeNotifications() {
       duration: 5000
     });
 
-    // Browser notification if permission granted
-    if (Notification.permission === 'granted') {
+    // Browser notification if permission granted and page is hidden
+    if (Notification.permission === 'granted' && document.hidden) {
       new Notification(notification.title, {
         body: notification.message,
         icon: '/favicon.ico',
         badge: '/favicon.ico'
       });
     }
-  }, []);
+  }, [user]);
 
-  const markAsRead = useCallback((notificationId: string) => {
+  const markAsRead = useCallback(async (notificationId: string) => {
     setNotifications(prev => 
       prev.map(n => 
         n.id === notificationId ? { ...n, read: true } : n
       )
     );
     setUnreadCount(prev => Math.max(0, prev - 1));
+    
+    // Sync with DB
+    await notificationsApi.markAsRead(notificationId);
   }, []);
 
-  const markAllAsRead = useCallback(() => {
+  const markAllAsRead = useCallback(async () => {
+    if (!user) return;
+    
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     setUnreadCount(0);
-  }, []);
+    
+    // Sync with DB
+    await notificationsApi.markAllAsRead(user.id);
+  }, [user]);
+
+  const clearAll = useCallback(async () => {
+    if (!user) return;
+    
+    setNotifications([]);
+    setUnreadCount(0);
+    
+    // Sync with DB
+    await notificationsApi.clearAll(user.id);
+  }, [user]);
 
   const requestNotificationPermission = useCallback(async () => {
     if ('Notification' in window && Notification.permission === 'default') {
@@ -123,8 +196,44 @@ export function useRealtimeNotifications() {
   useEffect(() => {
     if (!user) return;
 
+    if (!isInitialFetchDone.current) {
+      fetchNotifications();
+      setupPushNotifications(user.id);
+    }
+
     requestNotificationPermission();
 
+    // 1. Subscribe to NEW notifications for this user
+    const notificationsChannel = supabase
+      .channel('user_notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `customer_id=eq.${user.id}`
+        },
+        (payload) => {
+          const newDbNotif = payload.new as DbNotification;
+          const mapped = mapDbToRealtime(newDbNotif);
+          
+          setNotifications(prev => {
+            if (prev.some(n => n.id === mapped.id)) return prev;
+            return [mapped, ...prev.slice(0, 49)];
+          });
+          setUnreadCount(prev => prev + 1);
+          
+          // Show toast for background-created notifications
+          toast.info(mapped.title, {
+            description: mapped.message,
+            duration: 5000
+          });
+        }
+      )
+      .subscribe();
+
+    // 2. Fallback listeners for immediate UI feedback (will also persist to DB)
     // Subscribe to reservation updates
     const reservationChannel = supabase
       .channel('reservation_updates')
@@ -198,9 +307,9 @@ export function useRealtimeNotifications() {
           filter: `user_id=eq.${user.id}`
         },
         (payload) => {
-          const { new: newRecord } = payload;
+          const { new: newRecord, old: oldRecord } = payload;
           
-          if (newRecord.response && !payload.old.response) {
+          if (newRecord.response && !oldRecord.response) {
             addNotification({
               type: 'review_response',
               title: 'New Response to Your Review',
@@ -213,11 +322,12 @@ export function useRealtimeNotifications() {
       .subscribe();
 
     return () => {
+      supabase.removeChannel(notificationsChannel);
       supabase.removeChannel(reservationChannel);
       supabase.removeChannel(waitlistChannel);
       supabase.removeChannel(reviewChannel);
     };
-  }, [user, addNotification, requestNotificationPermission]);
+  }, [user, addNotification, requestNotificationPermission, fetchNotifications, mapDbToRealtime]);
 
   return {
     notifications,
@@ -225,6 +335,8 @@ export function useRealtimeNotifications() {
     addNotification,
     markAsRead,
     markAllAsRead,
-    requestNotificationPermission
+    clearAll,
+    requestNotificationPermission,
+    refreshNotifications: fetchNotifications
   };
 }

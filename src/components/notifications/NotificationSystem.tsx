@@ -1,93 +1,49 @@
 
-import React, { useState, useEffect } from 'react';
-import { Bell, X, Check, AlertCircle, Info, CheckCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, X, Check, AlertCircle, Info, CheckCircle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
-import { notificationsApi } from '@/api/notifications';
 import { useAuth } from '@/hooks/use-auth';
-
-import type { Notification } from '@/api/types';
+import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
 
 const NotificationSystem: React.FC = () => {
   const { user, isLoading: authLoading } = useAuth();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const { 
+    notifications, 
+    unreadCount, 
+    markAsRead, 
+    markAllAsRead, 
+    clearAll 
+  } = useRealtimeNotifications();
+  
   const [isOpen, setIsOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch notifications from API
-  useEffect(() => {
-    if (!user || authLoading) return;
-    setLoading(true);
-    setError(null);
-    notificationsApi.getUserNotifications(user.id)
-      .then((data) => {
-        setNotifications(data);
-        setUnreadCount(data.filter(n => !n.read).length);
-      })
-      .catch((err) => {
-        setError('Failed to load notifications.');
-        toast.error('Failed to load notifications.');
-      })
-      .finally(() => setLoading(false));
-  }, [user, authLoading]);
-
-
-  const markAsRead = async (id: string) => {
-    // Optimistic update
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-    setUnreadCount(prev => Math.max(0, prev - 1));
-    try {
-      await notificationsApi.markAsRead(id);
-    } catch (e) {
-      setError('Failed to mark as read.');
-      toast.error('Failed to mark notification as read.');
-    }
-  };
-
-  const markAllAsRead = async () => {
-    // Optimistic update
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    setUnreadCount(0);
-    try {
-      await Promise.all(
-        notifications.filter(n => !n.read).map(n => notificationsApi.markAsRead(n.id))
-      );
-    } catch (e) {
-      setError('Failed to mark all as read.');
-      toast.error('Failed to mark all notifications as read.');
-    }
-  };
-
-  // Optionally implement removeNotification if you add a delete API endpoint
-  const removeNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-    const notification = notifications.find(n => n.id === id);
-    if (notification && !notification.read) {
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    }
-  };
 
   const getIcon = (type: string) => {
     switch (type) {
+      case 'reservation_confirmed':
+      case 'table_ready':
       case 'success':
         return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'reservation_cancelled':
       case 'warning':
         return <AlertCircle className="h-4 w-4 text-yellow-500" />;
+      case 'reservation_reminder':
+      case 'new_booking':
+      case 'special_offer':
+      case 'info':
+        return <Info className="h-4 w-4 text-blue-500" />;
       case 'error':
         return <AlertCircle className="h-4 w-4 text-red-500" />;
       default:
-        return <Info className="h-4 w-4 text-blue-500" />;
+        return <Bell className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+  const formatTime = (date: Date | string) => {
+    const d = typeof date === 'string' ? new Date(date) : date;
     const now = new Date();
-    const diff = now.getTime() - date.getTime();
+    const diff = now.getTime() - d.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(minutes / 60);
     const days = Math.floor(hours / 24);
@@ -98,25 +54,22 @@ const NotificationSystem: React.FC = () => {
     return 'Just now';
   };
 
-  if (authLoading) {
-    return <div className="p-4 text-center">Loading...</div>;
-  }
-  if (!user) {
-    return <div className="p-4 text-center">Sign in to view notifications.</div>;
-  }
+  if (authLoading || !user) return null;
+
   return (
     <div className="relative">
       <Button
         variant="ghost"
         size="icon"
-        className="relative"
+        className="relative hover:bg-muted"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Notifications"
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
           <Badge 
             variant="destructive" 
-            className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
+            className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-[10px] border-2 border-background"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </Badge>
@@ -124,83 +77,112 @@ const NotificationSystem: React.FC = () => {
       </Button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-96 z-50">
-          <Card className="shadow-lg border">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-semibold">Notifications</h3>
-              <div className="flex items-center gap-2">
-                {unreadCount > 0 && (
-                  <Button variant="ghost" size="sm" onClick={markAllAsRead}>
-                    Mark all read
-                  </Button>
-                )}
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-            <CardContent className="p-0 max-h-96 overflow-y-auto">
-              {loading ? (
-                <div className="p-8 text-center text-muted-foreground">Loading notifications...</div>
-              ) : error ? (
-                <div className="p-8 text-center text-red-500">{error}</div>
-              ) : notifications.length === 0 ? (
-                <div className="p-8 text-center text-muted-foreground">
-                  No notifications
+        <>
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={() => setIsOpen(false)} 
+          />
+          <div className="absolute right-0 top-full mt-2 w-80 md:w-96 z-50 animate-in fade-in zoom-in duration-200">
+            <Card className="shadow-xl border-border/50 overflow-hidden">
+              <div className="flex items-center justify-between p-4 border-b bg-muted/30">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-sm">Notifications</h3>
+                  {unreadCount > 0 && (
+                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5">
+                      {unreadCount} new
+                    </Badge>
+                  )}
                 </div>
-              ) : (
-                notifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors ${
-                      !notification.read ? 'bg-blue-50/50' : ''
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      {getIcon(notification.type)}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-sm truncate">
-                            {notification.title}
-                          </h4>
-                          {!notification.read && (
-                            <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-2">
-                          {notification.message}
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-muted-foreground">
-                            {formatTime(notification.created_at)}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {!notification.read && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => markAsRead(notification.id)}
-                              >
-                                <Check className="h-3 w-3" />
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeNotification(notification.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
+                <div className="flex items-center gap-1">
+                  {notifications.length > 0 && (
+                    <>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => markAllAsRead()}
+                        className="text-xs h-8 px-2 hover:text-primary"
+                      >
+                        Mark all read
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => clearAll()}
+                        className="h-8 w-8 hover:text-destructive"
+                        title="Clear all"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsOpen(false)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+              <CardContent className="p-0 max-h-[450px] overflow-y-auto scrollbar-thin">
+                {notifications.length === 0 ? (
+                  <div className="p-10 text-center flex flex-col items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                      <Bell className="h-6 w-6 text-muted-foreground/40" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">No notifications yet</p>
+                      <p className="text-xs text-muted-foreground">We'll notify you when something important happens.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/50">
+                    {notifications.map((notification) => (
+                      <div
+                        key={notification.id}
+                        className={`p-4 hover:bg-muted/50 transition-colors cursor-default group ${
+                          !notification.read ? 'bg-primary/5 border-l-2 border-l-primary' : 'border-l-2 border-l-transparent'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="mt-1">{getIcon(notification.type)}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <h4 className={`text-sm truncate ${!notification.read ? 'font-semibold' : 'font-medium'}`}>
+                                {notification.title}
+                              </h4>
+                              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                {formatTime(notification.timestamp)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                              {notification.message}
+                            </p>
+                            <div className="flex items-center justify-end gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {!notification.read && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
+                                  onClick={() => markAsRead(notification.id)}
+                                >
+                                  <Check className="h-3 w-3" /> Mark read
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    ))}
                   </div>
-                ))
+                )}
+              </CardContent>
+              {notifications.length > 0 && (
+                <div className="p-2 border-t bg-muted/10 text-center">
+                  <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground hover:text-foreground">
+                    View all notifications
+                  </Button>
+                </div>
               )}
-            </CardContent>
-          </Card>
-        </div>
+            </Card>
+          </div>
+        </>
       )}
     </div>
   );

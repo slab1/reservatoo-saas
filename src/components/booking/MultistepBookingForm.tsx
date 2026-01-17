@@ -288,6 +288,14 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     setReservationId(null);
   };
 
+  const getRestaurantAddress = () => {
+    if (!restaurant) return '';
+    const loc = restaurant.locations?.[0];
+    if (!loc) return '';
+    const parts = [loc.address, loc.city, loc.state].filter(Boolean);
+    return parts.join(', ');
+  };
+
   return (
     <Card className={cn("w-full max-w-2xl mx-auto relative", className)}>
       {isSubmitting && (
@@ -350,6 +358,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             availableTables={availableTables}
             restaurantName={restaurantName}
             depositAmount={restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0)}
+            restaurantAddress={getRestaurantAddress()}
           />
         )}
 

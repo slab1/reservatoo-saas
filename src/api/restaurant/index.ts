@@ -70,7 +70,8 @@ export const restaurantApi = {
           *,
           locations:restaurant_locations(*),
           gallery:restaurant_gallery(*),
-          settings:restaurant_settings(*)
+          settings:restaurant_settings(*),
+          menuCategories:menu_categories(*, items:menu_items(*))
         `)
         .eq("id", id)
         .single();
@@ -98,7 +99,8 @@ export const restaurantApi = {
           *,
           locations:restaurant_locations(*),
           gallery:restaurant_gallery(*),
-          settings:restaurant_settings(*)
+          settings:restaurant_settings(*),
+          menuCategories:menu_categories(*, items:menu_items(*))
         `)
         .ilike("slug", slug)
         .maybeSingle();

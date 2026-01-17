@@ -14,11 +14,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import { DatePicker } from "@/components/ui/date-picker";
 
+import { specialEventApi } from "@/api/specialEvent";
+
 const specialEventSchema = z.object({
   eventType: z.string().min(1, { message: "Please select an event type" }),
   eventDate: z.date(),
+  eventTime: z.string().min(1, { message: "Please select a time" }),
   guestCount: z.string().min(1, { message: "Please select the number of guests" }),
   specialRequests: z.string().optional(),
+  dietaryRequirements: z.string().optional(),
   contact: z.object({
     name: z.string().min(2, { message: "Please enter your name" }),
     email: z.string().email({ message: "Please enter a valid email" }),
@@ -30,9 +34,10 @@ type SpecialEventFormValues = z.infer<typeof specialEventSchema>;
 
 interface SpecialEventFormProps {
   restaurantId: string;
+  locationId?: string;
 }
 
-export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
+export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormProps) {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,8 +46,10 @@ export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
     defaultValues: {
       eventType: "",
       eventDate: new Date(),
+      eventTime: "18:00",
       guestCount: "",
       specialRequests: "",
+      dietaryRequirements: "",
       contact: {
         name: user ? user.email.split('@')[0] : "",
         email: user?.email || "",
@@ -54,29 +61,32 @@ export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
   async function onSubmit(data: SpecialEventFormValues) {
     setIsSubmitting(true);
     try {
-      // In a real app, this would call an API endpoint
-      // For now, we'll simulate submitting the form
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const eventData = {
+        restaurant_id: restaurantId,
+        location_id: locationId,
+        user_id: user?.id,
+        event_type: data.eventType,
+        event_date: format(data.eventDate, "yyyy-MM-dd"),
+        event_time: data.eventTime,
+        guest_count: parseInt(data.guestCount.split('-')[0]) || 10,
+        event_details: data.specialRequests,
+        dietary_requirements: data.dietaryRequirements,
+        contact_name: data.contact.name,
+        contact_email: data.contact.email,
+        contact_phone: data.contact.phone,
+        status: "pending",
+        special_services: {
+          privateSpace: true,
+          customMenu: false,
+          audioVisual: false,
+          decorations: false,
+          entertainment: false
+        }
+      };
+
+      const result = await specialEventApi.create(eventData);
       
-      // Mock successful submission - in production this would store to a real table
-      /*
-      if (user) {
-        const { error } = await supabase.from("special_events").insert({
-          restaurant_id: restaurantId,
-          user_id: user.id,
-          event_type: data.eventType,
-          event_date: format(data.eventDate, "yyyy-MM-dd"),
-          guest_count: parseInt(data.guestCount),
-          special_requests: data.specialRequests,
-          contact_name: data.contact.name,
-          contact_email: data.contact.email,
-          contact_phone: data.contact.phone,
-          status: "pending"
-        });
-        
-        if (error) throw error;
-      }
-      */
+      if (!result) throw new Error("Failed to create special event request");
       
       toast.success("Your special event request has been submitted!");
       form.reset();
@@ -143,6 +153,20 @@ export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
 
               <FormField
                 control={form.control}
+                name="eventTime"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Preferred Time</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="guestCount"
                 render={({ field }) => (
                   <FormItem>
@@ -176,6 +200,26 @@ export function SpecialEventForm({ restaurantId }: SpecialEventFormProps) {
                         <Textarea
                           placeholder="Tell us about any specific requirements or preferences for your event."
                           className="resize-none"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <FormField
+                  control={form.control}
+                  name="dietaryRequirements"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Dietary Requirements</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Please list any allergies or dietary restrictions your guests may have."
+                          className="resize-none h-20"
                           {...field}
                         />
                       </FormControl>

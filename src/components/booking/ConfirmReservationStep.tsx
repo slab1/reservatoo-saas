@@ -3,7 +3,7 @@ import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Table } from '@/api/table';
-import { Calendar, Clock, Users, Utensils, MessageSquare, CreditCard } from 'lucide-react';
+import { Calendar, Clock, Users, Utensils, MessageSquare, CreditCard, MapPin } from 'lucide-react';
 
 interface ConfirmReservationStepProps {
   date: Date | undefined;
@@ -14,6 +14,7 @@ interface ConfirmReservationStepProps {
   specialRequests: string;
   depositAmount: number;
   restaurantName: string;
+  restaurantAddress?: string;
 }
 
 export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({ 
@@ -24,7 +25,8 @@ export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({
   selectedTable, 
   specialRequests, 
   depositAmount, 
-  restaurantName 
+  restaurantName,
+  restaurantAddress
 }) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
       const table = tables.find((t) => t.id === tableId);
@@ -39,10 +41,16 @@ export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({
     return (
         <div className="space-y-6">
             <div className="bg-muted/30 p-4 rounded-lg border">
-                <h3 className="text-lg font-medium mb-4 flex items-center">
+                <h3 className="text-lg font-medium mb-1 flex items-center">
                     <Utensils className="mr-2 h-5 w-5 text-primary" />
                     {restaurantName}
                 </h3>
+                {restaurantAddress && (
+                    <div className="flex items-center text-sm text-muted-foreground mb-4">
+                        <MapPin className="mr-1 h-3 w-3" />
+                        {restaurantAddress}
+                    </div>
+                )}
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex items-center gap-3">

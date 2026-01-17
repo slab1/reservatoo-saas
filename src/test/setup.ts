@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom';
+import { TextEncoder, TextDecoder } from 'util';
+
+global.TextEncoder = TextEncoder;
+global.TextDecoder = TextDecoder as any;
 
 // Mock environment variables
 process.env.VITE_SUPABASE_URL = 'https://test.supabase.co';
@@ -94,6 +98,22 @@ Object.defineProperty(navigator, 'geolocation', {
   },
   writable: true
 });
+
+// Mock window.scrollTo
+window.scrollTo = jest.fn();
+
+// Mock HTMLElement.prototype.scrollIntoView
+HTMLElement.prototype.scrollIntoView = jest.fn();
+
+// Mock PointerEvent (needed for some UI components)
+if (!global.PointerEvent) {
+  class PointerEvent extends MouseEvent {
+    constructor(type: string, params: PointerEventInit = {}) {
+      super(type, params);
+    }
+  }
+  global.PointerEvent = PointerEvent as any;
+}
 
 // Mock localStorage
 const localStorageMock = {

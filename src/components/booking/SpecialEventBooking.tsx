@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
+import { supabase } from '@/integrations/supabase/client';
 
 import { Restaurant } from '@/api/types';
 
@@ -49,6 +50,14 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   const [eventTime, setEventTime] = useState<string>('');
   const [eventType, setEventType] = useState<string>('corporate');
   const [guestCount, setGuestCount] = useState<string>('15');
+  const [locationId, setLocationId] = useState<string>('');
+  
+  // Set default location if restaurant is provided
+  useEffect(() => {
+    if (restaurant?.locations && restaurant.locations.length > 0 && !locationId) {
+      setLocationId(restaurant.locations[0].id);
+    }
+  }, [restaurant, locationId]);
   
   // Dynamic time slots based on restaurant operating hours
   const timeSlots = useMemo(() => {
@@ -208,27 +217,78 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     try {
       setIsSubmitting(true);
       
-      // In a real app, we would save the event booking to the database here
+      // Save preliminary event request to database
+      const { data, error } = await supabase
+        .from('special_events')
+        .insert({
+          restaurant_id: restaurantId,
+          location_id: locationId || null,
+          user_id: user.id,
+          event_type: eventType,
+          event_date: format(eventDate, 'yyyy-MM-dd'),
+          event_time: eventTime,
+          guest_count: parseInt(guestCount),
+          contact_name: contactName,
+          contact_email: contactEmail,
+          contact_phone: contactPhone,
+          event_details: eventDetails,
+          dietary_requirements: dietaryRequirements,
+          special_services: specialServices,
+          deposit_amount: depositAmount,
+          quote_estimate: quoteEstimate,
+          status: 'pending',
+          payment_status: 'unpaid'
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
       
-      // For this demo, we'll simulate creating an event and show the payment modal
-      // A 20% deposit is required to secure the booking
+      // Show payment modal for the deposit
       setShowPaymentModal(true);
       
     } catch (error) {
       console.error('Error booking special event:', error);
       toast.error('Failed to submit special event request', {
-        description: 'Please try again or contact us directly',
+        description: error instanceof Error ? error.message : 'Please try again or contact us directly',
       });
       setIsSubmitting(false);
     }
   };
   
-  const handlePaymentCompleted = () => {
-    toast.success('Special event request submitted!', {
-      description: 'Our events team will contact you within 24 hours to finalize details.',
-    });
-    
-    navigate('/booking-confirmed');
+  const handlePaymentCompleted = async () => {
+    try {
+      // Update payment status in database
+      // We need the ID of the event we just created. 
+      // For simplicity in this demo, we'll fetch the most recent pending event for this user and restaurant
+      const { data, error } = await supabase
+        .from('special_events')
+        .select('id')
+        .eq('user_id', user?.id)
+        .eq('restaurant_id', restaurantId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (data) {
+        await supabase
+          .from('special_events')
+          .update({ payment_status: 'deposit_paid' })
+          .eq('id', data.id);
+      }
+
+      toast.success('Special event request submitted!', {
+        description: 'Your deposit has been received. Our events team will contact you within 24 hours to finalize details.',
+      });
+      
+      navigate('/booking-confirmed');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      // Still show success since payment went through, but log the error
+      toast.success('Special event request submitted!');
+      navigate('/booking-confirmed');
+    }
   };
   
   const eventDetailsContent: EventDetail[] = [
@@ -270,6 +330,24 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                 <h3 className="text-lg font-medium">Event Details</h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {restaurant?.locations && restaurant.locations.length > 1 && (
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="location">Restaurant Location</Label>
+                      <Select value={locationId} onValueChange={setLocationId}>
+                        <SelectTrigger id="location">
+                          <SelectValue placeholder="Select location" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {restaurant.locations.map((loc) => (
+                            <SelectItem key={loc.id} value={loc.id}>
+                              {loc.name || loc.address} {loc.city ? `- ${loc.city}` : ''}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
                   <div className="space-y-2">
                     <Label htmlFor="event-type">Event Type</Label>
                     <Select value={eventType} onValueChange={setEventType}>

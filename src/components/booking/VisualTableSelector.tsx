@@ -61,12 +61,21 @@ export function VisualTableSelector({
         const tableId = String(table.id || '');
         const tableNum = String(table.table_number || '0');
         
-        // Use predefined positions or default to random positions within bounds
-        // Use a seed-based approach or fixed mapping to avoid re-randomizing on every render
-        const position = TABLE_POSITIONS[tableNum] || {
-          x: Math.floor(Math.abs(Math.sin(parseInt(tableId.substring(0, 8), 16) || 0)) * 80) + 10,
-          y: Math.floor(Math.abs(Math.cos(parseInt(tableId.substring(0, 8), 16) || 0)) * 80) + 10
-        };
+        // Use predefined positions or default to semi-random positions within bounds
+        // Use a seed-based approach to avoid re-randomizing on every render
+        let position = TABLE_POSITIONS[tableNum];
+        
+        if (!position) {
+          // Generate a semi-random but stable position based on table ID
+          let seed = 0;
+          for (let i = 0; i < tableId.length; i++) {
+            seed = tableId.charCodeAt(i) + ((seed << 5) - seed);
+          }
+          
+          const x = Math.abs(Math.sin(seed) * 80) + 10;
+          const y = Math.abs(Math.cos(seed) * 80) + 10;
+          position = { x, y };
+        }
 
         return {
           ...table,
@@ -138,8 +147,8 @@ export function VisualTableSelector({
           <div className="absolute bottom-0 left-0 h-1 w-full bg-primary/20 rounded"></div>
           
           {/* Entrance indication */}
-          <div className="absolute bottom-5 left-[50%] -translate-x-[50%] h-10 w-20 bg-muted/40 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
-            <Entrance></Entrance>
+          <div className="absolute bottom-5 left-[50%] -translate-x-[50%] h-10 w-24 bg-muted/60 rounded-t-lg flex items-center justify-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground border-x border-t border-border">
+            Entrance
           </div>
           
           {/* Bar area indication */}

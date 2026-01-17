@@ -39,6 +39,41 @@ export const notificationsApi = {
   },
 
   /**
+   * Mark all notifications as read for a user
+   */
+  markAllAsRead: async (customer_id: string): Promise<boolean> => {
+    try {
+      const { error } = await (supabase as any)
+        .from("notifications")
+        .update({ read: true })
+        .eq("customer_id", customer_id)
+        .eq("read", false);
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  /**
+   * Clear all notifications for a user
+   */
+  clearAll: async (customer_id: string): Promise<boolean> => {
+    try {
+      const { error } = await (supabase as any)
+        .from("notifications")
+        .delete()
+        .eq("customer_id", customer_id);
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  /**
    * Create a notification
    */
   createNotification: async (notification: Omit<Notification, "id" | "created_at">): Promise<Notification | null> => {

@@ -5,8 +5,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AuthProvider } from "@/hooks/use-auth";
 import { PaymentProvider } from "@/components/payment/PaymentProvider";
-import { NotificationCenter } from '@/components/notifications/NotificationCenter';
-import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
+import NotificationSystem from '@/components/notifications/NotificationSystem';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
 
@@ -75,36 +74,6 @@ const queryClient = new QueryClient({
 
 function AppContent() {
   const location = useLocation();
-  const {
-    notifications,
-    markAsRead,
-    markAllAsRead,
-  } = useRealtimeNotifications();
-
-  const handleDismissNotification = (id: string) => {
-    markAsRead(id);
-  };
-
-  // Map RealtimeNotification to the expected Notification type
-  const mappedNotifications = notifications.map(notification => ({
-    id: notification.id,
-    type: getNotificationType(notification.type),
-    title: notification.title,
-    message: notification.message,
-    timestamp: notification.timestamp,
-    read: notification.read
-  }));
-
-  function getNotificationType(realtimeType: string): 'success' | 'warning' | 'info' | 'error' {
-    const typeMap: Record<string, 'success' | 'warning' | 'info' | 'error'> = {
-      reservation_confirmed: 'success',
-      reservation_cancelled: 'warning',
-      table_ready: 'success',
-      special_offer: 'info',
-      review_response: 'info',
-    };
-    return typeMap[realtimeType] || 'info';
-  }
 
   // Hide header on admin pages since they have their own sidebar layout
   const hideHeader = location.pathname.startsWith('/admin') ||
@@ -113,7 +82,7 @@ function AppContent() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {!hideHeader && <Header />}
+      {!hideHeader && <Header notificationCenter={<NotificationSystem />} />}
       <main className="flex-grow">
         <Routes>
           {/* Authentication Routes */}
@@ -195,15 +164,6 @@ function AppContent() {
         </Routes>
       </main>
       {!hideHeader && <Footer />}
-      {!hideHeader && (
-        <NotificationCenter
-          notifications={mappedNotifications}
-          onDismiss={handleDismissNotification}
-          onMarkAsRead={markAsRead}
-          onMarkAllAsRead={markAllAsRead}
-          onClearAll={markAllAsRead}
-        />
-      )}
       <PWAInstallPrompt />
       <OfflineIndicator />
     </div>

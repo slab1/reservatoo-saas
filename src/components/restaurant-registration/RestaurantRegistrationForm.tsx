@@ -1,4 +1,4 @@
-import { useState, Dispatch, SetStateAction } from "react";
+import { useState, useEffect, Dispatch, SetStateAction } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -30,7 +30,7 @@ const locationSchema = z.object({
   city: z.string().min(2, "City is required"),
   state: z.string().optional().or(z.literal("")),
   postalCode: z.string().optional().or(z.literal("")),
-  phone: z.string().min(6, "Valid phone number is required"),
+  phone: z.string().regex(/^\+?[\d\s\-()]{7,20}$/, "Please enter a valid phone number"),
   email: z.string().email("Valid email is required"),
   website: z.string().optional().or(z.literal("")).transform(val => {
     if (!val) return val;
@@ -67,7 +67,7 @@ const registrationSchema = z.object({
   imageUrl: z.string().optional().or(z.literal("")),
   cuisine: z.string().min(1, "Please select a cuisine type"),
   description: z.string().min(10, "Description must be at least 10 characters"),
-  capacity: z.number().min(1, "Capacity must be at least 1"),
+  capacity: z.number().min(1, "Capacity must be at least 1").max(1000, "Capacity cannot exceed 1000"),
   priceRange: z.enum(["$", "$$", "$$$", "$$$$"]),
   features: z.array(z.string()).min(1, "Please select at least one feature"),
   locations: z.array(locationSchema).min(1, "At least one location is required"),
@@ -320,7 +320,33 @@ export function RestaurantRegistrationForm({
   const [currentStep, setCurrentStepLocal] = useState(1);
   const { toast } = useToast();
   const { user } = useAuth();
-  
+  const [partnerInfo, setPartnerInfo] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchPartnerInfo = async () => {
+      if (!user) return;
+      
+      const { data, error } = await (supabase
+        .from('restaurant_partners') as any)
+        .select(`
+          *,
+          subscription_plans (
+            id,
+            name,
+            features
+          )
+        `)
+        .eq('user_id', user.id)
+        .single();
+      
+      if (data && !error) {
+        setPartnerInfo(data);
+      }
+    };
+
+    fetchPartnerInfo();
+  }, [user]);
+
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     defaultValues: {
@@ -391,17 +417,22 @@ export function RestaurantRegistrationForm({
           admin_id: user.id,
           slug: slug,
           is_active: true,
-          // Add primary location info to restaurant record for redundancy/easy access
           phone: primaryLoc.phone,
           email: primaryLoc.email,
           website: primaryLoc.website,
           country_code: primaryLoc.country,
           address: primaryLoc.address,
+          plan_id: partnerInfo?.subscription_plan_id || null,
+          subscription_plan: partnerInfo?.subscription_plans?.name || null,
+          plan_features: partnerInfo?.subscription_plans?.features || null,
         })
         .select()
         .single();
 
-      if (restaurantError) throw restaurantError;
+      if (restaurantError) {
+        console.error("Restaurant creation error:", restaurantError);
+        throw new Error(`Failed to create restaurant: ${restaurantError.message}`);
+      }
 
       // Insert locations
       const locationData = data.locations.map((loc, index) => ({
@@ -418,13 +449,10 @@ export function RestaurantRegistrationForm({
         city: loc.city,
         state: loc.state,
         zip: loc.postalCode,
-        zip_code: loc.postalCode,
         phone: loc.phone,
-        phone_number: loc.phone,
         email: loc.email,
         website: loc.website,
         operating_hours: loc.operatingHours as any,
-        opening_hours: loc.operatingHours as any,
         is_main_location: index === 0,
         is_primary: index === 0,
         admin_id: user.id,
@@ -434,17 +462,35 @@ export function RestaurantRegistrationForm({
         .from("restaurant_locations")
         .insert(locationData);
 
-      if (locationsError) throw locationsError;
+      if (locationsError) {
+        console.error("Locations creation error:", locationsError);
+        // Rollback: delete the created restaurant since its locations failed
+        const { error: rollbackError } = await supabase
+          .from("restaurants")
+          .delete()
+          .eq("id", restaurant.id);
+        
+        if (rollbackError) {
+          console.error("Rollback failed:", rollbackError);
+        }
+        
+        throw new Error(`Failed to create restaurant locations: ${locationsError.message}. Restaurant creation rolled back.`);
+      }
 
       // Add to marketing if opted in
       if (data.marketingOptIn) {
-        await supabase
+        const { error: marketingError } = await supabase
           .from("marketing_subscribers")
           .upsert({ 
             email: user.email, 
             source: "restaurant_registration",
             restaurant_id: restaurant.id,
           });
+        
+        if (marketingError) {
+          console.warn("Marketing subscription failed:", marketingError);
+          // Don't throw here, as the restaurant was successfully created
+        }
       }
 
       toast({
@@ -457,10 +503,10 @@ export function RestaurantRegistrationForm({
       setCurrentStep(1);
       onSuccess?.();
     } catch (error: any) {
-      console.error("Registration error:", error);
+      console.error("Registration process error:", error);
       toast({
         title: "Registration Failed",
-        description: error.message || "There was an error submitting your application. Please try again.",
+        description: error.message || "There was an error submitting your registration. Please try again.",
         variant: "destructive",
       });
     } finally {

@@ -10,8 +10,9 @@ import { RestaurantCustomizer } from "@/components/restaurant-owner/RestaurantCu
 import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
+import { SpecialEventsTab } from "@/components/restaurant-owner/SpecialEventsTab";
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
-import { CalendarDays, Menu, CreditCard, Settings, BarChart3 } from "lucide-react";
+import { CalendarDays, Menu, CreditCard, Settings, BarChart3, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
@@ -199,7 +200,7 @@ export default function RestaurantOwnerDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="overview">
               <Settings className="h-4 w-4 mr-2" />
               Overview
@@ -207,6 +208,10 @@ export default function RestaurantOwnerDashboard() {
             <TabsTrigger value="reservations">
               <CalendarDays className="h-4 w-4 mr-2" />
               Reservations
+            </TabsTrigger>
+            <TabsTrigger value="events">
+              <Sparkles className="h-4 w-4 mr-2" />
+              Events
             </TabsTrigger>
             <TabsTrigger value="menu">
               <Menu className="h-4 w-4 mr-2" />
@@ -252,6 +257,10 @@ export default function RestaurantOwnerDashboard() {
 
           <TabsContent value="reservations">
             <ReservationsTab />
+          </TabsContent>
+
+          <TabsContent value="events">
+            <SpecialEventsTab restaurantId={selectedRestaurant?.id} />
           </TabsContent>
 
           <TabsContent value="menu">

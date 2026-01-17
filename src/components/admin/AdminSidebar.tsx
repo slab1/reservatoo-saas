@@ -33,7 +33,8 @@ import {
   Settings,
   Search,
   Megaphone,
-  History
+  History,
+  ShieldCheck
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -227,6 +228,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           id: 'system-config',
           label: 'Configuration',
           icon: Settings,
+          show: user.role === 'superadmin' || user.role === 'system_admin'
+        },
+        {
+          id: 'testing-panel',
+          label: 'Testing Panel',
+          icon: ShieldCheck,
           show: user.role === 'superadmin' || user.role === 'system_admin'
         }
       ]

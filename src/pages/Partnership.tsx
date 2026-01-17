@@ -31,8 +31,24 @@ export default function Partnership() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const checkExistingPartner = async () => {
+      if (!user) return;
+      
+      const { data, error } = await supabase
+        .from('restaurant_partners')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (data && !error) {
+        toast.info('You are already registered as a partner. Redirecting to your dashboard...');
+        navigate('/restaurant-owner');
+      }
+    };
+
+    checkExistingPartner();
     fetchPlans();
-  }, []);
+  }, [user, navigate]);
 
   const fetchPlans = async () => {
     try {
@@ -121,9 +137,9 @@ export default function Partnership() {
 
       toast.success('Registration successful! Welcome to our partnership program.');
       navigate('/restaurant-owner');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Registration error:', error);
-      toast.error('Registration failed. Please try again.');
+      toast.error(error.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }

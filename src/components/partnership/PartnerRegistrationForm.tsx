@@ -285,11 +285,11 @@ export const PartnerRegistrationForm: React.FC<PartnerRegistrationFormProps> = (
               </div>
 
               <div>
-                <Label htmlFor="country">Country</Label>
+                <Label htmlFor="country">Country *</Label>
                 <Input
                   id="country"
                   {...addressForm.register('country')}
-                  disabled
+                  placeholder="United States"
                 />
               </div>
             </form>

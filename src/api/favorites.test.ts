@@ -45,7 +45,7 @@ describe('favoritesApi', () => {
 
       expect(result).toBe(true);
       expect(mockInsert).toHaveBeenCalledWith({
-        user_id: 'test-user-id',
+        customer_id: 'test-user-id',
         restaurant_id: 'restaurant-123'
       });
     });
@@ -73,12 +73,13 @@ describe('favoritesApi', () => {
       expect(result).toBe(true);
     });
 
-    it('should throw error if not authenticated', async () => {
+    it('should return false if not authenticated', async () => {
       (supabase.auth.getUser as jest.Mock).mockResolvedValue({
         data: { user: null }
       });
 
-      await expect(favoritesApi.add('restaurant-123')).rejects.toThrow('User not authenticated');
+      const result = await favoritesApi.add('restaurant-123');
+      expect(result).toBe(false);
     });
   });
 
@@ -90,27 +91,29 @@ describe('favoritesApi', () => {
       });
 
       // Mock delete operation
-      const mockDelete = jest.fn().mockResolvedValue({
-        error: null
-      });
+      const mockEq = jest.fn();
+      mockEq
+        .mockReturnValueOnce({ eq: mockEq }) // first call returns object with eq
+        .mockResolvedValueOnce({ error: null }); // second call returns promise
 
       (supabase.from as jest.Mock).mockReturnValue({
-        delete: mockDelete,
-        eq: jest.fn().mockReturnThis()
+        delete: jest.fn().mockReturnThis(),
+        eq: mockEq
       });
 
       const result = await favoritesApi.remove('restaurant-123');
 
       expect(result).toBe(true);
-      expect(mockDelete).toHaveBeenCalled();
+      expect(mockEq).toHaveBeenCalledTimes(2);
     });
 
-    it('should throw error if not authenticated', async () => {
+    it('should return false if not authenticated', async () => {
       (supabase.auth.getUser as jest.Mock).mockResolvedValue({
         data: { user: null }
       });
 
-      await expect(favoritesApi.remove('restaurant-123')).rejects.toThrow('User not authenticated');
+      const result = await favoritesApi.remove('restaurant-123');
+      expect(result).toBe(false);
     });
   });
 
@@ -215,15 +218,15 @@ describe('favoritesApi', () => {
         }
       ];
 
-      const mockSelect = jest.fn().mockResolvedValue({
+      const mockOrder = jest.fn().mockResolvedValue({
         data: mockFavorites,
         error: null
       });
 
       (supabase.from as jest.Mock).mockReturnValue({
-        select: mockSelect,
+        select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        order: jest.fn().mockReturnThis()
+        order: mockOrder
       });
 
       const result = await favoritesApi.getUserFavorites();
@@ -304,22 +307,14 @@ describe('favoritesApi', () => {
 
   describe('getFavoriteCount', () => {
     it('should return the favorite count for a restaurant', async () => {
-      const mockSelect = jest.fn().mockResolvedValue({
+      const mockEq = jest.fn().mockResolvedValue({
         count: 15,
         error: null
       });
 
       (supabase.from as jest.Mock).mockReturnValue({
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockReturnThis()
-      });
-
-      // Mock the count query
-      (supabase.from as jest.Mock).mockReturnValue({
-        select: jest.fn().mockResolvedValue({
-          count: 15,
-          error: null
-        })
+        eq: mockEq
       });
 
       const result = await favoritesApi.getFavoriteCount('restaurant-123');
@@ -328,11 +323,14 @@ describe('favoritesApi', () => {
     });
 
     it('should return 0 on error', async () => {
+      const mockEq = jest.fn().mockResolvedValue({
+        count: null,
+        error: { message: 'Database error' }
+      });
+
       (supabase.from as jest.Mock).mockReturnValue({
-        select: jest.fn().mockResolvedValue({
-          count: null,
-          error: { message: 'Database error' }
-        })
+        select: jest.fn().mockReturnThis(),
+        eq: mockEq
       });
 
       const result = await favoritesApi.getFavoriteCount('restaurant-123');
@@ -356,14 +354,14 @@ describe('favoritesApi', () => {
         { restaurant: { cuisine: 'Mexican' } }
       ];
 
-      const mockSelect = jest.fn().mockResolvedValue({
+      const mockEq = jest.fn().mockResolvedValue({
         data: mockFavorites,
         error: null
       });
 
       (supabase.from as jest.Mock).mockReturnValue({
-        select: mockSelect,
-        eq: jest.fn().mockReturnThis()
+        select: jest.fn().mockReturnThis(),
+        eq: mockEq
       });
 
       const result = await favoritesApi.getFavoriteCuisines();
