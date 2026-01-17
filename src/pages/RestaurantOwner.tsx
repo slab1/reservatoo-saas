@@ -63,12 +63,6 @@ export default function RestaurantOwnerDashboard() {
         
         if (error) throw error;
         
-<<<<<<< HEAD
-        const typedRestaurants = (userRestaurants as any) as Restaurant[];
-        setRestaurants(typedRestaurants || []);
-        if (typedRestaurants && typedRestaurants.length > 0) {
-          setSelectedRestaurant(typedRestaurants[0]);
-=======
         // Transform data to match Restaurant type
         const transformedRestaurants = (userRestaurants || []).map((r: any) => ({
           ...r,
@@ -81,7 +75,6 @@ export default function RestaurantOwnerDashboard() {
         setRestaurants(transformedRestaurants);
         if (transformedRestaurants.length > 0) {
           setSelectedRestaurant(transformedRestaurants[0]);
->>>>>>> 1cae2af762d4ca9fc2a9b9cadc2439f2bb7e5219
         }
       } catch (error) {
         console.error("Error fetching restaurants:", error);

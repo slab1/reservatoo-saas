@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { specialEventApi } from "@/api/specialEvent";
@@ -8,6 +8,7 @@ import { Reservation, SpecialEvent } from "@/api/types";
 import { ReservationStatus } from "@/components/ReservationStatus";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,8 +17,6 @@ import { CalendarDays, Clock, Users, MapPin, ExternalLink, XCircle, Star, Sparkl
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -321,60 +320,37 @@ export default function ReservationsPage() {
                   <div className="p-6">
                     <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
                       <div className="flex gap-4">
-                        {event.restaurant?.image_url && (
-                          <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border">
-                            <img 
-                              src={event.restaurant.image_url} 
-                              alt={event.restaurant.name} 
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        )}
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="text-xl font-bold">{event.restaurant?.name}</h3>
+                            <h3 className="text-xl font-bold">{event.contact_name || 'Special Event'}</h3>
                             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
-                              {event.event_type.charAt(0).toUpperCase() + event.event_type.slice(1)}
+                              {event.event_type?.charAt(0).toUpperCase() + event.event_type?.slice(1) || 'Event'}
                             </Badge>
                           </div>
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <CalendarDays className="h-4 w-4" />
                             <span>
-                              {format(new Date(event.event_date), "EEEE, MMM d, yyyy")}
+                              {event.event_date ? format(new Date(event.event_date), "EEEE, MMM d, yyyy") : 'Date TBD'}
                             </span>
                           </div>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         <Badge className={event.status === 'confirmed' ? 'bg-green-500' : event.status === 'pending' ? 'bg-amber-500' : 'bg-red-500'}>
-                          {event.status.toUpperCase()}
-                        </Badge>
-                        <Badge variant="secondary" className="text-[10px] px-1.5 h-5">
-                          {event.payment_status === 'deposit_paid' ? 'DEPOSIT PAID' : 
-                           event.payment_status === 'fully_paid' ? 'FULLY PAID' : 'PAYMENT PENDING'}
+                          {(event.status || 'pending').toUpperCase()}
                         </Badge>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                       <div className="flex items-center gap-2 text-sm">
                         <Clock className="h-4 w-4 text-amber-600" />
-                        <span>{event.event_time}</span>
+                        <span>{event.event_time || 'Time TBD'}</span>
                       </div>
-                      
                       <div className="flex items-center gap-2 text-sm">
                         <Users className="h-4 w-4 text-amber-600" />
                         <span>{event.guest_count} guests</span>
                       </div>
-                      
-                      {event.location && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <MapPin className="h-4 w-4 text-amber-600" />
-                          <span className="truncate">
-                            {event.location.name || event.location.city}
-                          </span>
-                        </div>
-                      )}
                     </div>
 
                     <div className="bg-muted/30 p-4 rounded-lg border mb-6">

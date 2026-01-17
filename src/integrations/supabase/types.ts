@@ -2032,7 +2032,7 @@ export type Database = {
           email?: string | null
           first_name?: string | null
           full_name?: string | null
-          id: string
+          id?: string
           last_name?: string | null
           phone?: string | null
           preferences?: Json | null
@@ -3640,6 +3640,48 @@ export type Database = {
           },
         ]
       }
+      special_events: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          payload: Json | null
+          requested_date: string | null
+          restaurant_id: string | null
+          status: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
+          user_is_admin: boolean | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          payload?: Json | null
+          requested_date?: string | null
+          restaurant_id?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          user_is_admin?: boolean | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          payload?: Json | null
+          requested_date?: string | null
+          restaurant_id?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          user_is_admin?: boolean | null
+        }
+        Relationships: []
+      }
       stock_levels: {
         Row: {
           current_quantity: number
@@ -5037,6 +5079,18 @@ export type Database = {
               p_party_size: number
               p_reservation_date: string
               p_reservation_time: string
+              p_special_requests: string
+              p_table_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_customer_id: string
+              p_location_id: string
+              p_party_size: number
+              p_reservation_date: string
+              p_reservation_time: string
               p_special_requests?: string
               p_table_id?: string
             }
@@ -5353,6 +5407,7 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
+      is_admin: { Args: never; Returns: boolean }
       is_admin_user: { Args: never; Returns: boolean }
       is_reservation_fully_paid: {
         Args: { reservation_uuid: string }

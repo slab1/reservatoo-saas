@@ -274,7 +274,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
       if (data) {
         await supabase
           .from('special_events')
-          .update({ payment_status: 'deposit_paid' })
+          .update({ status: 'confirmed' })
           .eq('id', data.id);
       }
 
@@ -340,7 +340,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                         <SelectContent>
                           {restaurant.locations.map((loc) => (
                             <SelectItem key={loc.id} value={loc.id}>
-                              {loc.name || loc.address} {loc.city ? `- ${loc.city}` : ''}
+                              {typeof loc.address === 'string' ? loc.address : (loc.address as any)?.city || loc.id}
                             </SelectItem>
                           ))}
                         </SelectContent>

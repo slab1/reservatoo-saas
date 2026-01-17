@@ -147,9 +147,9 @@ export default function ReservationDetailsPage() {
                     const loc = reservation.location;
                     if (!loc) return 'Location details unavailable';
                     
-                    const city = loc.city || '';
-                    const state = loc.state || '';
-                    const zip = loc.zip_code || '';
+                    const city = (loc as any).city || '';
+                    const state = (loc as any).state || '';
+                    const zip = '';
                     
                     let street = '';
                     if (loc.address) {
@@ -244,9 +244,9 @@ export default function ReservationDetailsPage() {
                           const loc = reservation.location;
                           if (!loc) return 'Address unavailable';
                           
-                          const city = loc.city || '';
-                          const state = loc.state || '';
-                          const zip = loc.zip_code || '';
+                          const city = (loc as any).city || '';
+                          const state = (loc as any).state || '';
+                          const zip = '';
                           
                           let street = '';
                           if (loc.address) {

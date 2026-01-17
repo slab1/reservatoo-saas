@@ -35,7 +35,7 @@ export default function Partnership() {
       if (!user) return;
       
       const { data, error } = await supabase
-        .from('restaurant_partners')
+        .from('restaurant_partners' as any)
         .select('id')
         .eq('user_id', user.id)
         .maybeSingle();
