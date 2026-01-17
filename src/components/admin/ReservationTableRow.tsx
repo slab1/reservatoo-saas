@@ -58,7 +58,7 @@ export function ReservationTableRow({
         <div>
           <div className="font-medium">{reservation.restaurant?.name || "Unknown Restaurant"}</div>
           <div className="text-xs text-muted-foreground">
-            {reservation.location?.location_name || reservation.location?.city || ""}
+            {(reservation.location as any)?.city || ""}
           </div>
         </div>
       </TableCell>

@@ -67,9 +67,10 @@ export function FreeMap({
           if (loc.latitude && loc.longitude) {
             newCoords[loc.id] = [loc.latitude, loc.longitude];
           } else {
+            const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as any : null;
             const addr = typeof loc.address === 'string' 
-              ? `${loc.address}, ${loc.city}, ${loc.state} ${loc.zip}`
-              : `${loc.address?.street}, ${loc.address?.city}, ${loc.address?.state} ${loc.address?.zip}`;
+              ? `${loc.address}, ${(loc as any).city || ''}, ${(loc as any).state || ''} ${(loc as any).zip || ''}`
+              : `${addrObj?.street || ''}, ${addrObj?.city || ''}, ${addrObj?.state || ''} ${addrObj?.zip || ''}`;
             itemsToGeocode.push({ id: loc.id, address: addr });
           }
         });
@@ -83,9 +84,10 @@ export function FreeMap({
               if (loc.latitude && loc.longitude) {
                 newCoords[`${res.id}-${loc.id}`] = [loc.latitude, loc.longitude];
               } else {
+                const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as any : null;
                 const addr = typeof loc.address === 'string'
-                  ? `${loc.address}, ${loc.city}, ${loc.state} ${loc.zip}`
-                  : `${loc.address?.street}, ${loc.address?.city}, ${loc.address?.state} ${loc.address?.zip}`;
+                  ? `${loc.address}, ${(loc as any).city || ''}, ${(loc as any).state || ''} ${(loc as any).zip || ''}`
+                  : `${addrObj?.street || ''}, ${addrObj?.city || ''}, ${addrObj?.state || ''} ${addrObj?.zip || ''}`;
                 itemsToGeocode.push({ id: `${res.id}-${loc.id}`, address: addr });
               }
             });
@@ -162,7 +164,7 @@ export function FreeMap({
             <Popup>
               <div className="p-1">
                 <h3 className="font-semibold">
-                  {typeof loc.address === 'string' ? loc.address : loc.address?.street || 'Address'}
+                  {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as any).street : 'Address')}
                 </h3>
                 <p className="text-xs text-muted-foreground">{loc.city}, {loc.state}</p>
                 <div className="mt-2">
@@ -196,10 +198,10 @@ export function FreeMap({
                           <div className="p-1">
                             <h3 className="font-semibold">{res.name}</h3>
                             <p className="text-xs text-muted-foreground">
-                              {typeof loc.address === 'string' ? loc.address : loc.address?.street}
+                              {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as any).street : '')}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {typeof loc.address === 'string' ? `${loc.city}, ${loc.state}` : `${loc.address?.city}, ${loc.address?.state}`}
+                              {typeof loc.address === 'string' ? `${(loc as any).city || ''}, ${(loc as any).state || ''}` : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? `${(loc.address as any).city || ''}, ${(loc.address as any).state || ''}` : '')}
                             </p>
                             <Button 
                               variant="link" 

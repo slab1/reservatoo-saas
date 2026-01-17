@@ -178,7 +178,7 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
                     </TableCell>
                     <TableCell>
                       <div className="text-sm font-medium">
-                        {event.location?.name || event.location?.city || "Default Location"}
+                        {"Default Location"}
                       </div>
                     </TableCell>
                     <TableCell>

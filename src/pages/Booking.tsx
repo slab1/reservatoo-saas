@@ -583,7 +583,7 @@ export default function Booking() {
                         </li>
                         <li className="flex items-start gap-2">
                           <div className="h-1 w-1 rounded-full bg-primary mt-1.5" />
-                          Cancellation policy: {restaurant.settings?.cancellation_policy || "24 hours notice required."}
+                          Cancellation policy: {typeof restaurant.settings?.cancellation_policy === 'string' ? restaurant.settings.cancellation_policy : "24 hours notice required."}
                         </li>
                       </ul>
                     </CardContent>

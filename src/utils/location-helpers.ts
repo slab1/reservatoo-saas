@@ -13,8 +13,9 @@ export function getDisplayAddress(location: RestaurantLocation | null | undefine
     return address;
   }
   
-  if (typeof address === 'object' && address) {
-    const parts = [address.street, address.city, address.state, address.zip].filter(Boolean);
+  if (typeof address === 'object' && address && !Array.isArray(address)) {
+    const addr = address as RestaurantLocationAddress;
+    const parts = [addr.street, addr.city, addr.state, addr.zip].filter(Boolean);
     return parts.join(', ');
   }
   
@@ -30,8 +31,8 @@ export function getLocationCity(location: RestaurantLocation | null | undefined)
   
   const address = location.address;
   
-  if (typeof address === 'object' && address) {
-    return address.city || '';
+  if (typeof address === 'object' && address && !Array.isArray(address)) {
+    return (address as RestaurantLocationAddress).city || '';
   }
   
   // Fallback to city property if address is a string
@@ -47,8 +48,8 @@ export function getLocationState(location: RestaurantLocation | null | undefined
   
   const address = location.address;
   
-  if (typeof address === 'object' && address) {
-    return address.state || '';
+  if (typeof address === 'object' && address && !Array.isArray(address)) {
+    return (address as RestaurantLocationAddress).state || '';
   }
   
   // Fallback to state property if address is a string
@@ -81,8 +82,8 @@ export function getStreetAddress(location: RestaurantLocation | null | undefined
     return address;
   }
   
-  if (typeof address === 'object' && address) {
-    return address.street || '';
+  if (typeof address === 'object' && address && !Array.isArray(address)) {
+    return (address as RestaurantLocationAddress).street || '';
   }
   
   return '';
