@@ -42,21 +42,19 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
     try {
       setIsSubmitting(true);
       
-      // Create entry with required fields including status
-      const waitlistEntry = {
+      // Create entry with required fields matching WaitlistEntry interface
+      const waitlistEntry: any = {
         restaurant_id: restaurantId,
-        name,
-        phone,
         party_size: parseInt(partySize),
-        special_requests: specialRequests || undefined,
+        phone_number: phone,
+        notes: specialRequests || undefined,
         quoted_wait_time: quotedWitTime ? parseInt(quotedWitTime) : undefined,
-        status: "waiting" as const // Explicitly provide the status
+        status: "waiting" as const
       };
       
-      // Only add user_id if user is authenticated
+      // Only add customer_id if user is authenticated
       if (user) {
-        // This will be handled by appropriate typing on the backend
-        (waitlistEntry as any).user_id = user.id;
+        waitlistEntry.customer_id = user.id;
       }
       
       const result = await waitlistApi.create(waitlistEntry);

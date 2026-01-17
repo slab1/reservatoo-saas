@@ -161,7 +161,9 @@ export function FreeMap({
           >
             <Popup>
               <div className="p-1">
-                <h3 className="font-semibold">{loc.address}</h3>
+                <h3 className="font-semibold">
+                  {typeof loc.address === 'string' ? loc.address : loc.address?.street || 'Address'}
+                </h3>
                 <p className="text-xs text-muted-foreground">{loc.city}, {loc.state}</p>
                 <div className="mt-2">
                   <a 

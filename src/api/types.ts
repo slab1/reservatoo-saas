@@ -772,16 +772,4 @@ export interface StripePaymentMethod {
   };
 }
 
-export interface WaitlistEntry{
-  id: string;
-  restaurant: string;
-  user_id?: string;
-  customer_id?: string;
-  party_size: number;
-  phone?: string;
-  position?: number;
-  estimated_wait_time?: number;
-  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
-  create_at: string;
-  update_at?: string;
-}
+// WaitlistEntry is already defined above at line 365

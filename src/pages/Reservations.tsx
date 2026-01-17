@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { specialEventApi } from "@/api/specialEvent";
 import { Reservation, SpecialEvent } from "@/api/types";
 import { ReservationStatus } from "@/components/ReservationStatus";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Users, MapPin, ExternalLink, XCircle, Star, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ export default function ReservationsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [cancellingEventId, setCancellingEventId] = useState<string | null>(null);
+
 
   const { 
     data: reservations = [], 
