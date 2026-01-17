@@ -9,16 +9,7 @@ import { PersonalizedRecommendations } from '@/components/recommendations/Person
 import { Link } from 'react-router-dom';
 
 export default function Index() {
-  console.log('Index component rendering...');
-  
-  let user = null;
-  try {
-    const authContext = useAuth();
-    user = authContext.user;
-    console.log('Index: user state:', !!user);
-  } catch (error) {
-    console.error('Index: Error getting auth context:', error);
-  }
+  const { user } = useAuth();
   
   return (
     <ErrorBoundary>
