@@ -46,13 +46,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { user, setUser, setupUserData, isUserDataLoading } = useUserData();
   const authActions = useAuthActions(user, setUser);
 
-  console.log('AuthProvider state:', { 
-    user: !!user, 
-    session: !!session, 
-    sessionLoading,
-    isUserDataLoading
-  });
-
   // Set up user data when session changes
   useEffect(() => {
     if (session?.user) {
@@ -65,23 +58,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [session, setupUserData, setUser]);
 
   // Only consider session loading for main app loading state
-  // User data loading is handled separately and doesn't block navigation
   const isLoading = sessionLoading;
-
-  console.log('AuthProvider loading state:', { 
-    sessionLoading, 
-    isUserDataLoading,
-    hasSession: !!session, 
-    hasUser: !!user, 
-    isLoading 
-  });
 
   // Show loading state only during initial session check
   if (sessionLoading) {
     return <AuthLoadingSpinner />;
   }
 
-  console.log('AuthProvider: Rendering children');
   return (
     <AuthContext.Provider
       value={{
