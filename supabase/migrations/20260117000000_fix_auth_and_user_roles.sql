@@ -25,7 +25,7 @@ DROP POLICY IF EXISTS "Admins can view role audit logs" ON public.role_change_au
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY DEFINER~
 SET search_path = public
 AS $$
 BEGIN
