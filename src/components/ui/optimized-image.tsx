@@ -57,14 +57,27 @@ export function OptimizedImage({
     return () => observerRef.current?.disconnect();
   }, [lazy, priority, isInView]);
 
-  // Generate responsive srcSet for better performance
+  // Generate responsive srcSet safely (only for known hosts that support resizing)
   const generateSrcSet = useCallback((baseSrc: string) => {
-    if (baseSrc.includes('placeholder') || baseSrc.includes('data:')) return '';
-    
-    const sizes = [640, 768, 1024, 1280, 1536];
-    return sizes
-      .map(size => `${baseSrc}?w=${size}&q=75 ${size}w`)
-      .join(', ');
+    try {
+      const url = new URL(baseSrc);
+
+      // Avoid breaking signed URLs / local assets / providers without image resizing.
+      // Unsplash supports `w` and `q` parameters.
+      if (url.hostname !== 'images.unsplash.com') return '';
+
+      const widths = [640, 768, 1024, 1280, 1536];
+      return widths
+        .map((w) => {
+          const u = new URL(baseSrc);
+          u.searchParams.set('w', String(w));
+          u.searchParams.set('q', '75');
+          return `${u.toString()} ${w}w`;
+        })
+        .join(', ');
+    } catch {
+      return '';
+    }
   }, []);
 
   const handleLoad = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Footer } from '@/components/Footer';
 import { CalendarCheck, Clock, Users, MapPin, Info, Bell, AlertCircle, Calendar, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 
