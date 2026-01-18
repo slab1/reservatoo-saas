@@ -96,6 +96,29 @@ export const tableApi = {
       return [];
     }
   },
+
+  getByRestaurantId: async (restaurantId: string): Promise<Table[]> => {
+    try {
+      if (!restaurantId) {
+        return [];
+      }
+
+      const { data, error } = await supabase
+        .from('tables')
+        .select('*')
+        .eq('restaurant_id', restaurantId);
+
+      if (error) throw error;
+      return (data || []) as unknown as Table[];
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'get_tables_by_restaurant_id',
+        restaurantId
+      });
+      handleApiError(error);
+      return [];
+    }
+  },
   
   getAvailableTables: async (
     location_id: string,
