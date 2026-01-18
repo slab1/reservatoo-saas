@@ -100,25 +100,33 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     }
 
     const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
-    if (!finalLocationId) {
-      toast.error('Restaurant location not available');
-      return;
-    }
-
+    
     const formattedDate = format(date, 'yyyy-MM-dd');
     
     try {
       setIsSubmitting(true);
-      console.log('Checking availability for:', { finalLocationId, formattedDate, time, guests });
       
       // Validate inputs before making API call
       const guestCount = parseInt(guests);
       if (isNaN(guestCount) || guestCount < 1) {
         throw new Error('Invalid number of guests');
       }
+
+      // First check if restaurant has any tables configured
+      if (!finalLocationId) {
+        // No location - check if restaurant has any tables at all
+        const allTables = await tableApi.getByRestaurantId(restaurantId);
+        if (allTables.length === 0) {
+          toast.error('This restaurant hasn\'t configured online booking yet. Please contact them directly to make a reservation.');
+          setAvailableTables([]);
+          setSelectedTable(null);
+          return;
+        }
+        toast.error('Restaurant location not available. Please try again later.');
+        return;
+      }
       
       const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
-      console.log('Available tables:', tables);
       
       if (!Array.isArray(tables)) {
         throw new Error('Invalid response from server');
@@ -127,7 +135,13 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       setAvailableTables(tables);
       
       if (tables.length === 0) {
-        toast.error('No tables available for the selected time and party size. Please try a different time or date.');
+        // Provide more specific error messaging
+        const allTables = await tableApi.getByRestaurantId(restaurantId);
+        if (allTables.length === 0) {
+          toast.error('This restaurant hasn\'t configured tables for online booking. Please contact them directly.');
+        } else {
+          toast.error(`No tables available for ${guestCount} guests at ${time}. Try a different time or reduce your party size.`);
+        }
         setSelectedTable(null);
       } else {
         setSelectedTable(tables[0].id);

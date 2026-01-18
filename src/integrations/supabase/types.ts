@@ -1300,6 +1300,48 @@ export type Database = {
           },
         ]
       }
+      menu_item_ingredients: {
+        Row: {
+          created_at: string | null
+          id: string
+          ingredient_id: string | null
+          menu_item_id: string | null
+          quantity_required: number
+          unit: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          ingredient_id?: string | null
+          menu_item_id?: string | null
+          quantity_required: number
+          unit?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          ingredient_id?: string | null
+          menu_item_id?: string | null
+          quantity_required?: number
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_ingredients_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           allergens: string[] | null
@@ -1473,6 +1515,164 @@ export type Database = {
           type?: string
         }
         Relationships: []
+      }
+      order_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string | null
+          details: Json | null
+          id: string
+          order_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          order_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_audit_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          created_at: string | null
+          id: string
+          menu_item_id: string | null
+          metadata: Json | null
+          order_id: string | null
+          quantity: number
+          total_price: number | null
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          menu_item_id?: string | null
+          metadata?: Json | null
+          order_id?: string | null
+          quantity?: number
+          total_price?: number | null
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          menu_item_id?: string | null
+          metadata?: Json | null
+          order_id?: string | null
+          quantity?: number
+          total_price?: number | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          created_at: string | null
+          currency: string
+          customer_id: string | null
+          id: string
+          metadata: Json | null
+          reservation_id: string | null
+          restaurant_id: string | null
+          status: string
+          total_amount: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          currency?: string
+          customer_id?: string | null
+          id?: string
+          metadata?: Json | null
+          reservation_id?: string | null
+          restaurant_id?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          currency?: string
+          customer_id?: string | null
+          id?: string
+          metadata?: Json | null
+          reservation_id?: string | null
+          restaurant_id?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_logs: {
         Row: {
@@ -3449,6 +3649,36 @@ export type Database = {
           },
         ]
       }
+      role_change_audit: {
+        Row: {
+          changed_at: string | null
+          changed_by: string | null
+          customer_id: string
+          id: string
+          new_role: string | null
+          old_role: string | null
+          reason: string | null
+        }
+        Insert: {
+          changed_at?: string | null
+          changed_by?: string | null
+          customer_id: string
+          id?: string
+          new_role?: string | null
+          old_role?: string | null
+          reason?: string | null
+        }
+        Update: {
+          changed_at?: string | null
+          changed_by?: string | null
+          customer_id?: string
+          id?: string
+          new_role?: string | null
+          old_role?: string | null
+          reason?: string | null
+        }
+        Relationships: []
+      }
       roles: {
         Row: {
           created_at: string | null
@@ -5011,6 +5241,7 @@ export type Database = {
         Returns: boolean
       }
       can_manage_role:
+        | { Args: never; Returns: boolean }
         | {
             Args: { manager_role: string; target_role: string }
             Returns: boolean
@@ -5107,6 +5338,48 @@ export type Database = {
       create_default_restaurant_settings: {
         Args: { restaurant_id: string }
         Returns: boolean
+      }
+      create_order_and_consume_stock:
+        | {
+            Args: {
+              p_currency: string
+              p_customer_id: string
+              p_items: Json
+              p_reservation_id: string
+              p_restaurant_id: string
+            }
+            Returns: {
+              order_id: string
+            }[]
+          }
+        | {
+            Args: {
+              p_currency: string
+              p_customer_id: string
+              p_items: Json
+              p_performed_by: string
+              p_reservation_id: string
+              p_restaurant_id: string
+            }
+            Returns: {
+              order_id: string
+            }[]
+          }
+      create_order_charge_and_finalize: {
+        Args: {
+          p_charge_amount: number
+          p_currency: string
+          p_customer_id: string
+          p_items: Json
+          p_payment_method: string
+          p_performed_by: string
+          p_reservation_id: string
+          p_restaurant_id: string
+        }
+        Returns: {
+          order_id: string
+          payment_id: string
+        }[]
       }
       create_subscription_secure:
         | {

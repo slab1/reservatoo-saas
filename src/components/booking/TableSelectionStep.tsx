@@ -66,22 +66,27 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
           </div>
         </Card>
       ) : (!availableTables || availableTables.length === 0) ? (
-        <Card className="p-6 text-center border-dashed">
+        <Card className="p-6 text-center border-dashed border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
           <div className="flex flex-col items-center gap-4">
-            <TableIcon className="h-12 w-12 text-muted-foreground/50" />
+            <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+              <TableIcon className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+            </div>
             <div>
-              <h4 className="font-medium mb-1">No Tables Available</h4>
-              <p className="mb-4 text-sm text-muted-foreground">
+              <h4 className="font-medium mb-1 text-amber-800 dark:text-amber-200">No Tables Available</h4>
+              <p className="mb-2 text-sm text-amber-700 dark:text-amber-300">
                 We couldn't find any available tables for your selected time and party size.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Try selecting a different time, date, or reducing your party size.
               </p>
             </div>
             <Button
               variant="outline"
               onClick={handleCheckAvailability}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto border-amber-300 hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900/30"
             >
               <RefreshCw className="h-4 w-4 mr-2" />
-              Try Again
+              Check Again
             </Button>
           </div>
         </Card>
