@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Star, MapPin, DollarSign, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Restaurant } from "@/api/types";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 interface OptimizedRestaurantCardProps {
   restaurant: Restaurant;
@@ -44,12 +45,11 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
         {/* Image Container */}
         <div className="aspect-video relative overflow-hidden bg-muted">
           {restaurant.image_url ? (
-            <img
+            <OptimizedImage
               src={restaurant.image_url}
               alt={restaurant.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
+              priority={priority}
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-muted to-muted-foreground/20 flex items-center justify-center">

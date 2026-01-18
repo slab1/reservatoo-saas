@@ -1,11 +1,8 @@
-
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarCheck, Clock, Users, MapPin, Info, Bell, AlertCircle, Calendar, Smartphone } from 'lucide-react';
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
 import { toast } from 'sonner';
 
 export default function BookingConfirmed() {
@@ -34,9 +31,8 @@ export default function BookingConfirmed() {
   }, []);
 
   return (
-    <div>
-      <Header />
-      <main className="container mx-auto py-12 px-4">
+    <div className="flex flex-col min-h-screen">
+      <main className="container mx-auto py-12 px-4 flex-grow">
         <div className="max-w-3xl mx-auto">
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center">

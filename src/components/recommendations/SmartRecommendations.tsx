@@ -7,6 +7,8 @@ import { Star, MapPin, Clock, TrendingUp, Heart } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 
+import { OptimizedImage } from '@/components/ui/optimized-image';
+
 interface Restaurant {
   id: string;
   name: string;
@@ -172,7 +174,7 @@ export const SmartRecommendations: React.FC<RecommendationProps> = ({
           {recommendations.map((restaurant) => (
             <div key={restaurant.id} className="group cursor-pointer">
               <div className="relative overflow-hidden rounded-lg bg-gray-100 aspect-[4/3] mb-4">
-                <img
+                <OptimizedImage
                   src={restaurant.image_url}
                   alt={restaurant.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"

@@ -334,6 +334,7 @@ export interface Reservation {
 export interface ReservationInput {
   customer_id?: string;
   restaurant_id?: string;
+  restaurant_location_id?: string;
   table_id?: string;
   reservation_date: string;
   reservation_time: string;

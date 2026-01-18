@@ -145,7 +145,7 @@ export default function ChefsWarehouse() {
   }
 
   return (
-    <div className="container py-10 px-4 max-w-7xl">
+    <div className="container mx-auto py-10 px-4 max-w-7xl">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-4xl font-bold tracking-tight mb-2">Chef's Warehouse</h1>

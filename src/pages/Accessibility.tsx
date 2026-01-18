@@ -1,12 +1,7 @@
-
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-
 export default function Accessibility() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="flex-1">
+    <div className="flex flex-col min-h-screen">
+      <main className="flex-grow">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
           <div className="container mx-auto px-4">
             <div className="text-center max-w-3xl mx-auto mb-16">
@@ -111,7 +106,6 @@ export default function Accessibility() {
           </div>
         </section>
       </main>
-      <Footer />
     </div>
   );
 }

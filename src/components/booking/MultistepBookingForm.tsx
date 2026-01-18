@@ -7,19 +7,20 @@ import { DateTimeStep } from './DateTimeStep';
 import { PartyDetailsStep } from './PartyDetailsStep';
 import { TableSelectionStep } from './TableSelectionStep';
 import { ConfirmReservationStep } from './ConfirmReservationStep';
-import { Table } from '@/api/table';
+import { Table, Restaurant } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
 import { tableApi } from '@/api/table';
 import { reservationApi } from '@/api/reservation';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { StripePaymentForm } from '../payment/StripePaymentForm';
 
 interface MultistepBookingFormProps {
   locationId: string;
   restaurantId: string;
   restaurantName: string;
-  restaurant?: any; // Add restaurant object
+  restaurant?: Restaurant;
   className?: string;
 }
 
@@ -163,35 +164,48 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
 
     try {
       setIsSubmitting(true);
+      
+      // 1. Re-verify availability one last time before creating reservation
+      const formattedDate = format(date, 'yyyy-MM-dd');
+      const guestCount = parseInt(guests);
+      const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
+      
+      const isStillAvailable = tables.some(t => t.id === selectedTable);
+      if (!isStillAvailable) {
+        toast.error('The selected table is no longer available. Please choose another table or time.');
+        setAvailableTables(tables);
+        setStep(3);
+        return;
+      }
+
       console.log('Creating reservation...');
+
+      const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
 
       const reservationData = {
         customer_id: user.id,
         restaurant_id: restaurantId,
-        restaurant_location_id: finalLocationId, // Add location ID
+        restaurant_location_id: finalLocationId,
         table_id: selectedTable,
-        reservation_date: format(date, 'yyyy-MM-dd'),
+        reservation_date: formattedDate,
         reservation_time: time,
-        guest_count: parseInt(guests),
+        guest_count: guestCount,
         special_requests: specialRequests || undefined,
-        status: 'pending' as const,
+        status: depositAmount > 0 ? 'pending' : 'confirmed' as const,
       };
-
-      console.log('Reservation data:', reservationData);
 
       const result = await reservationApi.create(reservationData);
       
-      // Check if result is an error response
-      if (result && typeof result === 'object' && 'error' in result) {
-        throw new Error(String(result.error));
-      }
-      
-      // Check if result is a valid reservation
       if (result && typeof result === 'object' && 'id' in result) {
-        console.log('Reservation created successfully:', result);
         setReservationId(String(result.id));
-        setStep(5); // Move to confirmation step
-        toast.success('Reservation created successfully!');
+        
+        if (depositAmount > 0) {
+          setStep(5); // Move to payment step
+          toast.info('Reservation created. Please complete the deposit payment.');
+        } else {
+          setStep(6); // Move to final confirmation step
+          toast.success('Reservation created successfully!');
+        }
       } else {
         throw new Error('Failed to create reservation - invalid response');
       }
@@ -251,9 +265,34 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     }
 
     if (step === 2) {
-      setStep(3);
-      // Automatically check availability when moving to step 3
-      await checkAvailability();
+      // Validate guest count before checking availability
+      if (!validateStep(2)) return;
+      
+      try {
+        setIsSubmitting(true);
+        const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
+        if (!date) {
+          toast.error('Please select a date');
+          return;
+        }
+        const formattedDate = format(date, 'yyyy-MM-dd');
+        const guestCount = parseInt(guests);
+        
+        const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
+        setAvailableTables(tables);
+        
+        if (tables.length === 0) {
+          toast.error('No tables available for the selected time and party size. Please try a different time or date.');
+          return; // Stay on step 2
+        } else {
+          setSelectedTable(tables[0].id);
+          setStep(3);
+        }
+      } catch (error) {
+        toast.error('Failed to check availability. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -261,7 +300,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       await checkAvailability();
       return;
     }
-    setStep(prev => Math.min(prev + 1, 5));
+    setStep(prev => Math.min(prev + 1, 6));
   };
 
   const prevStep = () => {
@@ -296,24 +335,30 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     return parts.join(', ');
   };
 
+  const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
+
   return (
     <Card className={cn("w-full max-w-2xl mx-auto relative", className)}>
       {isSubmitting && (
         <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
           <div className="flex flex-col items-center space-y-2">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            <p className="text-sm text-muted-foreground">Creating your reservation...</p>
+            <p className="text-sm text-muted-foreground">Processing...</p>
           </div>
         </div>
       )}
 
       <CardHeader>
         <CardTitle className="text-center">
-          {step === 5 ? 'Reservation Confirmed!' : `Reserve a Table at ${restaurantName}`}
+          {step === 6 ? 'Reservation Confirmed!' : 
+           step === 5 ? 'Secure Your Reservation' : 
+           `Reserve a Table at ${restaurantName}`}
         </CardTitle>
         <CardDescription className="text-center">
-          {step === 5
+          {step === 6
             ? 'Your reservation has been successfully created'
+            : step === 5
+            ? 'Please complete the required deposit'
             : `Step ${step} of 4`
           }
         </CardDescription>
@@ -335,6 +380,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             specialRequests={specialRequests}
             setGuests={setGuests}
             setSpecialRequests={setSpecialRequests}
+            maxGuests={restaurant?.settings?.max_party_size || 20}
           />
         )}
 
@@ -357,12 +403,36 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             selectedTable={selectedTable}
             availableTables={availableTables}
             restaurantName={restaurantName}
-            depositAmount={restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0)}
+            depositAmount={depositAmount}
             restaurantAddress={getRestaurantAddress()}
           />
         )}
 
-        {step === 5 && (
+        {step === 5 && reservationId && (
+          <div className="space-y-6">
+            <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
+              <p className="text-sm text-center">
+                To confirm your reservation at <strong>{restaurantName}</strong>, 
+                a deposit of <strong>${depositAmount.toFixed(2)}</strong> is required.
+              </p>
+            </div>
+            <StripePaymentForm
+              amount={depositAmount}
+              reservationId={reservationId}
+              restaurantId={restaurantId}
+              description={`Deposit for reservation at ${restaurantName}`}
+              onPaymentSuccess={() => {
+                setStep(6);
+                toast.success('Payment successful! Your reservation is confirmed.');
+              }}
+              onPaymentError={() => {
+                toast.error('Payment failed. Please try again or contact support.');
+              }}
+            />
+          </div>
+        )}
+
+        {step === 6 && (
           <div className="text-center space-y-6">
             <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
               <Check className="h-8 w-8 text-green-600" />
@@ -371,13 +441,14 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             <div>
               <h3 className="text-xl font-semibold mb-2">Reservation Confirmed!</h3>
               <p className="text-muted-foreground mb-4">
-                Your reservation at {restaurantName} has been successfully created.
+                Your reservation at {restaurantName} has been successfully created and confirmed.
               </p>
               
               {reservationId && (
-                <p className="text-sm text-muted-foreground">
-                  Reservation ID: {reservationId.slice(0, 8)}...
-                </p>
+                <div className="bg-muted p-3 rounded-md inline-block">
+                  <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Reservation ID</p>
+                  <p className="text-sm font-mono font-bold">{reservationId}</p>
+                </div>
               )}
             </div>
 
@@ -393,11 +464,11 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         )}
 
         {step < 5 && (
-          <div className="flex justify-between">
+          <div className="flex justify-between pt-4 border-t">
             <Button
               variant="outline"
               onClick={prevStep}
-              disabled={step === 1}
+              disabled={step === 1 || isSubmitting}
             >
               Previous
             </Button>
@@ -407,14 +478,24 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
                 onClick={nextStep}
                 disabled={isSubmitting || (step === 3 && !selectedTable)}
               >
-                {isSubmitting ? 'Loading...' : 'Next'}
+                {isSubmitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Checking...
+                  </>
+                ) : 'Next'}
               </Button>
             ) : (
               <Button
-                onClick={handleSubmit}
+                onClick={user ? handleSubmit : () => navigate('/login', { state: { from: window.location.pathname } })}
                 disabled={isSubmitting || !selectedTable}
               >
-                {isSubmitting ? 'Creating Reservation...' : 'Confirm Reservation'}
+                {isSubmitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Processing...
+                  </>
+                ) : !user ? 'Sign in to Book' : depositAmount > 0 ? 'Go to Payment' : 'Confirm Reservation'}
               </Button>
             )}
           </div>

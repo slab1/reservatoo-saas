@@ -95,7 +95,7 @@ export const reservationApi = {
 
   create: async (reservation: ReservationInput) => {
     try {
-      // Validate required fields - use restaurant_id (not restaurant_location_id)
+      // Validate required fields
       if (!reservation.customer_id || !reservation.restaurant_id) {
         throw new Error("Missing required fields for reservation");
       }
@@ -105,6 +105,7 @@ export const reservationApi = {
         .insert({
           customer_id: reservation.customer_id,
           restaurant_id: reservation.restaurant_id,
+          restaurant_location_id: reservation.restaurant_location_id,
           table_id: reservation.table_id,
           reservation_date: reservation.reservation_date,
           reservation_time: reservation.reservation_time,

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo } from 'react';
 import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -159,9 +158,9 @@ export function VisualTableSelector({
 
         {/* Tables Container - This one allows pointer events */}
         <div className="absolute inset-4">
-          {filteredTables.map((table) => {
-            const tableId = String(table.id);
-            const isSelected = tableId === String(selectedTable);
+          {filteredTables.map((table, index) => {
+            const tableId = table.id ? String(table.id) : `table-${table.table_number}-${index}`;
+            const isSelected = table.id && String(table.id) === String(selectedTable);
             
             return (
               <div

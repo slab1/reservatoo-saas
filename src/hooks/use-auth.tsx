@@ -4,26 +4,9 @@ import { useAuthSession } from './auth/useAuthSession';
 import { useUserData } from './auth/useUserData';
 import { useAuthActions } from './auth/useAuthActions';
 import { AuthLoadingSpinner } from '@/components/auth/AuthLoadingSpinner';
-import { UserRole } from '@/api/types';
+import { UserType, UserDetailsType } from './auth/types';
 
-// Define user type
-export type UserType = {
-  id: string;
-  email: string;
-  name: string;
-  firstName?: string;
-  lastName?: string;
-  avatar_url?: string;
-  role: UserRole;
-  phone?: string;
-  address?: string;
-  reservations?: any[];
-  createdAt?: string;
-  is_admin?: boolean;
-} | null;
-
-// Export UserType as UserDetailsType for backward compatibility
-export type UserDetailsType = UserType;
+export type { UserType, UserDetailsType };
 
 // Define auth context type
 interface AuthContextType {

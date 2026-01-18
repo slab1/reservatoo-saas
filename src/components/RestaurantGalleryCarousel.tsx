@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Expand, Image as ImageIcon } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface RestaurantGalleryCarouselProps {
   images: RestaurantGalleryImage[];
@@ -37,7 +38,7 @@ export function RestaurantGalleryCarousel({
             {galleryImages.map((image) => (
               <CarouselItem key={image.id} className="relative">
                 <div className="aspect-[16/9] w-full overflow-hidden rounded-xl">
-                  <img 
+                  <OptimizedImage 
                     src={image.url} 
                     alt={image.caption || "Restaurant image"} 
                     className="object-cover w-full h-full transition-all duration-300 hover:scale-105"
@@ -75,10 +76,11 @@ export function RestaurantGalleryCarousel({
             )}
             onClick={() => setSelectedImage(image)}
           >
-            <img 
+            <OptimizedImage 
               src={image.url} 
               alt={image.caption || `Thumbnail ${index + 1}`} 
               className="w-full h-full object-cover transition-all hover:scale-110"
+              fallbackSrc="/placeholder.svg"
             />
           </button>
         ))}

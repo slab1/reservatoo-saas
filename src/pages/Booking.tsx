@@ -17,12 +17,15 @@ import { RestaurantSearch } from "@/components/RestaurantSearch";
 import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
+import { OptimizedImage } from "@/components/ui/optimized-image";
+
 export default function Booking() {
   const { restaurantId: paramId } = useParams<{ restaurantId: string }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>("regular");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   useEffect(() => {
     const fetchRestaurant = async () => {
@@ -198,8 +201,6 @@ export default function Booking() {
     const state = typeof address === 'object' ? address?.state : loc.state;
     return city ? `${city}${state ? `, ${state}` : ''}` : "Location Available";
   };
-
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
@@ -419,7 +420,7 @@ export default function Booking() {
                   </div>
                   <div className="grid grid-cols-2 gap-4 h-[300px]">
                     <div className="rounded-lg overflow-hidden bg-muted col-span-1">
-                      <img
+                      <OptimizedImage
                         src={restaurant.image_url || "/placeholder.svg"}
                         alt={restaurant.name}
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
@@ -429,7 +430,7 @@ export default function Booking() {
                       {restaurant.gallery && restaurant.gallery.length > 0 ? (
                         restaurant.gallery.slice(0, 2).map((img: any, i: number) => (
                           <div key={i} className="rounded-lg overflow-hidden bg-muted">
-                            <img
+                            <OptimizedImage
                               src={typeof img === 'string' ? img : img.url}
                               alt={typeof img === 'string' ? `${restaurant.name} ${i + 1}` : (img.caption || `${restaurant.name} ${i + 1}`)}
                               className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"

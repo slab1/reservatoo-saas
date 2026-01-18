@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { profileApi } from '@/api/profile';
 import { userRoleApi } from '@/api/userRole';
-import { UserType } from '@/hooks/use-auth';
+import { UserType } from './types';
 import { UserRole } from '@/api/types';
 
 // Map database role values to standardized UserRole types
@@ -34,24 +34,38 @@ const mapRoleToUserRole = (dbRole: string | null | undefined): UserRole => {
 export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
   const [isUserDataLoading, setIsUserDataLoading] = useState(false);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const setupUserData = useCallback(async (authUser: any) => {
     if (!authUser) {
       console.log('No auth user, setting user to null');
-      setUser(null);
-      setIsUserDataLoading(false);
+      if (isMounted.current) {
+        setUser(null);
+        setIsUserDataLoading(false);
+      }
       return;
     }
 
     try {
       console.log('Starting user data setup for:', authUser.id);
-      setIsUserDataLoading(true);
+      if (isMounted.current) {
+        setIsUserDataLoading(true);
+      }
       
       // Fetch user profile and role in parallel with better error handling
       const [profileData, roleData] = await Promise.allSettled([
         profileApi.getById(authUser.id),
         userRoleApi.getByUserId(authUser.id)
       ]);
+
+      if (!isMounted.current) return;
 
       console.log('Profile result:', profileData);
       console.log('Role result:', roleData);
@@ -96,6 +110,8 @@ export const useUserData = () => {
       setUser(userData);
     } catch (error) {
       console.error('Error fetching user data:', error);
+      if (!isMounted.current) return;
+
       // Fallback to basic user data to prevent auth failure
       const basicUser: UserType = {
         id: authUser.id,
@@ -111,7 +127,9 @@ export const useUserData = () => {
       };
       setUser(basicUser);
     } finally {
-      setIsUserDataLoading(false);
+      if (isMounted.current) {
+        setIsUserDataLoading(false);
+      }
     }
   }, []);
 

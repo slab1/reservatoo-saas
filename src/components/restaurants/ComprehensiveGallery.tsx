@@ -109,6 +109,10 @@ export function ComprehensiveGallery({
               alt={image.caption || "Restaurant image"} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-110"
               loading="lazy"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = fallbackImage;
+              }}
             />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <Expand className="text-white h-8 w-8" aria-hidden="true" />
@@ -147,6 +151,10 @@ export function ComprehensiveGallery({
                     alt={filteredImages[selectedImageIndex].caption || "Restaurant image"} 
                     className="max-w-full max-h-[85vh] object-contain select-none"
                     draggable={false}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = fallbackImage;
+                    }}
                   />
                   
                   {filteredImages[selectedImageIndex].caption && (

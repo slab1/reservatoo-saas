@@ -9,6 +9,7 @@ interface PartyDetailsStepProps {
   setGuests: (guests: string) => void;
   specialRequests: string;
   setSpecialRequests: (specialRequests: string) => void;
+  maxGuests?: number;
 }
 
 export const PartyDetailsStep: React.FC<PartyDetailsStepProps> = ({
@@ -16,6 +17,7 @@ export const PartyDetailsStep: React.FC<PartyDetailsStepProps> = ({
   setGuests,
   specialRequests,
   setSpecialRequests,
+  maxGuests,
 }) => {
   return (
     <div className="space-y-4">
@@ -23,7 +25,7 @@ export const PartyDetailsStep: React.FC<PartyDetailsStepProps> = ({
         <Users className="mr-2 h-5 w-5 text-primary" />
         Party Details
       </h3>
-      <GuestSelector guests={guests} setGuests={setGuests} />
+      <GuestSelector guests={guests} setGuests={setGuests} maxGuests={maxGuests} />
       <SpecialRequestsField specialRequests={specialRequests} setSpecialRequests={setSpecialRequests} />
     </div>
   );

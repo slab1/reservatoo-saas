@@ -31,7 +31,7 @@ export default function ChefBookingDetails() {
   // Check if the response is an error
   if (bookingResponse && isApiError(bookingResponse)) {
     return (
-      <div className="container py-10 px-4 max-w-4xl">
+      <div className="container mx-auto py-10 px-4 max-w-4xl">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
@@ -138,7 +138,7 @@ export default function ChefBookingDetails() {
   }
 
   return (
-    <div className="container py-10 px-4 max-w-4xl">
+    <div className="container mx-auto py-10 px-4 max-w-4xl">
       <div className="flex items-center gap-2 mb-6">
         <Link to="/chef-bookings">
           <Button variant="ghost" size="sm">

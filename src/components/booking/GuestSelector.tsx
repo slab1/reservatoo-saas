@@ -12,9 +12,12 @@ import { BookingFormField } from './BookingFormField';
 interface GuestSelectorProps {
   guests: string;
   setGuests: (guests: string) => void;
+  maxGuests?: number;
 }
 
-export const GuestSelector = ({ guests, setGuests }: GuestSelectorProps) => {
+export const GuestSelector = ({ guests, setGuests, maxGuests = 20 }: GuestSelectorProps) => {
+  const guestOptions = Array.from({ length: maxGuests }, (_, i) => i + 1);
+
   return (
     <BookingFormField label="Guests">
       <Select value={guests} onValueChange={setGuests}>
@@ -27,7 +30,7 @@ export const GuestSelector = ({ guests, setGuests }: GuestSelectorProps) => {
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20].map((num) => (
+          {guestOptions.map((num) => (
             <SelectItem key={num} value={num.toString()}>
               {num} {num === 1 ? 'person' : 'people'}
             </SelectItem>

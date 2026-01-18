@@ -8,6 +8,7 @@ import { FileDown, Leaf, Wheat, Info, Sparkles, UtensilsCrossed } from 'lucide-r
 import { formatCurrency } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface DigitalMenuProps {
   categories: MenuCategory[];
@@ -80,7 +81,7 @@ export function DigitalMenu({ categories, restaurantName }: DigitalMenuProps) {
                   <div className="flex gap-4">
                     {item.image_url && (
                       <div className="relative h-24 w-24 flex-shrink-0 rounded-lg overflow-hidden border">
-                        <img
+                        <OptimizedImage
                           src={item.image_url}
                           alt={item.name}
                           className="w-full h-full object-cover transition-transform group-hover:scale-110"

@@ -224,8 +224,8 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="container max-w-md mx-auto py-10 px-4">
-      <Card>
+    <div className="container mx-auto py-20 px-4">
+      <Card className="max-w-md mx-auto">
         {renderContent()}
       </Card>
     </div>

@@ -81,7 +81,7 @@ export default function ChefBookings() {
   };
   
   return (
-    <div className="container py-10 px-4 max-w-5xl">
+    <div className="container mx-auto py-10 px-4 max-w-5xl">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">My Chef Bookings</h1>

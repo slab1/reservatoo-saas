@@ -10,6 +10,8 @@ import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Button } from "@/components/ui/button";
 
+import { OptimizedImage } from "@/components/ui/optimized-image";
+
 interface RestaurantCardProps {
   restaurant: Restaurant;
   viewMode?: 'grid' | 'list';
@@ -90,11 +92,11 @@ export function RestaurantCard({
             isListView ? "w-48 flex-shrink-0" : "aspect-video"
           )}
         >
-          <img
+          <OptimizedImage
             src={restaurant.image_url || "/placeholder.svg"}
             alt={`${restaurant.name} restaurant interior`}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
+            priority={featured}
           />
           <Badge 
             variant="secondary" 
