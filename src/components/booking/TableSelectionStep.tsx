@@ -33,6 +33,7 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
       console.log("TableSelectionStep: Triggering initial availability check");
       checkAvailability();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount to avoid infinite loops or redundant calls during re-renders
 
   const handleCheckAvailability = async () => {

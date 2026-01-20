@@ -61,6 +61,7 @@ export const useAuthSession = () => {
         authSubscription.unsubscribe();
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Remove initialized from dependencies to prevent re-running and unsubscribing
 
   return { session, setSession, loading, initialized };

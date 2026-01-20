@@ -114,6 +114,7 @@ export function OptimizedImage({
     }
     
     return undefined;
+
   }, []);
 
   const handleLoad = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {

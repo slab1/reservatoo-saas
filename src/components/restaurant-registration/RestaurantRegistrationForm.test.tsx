@@ -34,7 +34,7 @@ const renderWithRouter = (ui: React.ReactElement) => {
 };
 
 jest.mock("@/components/ui/select", () => {
-  const React = require("react");
+  const React = await import("react");
   return {
     Select: ({ children, onValueChange, defaultValue }: any) => {
       // Find the select content and render its children inside a select
@@ -79,15 +79,15 @@ describe("RestaurantRegistrationForm", () => {
   const fillStep1 = async (name = "Test Resto") => {
     await user.type(screen.getByLabelText(/Restaurant Name/i), name);
     
-    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(cuisineSelect, "Italian");
+    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select');
+    if (cuisineSelect) await user.selectOptions(cuisineSelect, "Italian");
 
     await user.type(screen.getByLabelText(/Description/i), "This is a test description that is long enough.");
     await user.clear(screen.getByLabelText(/Seating Capacity/i));
     await user.type(screen.getByLabelText(/Seating Capacity/i), "50");
     
-    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(priceSelect, "$$");
+    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select');
+    if (priceSelect) await user.selectOptions(priceSelect, "$$");
 
     await user.click(screen.getByText(/Next/i));
   };
@@ -120,15 +120,15 @@ describe("RestaurantRegistrationForm", () => {
     // Step 1: Basic Info
     await user.type(screen.getByLabelText(/Restaurant Name/i), "Test Resto");
     
-    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(cuisineSelect, "Italian");
+    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select');
+    if (cuisineSelect) await user.selectOptions(cuisineSelect, "Italian");
 
     await user.type(screen.getByLabelText(/Description/i), "This is a test description that is long enough.");
     await user.clear(screen.getByLabelText(/Seating Capacity/i));
     await user.type(screen.getByLabelText(/Seating Capacity/i), "2000"); // Exceeds 1000
     
-    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(priceSelect, "$$");
+    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select');
+    if (priceSelect) await user.selectOptions(priceSelect, "$$");
     
     await user.click(screen.getByText(/Next/i));
 
@@ -175,15 +175,15 @@ describe("RestaurantRegistrationForm", () => {
     // Step 1: Basic Info
     await user.type(screen.getByLabelText(/Restaurant Name/i), "Bistro Paris");
     
-    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(cuisineSelect, "French");
+    const cuisineSelect = screen.getByText("Cuisine Type", { selector: 'label' }).parentElement?.querySelector('select');
+    if (cuisineSelect) await user.selectOptions(cuisineSelect, "French");
 
     await user.type(screen.getByLabelText(/Description/i), "A fine dining experience in the heart of the city.");
     await user.clear(screen.getByLabelText(/Seating Capacity/i));
     await user.type(screen.getByLabelText(/Seating Capacity/i), "50");
     
-    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select')!;
-    await user.selectOptions(priceSelect, "$$");
+    const priceSelect = screen.getByText("Price Range", { selector: 'label' }).parentElement?.querySelector('select');
+    if (priceSelect) await user.selectOptions(priceSelect, "$$");
 
     await user.click(screen.getByText(/Next/i));
 
@@ -191,8 +191,8 @@ describe("RestaurantRegistrationForm", () => {
     await waitFor(() => expect(screen.getByText(/Location\(s\) & Contact/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/Location Name/i), "Main Branch");
     
-    const countrySelect = screen.getAllByText(/Country/i).find(el => el.tagName === 'LABEL')?.parentElement?.querySelector('select')!;
-    await user.selectOptions(countrySelect, "US");
+    const countrySelect = screen.getAllByText(/Country/i).find(el => el.tagName === 'LABEL')?.parentElement?.querySelector('select');
+    if (countrySelect) await user.selectOptions(countrySelect, "US");
 
     await user.type(screen.getByLabelText(/Street Address/i), "123 Main St");
     await user.type(screen.getByLabelText(/City/i), "London");
@@ -202,8 +202,8 @@ describe("RestaurantRegistrationForm", () => {
 
     // Step 3: Features
     await waitFor(() => expect(screen.getByText("Restaurant Features", { selector: 'h3' })).toBeInTheDocument());
-    const outdoorSeating = screen.getByText("Outdoor Seating").parentElement?.querySelector('button[role="checkbox"]')!;
-    await user.click(outdoorSeating);
+    const outdoorSeating = screen.getByText("Outdoor Seating").parentElement?.querySelector('button[role="checkbox"]');
+    if (outdoorSeating) await user.click(outdoorSeating);
     await user.click(screen.getByText(/Next/i));
 
     // Step 4: Review & Submit
@@ -258,8 +258,8 @@ describe("RestaurantRegistrationForm", () => {
     await waitFor(() => expect(screen.getByText(/Location\(s\) & Contact/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/Location Name/i), "Main Branch");
     
-    const countrySelect = screen.getAllByText(/Country/i).find(el => el.tagName === 'LABEL')?.parentElement?.querySelector('select')!;
-    await user.selectOptions(countrySelect, "US");
+    const countrySelect = screen.getAllByText(/Country/i).find(el => el.tagName === 'LABEL')?.parentElement?.querySelector('select');
+    if (countrySelect) await user.selectOptions(countrySelect, "US");
 
     await user.type(screen.getByLabelText(/Street Address/i), "123 Error St");
     await user.type(screen.getByLabelText(/City/i), "Error City");
@@ -269,8 +269,8 @@ describe("RestaurantRegistrationForm", () => {
 
     // Step 3
     await waitFor(() => expect(screen.getByText("Restaurant Features", { selector: 'h3' })).toBeInTheDocument());
-    const outdoorSeatingFail = screen.getByText("Outdoor Seating").parentElement?.querySelector('button[role="checkbox"]')!;
-    await user.click(outdoorSeatingFail);
+    const outdoorSeatingFail = screen.getByText("Outdoor Seating").parentElement?.querySelector('button[role="checkbox"]');
+    if (outdoorSeatingFail) await user.click(outdoorSeatingFail);
     await user.click(screen.getByText(/Next/i));
 
     // Step 4

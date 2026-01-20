@@ -18,6 +18,7 @@ export function LazyComponent({ factory, fallback, ...props }: LazyComponentProp
 }
 
 // Helper function to create lazy components with consistent error handling
+// eslint-disable-next-line react-refresh/only-export-components
 export function createLazyComponent<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>,
   fallback?: React.ReactNode

@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -38,9 +37,9 @@ export function useDashboardData(user: User | null) {
     if (user) {
       loadDashboardData();
     }
-  }, [user]);
+  }, [user, loadDashboardData]);
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       if (!user) return;
       
@@ -108,7 +107,7 @@ export function useDashboardData(user: User | null) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   return {
     restaurants,

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -47,19 +47,19 @@ export function ComprehensiveGallery({
     return Array.from(cats);
   }, [galleryImages]);
 
-  const handleNext = (e?: React.MouseEvent) => {
+  const handleNext = useCallback((e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (selectedImageIndex !== null) {
       setSelectedImageIndex((selectedImageIndex + 1) % filteredImages.length);
     }
-  };
+  }, [selectedImageIndex, filteredImages.length]);
 
-  const handlePrevious = (e?: React.MouseEvent) => {
+  const handlePrevious = useCallback((e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (selectedImageIndex !== null) {
       setSelectedImageIndex((selectedImageIndex - 1 + filteredImages.length) % filteredImages.length);
     }
-  };
+  }, [selectedImageIndex, filteredImages.length]);
 
   // Keyboard navigation for lightbox
   useEffect(() => {
@@ -71,7 +71,7 @@ export function ComprehensiveGallery({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImageIndex, filteredImages]);
+  }, [selectedImageIndex, filteredImages, handleNext, handlePrevious]);
 
   return (
     <div className="space-y-6">

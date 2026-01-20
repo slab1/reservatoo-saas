@@ -46,7 +46,7 @@ export const useUserData = () => {
     return () => {
       isMounted.current = false;
     };
-  }, []);
+  }, [isUserDataLoading, user]);
 
   const setupUserData = useCallback(async (authUser: any) => {
     if (!authUser) {
@@ -142,7 +142,7 @@ export const useUserData = () => {
         setIsUserDataLoading(false);
       }
     }
-  }, []);
+  }, [isUserDataLoading, user]);
 
   return { user, setUser, setupUserData, isUserDataLoading };
 };

@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { 
   Card, 
@@ -72,7 +71,7 @@ export const TestingPanel = () => {
   
   const [updating, setUpdating] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const { data: partnerData, error: partnerError } = await supabase
@@ -105,11 +104,11 @@ export const TestingPanel = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleEditClick = (partner: any) => {
     setSelectedPartner(partner);

@@ -2933,6 +2933,7 @@ export type Database = {
       restaurant_gallery: {
         Row: {
           caption: string | null
+          category: string | null
           created_at: string
           id: string
           restaurant_id: string | null
@@ -2940,6 +2941,7 @@ export type Database = {
         }
         Insert: {
           caption?: string | null
+          category?: string | null
           created_at?: string
           id?: string
           restaurant_id?: string | null
@@ -2947,6 +2949,7 @@ export type Database = {
         }
         Update: {
           caption?: string | null
+          category?: string | null
           created_at?: string
           id?: string
           restaurant_id?: string | null
