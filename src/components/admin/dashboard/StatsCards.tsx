@@ -65,40 +65,67 @@ export const StatsCards: React.FC = () => {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <Card>
+      <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow">
+        <div className="h-1 bg-blue-500 w-full" />
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total Restaurants</CardTitle>
-          <Utensils className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Total Restaurants</CardTitle>
+          <div className="p-2 bg-blue-50 rounded-lg">
+            <Utensils className="h-5 w-5 text-blue-600" />
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.restaurants ?? 0}</div>
+          <div className="text-3xl font-bold tracking-tight">{stats?.restaurants ?? 0}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Across all categories
+          </p>
         </CardContent>
       </Card>
-      <Card>
+
+      <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow">
+        <div className="h-1 bg-emerald-500 w-full" />
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Active Locations</CardTitle>
-          <MapPin className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Active Locations</CardTitle>
+          <div className="p-2 bg-emerald-50 rounded-lg">
+            <MapPin className="h-5 w-5 text-emerald-600" />
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.locations ?? 0}</div>
+          <div className="text-3xl font-bold tracking-tight">{stats?.locations ?? 0}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Global network
+          </p>
         </CardContent>
       </Card>
-      <Card>
+
+      <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow">
+        <div className="h-1 bg-amber-500 w-full" />
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Pending Reservations</CardTitle>
-          <CalendarDays className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Pending Reservations</CardTitle>
+          <div className="p-2 bg-amber-50 rounded-lg">
+            <CalendarDays className="h-5 w-5 text-amber-600" />
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.reservations ?? 0}</div>
+          <div className="text-3xl font-bold tracking-tight">{stats?.reservations ?? 0}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Awaiting confirmation
+          </p>
         </CardContent>
       </Card>
-      <Card>
+
+      <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow">
+        <div className="h-1 bg-purple-500 w-full" />
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-          <Users className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Active Users</CardTitle>
+          <div className="p-2 bg-purple-50 rounded-lg">
+            <Users className="h-5 w-5 text-purple-600" />
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.users ?? 0}</div>
+          <div className="text-3xl font-bold tracking-tight">{stats?.users ?? 0}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Registered profiles
+          </p>
         </CardContent>
       </Card>
     </div>

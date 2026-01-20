@@ -113,9 +113,9 @@ export function LocationsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-2xl font-bold">Restaurant Locations</h2>
-        <Button onClick={() => setIsFormOpen(true)}>
+        <Button onClick={() => setIsFormOpen(true)} className="w-full sm:w-auto">
           <Plus className="mr-2 h-4 w-4" />
           Add Location
         </Button>
@@ -130,28 +130,30 @@ export function LocationsTable() {
         />
       )}
 
-      <div>
+      <div className="flex flex-col sm:flex-row gap-4">
         <Input
           placeholder="Search locations..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-sm mb-4"
+          className="max-w-sm"
         />
       </div>
 
       {isLoading ? (
-        <div>Loading locations...</div>
+        <div className="flex items-center justify-center p-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        </div>
       ) : (
-        <div className="border rounded-md">
+        <div className="border rounded-md overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Restaurant</TableHead>
-                <TableHead>Address</TableHead>
-                <TableHead>City</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="min-w-[150px]">Restaurant</TableHead>
+                <TableHead className="min-w-[200px]">Address</TableHead>
+                <TableHead className="hidden sm:table-cell min-w-[100px]">City</TableHead>
+                <TableHead className="hidden lg:table-cell min-w-[80px]">State</TableHead>
+                <TableHead className="hidden md:table-cell min-w-[120px]">Phone</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -172,15 +174,20 @@ export function LocationsTable() {
                   <TableRow key={location.id}>
                     <TableCell className="font-medium">{location.restaurant?.name || "Restaurant"}</TableCell>
                     <TableCell>{displayAddress}</TableCell>
-                    <TableCell>{displayCity}</TableCell>
-                    <TableCell>{displayState}</TableCell>
-                    <TableCell>{location.phone}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
+                    <TableCell className="hidden sm:table-cell">{displayCity}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{displayState}</TableCell>
+                    <TableCell className="hidden md:table-cell">{location.phone}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(location)}>
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(location.id)}>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => handleDelete(location.id)}
+                        >
                           <Trash className="h-4 w-4" />
                         </Button>
                       </div>

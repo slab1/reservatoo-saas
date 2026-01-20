@@ -78,7 +78,7 @@ self.addEventListener('fetch', event => {
   // Static assets - Cache First
   if (
     url.origin === self.location.origin &&
-    (url.pathname.match(/\.(js|css|png|jpg|jpeg|svg|woff2|ico)$/) || urlsToCache.includes(url.pathname))
+    (url.pathname.match(/\.(js|css|png|jpg|jpeg|svg|webp|avif|woff2|ico)$/) || urlsToCache.includes(url.pathname))
   ) {
     event.respondWith(
       caches.match(request).then(cachedResponse => {
@@ -93,6 +93,25 @@ self.addEventListener('fetch', event => {
           const copy = response.clone();
           caches.open(STATIC_CACHE).then(cache => cache.put(request, copy));
           return addSecurityHeaders(response);
+        });
+      })
+    );
+    return;
+  }
+
+  // External images (Unsplash, etc.) - Cache First with limit
+  if (request.destination === 'image' && !url.origin.includes(self.location.origin)) {
+    event.respondWith(
+      caches.open('reservatoo-images-v1').then(cache => {
+        return cache.match(request).then(response => {
+          if (response) return response;
+
+          return fetch(request).then(networkResponse => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+          }).catch(() => caches.match('/placeholder.svg'));
         });
       })
     );
@@ -184,5 +203,59 @@ self.addEventListener('notificationclick', event => {
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  }
+});
+
+// Add to existing service worker
+const IMAGE_CACHE = 'reservatoo-images-v1';
+const IMAGE_CACHE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
+
+// Cache images with different strategies
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Cache Unsplash images with network-first strategy
+  if (url.hostname.includes('images.unsplash.com')) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then(async (cache) => {
+        try {
+          const response = await fetch(request);
+          if (response.ok) {
+            cache.put(request, response.clone());
+          }
+          return response;
+        } catch (error) {
+          const cachedResponse = await cache.match(request);
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+          // Return placeholder if both network and cache fail
+          return caches.match('/placeholder.svg');
+        }
+      })
+    );
+  }
+
+  // Cache local images with cache-first strategy
+  if (request.destination === 'image' && url.origin === self.location.origin) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then(async (cache) => {
+        const cachedResponse = await cache.match(request);
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        
+        try {
+          const response = await fetch(request);
+          if (response.ok) {
+            cache.put(request, response.clone());
+          }
+          return response;
+        } catch (error) {
+          return caches.match('/placeholder.svg');
+        }
+      })
+    );
   }
 });

@@ -41,6 +41,9 @@ import { Switch } from "@/components/ui/switch";
 import { Loader2, ShieldCheck, RefreshCw, CreditCard, CheckCircle2, AlertTriangle, UserPlus, Trash2, History } from "lucide-react";
 import { format, subDays, addMonths } from "date-fns";
 
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Search, X, Filter } from "lucide-react";
+
 export const TestingPanel = () => {
   const [partners, setPartners] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
@@ -50,12 +53,17 @@ export const TestingPanel = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { toast } = useToast();
 
+  // Search and Filter states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   // Edit Form states
   const [editPlanId, setEditPlanId] = useState("");
   const [editStatus, setEditStatus] = useState("");
   const [editOnboarding, setEditOnboarding] = useState(false);
   const [editTrialEnd, setEditTrialEnd] = useState("");
   const [editSubEnd, setEditSubEnd] = useState("");
+  const [editUserId, setEditUserId] = useState("");
   
   // Create Form states
   const [newBusinessName, setNewBusinessName] = useState("");
@@ -110,6 +118,7 @@ export const TestingPanel = () => {
     setEditOnboarding(!!partner.onboarding_completed);
     setEditTrialEnd(partner.trial_end_date ? partner.trial_end_date.split('T')[0] : "");
     setEditSubEnd(partner.subscription_end_date ? partner.subscription_end_date.split('T')[0] : "");
+    setEditUserId(partner.user_id || "");
     setIsEditDialogOpen(true);
   };
 
@@ -126,6 +135,7 @@ export const TestingPanel = () => {
           onboarding_completed: editOnboarding,
           trial_end_date: editTrialEnd || null,
           subscription_end_date: editSubEnd || null,
+          user_id: editUserId || null,
           updated_at: new Date().toISOString()
         })
         .eq('id', selectedPartner.id);
@@ -331,6 +341,35 @@ export const TestingPanel = () => {
     }
   };
 
+  const resetOnboarding = async (partner: any) => {
+    try {
+      setUpdating(true);
+      const { error } = await supabase
+        .from('restaurant_partners')
+        .update({
+          onboarding_completed: false,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', partner.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Onboarding Reset",
+        description: "Partner onboarding state has been reset to incomplete.",
+      });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Reset Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active': return <Badge className="bg-green-500">Active</Badge>;
@@ -341,16 +380,27 @@ export const TestingPanel = () => {
     }
   };
 
+  const filteredPartners = partners.filter(partner => {
+    const matchesSearch = 
+      (partner.business_name?.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (partner.business_email?.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (partner.user_id?.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    const matchesStatus = statusFilter === 'all' || partner.subscription_status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight mb-2">Admin Testing Panel</h2>
           <p className="text-muted-foreground">
             Simulate subscription scenarios and manage partner accounts for testing
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setIsCreateDialogOpen(true)}>
             <UserPlus className="h-4 w-4 mr-2" />
             Create Test Partner
@@ -362,9 +412,44 @@ export const TestingPanel = () => {
         </div>
       </div>
 
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search partners..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 pr-10"
+          />
+          {searchQuery && (
+            <button 
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+            >
+              <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="trial">Trial</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="expired">Expired</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Restaurant Partners</CardTitle>
+          <CardTitle>Restaurant Partners ({filteredPartners.length})</CardTitle>
           <CardDescription>
             Manage and test subscription states for registered partners
           </CardDescription>
@@ -375,101 +460,155 @@ export const TestingPanel = () => {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Business Name</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Trial End</TableHead>
-                  <TableHead>Sub End</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {partners.length === 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      No partners found
-                    </TableCell>
+                    <TableHead>Business Name</TableHead>
+                    <TableHead>Plan</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Trial End</TableHead>
+                    <TableHead>Sub End</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ) : (
-                  partners.map((partner) => (
-                    <TableRow key={partner.id}>
-                      <TableCell className="font-medium">
-                        {partner.business_name || 'N/A'}
-                        <div className="text-xs text-muted-foreground font-normal">
-                          {partner.user_id ? `User: ${partner.user_id.substring(0, 8)}...` : 'No User ID'}
-                        </div>
-                      </TableCell>
-                      <TableCell>{partner.subscription_plans?.name || 'No Plan'}</TableCell>
-                      <TableCell>{getStatusBadge(partner.subscription_status)}</TableCell>
-                      <TableCell>
-                        {partner.trial_end_date ? format(new Date(partner.trial_end_date), 'MMM d, yyyy') : '-'}
-                      </TableCell>
-                      <TableCell>
-                        {partner.subscription_end_date ? format(new Date(partner.subscription_end_date), 'MMM d, yyyy') : '-'}
-                      </TableCell>
-                      <TableCell className="text-right space-x-1">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => simulatePayment(partner, true)}
-                          title="Simulate Success Payment"
-                          disabled={updating}
-                        >
-                          <CreditCard className="h-4 w-4 text-green-600" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => simulatePayment(partner, false)}
-                          title="Simulate Failed Payment"
-                          disabled={updating}
-                        >
-                          <AlertTriangle className="h-4 w-4 text-orange-500" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => simulateTrialExpiry(partner)}
-                          title="Simulate Trial Expiry"
-                          disabled={updating}
-                        >
-                          <History className="h-4 w-4 text-blue-500" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => activateAccount(partner)}
-                          title="Activate Account & Complete Onboarding"
-                          disabled={updating}
-                        >
-                          <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => handleEditClick(partner)}
-                          disabled={updating}
-                        >
-                          Edit
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => handleDeletePartner(partner)}
-                          disabled={updating}
-                          title="Delete Partner"
-                        >
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
+                </TableHeader>
+                <TableBody>
+                  {filteredPartners.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No partners found matching your filters
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    filteredPartners.map((partner) => (
+                      <TableRow key={partner.id} className="group hover:bg-slate-50/50">
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col">
+                            <span>{partner.business_name || 'N/A'}</span>
+                            <span className="text-[10px] text-muted-foreground font-normal">
+                              {partner.business_email}
+                            </span>
+                            <div className="text-[10px] text-indigo-500 font-mono mt-0.5">
+                              {partner.user_id ? `UID: ${partner.user_id.substring(0, 12)}...` : '⚠️ No User Linked'}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{partner.subscription_plans?.name || 'No Plan'}</TableCell>
+                        <TableCell>{getStatusBadge(partner.subscription_status)}</TableCell>
+                        <TableCell className="text-xs">
+                          {partner.trial_end_date ? format(new Date(partner.trial_end_date), 'MMM d, yyyy') : '-'}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {partner.subscription_end_date ? format(new Date(partner.subscription_end_date), 'MMM d, yyyy') : '-'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 hover:bg-green-50"
+                                    onClick={() => simulatePayment(partner, true)}
+                                    disabled={updating}
+                                  >
+                                    <CreditCard className="h-4 w-4 text-green-600" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Simulate Success Payment</TooltipContent>
+                              </Tooltip>
+
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 hover:bg-orange-50"
+                                    onClick={() => simulatePayment(partner, false)}
+                                    disabled={updating}
+                                  >
+                                    <AlertTriangle className="h-4 w-4 text-orange-500" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Simulate Failed Payment</TooltipContent>
+                              </Tooltip>
+
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 hover:bg-blue-50"
+                                    onClick={() => simulateTrialExpiry(partner)}
+                                    disabled={updating}
+                                  >
+                                    <History className="h-4 w-4 text-blue-500" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Simulate Trial Expiry</TooltipContent>
+                              </Tooltip>
+
+                              <Tooltip>
+                                 <TooltipTrigger asChild>
+                                   <Button 
+                                     variant="ghost" 
+                                     size="icon" 
+                                     className="h-8 w-8 hover:bg-indigo-50"
+                                     onClick={() => activateAccount(partner)}
+                                     disabled={updating}
+                                   >
+                                     <CheckCircle2 className="h-4 w-4 text-indigo-500" />
+                                   </Button>
+                                 </TooltipTrigger>
+                                 <TooltipContent>Full Activation (Onboarding + Active)</TooltipContent>
+                               </Tooltip>
+
+                               <Tooltip>
+                                 <TooltipTrigger asChild>
+                                   <Button 
+                                     variant="ghost" 
+                                     size="icon" 
+                                     className="h-8 w-8 hover:bg-yellow-50"
+                                     onClick={() => resetOnboarding(partner)}
+                                     disabled={updating}
+                                   >
+                                     <RefreshCw className="h-4 w-4 text-yellow-600" />
+                                   </Button>
+                                 </TooltipTrigger>
+                                 <TooltipContent>Reset Onboarding State</TooltipContent>
+                               </Tooltip>
+
+                              <div className="w-px h-4 bg-slate-200 self-center mx-1" />
+
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-8"
+                                onClick={() => handleEditClick(partner)}
+                                disabled={updating}
+                              >
+                                Edit
+                              </Button>
+
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 hover:bg-red-50"
+                                onClick={() => handleDeletePartner(partner)}
+                                disabled={updating}
+                              >
+                                <Trash2 className="h-4 w-4 text-red-500" />
+                              </Button>
+                            </TooltipProvider>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -539,6 +678,18 @@ export const TestingPanel = () => {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="userId">User ID (Link to Profile)</Label>
+              <Input 
+                id="userId" 
+                placeholder="Paste Supabase User ID" 
+                value={editUserId} 
+                onChange={(e) => setEditUserId(e.target.value)} 
+              />
+              <p className="text-[10px] text-muted-foreground">
+                Ensure this user exists in the system and has the appropriate role.
+              </p>
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="plan">Subscription Plan</Label>
               <Select value={editPlanId} onValueChange={setEditPlanId}>

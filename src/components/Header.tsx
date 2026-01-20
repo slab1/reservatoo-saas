@@ -13,7 +13,7 @@ interface HeaderProps {
 
 export function Header({ notificationCenter }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
 
   const handleSearch = (query: string) => {
@@ -59,7 +59,12 @@ export function Header({ notificationCenter }: HeaderProps) {
           <div className="flex items-center space-x-4">
             {notificationCenter}
             
-            {user ? (
+            {isLoading ? (
+              <div className="flex items-center space-x-2">
+                <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+                <div className="hidden md:block h-8 w-20 bg-muted animate-pulse rounded" />
+              </div>
+            ) : user ? (
               <UserNav />
             ) : (
               <div className="hidden md:flex items-center space-x-2">

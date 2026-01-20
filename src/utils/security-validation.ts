@@ -39,7 +39,7 @@ export const hasMinimumRoleLevel = (userRole: UserRole, minimumRole: UserRole): 
 export const verifyUserRole = async (userId: string, expectedRole: UserRole): Promise<boolean> => {
   try {
     const { data, error } = await supabase.rpc('has_role', {
-      _customer_id: userId,
+      _user_id: userId,
       _role: expectedRole
     });
     
@@ -57,7 +57,7 @@ export const verifyUserRole = async (userId: string, expectedRole: UserRole): Pr
 export const verifyRoleLevel = async (userId: string, minLevel: number): Promise<boolean> => {
   try {
     const { data, error } = await supabase.rpc('has_role_level', {
-      _customer_id: userId,
+      _user_id: userId,
       _min_level: minLevel
     });
     
@@ -75,7 +75,7 @@ export const verifyRoleLevel = async (userId: string, minLevel: number): Promise
 export const verifyRestaurantAccess = async (userId: string, restaurantId: string): Promise<boolean> => {
   try {
     const { data, error } = await supabase.rpc('can_access_restaurant', {
-      _customer_id: userId,
+      _user_id: userId,
       _restaurant_id: restaurantId
     });
     
@@ -93,7 +93,7 @@ export const verifyRestaurantAccess = async (userId: string, restaurantId: strin
 export const verifyRestaurantManagement = async (userId: string, restaurantId: string): Promise<boolean> => {
   try {
     const { data, error } = await supabase.rpc('can_manage_restaurant', {
-      _customer_id: userId,
+      _user_id: userId,
       _restaurant_id: restaurantId
     });
     

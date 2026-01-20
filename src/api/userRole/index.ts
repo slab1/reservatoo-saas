@@ -1,6 +1,6 @@
 
 import { getUserRoleById, getAllUserRoles, checkUserHasRoleOrHigher } from "./queries";
-import { updateUserRole, createUserRole } from "./mutations";
+import { updateUserRole, createUserRole, toggleUserStatus } from "./mutations";
 
 export const userRoleApi = {
   getByUserId: getUserRoleById,
@@ -8,6 +8,7 @@ export const userRoleApi = {
   createRole: createUserRole,
   getAllRoles: getAllUserRoles,
   hasRoleOrHigher: checkUserHasRoleOrHigher,
+  toggleStatus: toggleUserStatus,
 };
 
 export * from "./types";

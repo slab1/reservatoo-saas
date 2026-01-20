@@ -12,6 +12,7 @@ import { Restaurant, Reservation } from "@/api/types";
 import { StatsOverview } from "./StatsOverview";
 import { AnalyticsDashboard } from "./analytics";
 import { WaitlistManagement } from "./WaitlistManagement";
+import { SubscriptionLimitsCard } from "./SubscriptionLimitsCard";
 
 interface OverviewTabProps {
   restaurants: Restaurant[];
@@ -65,7 +66,10 @@ export function OverviewTab({
       />
       
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <WaitlistManagement restaurantId={currentRestaurantId} />
+        <div className="space-y-4">
+          <WaitlistManagement restaurantId={currentRestaurantId} />
+          <SubscriptionLimitsCard restaurantCount={restaurants.length} />
+        </div>
         
         <div className="space-y-4">
           {restaurants.length > 0 && (

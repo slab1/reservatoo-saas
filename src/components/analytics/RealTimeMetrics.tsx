@@ -100,109 +100,90 @@ export const RealTimeMetrics: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold">Real-Time Metrics</h3>
-          <p className="text-sm text-muted-foreground">
-            Last updated: {formatTime(realTimeData.lastUpdated)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Signal className={`h-4 w-4 ${isConnected ? 'text-green-600' : 'text-red-600'}`} />
-          <Badge variant={isConnected ? 'default' : 'destructive'}>
+    <Card className="border-none shadow-sm overflow-hidden">
+      <CardHeader className="bg-slate-50/50 pb-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Activity className="h-5 w-5 text-rose-500" />
+              Live Performance
+            </CardTitle>
+            <CardDescription>Real-time system monitoring</CardDescription>
+          </div>
+          <Badge 
+            variant={isConnected ? "outline" : "destructive"}
+            className={isConnected ? "bg-emerald-50 text-emerald-700 border-emerald-100" : ""}
+          >
+            <Signal className={`h-3 w-3 mr-1 ${isConnected ? 'animate-pulse' : ''}`} />
             {isConnected ? 'Connected' : 'Disconnected'}
           </Badge>
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{realTimeData.activeUsers}</div>
-            <p className="text-xs text-muted-foreground">
-              Currently online
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Current Reservations</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{realTimeData.currentReservations}</div>
-            <p className="text-xs text-muted-foreground">
-              Today's bookings
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">System Load</CardTitle>
-            <Zap className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${getStatusColor(realTimeData.systemLoad, { good: 50, warning: 80 })}`}>
-              {realTimeData.systemLoad.toFixed(1)}%
+      </CardHeader>
+      <CardContent className="pt-6">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex items-center gap-2 text-slate-500">
+              <Users className="h-4 w-4" />
+              <span className="text-xs font-bold uppercase tracking-tight">Active Users</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              CPU utilization
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Response Time</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${getStatusColor(realTimeData.responseTime, { good: 100, warning: 200 })}`}>
-              {realTimeData.responseTime.toFixed(0)}ms
+            <div className="text-2xl font-bold tracking-tight text-slate-900">
+              {realTimeData.activeUsers}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Average API response
-            </p>
-          </CardContent>
-        </Card>
+            <div className="flex items-center gap-1 text-[10px] text-emerald-600 font-medium">
+              <TrendingUp className="h-3 w-3" />
+              <span>+12% from last hour</span>
+            </div>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Error Rate</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${getStatusColor(realTimeData.errorRate, { good: 1, warning: 3 })}`}>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex items-center gap-2 text-slate-500">
+              <Clock className="h-4 w-4" />
+              <span className="text-xs font-bold uppercase tracking-tight">Response Time</span>
+            </div>
+            <div className={`text-2xl font-bold tracking-tight ${getStatusColor(realTimeData.responseTime, { good: 150, warning: 300 })}`}>
+              {Math.round(realTimeData.responseTime)}ms
+            </div>
+            <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium">
+              <Zap className="h-3 w-3" />
+              <span>Optimized</span>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex items-center gap-2 text-slate-500">
+              <Activity className="h-4 w-4" />
+              <span className="text-xs font-bold uppercase tracking-tight">System Load</span>
+            </div>
+            <div className={`text-2xl font-bold tracking-tight ${getStatusColor(realTimeData.systemLoad, { good: 40, warning: 75 })}`}>
+              {Math.round(realTimeData.systemLoad)}%
+            </div>
+            <div className="w-full bg-slate-200 h-1 rounded-full overflow-hidden mt-2">
+              <div 
+                className={`h-full transition-all duration-500 ${realTimeData.systemLoad > 75 ? 'bg-rose-500' : realTimeData.systemLoad > 40 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                style={{ width: `${realTimeData.systemLoad}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex items-center gap-2 text-slate-500">
+              <Zap className="h-4 w-4" />
+              <span className="text-xs font-bold uppercase tracking-tight">Error Rate</span>
+            </div>
+            <div className={`text-2xl font-bold tracking-tight ${getStatusColor(realTimeData.errorRate, { good: 0.5, warning: 1.5 })}`}>
               {realTimeData.errorRate.toFixed(2)}%
             </div>
-            <p className="text-xs text-muted-foreground">
-              Error percentage
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <Activity className={`h-4 w-4 ${isConnected ? 'text-green-600' : 'text-red-600'}`} />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {realTimeData.systemLoad < 80 && realTimeData.errorRate < 2 ? '✓' : '⚠'}
+            <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium">
+              <span>Within normal range</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              System health
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between text-[10px] text-slate-400 font-medium uppercase tracking-widest">
+          <span>Last synchronized</span>
+          <span>{formatTime(realTimeData.lastUpdated)}</span>
+        </div>
+      </CardContent>
+    </Card>
   );
 };

@@ -18,8 +18,8 @@ import { reservationApi } from '@/api/reservation';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-
 import { ImageUpload } from '@/components/ui/image-upload';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 const profileSchema = z.object({
   firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
@@ -176,7 +176,17 @@ export default function Profile() {
     );
   }
 
-  // If no user data but we have a session, something went wrong
+  // If no user data but we have a session, show loading instead of error initially
+  // Only show error if we've waited and user data still hasn't loaded
+  if (!user && session) {
+    return (
+      <div className="container max-w-4xl mx-auto py-10 px-4">
+        <ProfileSkeleton />
+      </div>
+    );
+  }
+
+  // If no user data at all after loading finishes
   if (!user) {
     return (
       <div className="container max-w-4xl mx-auto py-10 px-4">
@@ -223,10 +233,11 @@ export default function Profile() {
                 <div className="flex flex-col space-y-4">
                   <div className="flex items-center space-x-4">
                     {user.avatar_url ? (
-                      <img 
+                      <OptimizedImage 
                         src={user.avatar_url} 
                         alt="Profile avatar" 
                         className="h-12 w-12 rounded-full object-cover"
+                        aspectRatio="1/1"
                       />
                     ) : (
                       <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">

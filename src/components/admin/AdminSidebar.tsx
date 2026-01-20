@@ -165,6 +165,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           icon: Utensils,
           show: user.role === 'restaurant_owner' || user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin'
         },
+        {
+          id: 'subscriptions',
+          label: 'Subscriptions',
+          icon: CreditCard,
+          show: user.role === 'system_admin' || user.role === 'superadmin'
+        },
       ]
     },
     {

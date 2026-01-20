@@ -10,6 +10,8 @@ interface PartnerSubscription {
   features: string[] | null;
   trialEndDate: string | null;
   subscriptionEndDate: string | null;
+  maxLocations: number | null;
+  maxStaff: number | null;
 }
 
 export const usePartnerSubscription = () => {
@@ -20,7 +22,9 @@ export const usePartnerSubscription = () => {
     planName: null,
     features: null,
     trialEndDate: null,
-    subscriptionEndDate: null
+    subscriptionEndDate: null,
+    maxLocations: null,
+    maxStaff: null
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +46,9 @@ export const usePartnerSubscription = () => {
           *,
           subscription_plans (
             name,
-            features
+            features,
+            max_locations,
+            max_staff
           )
         `)
         .eq('user_id', user.id)
@@ -61,7 +67,9 @@ export const usePartnerSubscription = () => {
           planName: null,
           features: null,
           trialEndDate: null,
-          subscriptionEndDate: null
+          subscriptionEndDate: null,
+          maxLocations: null,
+          maxStaff: null
         });
         return;
       }
@@ -90,7 +98,9 @@ export const usePartnerSubscription = () => {
         planName: partnerData.subscription_plans?.name || null,
         features,
         trialEndDate: partnerData.trial_end_date,
-        subscriptionEndDate: partnerData.subscription_end_date
+        subscriptionEndDate: partnerData.subscription_end_date,
+        maxLocations: partnerData.subscription_plans?.max_locations || null,
+        maxStaff: partnerData.subscription_plans?.max_staff || null
       });
 
     } catch (err) {

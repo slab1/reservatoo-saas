@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RestaurantProfileEditor } from "./RestaurantProfileEditor";
+import { WaitlistSettingsForm } from "./WaitlistSettingsForm";
+import { AppearanceSettingsForm } from "./AppearanceSettingsForm";
 import { Restaurant } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import restaurantApi from "@/api/restaurant";
@@ -123,37 +125,11 @@ export function RestaurantCustomizer({ restaurantId }: { restaurantId?: string }
               </TabsContent>
               
               <TabsContent value="waitlist" className="mt-0">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Waitlist Settings</CardTitle>
-                    <CardDescription>Configure how your waitlist operates</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="bg-muted/30 p-4 rounded-lg text-sm text-muted-foreground">
-                      <p>Customize your waitlist behavior, notifications, and guest experience.</p>
-                    </div>
-                    
-                    {/* Add waitlist settings form here */}
-                    <p>Waitlist settings coming soon...</p>
-                  </CardContent>
-                </Card>
+                {restaurant?.id && <WaitlistSettingsForm restaurantId={restaurant.id} />}
               </TabsContent>
               
               <TabsContent value="appearance" className="mt-0">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Appearance Settings</CardTitle>
-                    <CardDescription>Customize the look and feel of your restaurant pages</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="bg-muted/30 p-4 rounded-lg text-sm text-muted-foreground">
-                      <p>Choose colors, fonts, and layout preferences for your restaurant's digital presence.</p>
-                    </div>
-                    
-                    {/* Add appearance settings form here */}
-                    <p>Appearance settings coming soon...</p>
-                  </CardContent>
-                </Card>
+                {restaurant?.id && <AppearanceSettingsForm restaurantId={restaurant.id} />}
               </TabsContent>
             </div>
           </Tabs>

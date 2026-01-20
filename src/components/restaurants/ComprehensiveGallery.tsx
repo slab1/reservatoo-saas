@@ -9,6 +9,7 @@ import {
 import { RestaurantGalleryImage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Expand, Image as ImageIcon, X, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -104,15 +105,11 @@ export function ComprehensiveGallery({
             aria-label={`View ${image.caption || 'image'} in full screen`}
             role="listitem"
           >
-            <img 
+            <OptimizedImage 
               src={image.url} 
               alt={image.caption || "Restaurant image"} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-110"
-              loading="lazy"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = fallbackImage;
-              }}
+              fallbackSrc={fallbackImage}
             />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <Expand className="text-white h-8 w-8" aria-hidden="true" />
@@ -146,15 +143,11 @@ export function ComprehensiveGallery({
                 </Button>
 
                 <div className="relative max-w-full max-h-full flex flex-col items-center">
-                  <img 
+                  <OptimizedImage 
                     src={filteredImages[selectedImageIndex].url} 
                     alt={filteredImages[selectedImageIndex].caption || "Restaurant image"} 
                     className="max-w-full max-h-[85vh] object-contain select-none"
-                    draggable={false}
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = fallbackImage;
-                    }}
+                    fallbackSrc={fallbackImage}
                   />
                   
                   {filteredImages[selectedImageIndex].caption && (

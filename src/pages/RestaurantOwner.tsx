@@ -12,7 +12,9 @@ import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
 import { SpecialEventsTab } from "@/components/restaurant-owner/SpecialEventsTab";
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
-import { CalendarDays, Menu, CreditCard, Settings, BarChart3, Sparkles } from "lucide-react";
+import { WaitlistManagement } from "@/components/restaurant-owner/WaitlistManagement";
+import { EnhancedAnalytics } from "@/components/restaurant-owner/EnhancedAnalytics";
+import { CalendarDays, Menu, CreditCard, Settings, BarChart3, Sparkles, Users, ListFilter } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
@@ -29,6 +31,7 @@ import { QuickActions } from "@/components/restaurant-owner/QuickActions";
 import { RestaurantSelector } from "@/components/restaurant-owner/RestaurantSelector";
 import { NoRestaurantsState } from "@/components/restaurant-owner/NoRestaurantsState";
 import { NoSubscriptionState } from "@/components/restaurant-owner/NoSubscriptionState";
+import StaffManagement from "@/components/staff/StaffManagement";
 
 export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
@@ -208,7 +211,7 @@ export default function RestaurantOwnerDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-9">
             <TabsTrigger value="overview">
               <Settings className="h-4 w-4 mr-2" />
               Overview
@@ -216,6 +219,10 @@ export default function RestaurantOwnerDashboard() {
             <TabsTrigger value="reservations">
               <CalendarDays className="h-4 w-4 mr-2" />
               Reservations
+            </TabsTrigger>
+            <TabsTrigger value="waitlist">
+              <ListFilter className="h-4 w-4 mr-2" />
+              Waitlist
             </TabsTrigger>
             <TabsTrigger value="events">
               <Sparkles className="h-4 w-4 mr-2" />
@@ -225,9 +232,17 @@ export default function RestaurantOwnerDashboard() {
               <Menu className="h-4 w-4 mr-2" />
               Menu
             </TabsTrigger>
+            <TabsTrigger value="staff">
+              <Users className="h-4 w-4 mr-2" />
+              Staff
+            </TabsTrigger>
             <TabsTrigger value="payments">
               <CreditCard className="h-4 w-4 mr-2" />
               Payments
+            </TabsTrigger>
+            <TabsTrigger value="analytics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
             </TabsTrigger>
             <TabsTrigger value="settings">
               <Settings className="h-4 w-4 mr-2" />
@@ -266,7 +281,11 @@ export default function RestaurantOwnerDashboard() {
           </TabsContent>
 
           <TabsContent value="reservations">
-            <ReservationsTab />
+            <ReservationsTab restaurantId={selectedRestaurant?.id} />
+          </TabsContent>
+
+          <TabsContent value="waitlist">
+            {selectedRestaurant && <WaitlistManagement restaurantId={selectedRestaurant.id} />}
           </TabsContent>
 
           <TabsContent value="events">
@@ -274,11 +293,19 @@ export default function RestaurantOwnerDashboard() {
           </TabsContent>
 
           <TabsContent value="menu">
-            <MenuTab restaurants={restaurants} />
+            <MenuTab restaurantId={selectedRestaurant?.id} />
+          </TabsContent>
+
+          <TabsContent value="staff">
+            <StaffManagement restaurantId={selectedRestaurant?.id} />
           </TabsContent>
 
           <TabsContent value="payments">
             <PaymentsTab restaurantId={selectedRestaurant?.id} />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <EnhancedAnalytics restaurantId={selectedRestaurant?.id} />
           </TabsContent>
 
           <TabsContent value="settings">

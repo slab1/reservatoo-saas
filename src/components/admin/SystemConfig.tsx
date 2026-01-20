@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
@@ -7,10 +7,20 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Save, RefreshCw, Shield, Bell, Globe, Mail } from "lucide-react";
+import { Save, RefreshCw, Shield, Bell, Globe, Loader2 } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { systemConfigApi } from "@/api/systemConfig";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function SystemConfig() {
-  const [isLoading, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const [isSaving, setIsSaving] = useState(false);
+  
+  const { data: settings, isLoading, error } = useQuery({
+    queryKey: ['system-settings'],
+    queryFn: () => systemConfigApi.getSettings(),
+  });
+
   const [config, setConfig] = useState({
     siteName: "Reservatoo",
     maintenanceMode: false,
@@ -18,18 +28,96 @@ export function SystemConfig() {
     emailNotifications: true,
     smsNotifications: true,
     supportEmail: "support@reservatoo.com",
-    maxUploadSize: 10, // MB
-    retentionPeriod: 90, // Days
+    maxUploadSize: 10,
+    retentionPeriod: 90,
   });
 
-  const handleSave = async () => {
-    setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false);
-      toast.success("System configuration saved successfully");
-    }, 1000);
+  useEffect(() => {
+    if (settings) {
+      const site = settings.site_config || {};
+      const notif = settings.notification_config || {};
+      const sec = settings.security_config || {};
+
+      setConfig({
+        siteName: site.siteName || "Reservatoo",
+        maintenanceMode: site.maintenanceMode ?? false,
+        allowRegistration: site.allowRegistration ?? true,
+        emailNotifications: notif.emailNotifications ?? true,
+        smsNotifications: notif.smsNotifications ?? true,
+        supportEmail: site.supportEmail || "support@reservatoo.com",
+        maxUploadSize: sec.maxUploadSize || 10,
+        retentionPeriod: sec.retentionPeriod || 90,
+      });
+    }
+  }, [settings]);
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      setIsSaving(true);
+      try {
+        const siteConfig = {
+          siteName: config.siteName,
+          supportEmail: config.supportEmail,
+          maintenanceMode: config.maintenanceMode,
+          allowRegistration: config.allowRegistration,
+        };
+
+        const notificationConfig = {
+          emailNotifications: config.emailNotifications,
+          smsNotifications: config.smsNotifications,
+          pushNotifications: true,
+        };
+
+        const securityConfig = {
+          maxUploadSize: config.maxUploadSize,
+          retentionPeriod: config.retentionPeriod,
+          passwordPolicy: settings?.security_config?.passwordPolicy || {
+            minLength: 8,
+            requireSpecial: true,
+            requireNumbers: true
+          }
+        };
+
+        const results = await Promise.all([
+          systemConfigApi.updateSetting('site_config', siteConfig),
+          systemConfigApi.updateSetting('notification_config', notificationConfig),
+          systemConfigApi.updateSetting('security_config', securityConfig),
+        ]);
+
+        if (results.every(r => r === true)) {
+          toast.success("System configuration saved successfully");
+          queryClient.invalidateQueries({ queryKey: ['system-settings'] });
+        } else {
+          toast.error("Some settings failed to save");
+        }
+      } catch (err) {
+        toast.error("Failed to save configuration");
+      } finally {
+        setIsSaving(false);
+      }
+    }
+  });
+
+  const handleSave = () => {
+    updateMutation.mutate();
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-1/4" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center text-red-500">
+        Error loading system configuration. Please try again.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -39,13 +127,21 @@ export function SystemConfig() {
           <p className="text-muted-foreground">Manage global platform settings and preferences</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => toast.info("Configuration reset to defaults")}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Reset
+          <Button 
+            variant="outline" 
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['system-settings'] })}
+            disabled={isSaving}
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isSaving ? 'animate-spin' : ''}`} />
+            Refresh
           </Button>
-          <Button onClick={handleSave} disabled={isLoading}>
-            <Save className="h-4 w-4 mr-2" />
-            {isLoading ? "Saving..." : "Save Changes"}
+          <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </div>
@@ -55,7 +151,6 @@ export function SystemConfig() {
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="integrations">Integrations</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -133,7 +228,7 @@ export function SystemConfig() {
                     id="maxUploadSize" 
                     type="number"
                     value={config.maxUploadSize} 
-                    onChange={(e) => setConfig({...config, maxUploadSize: parseInt(e.target.value)})}
+                    onChange={(e) => setConfig({...config, maxUploadSize: parseInt(e.target.value) || 0})}
                   />
                 </div>
                 <div className="space-y-2">
@@ -142,7 +237,7 @@ export function SystemConfig() {
                     id="retentionPeriod" 
                     type="number"
                     value={config.retentionPeriod} 
-                    onChange={(e) => setConfig({...config, retentionPeriod: parseInt(e.target.value)})}
+                    onChange={(e) => setConfig({...config, retentionPeriod: parseInt(e.target.value) || 0})}
                   />
                 </div>
               </div>

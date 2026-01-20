@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Trash2, Plus, Image } from "lucide-react";
 import restaurantApi from "@/api/restaurant";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { RestaurantGalleryImage } from "@/api/types";
 import { isApiError } from "@/api/utils";
 
@@ -130,7 +131,7 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {galleryImages.map((image) => (
               <div key={image.id} className="relative group rounded-md overflow-hidden border border-border">
-                <img 
+                <OptimizedImage 
                   src={image.url} 
                   alt={image.caption || "Restaurant gallery image"} 
                   className="w-full h-56 object-cover"
@@ -184,15 +185,14 @@ export function RestaurantGallery({ restaurantId, onClose }: RestaurantGalleryPr
               {newImageUrl && (
                 <div className="mt-4">
                   <p className="text-sm mb-2">Preview:</p>
-                  <img
-                    src={newImageUrl}
-                    alt="Preview"
-                    className="max-h-40 object-contain border rounded-md"
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = "https://placehold.co/600x400?text=Invalid+Image+URL";
-                    }}
-                  />
+                  <div className="relative max-h-40 border rounded-md overflow-hidden">
+                    <OptimizedImage
+                      src={newImageUrl}
+                      alt="Preview"
+                      className="max-h-40 object-contain w-full"
+                      lazy={false}
+                    />
+                  </div>
                 </div>
               )}
             </div>

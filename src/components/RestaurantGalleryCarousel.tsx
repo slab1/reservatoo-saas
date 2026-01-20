@@ -102,7 +102,7 @@ export function RestaurantGalleryCarousel({
         <DialogContent className="max-w-screen-lg w-full p-1 sm:p-2">
           {selectedImage && (
             <div className="relative w-full">
-              <img 
+              <OptimizedImage 
                 src={selectedImage.url} 
                 alt={selectedImage.caption || "Restaurant image"} 
                 className="w-full h-full object-contain max-h-[80vh]"

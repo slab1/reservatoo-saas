@@ -99,25 +99,20 @@ export default function EnhancedRestaurants() {
     }
   };
 
-  const handleCompare = async (restaurantIds: string[]) => {
-    if (restaurantIds.length < 2 || restaurantIds.length > 4) {
-      toast.error('Please select 2-4 restaurants to compare');
+  const handleCompare = (restaurantIds: string[]) => {
+    if (restaurantIds.length === 0) return;
+    
+    if (restaurantIds.length > 4) {
+      toast.error('Maximum 4 restaurants can be compared');
       return;
     }
 
-    try {
-      const comparisonData = await restaurantSearchApi.compareRestaurants(restaurantIds);
-      // Navigate to comparison page or open modal
-      console.log('Comparison data:', comparisonData);
-      toast.success('Opening restaurant comparison...');
-    } catch (error) {
-      toast.error('Failed to load comparison data');
-    }
+    navigate(`/restaurants/compare?ids=${restaurantIds.join(',')}`);
   };
 
   const handleRestaurantClick = (restaurant: any) => {
     const identifier = restaurant.slug || restaurant.id;
-    navigate(`/booking/${identifier}`);
+    navigate(`/restaurants/${identifier}`);
   };
 
   return (

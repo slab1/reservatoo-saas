@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Search, MapPin, Utensils, ChevronRight, Star } from 'lucide-react';
 import { RestaurantSearch } from './RestaurantSearch';
 import { useNavigate } from 'react-router-dom';
+import { OptimizedImage } from './ui/optimized-image';
 
 export function Hero() {
   const navigate = useNavigate();
@@ -73,39 +74,31 @@ export function Hero() {
           <div className="grid md:grid-cols-3 gap-6">
             {/* Main Featured Image */}
             <div className="md:col-span-2 aspect-[16/10] rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-              <img 
+              <OptimizedImage 
                 src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?q=80&w=2070&auto=format&fit=crop" 
                 alt="Elegant restaurant dining experience" 
                 className="w-full h-full object-cover object-center transition-all duration-700 hover:scale-105"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = "/placeholder.svg";
-                }}
+                aspectRatio="16/10"
+                priority
               />
             </div>
             
             {/* Side Images */}
             <div className="space-y-6">
               <div className="aspect-square rounded-2xl overflow-hidden shadow-xl border border-white/20">
-                <img 
+                <OptimizedImage 
                   src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=400&fit=crop" 
                   alt="Delicious cuisine" 
                   className="w-full h-full object-cover transition-all duration-700 hover:scale-105"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = "/placeholder.svg";
-                  }}
+                  aspectRatio="1/1"
                 />
               </div>
               <div className="aspect-square rounded-2xl overflow-hidden shadow-xl border border-white/20">
-                <img 
+                <OptimizedImage 
                   src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&h=400&fit=crop" 
                   alt="Restaurant ambiance" 
                   className="w-full h-full object-cover transition-all duration-700 hover:scale-105"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = "/placeholder.svg";
-                  }}
+                  aspectRatio="1/1"
                 />
               </div>
             </div>

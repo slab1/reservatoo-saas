@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { OptimizedImage } from './optimized-image';
 
 interface ImageUploadProps {
   onImageUrlChange: (url: string | null) => void;
@@ -83,7 +84,7 @@ export function ImageUpload({
     <div className={`${className}`}>
       {imageUrl ? (
         <div className={`relative ${aspectRatioClass} rounded-md overflow-hidden border`}>
-          <img 
+          <OptimizedImage 
             src={imageUrl} 
             alt="Uploaded image" 
             className="w-full h-full object-cover" 

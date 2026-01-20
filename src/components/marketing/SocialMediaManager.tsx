@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { 
   MessageSquare, 
   Share2, 
@@ -437,13 +438,10 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
                   
                   {post.image_url && (
                     <div className="mb-3">
-                      <img
+                      <OptimizedImage
                         src={post.image_url}
                         alt="Post content"
                         className="w-full h-32 object-cover rounded-lg"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
                       />
                     </div>
                   )}

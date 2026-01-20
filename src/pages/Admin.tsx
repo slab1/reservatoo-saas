@@ -8,7 +8,9 @@ import { AuditLogsTable } from "@/components/admin/AuditLogsTable";
 import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
 import { DemoPaymentForm } from '@/components/admin/DemoPaymentForm';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import { SystemStatusIndicator } from '@/components/common/SystemStatusIndicator';
 import { useAuth } from '@/hooks/use-auth';
 import { AdvancedAnalyticsDashboard } from '@/components/analytics/AdvancedAnalyticsDashboard';
 import { BusinessAnalyticsDashboard } from '@/components/analytics/BusinessAnalyticsDashboard';
@@ -22,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { SystemConfig } from '@/components/admin/SystemConfig';
 import { TestingPanel } from '@/components/admin/TestingPanel';
+import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -45,28 +48,28 @@ export default function Admin() {
     switch (activeTab) {
       case 'overview':
         return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight mb-2">Platform Overview</h2>
-              <p className="text-muted-foreground">
-                Comprehensive view of platform performance and activity
-              </p>
+          <div className="space-y-8 animate-in fade-in duration-500">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 px-1">
+              <div className="space-y-1">
+                <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">Platform Intelligence</h2>
+                <p className="text-slate-500 max-w-2xl">
+                  Analyze performance, monitor system health, and manage your global restaurant network from a centralized command center.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+                <div className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
+                Live Data Feed
+              </div>
             </div>
             
             <StatsCards />
             
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-8 grid-cols-1 xl:grid-cols-2">
               <SystemHealthSummary onViewFullReport={() => setActiveTab('health')} />
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Real-Time Activity</CardTitle>
-                  <CardDescription>Live platform monitoring</CardDescription>
-                </CardHeader>
-                <CardContent className="h-[180px] flex items-center justify-center">
-                  <RealTimeMetrics />
-                </CardContent>
-              </Card>
+              <div className="space-y-8">
+                <RealTimeMetrics />
+              </div>
             </div>
           </div>
         );
@@ -203,6 +206,18 @@ export default function Admin() {
           </Card>
         );
 
+      case 'subscriptions':
+        return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
+          <SubscriptionPlansTable />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to manage subscriptions</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
       case 'testing-panel':
         return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
           <TestingPanel />
@@ -254,8 +269,16 @@ export default function Admin() {
           isRestaurantOwner={isRestaurantOwner}
         />
         <SidebarInset>
-          <div className="container mx-auto py-10 px-4">
-            <div className="max-w-7xl mx-auto">
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sticky top-0 bg-background z-10">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <div className="flex flex-1 items-center justify-between overflow-hidden">
+              <h1 className="text-lg md:text-xl font-bold truncate">Admin Dashboard</h1>
+              <SystemStatusIndicator />
+            </div>
+          </header>
+          <div className="flex-1 overflow-x-hidden">
+            <div className="container mx-auto py-6 md:py-10 px-4 max-w-7xl">
               {loading ? (
                 <div className="flex items-center justify-center p-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>

@@ -217,7 +217,7 @@ export default function ChefsWarehouse() {
             <CardHeader className="pb-4">
               <div className="flex items-start gap-4">
                 {chef.image ? (
-                  <img 
+                  <OptimizedImage
                     src={chef.image} 
                     alt={chef.name}
                     className="w-16 h-16 rounded-full object-cover border-2 border-border"

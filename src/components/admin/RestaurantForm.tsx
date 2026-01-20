@@ -16,6 +16,7 @@ import { CUISINE_TYPES, FEATURE_OPTIONS, DEFAULT_OPERATING_HOURS } from "@/api/r
 import { Checkbox } from "@/components/ui/checkbox";
 import { OperatingHoursEditor } from "../restaurant-owner/OperatingHoursEditor";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -276,10 +277,12 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
             <div className="flex flex-col gap-4">
               {imagePreview && (
                 <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-                  <img 
+                  <OptimizedImage 
                     src={imagePreview} 
                     alt="Restaurant preview" 
-                    className="w-full h-full object-cover" 
+                    className="w-full h-full object-cover"
+                    aspectRatio="16/9"
+                    lazy={false}
                   />
                 </div>
               )}

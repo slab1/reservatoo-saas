@@ -8,6 +8,7 @@ import { Restaurant, MenuItem, RestaurantLocation } from "@/api/types";
 import restaurantApi from "@/api/restaurant";
 import { MapPin, Phone, Mail, Clock, Star, DollarSign, Utensils, Image, CalendarRange, Users, Search, ArrowLeft, Instagram, Facebook, Twitter, Globe, Quote, ChefHat, History as HistoryIcon } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { InteractiveRestaurantMap } from "@/components/restaurants/InteractiveRestaurantMap";
 import { ComprehensiveGallery } from "@/components/restaurants/ComprehensiveGallery";
 import { DigitalMenu } from "@/components/restaurants/DigitalMenu";
@@ -159,10 +160,12 @@ export default function RestaurantDetails() {
     <main className="container mx-auto py-6 px-4">
       {/* Hero section */}
       <div className="relative h-[400px] md:h-[500px] w-full rounded-2xl overflow-hidden mb-8 shadow-xl">
-        <img
+        <OptimizedImage
           src={image_url || "https://placehold.co/1200x600?text=No+Image+Available"}
           alt={name}
           className="w-full h-full object-cover"
+          aspectRatio="2/1"
+          priority
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end p-8 md:p-12">
           <div className="max-w-4xl space-y-4">

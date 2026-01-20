@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Hero } from '@/components/Hero';
 import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 import { Link } from 'react-router-dom';
 
 export default function Index() {
@@ -48,14 +49,10 @@ export default function Index() {
                   to={`/restaurants?cuisine=${cuisine.name.toLowerCase()}`}
                   className="group relative overflow-hidden rounded-xl aspect-[4/3] card-hover"
                 >
-                  <img 
+                  <OptimizedImage 
                     src={cuisine.image} 
                     alt={cuisine.name} 
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" 
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = "/placeholder.svg";
-                    }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                   <div className="absolute bottom-4 left-4 text-white">

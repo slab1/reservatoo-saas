@@ -62,8 +62,13 @@ export function LoyaltyProgramSummary() {
     </Card>
   );
 
+  if (isLoading) return loadingContent;
+  
+  // Extra safety check for loyaltyData
+  if (isError || !loyaltyData) return errorContent;
+
   // Render success state with loyalty data
-  const successContent = (
+  return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-lg flex items-center">
@@ -77,11 +82,11 @@ export function LoyaltyProgramSummary() {
           <div className="bg-muted/50 rounded-lg p-4 flex justify-between items-center">
             <div>
               <p className="text-sm text-muted-foreground">Current tier</p>
-              <p className="font-semibold">{loyaltyData.tier}</p>
+              <p className="font-semibold">{loyaltyData?.tier || 'Bronze'}</p>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Points</p>
-              <p className="font-semibold text-primary">{loyaltyData.points}</p>
+              <p className="font-semibold text-primary">{loyaltyData?.points ?? 0}</p>
             </div>
           </div>
           
@@ -98,7 +103,4 @@ export function LoyaltyProgramSummary() {
       </CardContent>
     </Card>
   );
-
-  // Single return statement with conditional rendering
-  return isLoading ? loadingContent : (isError || !loyaltyData) ? errorContent : successContent;
 }

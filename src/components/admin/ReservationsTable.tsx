@@ -142,18 +142,20 @@ export function ReservationsTable() {
       />
 
       {isLoading ? (
-        <div>Loading reservations...</div>
+        <div className="flex items-center justify-center p-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        </div>
       ) : (
-        <div className="border rounded-md">
+        <div className="border rounded-md overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Date & Time</TableHead>
-                <TableHead>Party Size</TableHead>
-                <TableHead>Restaurant</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="min-w-[150px]">Customer</TableHead>
+                <TableHead className="min-w-[150px]">Date & Time</TableHead>
+                <TableHead className="hidden sm:table-cell min-w-[100px]">Party Size</TableHead>
+                <TableHead className="hidden md:table-cell min-w-[150px]">Restaurant</TableHead>
+                <TableHead className="min-w-[120px]">Status</TableHead>
+                <TableHead className="text-right min-w-[150px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

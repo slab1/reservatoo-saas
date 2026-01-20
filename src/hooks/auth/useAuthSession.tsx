@@ -10,50 +10,44 @@ export const useAuthSession = () => {
     let mounted = true;
     let authSubscription: any = null;
     
-    // Don't block UI - set loading to false quickly
-    const quickLoadTimeout = setTimeout(() => {
-      if (mounted) setLoading(false);
-    }, 1500);
-
     const initializeAuth = async () => {
-      if (initialized) return;
-      
       try {
-        console.log('AuthSession: Getting initial session...');
-        // Get initial session
-        const { data: { session: initialSession }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error("Error getting session:", error);
-        }
-        
-        if (mounted) {
-          console.log('Initial session data:', !!initialSession);
-          setSession(initialSession);
-          setInitialized(true);
-          clearTimeout(quickLoadTimeout);
-          setLoading(false);
-        }
-
-        // Set up auth state listener
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          async (event, currentSession) => {
-            console.log('Auth state change:', event, !!currentSession);
-            if (mounted) {
-              setSession(currentSession);
-              setLoading(false);
-            }
+        if (!initialized) {
+          console.log('AuthSession: Getting initial session...');
+          // Get initial session
+          const { data: { session: initialSession }, error } = await supabase.auth.getSession();
+          
+          if (error) {
+            console.error("Error getting session:", error);
           }
-        );
+          
+          if (mounted) {
+            console.log('Initial session data:', !!initialSession);
+            setSession(initialSession);
+            setInitialized(true);
+            setLoading(false);
+          }
+        }
 
-        authSubscription = subscription;
+        // Set up auth state listener - always do this if not already done
+        if (!authSubscription) {
+          const { data: { subscription } } = supabase.auth.onAuthStateChange(
+            async (event, currentSession) => {
+              console.log('Auth state change:', event, !!currentSession);
+              if (mounted) {
+                setSession(currentSession);
+                setLoading(false);
+              }
+            }
+          );
+          authSubscription = subscription;
+        }
       } catch (error) {
         console.error("Error during initial auth check:", error);
         if (mounted) {
           setSession(null);
           setLoading(false);
           setInitialized(true);
-          clearTimeout(quickLoadTimeout);
         }
       }
     };
@@ -62,12 +56,12 @@ export const useAuthSession = () => {
 
     return () => {
       mounted = false;
-      clearTimeout(quickLoadTimeout);
       if (authSubscription) {
+        console.log('AuthSession: Unsubscribing listener');
         authSubscription.unsubscribe();
       }
     };
-  }, [initialized]);
+  }, []); // Remove initialized from dependencies to prevent re-running and unsubscribing
 
-  return { session, setSession, loading };
+  return { session, setSession, loading, initialized };
 };

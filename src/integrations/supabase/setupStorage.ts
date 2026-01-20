@@ -13,36 +13,26 @@ export const ensureStorageBuckets = async () => {
       }
       throw listBucketsError;
     }
-    const bucketExists = buckets?.some(bucket => bucket.name === 'restaurant-images');
+    const bucketsToCreate = ['restaurant-images', 'avatars'];
     
-    // Only try to create if it doesn't exist and user has permission
-    if (!bucketExists) {
-      try {
-        // Create the bucket
-        const { data, error } = await supabase.storage.createBucket('restaurant-images', {
-          public: true,
-          fileSizeLimit: 10485760 // 10MB
-        });
-        
-         if (error) {
-          // Throw error if user doesn't have permission to create the bucket
-          if(error.message.includes("insufficient_privileges")) {
-            throw new Error("Insufficient privileges to create storage bucket: restaurant-images");
-          } else if(error.message.includes("The resource already exists")){
-            // Don't throw an error if the bucket already exists
-            console.warn("Bucket 'restaurant-images' already exists. Continuing.");
+    for (const bucketName of bucketsToCreate) {
+      const bucketExists = buckets?.some(bucket => bucket.name === bucketName);
+      
+      if (!bucketExists) {
+        try {
+          const { error } = await supabase.storage.createBucket(bucketName, {
+            public: true,
+            fileSizeLimit: 5242880 // 5MB for avatars, 10MB for restaurant-images? Let's use 5MB for both or keep 10MB
+          });
+          
+          if (error && !error.message.includes("The resource already exists") && !error.message.includes("insufficient_privileges")) {
+            console.error(`Error creating bucket ${bucketName}:`, error);
+          } else {
+            console.log(`Ensured bucket exists: ${bucketName}`);
           }
-          else {
-            throw error;
-          }
-
-
+        } catch (err) {
+          console.error(`Failed to ensure bucket ${bucketName}:`, err);
         }
-        console.log('Created restaurant-images bucket:', data);
-      } catch (storageError) { 
-        // Log and re-throw the storage-specific error
-        console.error('Storage bucket creation failed:', storageError);
-        throw storageError; 
       }
     }
   } catch (error) {

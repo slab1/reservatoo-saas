@@ -15,8 +15,8 @@ import { StaffForm } from "./StaffForm";
 import { StaffDetails } from "./StaffDetails";
 import { useToast } from "@/hooks/use-toast";
 
-async function fetchStaff(): Promise<Staff[]> {
-  return await staffApi.getAll();
+interface StaffManagementProps {
+  restaurantId?: string;
 }
 
 function getRoleBadgeVariant(role: StaffRole): "default" | "secondary" | "destructive" | "outline" {
@@ -37,7 +37,7 @@ function getStatusBadgeVariant(status: string): "default" | "secondary" | "destr
   }
 }
 
-export default function StaffManagement() {
+export default function StaffManagement({ restaurantId }: StaffManagementProps) {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -47,16 +47,21 @@ export default function StaffManagement() {
   const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
 
   const { data: staff = [], isLoading, error, refetch } = useQuery({
-    queryKey: ["staff"],
-    queryFn: fetchStaff,
+    queryKey: ["staff", restaurantId],
+    queryFn: () => restaurantId ? staffApi.getByRestaurant(restaurantId) : staffApi.getAll(),
   });
 
   const filteredStaff = staff.filter(member => {
+    const firstName = member.profiles?.first_name || "";
+    const lastName = member.profiles?.last_name || "";
+    const email = member.profiles?.email || "";
+    
     const matchesSearch = 
-      `${member.first_name} ${member.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = roleFilter === "all" || member.staff_role === roleFilter;
-    const matchesStatus = statusFilter === "all" || member.employment_status === statusFilter;
+      `${firstName} ${lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesRole = roleFilter === "all" || member.role === roleFilter;
+    const matchesStatus = statusFilter === "all" || 
+      (statusFilter === 'active' ? member.is_active : !member.is_active);
     return matchesSearch && matchesRole && matchesStatus;
   });
 
@@ -80,10 +85,13 @@ export default function StaffManagement() {
 
   const exportStaffData = () => {
     const csvContent = [
-      "Name,Email,Role,Status,Hire Date",
-      ...filteredStaff.map(member => 
-        `"${member.first_name} ${member.last_name}","${member.email}","${member.staff_role}","${member.employment_status}","${member.hire_date}"`
-      )
+      "Name,Email,Role,Status,Created At",
+      ...filteredStaff.map(member => {
+        const name = `${member.profiles?.first_name || ""} ${member.profiles?.last_name || ""}`;
+        const email = member.profiles?.email || "";
+        const status = member.is_active ? "Active" : "Inactive";
+        return `"${name}","${email}","${member.role}","${status}","${member.created_at}"`;
+      })
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -217,25 +225,25 @@ export default function StaffManagement() {
                     <div className="flex items-center gap-3">
                       <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
                         <span className="text-xs font-medium text-primary">
-                          {member.first_name?.[0]}{member.last_name?.[0]}
+                          {member.profiles?.first_name?.[0]}{member.profiles?.last_name?.[0]}
                         </span>
                       </div>
-                      {member.first_name} {member.last_name}
+                      {member.profiles?.first_name} {member.profiles?.last_name}
                     </div>
                   </TableCell>
-                  <TableCell>{member.email}</TableCell>
+                  <TableCell>{member.profiles?.email}</TableCell>
                   <TableCell>
-                    <Badge variant={getRoleBadgeVariant(member.staff_role as StaffRole)}>
-                      {member.staff_role}
+                    <Badge variant={getRoleBadgeVariant(member.role as StaffRole)}>
+                      {member.role}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusBadgeVariant(member.employment_status!)}>
-                      {member.employment_status}
+                    <Badge variant={member.is_active ? "default" : "secondary"}>
+                      {member.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {member.hire_date ? new Date(member.hire_date).toLocaleDateString() : "-"}
+                    {member.created_at ? new Date(member.created_at).toLocaleDateString() : "-"}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -291,6 +299,7 @@ export default function StaffManagement() {
           if (!open) setEditingStaff(null);
         }}
         staffMember={editingStaff}
+        restaurantId={restaurantId}
         onSuccess={() => {
           setShowForm(false);
           setEditingStaff(null);

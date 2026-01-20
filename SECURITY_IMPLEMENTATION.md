@@ -36,6 +36,13 @@ Created `src/utils/security-validation.ts` with:
 - Session validation
 - Protected action wrapper (`withSecurityCheck`)
 
+### Phase 6: Database Standardization
+Standardized the `user_roles` table naming convention:
+- Renamed/standardized `customer_id` column to `user_id` across all migrations, RPC functions, and API calls.
+- Updated all security RPC functions (`has_role`, `has_role_group`, `has_role_level`, `can_access_restaurant`, `can_manage_restaurant`) to use `_user_id` parameter consistently.
+- Updated Supabase types and API layer to match the new schema.
+- This resolves a long-standing inconsistency where the roles table used a different foreign key name than most other tables.
+
 ## 🔒 Security Model
 
 ### Role Hierarchy
@@ -131,7 +138,6 @@ customer: 10           (Basic customer access)
 
 ## 🚨 Known Issues
 
-- Naming inconsistency: `user_roles` table uses `customer_id` but some code may reference `user_id`
 - Need to verify all API endpoints use security definer functions
 - Some tables may need additional indexes for RLS performance
 

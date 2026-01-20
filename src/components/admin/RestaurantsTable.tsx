@@ -25,6 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Edit, Trash, Plus, Image } from "lucide-react";
 import { RestaurantForm } from "./RestaurantForm";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { useAuth } from "@/hooks/use-auth";
 import { roleApi } from "@/api/role";
 import { supabase } from "@/integrations/supabase/client";
@@ -168,10 +169,10 @@ export function RestaurantsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-2xl font-bold">Restaurants</h2>
         {canCreateRestaurant && (
-          <Button onClick={() => setIsFormOpen(true)}>
+          <Button onClick={() => setIsFormOpen(true)} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
             Add Restaurant
           </Button>
@@ -186,27 +187,29 @@ export function RestaurantsTable() {
         />
       )}
 
-      <div>
+      <div className="flex flex-col sm:flex-row gap-4">
         <Input
           placeholder="Search restaurants..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-sm mb-4"
+          className="max-w-sm"
         />
       </div>
 
       {isLoading ? (
-        <div>Loading restaurants...</div>
+        <div className="flex items-center justify-center p-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        </div>
       ) : (
-        <div className="border rounded-md">
+        <div className="border rounded-md overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Image</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Locations</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="w-[80px]">Image</TableHead>
+                <TableHead className="min-w-[150px]">Name</TableHead>
+                <TableHead className="hidden md:table-cell min-w-[200px]">Description</TableHead>
+                <TableHead className="min-w-[120px]">Locations</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -221,36 +224,29 @@ export function RestaurantsTable() {
                   <TableRow key={restaurant.id}>
                     <TableCell>
                       {restaurant.image_url ? (
-                        <div className="w-16 h-16 relative rounded overflow-hidden">
-                          <img 
+                        <div className="w-12 h-12 relative rounded overflow-hidden">
+                          <OptimizedImage 
                             src={restaurant.image_url} 
                             alt={restaurant.name} 
                             className="w-full h-full object-cover" 
                           />
                         </div>
                       ) : (
-                        <div className="w-16 h-16 bg-muted flex items-center justify-center rounded">
-                          <Image className="h-6 w-6 text-muted-foreground" />
+                        <div className="w-12 h-12 bg-muted flex items-center justify-center rounded">
+                          <Image className="h-4 w-4 text-muted-foreground" />
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="font-medium">{restaurant.name}</TableCell>
-                    <TableCell>{restaurant.description || "No description"}</TableCell>
+                    <TableCell className="hidden md:table-cell max-w-[300px] truncate">
+                      {restaurant.description || "No description"}
+                    </TableCell>
                     <TableCell>{restaurant.locations?.length || 0} locations</TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
                         {canEditRestaurant && (
                           <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
                             <Edit className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {canDeleteRestaurant && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleDeleteClick(restaurant)}
-                          >
-                            <Trash className="h-4 w-4" />
                           </Button>
                         )}
                         {canEditRestaurant && (
@@ -261,6 +257,16 @@ export function RestaurantsTable() {
                             title="Manage Image"
                           >
                             <Image className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDeleteRestaurant && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDeleteClick(restaurant)}
+                          >
+                            <Trash className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
@@ -335,7 +341,7 @@ export function RestaurantsTable() {
                 <div className="mt-4">
                   <p className="text-sm mb-2">Preview:</p>
                   <div className="relative w-full h-48 rounded overflow-hidden">
-                    <img 
+                    <OptimizedImage 
                       src={URL.createObjectURL(selectedFile)} 
                       alt="Preview" 
                       className="w-full h-full object-cover" 

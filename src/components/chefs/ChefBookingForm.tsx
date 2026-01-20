@@ -13,6 +13,7 @@ import { CalendarDays, Clock, MapPin, Users, ChefHat, DollarSign } from 'lucide-
 import { toast } from 'sonner';
 import { useInputValidation } from '@/hooks/use-input-validation';
 import { useInputSanitization } from '@/hooks/use-security';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface ChefBookingFormProps {
   chef: Chef;
@@ -119,7 +120,7 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-center">
-            <img
+            <OptimizedImage
               src={chef.image || '/placeholder.svg'}
               alt={chef.name}
               className="w-24 h-24 rounded-full mx-auto mb-3 object-cover"

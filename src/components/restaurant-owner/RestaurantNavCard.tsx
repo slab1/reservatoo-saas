@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Restaurant } from "@/api/types";
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Utensils, MapPin, CalendarDays, MessageSquare, Clock, Users, Menu } from "lucide-react";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 interface RestaurantNavCardProps {
   restaurant: Restaurant;
@@ -74,7 +75,7 @@ export function RestaurantNavCard({ restaurant, onSelectRestaurant, className = 
           </div>
           {restaurant.image_url ? (
             <div className="h-12 w-12 rounded overflow-hidden">
-              <img 
+              <OptimizedImage 
                 src={restaurant.image_url} 
                 alt={restaurant.name} 
                 className="h-full w-full object-cover"

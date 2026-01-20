@@ -4,6 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { UserDetailsDialog } from "./UserDetailsDialog";
 import { UserRoleSelector } from "./UserRoleSelector";
 import { UserRole } from "@/api/types";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type UserWithRole = {
   id: string;
@@ -11,10 +14,12 @@ type UserWithRole = {
   role: UserRole | null;
   created_at: string;
   updated_at: string;
+  is_active?: boolean;
   profiles: {
     first_name: string | null;
     last_name: string | null;
     email: string | null;
+    is_active?: boolean;
   } | null;
 };
 
@@ -24,6 +29,7 @@ interface UserTableRowProps {
   manageableRoles: UserRole[];
   onViewDetails: (user: UserWithRole) => void;
   onRoleChange: (userId: string, newRole: UserRole) => void;
+  onToggleStatus: (userId: string, isActive: boolean) => void;
   getRoleBadgeStyles: (role: UserRole | null) => string;
 }
 
@@ -33,16 +39,24 @@ export function UserTableRow({
   manageableRoles,
   onViewDetails,
   onRoleChange,
+  onToggleStatus,
   getRoleBadgeStyles,
 }: UserTableRowProps) {
+  const isActive = user.is_active ?? true;
+
   return (
-    <TableRow key={user.user_id}>
+    <TableRow key={user.user_id} className={!isActive ? "bg-slate-50 opacity-70" : ""}>
       <TableCell className="font-medium">
-        <p>
-          {`${user.profiles?.first_name || ""} ${
-            user.profiles?.last_name || ""
-          }`.trim() || "Unknown User"}
-        </p>
+        <div className="flex flex-col">
+          <p>
+            {`${user.profiles?.first_name || ""} ${
+              user.profiles?.last_name || ""
+            }`.trim() || "Unknown User"}
+          </p>
+          {!isActive && (
+            <span className="text-[10px] font-bold text-red-500 uppercase">Deactivated</span>
+          )}
+        </div>
       </TableCell>
       <TableCell>{user.profiles?.email || "No email"}</TableCell>
       <TableCell>
@@ -51,26 +65,47 @@ export function UserTableRow({
           variant="outline"
         >
           {user.role
-            ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
-            : "No Role"}
+            ? user.role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+            : "Customer"}
         </Badge>
       </TableCell>
-      <TableCell>
-        {new Date(user.created_at).toLocaleDateString()}
+      <TableCell className="hidden lg:table-cell">
+        {user.created_at}
       </TableCell>
-      <TableCell className="flex items-center gap-2">
-        <UserDetailsDialog
-          user={user}
-          onViewDetails={onViewDetails}
-          getRoleBadgeStyles={getRoleBadgeStyles}
-        />
-        <UserRoleSelector
-          currentRole={user.role}
-          userId={user.user_id}
-          userRole={currentUserRole}
-          manageableRoles={manageableRoles}
-          onRoleChange={onRoleChange}
-        />
+      <TableCell>
+        <div className="flex items-center justify-end gap-3">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={isActive}
+                    onCheckedChange={(checked) => onToggleStatus(user.user_id, checked)}
+                    className="data-[state=checked]:bg-green-500"
+                  />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{isActive ? "Deactivate User" : "Activate User"}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <div className="flex items-center gap-1">
+            <UserDetailsDialog
+              user={user}
+              onViewDetails={onViewDetails}
+              getRoleBadgeStyles={getRoleBadgeStyles}
+            />
+            <UserRoleSelector
+              currentRole={user.role}
+              userId={user.user_id}
+              userRole={currentUserRole}
+              manageableRoles={manageableRoles}
+              onRoleChange={onRoleChange}
+            />
+          </div>
+        </div>
       </TableCell>
     </TableRow>
   );

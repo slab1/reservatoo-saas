@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, Award, MapPin, Calendar } from "lucide-react";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 export default function About() {
   const stats = [
@@ -87,10 +88,11 @@ export default function About() {
               <Button size="lg">Join Our Community</Button>
             </div>
             <div className="relative">
-              <img 
+              <OptimizedImage 
                 src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=600" 
                 alt="Restaurant dining" 
                 className="rounded-2xl shadow-2xl"
+                aspectRatio="16/10"
               />
             </div>
           </div>
@@ -110,7 +112,7 @@ export default function About() {
             {team.map((member) => (
               <Card key={member.name}>
                 <CardHeader className="text-center">
-                  <img 
+                  <OptimizedImage
                     src={member.image} 
                     alt={member.name}
                     className="w-24 h-24 rounded-full mx-auto mb-4 object-cover"

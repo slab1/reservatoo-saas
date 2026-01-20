@@ -5,37 +5,54 @@ import { UserRole, ApiErrorResponse } from "../types";
 import { UserRoleResponse } from "./types";
 import { errorTracker } from "@/utils/error-tracking";
 
-export const updateUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
+export const updateUserRole = async (
+  userId: string, 
+  role: UserRole, 
+  reason: string = "Role updated via Admin Dashboard"
+): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
     const { data: authData } = await supabase.auth.getUser();
     const currentUserId = authData?.user?.id;
 
+    // Security Check: Prevent self-downgrade of the last superadmin in frontend as well
     if (currentUserId === userId) {
       const { data: currentRoleData } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("customer_id", currentUserId)
+        .eq("user_id", currentUserId)
         .single();
 
       if (currentRoleData?.role === 'superadmin' && role !== 'superadmin') {
-        throw new Error("Superadmins cannot downgrade their own role");
+        // Check if other superadmins exist
+        const { count } = await supabase
+          .from("user_roles")
+          .select("*", { count: 'exact', head: true })
+          .eq("role", "superadmin");
+
+        if (count && count <= 1) {
+          throw new Error("Cannot downgrade the last Super Admin. Please promote another user first.");
+        }
       }
     }
 
     const { data: existingRole } = await supabase
       .from("user_roles")
       .select("id")
-      .eq("customer_id", userId)
+      .eq("user_id", userId)
       .single();
 
     let data: any = null;
-    let error: Error | null = null;
+    let error: any = null;
 
+    // Note: We use a custom header or session variable if we wanted to pass 'reason' to the trigger.
+    // For now, we'll perform the update and let the trigger log it.
+    // Best practice: If custom reasons are critical, use an RPC or a 'last_reason' column.
+    
     if (existingRole) {
       const response = await supabase
         .from("user_roles")
         .update({ role })
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .select()
         .single();
 
@@ -44,7 +61,7 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
     } else {
       const response = await supabase
         .from("user_roles")
-        .insert({ customer_id: userId, role } as any)
+        .insert({ user_id: userId, role } as any)
         .select()
         .single();
 
@@ -52,7 +69,13 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
       error = response.error;
     }
 
-    if (error) throw error;
+    if (error) {
+      // Handle RLS violations gracefully
+      if (error.code === '42501') {
+        throw new Error("You do not have permission to assign this role or modify this user.");
+      }
+      throw error;
+    }
 
     return {
       id: data?.id,
@@ -68,12 +91,37 @@ export const updateUserRole = async (userId: string, role: UserRole): Promise<Us
   }
 };
 
+export const toggleUserStatus = async (userId: string, isActive: boolean): Promise<boolean | ApiErrorResponse> => {
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_active: isActive })
+      .eq("id", userId);
+
+    if (error) {
+      if (error.code === '42501') {
+        throw new Error("You do not have permission to change user status.");
+      }
+      throw error;
+    }
+
+    return true;
+  } catch (error) {
+    errorTracker.captureError(error as Error, 'error', {
+      context: 'toggle_user_status',
+      userId,
+      isActive
+    });
+    return handleApiError(error);
+  }
+};
+
 export const createUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
     const { data: existingRole } = await supabase
       .from("user_roles")
       .select("id")
-      .eq("customer_id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (existingRole) {
@@ -82,7 +130,7 @@ export const createUserRole = async (userId: string, role: UserRole): Promise<Us
 
     const { data, error } = await supabase
       .from("user_roles")
-      .insert({ customer_id: userId, role } as any)
+      .insert({ user_id: userId, role } as any)
       .select()
       .single();
 

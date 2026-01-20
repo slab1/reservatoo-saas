@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { Plus, Edit, Trash2, DollarSign, ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Restaurant } from '@/api/types';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface MenuItem {
   id: string;
@@ -34,13 +35,19 @@ interface MenuCategory {
 }
 
 interface MenuTabProps {
-  restaurants: Restaurant[];
+  restaurantId?: string;
 }
 
-export function MenuTab({ restaurants }: MenuTabProps) {
+export function MenuTab({ restaurantId }: MenuTabProps) {
   const [selectedRestaurant, setSelectedRestaurant] = useState<string>(
-    restaurants.length > 0 ? restaurants[0].id : ''
+    restaurantId || ''
   );
+
+  useEffect(() => {
+    if (restaurantId) {
+      setSelectedRestaurant(restaurantId);
+    }
+  }, [restaurantId]);
   const [isAddItemDialogOpen, setIsAddItemDialogOpen] = useState(false);
   const [isAddCategoryDialogOpen, setIsAddCategoryDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
@@ -61,18 +68,21 @@ export function MenuTab({ restaurants }: MenuTabProps) {
 
   const queryClient = useQueryClient();
 
-  // Fetch menu categories
+  // Fetch menu categories for selected restaurant
   const { data: categories = [] } = useQuery({
-    queryKey: ['menu-categories'],
+    queryKey: ['menu-categories', selectedRestaurant],
     queryFn: async () => {
+      if (!selectedRestaurant) return [];
       const { data, error } = await supabase
         .from('menu_categories')
         .select('*')
+        .eq('restaurant_id', selectedRestaurant)
         .order('name');
       
       if (error) throw error;
       return data as MenuCategory[];
-    }
+    },
+    enabled: !!selectedRestaurant
   });
 
   // Fetch menu items for selected restaurant
@@ -99,9 +109,13 @@ export function MenuTab({ restaurants }: MenuTabProps) {
   // Create category mutation
   const createCategoryMutation = useMutation({
     mutationFn: async (category: typeof newCategory) => {
+      if (!selectedRestaurant) throw new Error("No restaurant selected");
       const { data, error } = await supabase
         .from('menu_categories')
-        .insert(category)
+        .insert({
+          ...category,
+          restaurant_id: selectedRestaurant
+        })
         .select()
         .single();
       
@@ -109,12 +123,12 @@ export function MenuTab({ restaurants }: MenuTabProps) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['menu-categories', selectedRestaurant] });
       setIsAddCategoryDialogOpen(false);
       setNewCategory({ name: '', description: '' });
       toast.success('Category created successfully');
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast.error('Failed to create category: ' + error.message);
     }
   });
@@ -122,6 +136,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
   // Create/update item mutation
   const saveItemMutation = useMutation({
     mutationFn: async (item: typeof newItem & { id?: string }) => {
+      if (!selectedRestaurant) throw new Error("No restaurant selected");
       const itemData = {
         ...item,
         restaurant_id: selectedRestaurant,
@@ -165,7 +180,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
       });
       toast.success(editingItem ? 'Item updated successfully' : 'Item created successfully');
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast.error('Failed to save item: ' + error.message);
     }
   });
@@ -478,7 +493,7 @@ export function MenuTab({ restaurants }: MenuTabProps) {
                           <p className="text-sm text-muted-foreground mb-2">{item.description}</p>
                         )}
                         {item.image_url && (
-                          <img 
+                          <OptimizedImage 
                             src={item.image_url} 
                             alt={item.name}
                             className="w-16 h-16 object-cover rounded mt-2"

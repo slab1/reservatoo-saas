@@ -44,10 +44,12 @@ type UserWithRole = {
   role: UserRole | null;
   created_at: string;
   updated_at: string;
+  is_active?: boolean;
   profiles: {
     first_name: string | null;
     last_name: string | null;
     email: string | null;
+    is_active?: boolean;
   } | null;
 };
 
@@ -153,6 +155,38 @@ export function UsersTable() {
     }
   };
 
+  const handleToggleStatus = async (userId: string, isActive: boolean) => {
+    if (!currentUser || !currentUser.role) {
+      toast.error("You don't have permission to change user status");
+      return;
+    }
+
+    if (userId === currentUser.id) {
+      toast.error("You cannot deactivate your own account");
+      return;
+    }
+
+    try {
+      const result = await userRoleApi.toggleStatus(userId, isActive);
+      
+      const isErrorResult = (res: unknown): res is { error: string } => {
+        return res && typeof res === 'object' && 'error' in res && typeof res.error === 'string';
+      };
+
+      if (isErrorResult(result)) {
+        throw new Error(result.error);
+      }
+
+      toast.success(`User ${isActive ? 'activated' : 'deactivated'} successfully`);
+      refetch();
+    } catch (error) {
+      console.error("Error toggling user status:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update user status"
+      );
+    }
+  };
+
   const filteredUsers = users.filter((user: UserWithRole) => {
     const searchLower = searchTerm.toLowerCase();
     const fullName = `${user.profiles?.first_name || ""} ${
@@ -226,15 +260,15 @@ export function UsersTable() {
             <Skeleton className="h-20 w-full" />
           </div>
         ) : (
-          <div className="border rounded-md overflow-hidden">
+          <div className="border rounded-md overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Join Date</TableHead>
-                  <TableHead className="w-[240px]">Actions</TableHead>
+                  <TableHead className="min-w-[150px]">Name</TableHead>
+                  <TableHead className="min-w-[200px]">Email</TableHead>
+                  <TableHead className="min-w-[120px]">Role</TableHead>
+                  <TableHead className="hidden lg:table-cell min-w-[120px]">Join Date</TableHead>
+                  <TableHead className="text-right min-w-[180px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -247,13 +281,14 @@ export function UsersTable() {
                 ) : (
                   filteredUsers.map((user: UserWithRole) => (
                     <UserTableRow
-                      key={user.user_id}
+                      key={user.id}
                       user={user}
-                      currentUserRole={currentUser?.role}
+                      currentUserRole={currentUser?.role || undefined}
                       manageableRoles={manageableRoles}
-                      onViewDetails={handleViewDetails}
-                      onRoleChange={handleRoleChange}
                       getRoleBadgeStyles={getRoleBadgeStyles}
+                      onRoleChange={handleRoleChange}
+                      onToggleStatus={handleToggleStatus}
+                      onViewDetails={handleViewDetails}
                     />
                   ))
                 )}

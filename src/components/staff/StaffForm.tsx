@@ -5,22 +5,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StaffRole } from "@/api/types";
-import { supabase } from "@/integrations/supabase/client";
+import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { profileApi } from "@/api/profile";
 
 interface StaffFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   staffMember?: Staff | null;
+  restaurantId?: string;
   onSuccess: () => void;
 }
 
-export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffFormProps) {
+export function StaffForm({ open, onOpenChange, staffMember, restaurantId, onSuccess }: StaffFormProps) {
   const { toast } = useToast();
+  const { subscription, loading: subscriptionLoading } = usePartnerSubscription();
   const [loading, setLoading] = useState(false);
+  const [currentStaffCount, setCurrentStaffCount] = useState(0);
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -32,15 +37,32 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
   });
 
   useEffect(() => {
+    if (open) {
+      const fetchStaffCount = async () => {
+        const staff = restaurantId 
+          ? await staffApi.getByRestaurant(restaurantId) 
+          : await staffApi.getAll();
+        setCurrentStaffCount(staff.length);
+      };
+      fetchStaffCount();
+    }
+  }, [open, restaurantId]);
+
+  const isLimitReached = 
+    !staffMember && 
+    subscription?.maxStaff !== null && 
+    currentStaffCount >= (subscription?.maxStaff || 0);
+
+  useEffect(() => {
     if (staffMember) {
       setFormData({
-        first_name: staffMember.first_name || "",
-        last_name: staffMember.last_name || "",
-        email: staffMember.email || "",
-        phone: staffMember.phone || "",
-        staff_role: (staffMember.staff_role as StaffRole) || "waiter",
-        employment_status: (staffMember.employment_status as "active" | "inactive" | "terminated") || "active",
-        hire_date: staffMember.hire_date || "",
+        first_name: staffMember.profiles?.first_name || "",
+        last_name: staffMember.profiles?.last_name || "",
+        email: staffMember.profiles?.email || "",
+        phone: staffMember.profiles?.phone || "",
+        staff_role: (staffMember.role as StaffRole) || "waiter",
+        employment_status: staffMember.is_active ? "active" : "inactive",
+        hire_date: "",
       });
     } else {
       setFormData({
@@ -60,30 +82,30 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
     setLoading(true);
     try {
       if (staffMember) {
-        // Update existing staff member
-        const updated = await staffApi.update(staffMember.id, formData);
+        const updated = await staffApi.update(staffMember.id, {
+          role: formData.staff_role,
+          is_active: formData.employment_status === 'active'
+        });
         if (!updated) throw new Error('Failed to update staff member.');
         toast({
           title: "Staff member updated",
           description: "The staff member has been successfully updated.",
         });
       } else {
-        // Create new staff member
+        const profile = await profileApi.getByEmail(formData.email);
+        
+        if (!profile) {
+          throw new Error(`User with email ${formData.email} not found. Staff members must have an account first.`);
+        }
+
         const newStaff = await staffApi.create({
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          email: formData.email,
-          phone: formData.phone,
-          staff_role: formData.staff_role,
-          employment_status: formData.employment_status,
-          status: formData.employment_status,
-          hire_date: formData.hire_date,
-          role: "staff",
-        });
+          user_id: profile.id,
+          restaurant_id: restaurantId!,
+          role: formData.staff_role,
+          is_active: formData.employment_status === 'active',
+        } as any);
 
         if (!newStaff) throw new Error('Failed to create staff member.');
-
-
 
         toast({
           title: "Staff member added",
@@ -113,6 +135,17 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {isLimitReached && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Staff limit reached</AlertTitle>
+              <AlertDescription>
+                Your current plan ({subscription?.planName}) allows up to {subscription?.maxStaff} staff members. 
+                Please upgrade your plan to add more staff.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">First Name</Label>
@@ -121,6 +154,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
                 value={formData.first_name}
                 onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
                 required
+                disabled={!!staffMember} // Profile info should be edited in profile
               />
             </div>
             <div className="space-y-2">
@@ -130,6 +164,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
                 value={formData.last_name}
                 onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
                 required
+                disabled={!!staffMember}
               />
             </div>
           </div>
@@ -142,6 +177,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required
+              disabled={!!staffMember}
             />
           </div>
 
@@ -152,6 +188,7 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
               type="tel"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              disabled={!!staffMember}
             />
           </div>
 
@@ -195,24 +232,13 @@ export function StaffForm({ open, onOpenChange, staffMember, onSuccess }: StaffF
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="hire_date">Hire Date</Label>
-            <Input
-              id="hire_date"
-              type="date"
-              value={formData.hire_date}
-              onChange={(e) => setFormData({ ...formData, hire_date: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4">
+          <div className="pt-4 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <LoadingSpinner className="mr-2 h-4 w-4" />}
-              {staffMember ? "Update" : "Add"} Staff Member
+            <Button type="submit" disabled={loading || (isLimitReached && !staffMember)}>
+              {loading ? <LoadingSpinner size="sm" className="mr-2" /> : null}
+              {staffMember ? "Update Staff" : "Add Staff"}
             </Button>
           </div>
         </form>

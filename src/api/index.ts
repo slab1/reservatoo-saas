@@ -16,10 +16,11 @@ import { waitlistApi } from './waitlist';
 import { recurringReservationApi } from './recurringReservation';
 import { chefBookingApi } from './chefBooking';
 import { stockTransactionsApi, StockTransaction } from './stockTransactions';
+import { subscriptionApi } from './subscription';
 
 export * from './types';
 
-export { stockTransactionsApi };
+export { stockTransactionsApi, subscriptionApi };
 export type { StockTransaction };
 
 export default {
@@ -38,5 +39,6 @@ export default {
   reviews: reviewsApi,
   waitlist: waitlistApi,
   recurringReservation: recurringReservationApi,
-  chefBooking: chefBookingApi
+  chefBooking: chefBookingApi,
+  subscription: subscriptionApi
 };

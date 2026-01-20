@@ -1,4 +1,4 @@
--- Fix get_available_tables function to use correct column name (location instead of section)
+-- Fix get_available_tables function to use correct column name (section)
 CREATE OR REPLACE FUNCTION public.get_available_tables(
     p_location_id UUID,
     p_reservation_date DATE,
@@ -33,7 +33,7 @@ BEGIN
         t.id AS table_id,
         t.table_number,
         t.capacity,
-        t.location AS section
+        t.section
     FROM tables t
     WHERE (t.restaurant_location_id = p_location_id 
            OR (t.restaurant_location_id IS NULL AND t.restaurant_id = v_restaurant_id)

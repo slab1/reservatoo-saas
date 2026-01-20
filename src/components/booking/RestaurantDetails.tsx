@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Restaurant } from '@/api/types';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface RestaurantDetailsProps {
   restaurant: Restaurant;
@@ -11,7 +12,7 @@ export const RestaurantDetails: React.FC<RestaurantDetailsProps> = ({ restaurant
     <div className="mb-6">
       {restaurant.image_url && (
         <div className="aspect-video w-full rounded-lg overflow-hidden mb-4">
-          <img 
+          <OptimizedImage 
             src={restaurant.image_url} 
             alt={restaurant.name} 
             className="w-full h-full object-cover"

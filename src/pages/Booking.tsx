@@ -350,7 +350,7 @@ export default function Booking() {
 
             {restaurant.image_url && (
               <div className="w-full md:w-64 h-40 rounded-lg overflow-hidden border shadow-sm flex-shrink-0">
-                <img 
+                <OptimizedImage
                   src={restaurant.image_url} 
                   alt={restaurant.name} 
                   className="w-full h-full object-cover"

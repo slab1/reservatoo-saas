@@ -302,7 +302,7 @@ export function useRealtimeNotifications() {
         {
           event: 'UPDATE',
           schema: 'public',
-          table: 'restaurant_reviews',
+          table: 'reviews',
           filter: `user_id=eq.${user.id}`
         },
         (payload) => {

@@ -37,7 +37,7 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
   try {
     // Use security definer function to get highest role
     const { data, error } = await supabase.rpc("get_user_highest_role", {
-      _customer_id: userId
+      _user_id: userId
     });
 
     if (error) throw error;
@@ -47,7 +47,7 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
       const { data: roleData, error: roleError } = await supabase
         .from("user_roles")
         .select("role, role_id")
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .maybeSingle();
 
       if (roleError) throw roleError;
@@ -68,6 +68,18 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
 
 export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
   try {
+    // Get profiles data first - this is our primary list of users
+    const { data: profilesData, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email, created_at, is_active, last_login");
+
+    if (profilesError) {
+      errorTracker.captureError(profilesError, 'error', {
+        context: 'get_all_user_roles_profiles_query'
+      });
+      throw profilesError;
+    }
+
     // Get user roles data
     const { data: rolesData, error: rolesError } = await supabase
       .from("user_roles")
@@ -80,50 +92,69 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
       throw rolesError;
     }
 
-    // Get profiles data
-    const { data: profilesData, error: profilesError } = await supabase
-      .from("profiles")
-      .select("id, first_name, last_name, email");
-
-    if (profilesError) {
-      errorTracker.captureError(profilesError, 'error', {
-        context: 'get_all_user_roles_profiles_query'
-      });
-      throw profilesError;
-    }
-
-    if (!rolesData) {
+    if (!profilesData) {
       return [];
     }
 
-    // Manually join the data with the correct structure and proper type casting
-    const transformedData: UserWithRoleProfile[] = rolesData.map((role) => {
-      const profile = profilesData?.find(p => p.id === role.customer_id);
-      // Map database role to UserRole type
-      const userRole = mapDbRoleToUserRole(role.role, role.role_id);
+    // Create a map for quick role lookup
+    const roleMap = new Map();
+    rolesData?.forEach(role => {
+      roleMap.set(role.user_id, role);
+    });
+
+    // Manually join the data starting from profiles to ensure all users are included
+    const transformedData: UserWithRoleProfile[] = profilesData.map((profile) => {
+      const role = roleMap.get(profile.id);
+      
+      // Map database role to UserRole type, default to 'customer' if no role record exists
+      const userRole = role ? mapDbRoleToUserRole(role.role, role.role_id) : 'customer';
       
       return {
-        id: role.id,
-        user_id: role.customer_id, // For backward compatibility
-        customer_id: role.customer_id,
+        id: role?.id || `temp-${profile.id}`, // Use role id if exists, otherwise temp id
+        user_id: profile.id,
         role: userRole,
-        restaurant_id: role.restaurant_id,
-        created_at: role.created_at
-          ? new Date(role.created_at).toLocaleDateString()
-          : "N/A",
-        updated_at: role.updated_at
+        restaurant_id: role?.restaurant_id || null,
+        created_at: profile.created_at
+          ? new Date(profile.created_at).toLocaleDateString()
+          : (role?.created_at ? new Date(role.created_at).toLocaleDateString() : "N/A"),
+        updated_at: role?.updated_at
           ? new Date(role.updated_at).toLocaleDateString()
           : "N/A",
-        profiles: profile ? {
+        is_active: profile.is_active ?? true,
+        last_login: profile.last_login,
+        profiles: {
           first_name: profile.first_name ?? "",
           last_name: profile.last_name ?? "",
           email: profile.email ?? "",
-        } : {
-          first_name: "",
-          last_name: "",
-          email: "",
+          is_active: profile.is_active ?? true,
+          last_login: profile.last_login,
         },
       };
+    });
+
+    // Also check if there are any roles that don't have a profile (unlikely but possible)
+    const profileIds = new Set(profilesData.map(p => p.id));
+    rolesData?.forEach(role => {
+      if (!profileIds.has(role.user_id)) {
+        const userRole = mapDbRoleToUserRole(role.role, role.role_id);
+        transformedData.push({
+          id: role.id,
+          user_id: role.user_id,
+          role: userRole,
+          restaurant_id: role.restaurant_id,
+          created_at: role.created_at
+            ? new Date(role.created_at).toLocaleDateString()
+            : "N/A",
+          updated_at: role.updated_at
+            ? new Date(role.updated_at).toLocaleDateString()
+            : "N/A",
+          profiles: {
+            first_name: "Unknown",
+            last_name: "User",
+            email: "No email info",
+          },
+        });
+      }
     });
 
     return transformedData;
@@ -149,7 +180,7 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
     };
 
     const { data, error } = await supabase.rpc("has_role_level", {
-      _customer_id: userId,
+      _user_id: userId,
       _min_level: ROLE_LEVELS[requiredRole]
     });
 

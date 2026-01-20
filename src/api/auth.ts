@@ -64,7 +64,7 @@ export const authApi = {
       const { data, error } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .maybeSingle();
       
       if (error) throw error;

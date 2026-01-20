@@ -146,7 +146,7 @@ function CaseStudy({
       }`}
     >
       <div className={imageRight ? "md:order-2" : ""}>
-        <img
+        <OptimizedImage
           src={image}
           alt={title}
           className="rounded-xl shadow-lg w-full h-auto object-cover aspect-[4/3]"

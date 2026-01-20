@@ -25,6 +25,7 @@ import { ImageUpload } from '@/components/ui/image-upload';
 import { FileUpload } from '@/components/ui/file-upload';
 import { supabase } from '@/integrations/supabase/client';
 import { ImageIcon, X, Image, Upload } from 'lucide-react';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 
 interface MenuItemFormProps {
   open: boolean;
@@ -257,7 +258,7 @@ export function MenuItemForm({
             <Label>Item Image</Label>
             {localImageUrl ? (
               <div className="relative rounded-md overflow-hidden aspect-video">
-                <img 
+                <OptimizedImage 
                   src={localImageUrl} 
                   alt={name} 
                   className="w-full h-full object-cover" 

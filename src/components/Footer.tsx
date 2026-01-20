@@ -28,6 +28,7 @@ export function Footer() {
             <h3 className="font-medium text-sm mb-4">For Diners</h3>
             <ul className="space-y-3">
               <FooterLink href="/restaurants">Find Restaurants</FooterLink>
+              <FooterLink href="/loyalty">Loyalty Program</FooterLink>
               <FooterLink href="/about">About Us</FooterLink>
               <FooterLink href="/help">Help Center</FooterLink>
               <FooterLink href="/login">Sign In</FooterLink>

@@ -33,6 +33,17 @@ export function OptimizedImage({
   const [hasError, setHasError] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
   const [isInView, setIsInView] = useState(!lazy || priority);
+
+  // Update currentSrc when src prop changes
+  useEffect(() => {
+    if (src !== currentSrc) {
+      setCurrentSrc(src);
+      setIsLoading(true);
+      setHasError(false);
+    }
+  }, [src, currentSrc]);
+
+  const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -40,31 +51,69 @@ export function OptimizedImage({
   useEffect(() => {
     if (!lazy || priority || isInView) return;
 
-    observerRef.current = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsInView(true);
-          observerRef.current?.disconnect();
         }
       },
-      { rootMargin: '50px' }
+      { 
+        rootMargin: '200px',
+        threshold: 0.01 
+      }
     );
 
-    if (imgRef.current) {
-      observerRef.current.observe(imgRef.current);
+    const currentContainer = containerRef.current;
+    if (currentContainer) {
+      observer.observe(currentContainer);
     }
 
-    return () => observerRef.current?.disconnect();
+    return () => {
+      if (currentContainer) {
+        observer.unobserve(currentContainer);
+      }
+      observer.disconnect();
+    };
   }, [lazy, priority, isInView]);
+
+  // Handle cached images and loading state
+  useEffect(() => {
+    if (isInView && imgRef.current) {
+      if (imgRef.current.complete) {
+        setIsLoading(false);
+      }
+    }
+  }, [isInView]);
+
+  // Fallback timeout to prevent endless loading state
+  useEffect(() => {
+    if (isLoading && isInView) {
+      const timer = setTimeout(() => {
+        if (isLoading) {
+          console.warn(`Image load timeout for: ${currentSrc}`);
+          setIsLoading(false);
+        }
+      }, 10000); // 10s timeout
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, isInView, currentSrc]);
 
   // Generate responsive srcSet for better performance
   const generateSrcSet = useCallback((baseSrc: string) => {
-    if (baseSrc.includes('placeholder') || baseSrc.includes('data:')) return '';
+    if (baseSrc.includes('placeholder') || baseSrc.includes('data:') || baseSrc.includes('blob:')) return '';
     
-    const sizes = [640, 768, 1024, 1280, 1536];
-    return sizes
-      .map(size => `${baseSrc}?w=${size}&q=75 ${size}w`)
-      .join(', ');
+    // Support both external (Unsplash, etc.) and local images
+    if (baseSrc.startsWith('http')) {
+      const sizes = [640, 768, 1024, 1280, 1536];
+      return sizes
+        .map(size => {
+          const separator = baseSrc.includes('?') ? '&' : '?';
+          return `${baseSrc}${separator}w=${size}&q=75&auto=format ${size}w`;
+        })
+        .join(', ');
+    }
+    
+    return undefined;
   }, []);
 
   const handleLoad = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
@@ -73,57 +122,71 @@ export function OptimizedImage({
     onLoadComplete?.();
   }, [onLoad, onLoadComplete]);
 
+  // Enhanced error handling with format fallback
   const handleError = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
-    setHasError(true);
     setIsLoading(false);
     
+    // Only try fallbacks once to avoid infinite loops
+    if (hasError) return;
+    setHasError(true);
+    
     if (currentSrc !== fallbackSrc) {
-      setCurrentSrc(fallbackSrc);
-      setHasError(false);
+      let nextSrc = fallbackSrc;
+      
+      // If it's an Unsplash image, try to load it without parameters first
+      if (currentSrc.includes('unsplash.com') && currentSrc.includes('?')) {
+        nextSrc = currentSrc.split('?')[0];
+      } else if (currentSrc.includes('.jpg') || currentSrc.includes('.png')) {
+        // Try WebP version if it was a standard image
+        nextSrc = currentSrc.replace(/\.(jpg|png)$/, '.webp');
+      }
+      
+      setCurrentSrc(nextSrc);
+      // Reset error state for the fallback attempt, but handle it carefully
+      // If the nextSrc is the same as current, we don't want to reset
+      if (nextSrc !== currentSrc) {
+        setHasError(false);
+        setIsLoading(true);
+      }
     }
     
     onError?.(event);
-  }, [currentSrc, fallbackSrc, onError]);
+  }, [currentSrc, fallbackSrc, onError, hasError]);
 
   return (
     <div 
-      ref={imgRef}
+      ref={containerRef}
       className={cn(
-        "relative overflow-hidden bg-muted",
+        "relative overflow-hidden bg-muted/20",
         aspectRatio && `aspect-[${aspectRatio}]`,
         className
       )}
+      style={aspectRatio ? { aspectRatio: aspectRatio.replace('/', ' / ') } : undefined}
     >
-      {isInView ? (
+      {isInView && (
         <img
-          {...props}
+          ref={imgRef}
           src={currentSrc}
           alt={alt}
           srcSet={generateSrcSet(currentSrc)}
           sizes={sizes}
-          loading={priority ? "eager" : "lazy"}
+          loading={priority ? 'eager' : 'lazy'}
           onLoad={handleLoad}
           onError={handleError}
           className={cn(
-            "h-full w-full object-cover transition-all duration-300",
-            isLoading && blur && "blur-sm scale-110",
-            !isLoading && "blur-0 scale-100",
-            "absolute inset-0"
+            "w-full h-full object-cover transition-all duration-500",
+            isLoading && blur ? "scale-105 blur-lg" : "scale-100 blur-0",
+            hasError ? "opacity-0" : "opacity-100",
+            props.className
           )}
+          {...props}
         />
-      ) : (
-        <div className="absolute inset-0 bg-muted animate-pulse" />
       )}
       
-      {isLoading && isInView && (
-        <div className="absolute inset-0 flex items-center justify-center bg-muted">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
-      )}
-      
-      {hasError && currentSrc === fallbackSrc && (
-        <div className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground">
-          <span className="text-sm">Image unavailable</span>
+      {/* Loading Placeholder */}
+      {isLoading && blur && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted/10 animate-pulse">
+          <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
         </div>
       )}
     </div>

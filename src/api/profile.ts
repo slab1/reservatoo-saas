@@ -62,6 +62,33 @@ export const profileApi = {
     }
   },
 
+  getByEmail: async (
+    email: string
+  ): Promise<Profile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select(
+          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
+        )
+        .eq("email", email)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) return null;
+
+      const profile = data as any;
+      return mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb);
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
   update: async (
     userId: string,
     profileData: Partial<Profile>

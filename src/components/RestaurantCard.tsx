@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Clock, DollarSign, Heart } from "lucide-react";
+import { Star, MapPin, Clock, DollarSign, Heart, ArrowRightLeft } from "lucide-react";
 import { Restaurant } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
@@ -122,6 +122,21 @@ export function RestaurantCard({
                 isFavorite ? "fill-red-500 text-red-500" : "text-white"
             )} />
           </Button>
+
+          {showCompare && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-12 rounded-full h-8 w-8 bg-black/50 hover:bg-black/70 text-white z-10"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCompare?.([restaurant.id]);
+              }}
+              aria-label="Add to comparison"
+            >
+              <ArrowRightLeft className="h-4 w-4" />
+            </Button>
+          )}
         </div>
 
         <CardContent

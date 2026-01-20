@@ -12,7 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { Upload, MapPin, Clock, Users, Star, Info } from "lucide-react";
+import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Upload, MapPin, Clock, Users, Star, Info, Plus, AlertCircle } from "lucide-react";
 import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -320,7 +322,25 @@ export function RestaurantRegistrationForm({
   const [currentStep, setCurrentStepLocal] = useState(1);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { subscription, loading: subscriptionLoading } = usePartnerSubscription();
+  const [currentLocationsCount, setCurrentLocationsCount] = useState(0);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchCurrentLocations = async () => {
+      if (!user) return;
+      const { count, error } = await supabase
+        .from('restaurant_locations')
+        .select('*', { count: 'exact', head: true })
+        .eq('admin_id', user.id);
+      
+      if (!error && count !== null) {
+        setCurrentLocationsCount(count);
+      }
+    };
+
+    fetchCurrentLocations();
+  }, [user]);
 
   useEffect(() => {
     const fetchPartnerInfo = async () => {
@@ -333,7 +353,8 @@ export function RestaurantRegistrationForm({
           subscription_plans (
             id,
             name,
-            features
+            features,
+            max_locations
           )
         `)
         .eq('user_id', user.id)
@@ -394,6 +415,15 @@ export function RestaurantRegistrationForm({
     setIsSubmitting(true);
     setLoading(true);
     try {
+      // Check location limits
+      const totalRequestedLocations = data.locations.length;
+      const totalProjectedLocations = currentLocationsCount + totalRequestedLocations;
+      const maxAllowedLocations = (subscription as any)?.maxLocations || (subscription as any)?.max_locations;
+
+      if (maxAllowedLocations !== undefined && maxAllowedLocations !== null && totalProjectedLocations > maxAllowedLocations) {
+        throw new Error(`Plan limit reached: Your current plan allows a maximum of ${maxAllowedLocations} locations. You currently have ${currentLocationsCount} and are trying to add ${totalRequestedLocations} more.`);
+      }
+
       // Create restaurant
       const baseSlug = data.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
@@ -718,6 +748,24 @@ export function RestaurantRegistrationForm({
                     <MapPin className="h-5 w-5" />
                     Location(s) & Contact
                   </h3>
+
+                  {subscription?.maxLocations !== null && (
+                    <Alert variant={currentLocationsCount + fields.length > (subscription?.maxLocations || 0) ? "destructive" : "default"}>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Location Limit Information</AlertTitle>
+                      <AlertDescription>
+                        Your current plan ({subscription?.planName}) allows up to {subscription?.maxLocations} locations. 
+                        You already have {currentLocationsCount} location(s). 
+                        You are adding {fields.length} more. 
+                        {currentLocationsCount + fields.length > (subscription?.maxLocations || 0) && (
+                          <span className="font-bold block mt-1">
+                            Warning: You have exceeded your plan limit. Please upgrade or remove locations.
+                          </span>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
                   <div className="space-y-8">
                     {fields.map((field, idx) => (
                       <div key={field.id} className="border rounded-lg p-4 relative bg-muted/30">
@@ -737,24 +785,38 @@ export function RestaurantRegistrationForm({
                       </div>
                     ))}
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="mt-4"
-                    onClick={() => append({
-                      country: "",
-                      address: "",
-                      city: "",
-                      state: "",
-                      postalCode: "",
-                      phone: "",
-                      email: "",
-                      website: "",
-                      operatingHours: DEFAULT_OPERATING_HOURS,
-                    })}
-                  >
-                    Add Location
-                  </Button>
+                  
+                  {subscription?.maxLocations !== null && currentLocationsCount + fields.length >= (subscription?.maxLocations || 0) ? (
+                    <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-3 text-amber-800">
+                      <Info className="h-5 w-5" />
+                      <p className="text-sm">
+                        You've reached the maximum number of locations ({subscription?.maxLocations}) allowed for your <strong>{subscription?.planName}</strong> plan. 
+                        You have {currentLocationsCount} existing locations and are adding {fields.length} more.
+                        Upgrade your plan to add more locations.
+                      </p>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="mt-4"
+                      onClick={() => append({
+                        locationName: `Location ${fields.length + 1}`,
+                        country: "US",
+                        address: "",
+                        city: "",
+                        state: "",
+                        postalCode: "",
+                        phone: "",
+                        email: "",
+                        website: "",
+                        operatingHours: DEFAULT_OPERATING_HOURS,
+                      })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Another Location
+                    </Button>
+                  )}
                 </div>
               )}
 

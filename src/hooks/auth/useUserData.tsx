@@ -36,6 +36,11 @@ export const useUserData = () => {
   const [isUserDataLoading, setIsUserDataLoading] = useState(false);
   const isMounted = useRef(true);
 
+  // Helper to determine if we should be loading user data based on session
+  const shouldLoadData = (authUser: any) => {
+    return !!authUser && !user;
+  };
+
   useEffect(() => {
     isMounted.current = true;
     return () => {
@@ -45,7 +50,7 @@ export const useUserData = () => {
 
   const setupUserData = useCallback(async (authUser: any) => {
     if (!authUser) {
-      console.log('No auth user, setting user to null');
+      console.log('useUserData: No auth user, clearing data');
       if (isMounted.current) {
         setUser(null);
         setIsUserDataLoading(false);
@@ -53,8 +58,14 @@ export const useUserData = () => {
       return;
     }
 
+    // Prevent redundant loading if we already have the correct user
+    if (user && user.id === authUser.id && !isUserDataLoading) {
+      console.log('useUserData: User data already loaded for', authUser.id);
+      return;
+    }
+
     try {
-      console.log('Starting user data setup for:', authUser.id);
+      console.log('useUserData: Starting data setup for:', authUser.id);
       if (isMounted.current) {
         setIsUserDataLoading(true);
       }

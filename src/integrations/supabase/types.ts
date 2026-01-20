@@ -4753,7 +4753,7 @@ export type Database = {
           assigned_at: string | null
           assigned_by: string | null
           created_at: string | null
-          customer_id: string | null
+          user_id: string | null
           id: string
           restaurant_id: string | null
           role: string | null
@@ -4764,7 +4764,7 @@ export type Database = {
           assigned_at?: string | null
           assigned_by?: string | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
@@ -4775,7 +4775,7 @@ export type Database = {
           assigned_at?: string | null
           assigned_by?: string | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
@@ -4784,8 +4784,8 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "fk_user_roles_customer_id"
-            columns: ["customer_id"]
+            foreignKeyName: "fk_user_roles_user_id"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
@@ -25,9 +25,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar, Clock, Users, User, MapPin, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 
-export function ReservationsTab() {
+export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
   const { user } = useAuth();
-  const [selectedLocation, setSelectedLocation] = useState<string>("");
+  const [selectedLocation, setSelectedLocation] = useState<string>(restaurantId || "");
+
+  useEffect(() => {
+    if (restaurantId) {
+      setSelectedLocation(restaurantId);
+    }
+  }, [restaurantId]);
 
   const { data: locations, isLoading: locationsLoading, error: locationsError } = useQuery({
     queryKey: ['restaurant-locations', user?.id],

@@ -49,8 +49,9 @@ export default function Login() {
 
   // Navigate when session is established (don't wait for user data)
   useEffect(() => {
+    console.log('Login: Auth state check:', { hasSession: !!session, isLoading, authLoading });
     if (session && !isLoading && !authLoading) {
-      console.log('Session established, navigating to profile');
+      console.log('Login: Session established, navigating to profile');
       navigate('/profile');
     }
   }, [session, isLoading, authLoading, navigate]);
@@ -60,10 +61,13 @@ export default function Login() {
     setError(null);
     
     try {
+      console.log('Login: Attempting login for', data.email);
       await login(data.email, data.password);
+      console.log('Login: Login action completed');
       toast.success('Logged in successfully!');
       // Navigation will happen via the useEffect above when session is ready
     } catch (err) {
+      console.error('Login: Login error', err);
       errorTracker.captureError(err as Error, 'error', {
         context: 'user_login',
         email: data.email

@@ -152,7 +152,7 @@ export default function ChefBookings() {
                         <div className="flex flex-wrap justify-between gap-2">
                           <div className="flex items-center gap-3">
                             {booking.image ? (
-                              <img 
+                              <OptimizedImage
                                 src={booking.image} 
                                 alt={booking.chef_name} 
                                 className="h-12 w-12 rounded-full object-cover"

@@ -4,30 +4,59 @@ import { StaffRole } from './types';
 
 // Types for staff
 export interface Staff {
-  staff_role: StaffRole;
-  employment_status: string;
   id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  role: string;
-  status: 'active' | 'inactive' | 'terminated';
-  hire_date: string;
-  termination_date?: string;
+  restaurant_id: string;
+  user_id: string;
+  role: StaffRole;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Joined from profiles
+  profiles?: {
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    phone: string | null;
+  };
 }
 
 export const staffApi = {
   async getAll(): Promise<Staff[]> {
     try {
-      const { data, error } = await (supabase as any).from('staff').select('*');
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .select(`
+          *,
+          profiles:user_id (
+            first_name,
+            last_name,
+            email,
+            phone
+          )
+        `);
       if (error) throw error;
-      return data as Staff[];
+      return data as unknown as Staff[];
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+  async getByRestaurant(restaurantId: string): Promise<Staff[]> {
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .select(`
+          *,
+          profiles:user_id (
+            first_name,
+            last_name,
+            email,
+            phone
+          )
+        `)
+        .eq('restaurant_id', restaurantId);
+      if (error) throw error;
+      return data as unknown as Staff[];
     } catch (error) {
       handleApiError(error);
       return [];
@@ -35,19 +64,35 @@ export const staffApi = {
   },
   async getById(id: string): Promise<Staff | null> {
     try {
-      const { data, error } = await (supabase as any).from('staff').select('*').eq('id', id).single();
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .select(`
+          *,
+          profiles:user_id (
+            first_name,
+            last_name,
+            email,
+            phone
+          )
+        `)
+        .eq('id', id)
+        .single();
       if (error) throw error;
-      return data as Staff;
+      return data as unknown as Staff;
     } catch (error) {
       handleApiError(error);
       return null;
     }
   },
-  async create(staff: Omit<Staff, 'id' | 'created_at' | 'updated_at'>): Promise<Staff | null> {
+  async create(staff: Omit<Staff, 'id' | 'created_at' | 'updated_at' | 'profiles'>): Promise<Staff | null> {
     try {
-      const { data, error } = await (supabase as any).from('staff').insert(staff).select().single();
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .insert(staff)
+        .select()
+        .single();
       if (error) throw error;
-      return data as Staff;
+      return data as unknown as Staff;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -55,9 +100,16 @@ export const staffApi = {
   },
   async update(id: string, updates: Partial<Staff>): Promise<Staff | null> {
     try {
-      const { data, error } = await (supabase as any).from('staff').update(updates).eq('id', id).select().single();
+      // Remove profiles from updates as it's a joined field
+      const { profiles, ...updateData } = updates;
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .update(updateData)
+        .eq('id', id)
+        .select()
+        .single();
       if (error) throw error;
-      return data as Staff;
+      return data as unknown as Staff;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -65,7 +117,7 @@ export const staffApi = {
   },
   async delete(id: string): Promise<boolean> {
     try {
-      const { error } = await (supabase as any).from('staff').delete().eq('id', id);
+      const { error } = await supabase.from('restaurant_staff').delete().eq('id', id);
       if (error) throw error;
       return true;
     } catch (error) {

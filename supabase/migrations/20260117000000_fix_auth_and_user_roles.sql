@@ -44,9 +44,9 @@ BEGIN
     updated_at = now();
   
   -- Assign default 'customer' role if no role exists
-  INSERT INTO public.user_roles (customer_id, role)
+  INSERT INTO public.user_roles (user_id, role)
   VALUES (new.id, 'customer')
-  ON CONFLICT (customer_id) DO NOTHING;
+  ON CONFLICT (user_id) DO NOTHING;
   
   -- Initialize loyalty points for new users
   INSERT INTO public.loyalty_points (customer_id, points, tier)
@@ -63,7 +63,7 @@ RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
     SELECT 1 FROM public.user_roles
-    WHERE customer_id = auth.uid()
+    WHERE user_id = auth.uid()
     AND role IN ('superadmin', 'system_admin', 'admin')
   );
 END;
@@ -77,13 +77,13 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- Fix RPC functions that might be using user_id instead of customer_id
-CREATE OR REPLACE FUNCTION public.get_user_role(user_id uuid)
+CREATE OR REPLACE FUNCTION public.get_user_role(target_user_id uuid)
 RETURNS text
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT role FROM public.user_roles WHERE customer_id = user_id LIMIT 1;
+  SELECT role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION public.get_user_role()
@@ -93,12 +93,13 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  RETURN (SELECT role FROM public.user_roles WHERE customer_id = auth.uid() LIMIT 1);
+  RETURN (SELECT role FROM public.user_roles WHERE user_id = auth.uid() LIMIT 1);
 END;
 $$;
 
 -- Function to get user's highest role (used in frontend)
-CREATE OR REPLACE FUNCTION public.get_user_highest_role(_customer_id uuid)
+DROP FUNCTION IF EXISTS public.get_user_highest_role(uuid);
+CREATE OR REPLACE FUNCTION public.get_user_highest_role(_user_id uuid)
 RETURNS text
 LANGUAGE sql
 STABLE SECURITY DEFINER
@@ -106,7 +107,7 @@ SET search_path = public
 AS $$
   SELECT role
   FROM public.user_roles
-  WHERE customer_id = _customer_id
+  WHERE user_id = _user_id
   ORDER BY CASE role
     WHEN 'superadmin' THEN 100
     WHEN 'system_admin' THEN 90
@@ -121,7 +122,8 @@ AS $$
 $$;
 
 -- Function to check role hierarchy level (used in frontend)
-CREATE OR REPLACE FUNCTION public.has_role_level(_customer_id uuid, _min_level integer)
+DROP FUNCTION IF EXISTS public.has_role_level(uuid, integer);
+CREATE OR REPLACE FUNCTION public.has_role_level(_user_id uuid, _min_level integer)
 RETURNS boolean
 LANGUAGE sql
 STABLE SECURITY DEFINER
@@ -130,7 +132,7 @@ AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.user_roles
-    WHERE customer_id = _customer_id
+    WHERE user_id = _user_id
       AND CASE role
         WHEN 'superadmin' THEN 100
         WHEN 'system_admin' THEN 90
@@ -144,7 +146,7 @@ AS $$
   )
 $$;
 
-CREATE OR REPLACE FUNCTION public.user_has_role(user_id uuid, required_role text)
+CREATE OR REPLACE FUNCTION public.user_has_role(target_user_id uuid, required_role text)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -153,7 +155,7 @@ AS $$
 DECLARE
   user_role TEXT;
 BEGIN
-  SELECT role INTO user_role FROM public.user_roles WHERE customer_id = user_id LIMIT 1;
+  SELECT role INTO user_role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
   RETURN user_role = required_role OR 
          (user_role = 'superadmin') OR
          (user_role = 'system_admin' AND required_role NOT IN ('superadmin')) OR
@@ -174,7 +176,7 @@ DECLARE
 BEGIN
     SELECT role INTO user_role
     FROM public.user_roles
-    WHERE customer_id = auth.uid()
+    WHERE user_id = auth.uid()
     LIMIT 1;
 
     RETURN user_role IN ('superadmin', 'system_admin', 'admin');
@@ -192,7 +194,7 @@ DECLARE
 BEGIN
     SELECT role INTO user_role
     FROM public.user_roles
-    WHERE customer_id = auth.uid()
+    WHERE user_id = auth.uid()
     LIMIT 1;
 
     IF user_role = 'superadmin' THEN
@@ -218,7 +220,7 @@ DECLARE
 BEGIN
     SELECT role INTO current_role
     FROM public.user_roles
-    WHERE customer_id = auth.uid()
+    WHERE user_id = auth.uid()
     LIMIT 1;
 
     RETURN current_role IN ('restaurant_staff', 'restaurant_manager', 'restaurant_owner', 'system_admin', 'superadmin');
@@ -234,7 +236,7 @@ AS $$
 DECLARE
     r text;
 BEGIN
-    SELECT role INTO r FROM public.user_roles WHERE customer_id = auth.uid() LIMIT 1;
+    SELECT role INTO r FROM public.user_roles WHERE user_id = auth.uid() LIMIT 1;
     RETURN r IN ('restaurant_staff', 'restaurant_manager', 'restaurant_owner', 'system_admin', 'superadmin');
 END;
 $$;
@@ -250,7 +252,7 @@ DECLARE
 BEGIN
     SELECT role INTO user_role 
     FROM public.user_roles 
-    WHERE customer_id = auth.uid() 
+    WHERE user_id = auth.uid() 
     LIMIT 1;
 
     RETURN COALESCE(user_role IN ('superadmin', 'system_admin', 'admin', 'restaurant_owner', 'restaurant_manager'), false);
@@ -267,10 +269,10 @@ AS $$
 BEGIN
   IF TG_OP = 'UPDATE' AND OLD.role IS DISTINCT FROM NEW.role THEN
     INSERT INTO public.role_change_audit (customer_id, old_role, new_role, changed_by, reason)
-    VALUES (NEW.customer_id, OLD.role, NEW.role, auth.uid(), 'Role updated via application');
+    VALUES (NEW.user_id, OLD.role, NEW.role, auth.uid(), 'Role updated via application');
   ELSIF TG_OP = 'INSERT' THEN
     INSERT INTO public.role_change_audit (customer_id, old_role, new_role, changed_by, reason)
-    VALUES (NEW.customer_id, NULL, NEW.role, auth.uid(), 'Initial role assignment');
+    VALUES (NEW.user_id, NULL, NEW.role, auth.uid(), 'Initial role assignment');
   END IF;
   
   RETURN COALESCE(NEW, OLD);
@@ -299,13 +301,13 @@ BEGIN
   WHERE p.id IS NULL;
 
   -- Insert missing roles (default to 'customer')
-  INSERT INTO public.user_roles (customer_id, role)
+  INSERT INTO public.user_roles (user_id, role)
   SELECT 
     au.id,
     'customer'
   FROM auth.users au
-  LEFT JOIN public.user_roles ur ON au.id = ur.customer_id
-  WHERE ur.customer_id IS NULL;
+  LEFT JOIN public.user_roles ur ON au.id = ur.user_id
+  WHERE ur.user_id IS NULL;
   
   -- Insert missing loyalty points
   INSERT INTO public.loyalty_points (customer_id, points, tier)

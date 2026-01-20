@@ -52,7 +52,7 @@ LEFT JOIN restaurant_locations rl ON rl.restaurant_id = r.id
 WHERE rl.id IS NULL AND r.is_active = true;
 
 -- Add default tables for restaurants that have locations but no tables
-INSERT INTO tables (restaurant_id, restaurant_location_id, table_number, capacity, location, is_available)
+INSERT INTO tables (restaurant_id, restaurant_location_id, table_number, capacity, section, is_available)
 SELECT 
   rl.restaurant_id,
   rl.id,

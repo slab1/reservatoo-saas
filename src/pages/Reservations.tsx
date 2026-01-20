@@ -17,6 +17,7 @@ import { CalendarDays, Clock, Users, MapPin, ExternalLink, XCircle, Star, Sparkl
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -181,10 +182,11 @@ export default function ReservationsPage() {
                       <div className="flex gap-4">
                         {reservation.restaurant?.image_url && (
                           <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border">
-                            <img 
+                            <OptimizedImage 
                               src={reservation.restaurant.image_url} 
                               alt={reservation.restaurant.name} 
                               className="w-full h-full object-cover"
+                              aspectRatio="1/1"
                             />
                           </div>
                         )}

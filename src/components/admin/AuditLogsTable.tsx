@@ -61,7 +61,7 @@ export function AuditLogsTable() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <CardTitle className="text-2xl font-bold flex items-center gap-2">
               <History className="h-6 w-6" />
@@ -71,7 +71,7 @@ export function AuditLogsTable() {
               Track all administrative changes across the platform
             </CardDescription>
           </div>
-          <div className="relative w-64">
+          <div className="relative w-full md:w-64">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search logs..."
@@ -83,50 +83,55 @@ export function AuditLogsTable() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div className="rounded-md border overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Timestamp</TableHead>
-                <TableHead>Table</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Record ID</TableHead>
-                <TableHead>User ID</TableHead>
+                <TableHead className="min-w-[180px]">Timestamp</TableHead>
+                <TableHead className="min-w-[120px]">Table</TableHead>
+                <TableHead className="min-w-[100px]">Action</TableHead>
+                <TableHead className="hidden lg:table-cell min-w-[150px]">Record ID</TableHead>
+                <TableHead className="hidden md:table-cell min-w-[150px]">User ID</TableHead>
                 <TableHead className="text-right">Details</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                      Loading logs...
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : filteredLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
-                    No audit logs found
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    No audit logs found matching your search.
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredLogs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="font-mono text-xs">
-                      {format(new Date(log.created_at!), "yyyy-MM-dd HH:mm:ss")}
+                    <TableCell className="text-xs font-mono">
+                      {format(new Date(log.created_at), "MMM d, yyyy HH:mm:ss")}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{log.table_name}</Badge>
+                      <Badge variant="outline" className="font-mono text-[10px]">
+                        {log.table_name}
+                      </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getActionColor(log.action)}>
+                      <Badge className={`text-[10px] ${getActionColor(log.action)}`}>
                         {log.action}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-xs max-w-[120px] truncate">
-                      {log.record_id}
+                    <TableCell className="hidden lg:table-cell text-xs font-mono">
+                      {log.record_id?.substring(0, 8)}...
                     </TableCell>
-                    <TableCell className="font-mono text-xs max-w-[120px] truncate">
-                      {log.user_id || "System"}
+                    <TableCell className="hidden md:table-cell text-xs font-mono">
+                      {log.user_id?.substring(0, 8)}...
                     </TableCell>
                     <TableCell className="text-right">
                       <Dialog>
@@ -137,25 +142,35 @@ export function AuditLogsTable() {
                         </DialogTrigger>
                         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                           <DialogHeader>
-                            <DialogTitle>Log Details</DialogTitle>
+                            <DialogTitle>Audit Log Details</DialogTitle>
                             <DialogDescription>
-                              Detailed view of the {log.action} operation on {log.table_name}
+                              Full record of the {log.action.toLowerCase()} action on {log.table_name}
                             </DialogDescription>
                           </DialogHeader>
-                          <div className="space-y-4 py-4">
-                            <div className="grid grid-cols-2 gap-4">
+                          <div className="mt-4 space-y-4">
+                            <div className="grid grid-cols-2 gap-4 text-sm">
                               <div>
-                                <h4 className="text-sm font-semibold mb-1">Old Data</h4>
-                                <pre className="bg-muted p-2 rounded text-xs overflow-x-auto">
-                                  {JSON.stringify(log.old_data, null, 2) || "None"}
-                                </pre>
+                                <p className="font-semibold">Timestamp</p>
+                                <p className="text-muted-foreground">{format(new Date(log.created_at), "PPPPpppp")}</p>
                               </div>
                               <div>
-                                <h4 className="text-sm font-semibold mb-1">New Data</h4>
-                                <pre className="bg-muted p-2 rounded text-xs overflow-x-auto">
-                                  {JSON.stringify(log.new_data, null, 2) || "None"}
-                                </pre>
+                                <p className="font-semibold">Action</p>
+                                <Badge className={getActionColor(log.action)}>{log.action}</Badge>
                               </div>
+                              <div>
+                                <p className="font-semibold">Table</p>
+                                <p className="font-mono">{log.table_name}</p>
+                              </div>
+                              <div>
+                                <p className="font-semibold">Record ID</p>
+                                <p className="font-mono text-xs">{log.record_id}</p>
+                              </div>
+                            </div>
+                            <div>
+                              <p className="font-semibold mb-2">Payload Details</p>
+                              <pre className="bg-muted p-4 rounded-md overflow-x-auto text-[10px] md:text-xs">
+                                {JSON.stringify(log.old_data || log.new_data, null, 2)}
+                              </pre>
                             </div>
                           </div>
                         </DialogContent>

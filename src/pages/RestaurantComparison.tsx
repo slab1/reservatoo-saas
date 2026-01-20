@@ -1,25 +1,86 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Star, MapPin, Clock, DollarSign, Heart, HeartOff, X, Check, Users, Award } from 'lucide-react';
-import { restaurantSearchApi, ComparisonData } from '@/api/restaurantSearch';
+import { OptimizedImage } from '@/components/ui/optimized-image';
+import { ArrowLeft, Star, MapPin, Clock, DollarSign, Heart, HeartOff, X, Check, Users, Award, Search, Plus } from 'lucide-react';
+import { restaurantSearchApi, ComparisonData, SearchFilters } from '@/api/restaurantSearch';
 import { favoritesApi } from '@/api/favorites';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Restaurant } from '@/api/types';
+
+import { RestaurantSelectorDialog } from '@/components/restaurants/RestaurantSelectorDialog';
 
 interface RestaurantComparisonProps {
   restaurantIds?: string[];
   onClose?: () => void;
 }
 
-export default function RestaurantComparison({ restaurantIds: initialIds = [], onClose }: RestaurantComparisonProps) {
+export default function RestaurantComparison({ restaurantIds: initialIds, onClose }: RestaurantComparisonProps) {
   const { user } = useAuth();
-  const [restaurantIds, setRestaurantIds] = useState<string[]>(initialIds);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [restaurantIds, setRestaurantIds] = useState<string[]>([]);
   const [comparisonData, setComparisonData] = useState<ComparisonData[]>([]);
   const [loading, setLoading] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [isSelectorOpen, setIsSelectorOpen] = useState(false);
+
+  const handleAddRestaurantToComparison = (restaurant: Restaurant) => {
+    if (restaurantIds.includes(restaurant.id)) {
+      toast.info('Restaurant already in comparison');
+      return;
+    }
+    if (restaurantIds.length >= 4) {
+      toast.error('Maximum 4 restaurants can be compared');
+      return;
+    }
+    setRestaurantIds(prev => [...prev, restaurant.id]);
+    setIsSelectorOpen(false);
+  };
+
+  // Initialize restaurant IDs from props or URL
+  useEffect(() => {
+    if (initialIds && initialIds.length > 0) {
+      setRestaurantIds(initialIds);
+    } else {
+      const idsParam = searchParams.get('ids');
+      if (idsParam) {
+        const ids = idsParam.split(',').filter(id => id.length > 0);
+        setRestaurantIds(ids);
+      }
+    }
+  }, [initialIds, searchParams]);
+
+  // Sync restaurant IDs to URL
+  useEffect(() => {
+    if (restaurantIds.length > 0) {
+      const currentIds = searchParams.get('ids')?.split(',') || [];
+      const newIds = restaurantIds.join(',');
+      
+      if (searchParams.get('ids') !== newIds) {
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.set('ids', newIds);
+        navigate(`/restaurants/compare?${newSearchParams.toString()}`, { replace: true });
+      }
+    } else if (searchParams.has('ids')) {
+      const newSearchParams = new URLSearchParams(searchParams);
+      newSearchParams.delete('ids');
+      navigate(`/restaurants/compare?${newSearchParams.toString()}`, { replace: true });
+    }
+  }, [restaurantIds, navigate, searchParams]);
 
   const loadComparisonDataCallback = useCallback(async () => {
     if (restaurantIds.length > 0) {
@@ -98,13 +159,22 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
   };
 
   const handleRemoveFromComparison = (restaurantId: string) => {
-    setRestaurantIds(prev => prev.filter(id => id !== restaurantId));
+    const newIds = restaurantIds.filter(id => id !== restaurantId);
+    setRestaurantIds(newIds);
     setComparisonData(prev => prev.filter(item => item.restaurant.id !== restaurantId));
+    
+    // Update URL immediately
+    const newSearchParams = new URLSearchParams(searchParams);
+    if (newIds.length > 0) {
+      newSearchParams.set('ids', newIds.join(','));
+    } else {
+      newSearchParams.delete('ids');
+    }
+    navigate(`/restaurants/compare?${newSearchParams.toString()}`, { replace: true });
   };
 
   const handleAddRestaurant = () => {
-    // This would open a restaurant selector modal
-    toast.info('Restaurant selector coming soon');
+    setIsSelectorOpen(true);
   };
 
   const renderRatingStars = (rating: number) => {
@@ -145,7 +215,7 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
 
   if (restaurantIds.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardContent className="p-6 text-center">
             <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -153,70 +223,67 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
             <p className="text-gray-600 mb-4">
               Add restaurants to your comparison to see them side-by-side.
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2 justify-center">
               <Button onClick={handleAddRestaurant}>
                 Add Restaurants
               </Button>
-              {onClose && (
+              {onClose ? (
                 <Button variant="outline" onClick={onClose}>
                   Go Back
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={() => navigate('/restaurants')}>
+                  Browse Restaurants
                 </Button>
               )}
             </div>
           </CardContent>
         </Card>
+        
+        <RestaurantSelectorDialog 
+          open={isSelectorOpen} 
+          onOpenChange={setIsSelectorOpen}
+          onSelect={handleAddRestaurantToComparison}
+          excludeIds={restaurantIds}
+        />
       </div>
     );
   }
 
-  if (loading) {
+  if (loading && comparisonData.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center gap-4 mb-8">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+            <Skeleton className="h-10 w-10 rounded-full" />
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Restaurant Comparison</h1>
-              <p className="text-gray-600">Compare restaurants side-by-side</p>
+              <Skeleton className="h-8 w-64 mb-2" />
+              <Skeleton className="h-4 w-48" />
             </div>
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Card key={i}>
-                <CardHeader>
-                  <Skeleton className="h-48 w-full" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-6 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-1/2 mb-4" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-3/4" />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            <Skeleton className="h-[500px] w-full" />
+            <Skeleton className="h-[500px] w-full" />
+            <Skeleton className="h-[500px] w-full" />
           </div>
         </div>
       </div>
     );
   }
 
-  return (
+  return ( 
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
-            {onClose && (
-              <Button variant="ghost" size="icon" onClick={onClose}>
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            )}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => onClose ? onClose() : navigate(-1)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Restaurant Comparison</h1>
               <p className="text-gray-600">Compare {comparisonData.length} restaurants side-by-side</p>
@@ -224,17 +291,29 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
           </div>
 
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleAddRestaurant}>
-              <Users className="h-4 w-4 mr-2" />
+            <Button variant="outline" onClick={handleAddRestaurant} disabled={restaurantIds.length >= 4}>
+              <Plus className="h-4 w-4 mr-2" />
               Add Restaurant
             </Button>
           </div>
         </div>
 
+        <RestaurantSelectorDialog 
+          open={isSelectorOpen} 
+          onOpenChange={setIsSelectorOpen}
+          onSelect={handleAddRestaurantToComparison}
+          excludeIds={restaurantIds}
+        />
+
         {/* Comparison Table */}
-        <div className="overflow-x-auto">
-          <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${comparisonData.length}, minmax(300px, 1fr))` }}>
-            {comparisonData.map((item, index) => {
+        <div className="overflow-x-auto pb-4">
+          <div 
+            className="grid gap-6 min-w-max" 
+            style={{ 
+              gridTemplateColumns: `repeat(${comparisonData.length}, minmax(320px, 1fr))` 
+            }}
+          >
+            {comparisonData.map((item) => {
               const restaurant = item.restaurant;
               const location = restaurant.locations?.[0];
 
@@ -252,7 +331,7 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
 
                   <CardHeader className="pb-4">
                     <div className="aspect-video overflow-hidden rounded-lg mb-4">
-                      <img
+                      <OptimizedImage
                         src={restaurant.image_url || "/placeholder.svg"}
                         alt={restaurant.name}
                         className="w-full h-full object-cover"
@@ -346,14 +425,14 @@ export default function RestaurantComparison({ restaurantIds: initialIds = [], o
                     <div className="space-y-2 pt-4 border-t">
                       <Button
                         className="w-full"
-                        onClick={() => window.location.href = `/restaurants/${restaurant.id}`}
+                        onClick={() => navigate(`/restaurants/${restaurant.id}`)}
                       >
                         View Details
                       </Button>
                       <Button
                         variant="outline"
                         className="w-full"
-                        onClick={() => window.location.href = `/booking?restaurant=${restaurant.id}`}
+                        onClick={() => navigate(`/booking?restaurant=${restaurant.id}`)}
                       >
                         Make Reservation
                       </Button>
