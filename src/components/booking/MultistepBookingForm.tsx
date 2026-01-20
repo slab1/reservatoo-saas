@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +39,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   const { user } = useAuth();
 
   // Dynamically generate available times based on restaurant operating hours
-  const getAvailableTimes = React.useCallback(() => {
+  const getAvailableTimes = useCallback(() => {
     if (!restaurant || !date) {
       return ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
     }
@@ -84,7 +84,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   const availableTimes = getAvailableTimes();
 
   // Ensure a valid time is selected when date or restaurant changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (availableTimes.length > 0) {
       if (!time || !availableTimes.includes(time)) {
         setTime(availableTimes[0]);

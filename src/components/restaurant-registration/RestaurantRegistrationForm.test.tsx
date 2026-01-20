@@ -13,49 +13,66 @@ jest.mock("@/hooks/use-auth", () => ({
   }),
 }));
 
-// Mock Supabase
-jest.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: jest.fn(() => ({
-      insert: jest.fn().mockReturnThis(),
-      select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ data: null, error: null }),
-      delete: jest.fn().mockReturnThis(),
-    })),
-    auth: {
-      getUser: jest.fn().mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null }),
+// Mock usePartnerSubscription
+jest.mock("@/hooks/use-partner-subscription", () => ({
+  usePartnerSubscription: () => ({
+    subscription: {
+      hasActiveSubscription: true,
+      maxLocations: 5,
     },
-  },
+    loading: false,
+  }),
 }));
+
+// Mock Supabase
+jest.mock("@/integrations/supabase/client", () => {
+  const mockChain = {
+    insert: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
+    eq: jest.fn().mockReturnThis(),
+    single: jest.fn().mockReturnThis(),
+    order: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    delete: jest.fn().mockReturnThis(),
+    then: jest.fn(function(onfulfilled: any) {
+      return Promise.resolve(onfulfilled({ data: null, error: null, count: 0 }));
+    }),
+  };
+  
+  return {
+    supabase: {
+      from: jest.fn(() => mockChain),
+      auth: {
+        getUser: jest.fn().mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null }),
+      },
+    },
+  };
+});
 
 const renderWithRouter = (ui: React.ReactElement) => {
   return render(ui, { wrapper: BrowserRouter });
 };
 
-jest.mock("@/components/ui/select", () => {
-  const React = await import("react");
-  return {
-    Select: ({ children, onValueChange, defaultValue }: any) => {
-      // Find the select content and render its children inside a select
-      // For simplicity in testing, we'll just render a select element
-      return (
-        <select 
-          onChange={(e) => onValueChange(e.target.value)} 
-          defaultValue={defaultValue}
-          data-testid="mock-select"
-        >
-          <option value="">Select...</option>
-          {children}
-        </select>
-      );
-    },
-    SelectTrigger: ({ children }: any) => <>{children}</>,
-    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-    SelectContent: ({ children }: any) => <>{children}</>,
-    SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
-  };
-});
+jest.mock("@/components/ui/select", () => ({
+  Select: ({ children, onValueChange, defaultValue }: any) => {
+    // Find the select content and render its children inside a select
+    // For simplicity in testing, we'll just render a select element
+    return (
+      <select 
+        onChange={(e) => onValueChange(e.target.value)} 
+        defaultValue={defaultValue}
+        data-testid="mock-select"
+      >
+        <option value="">Select...</option>
+        {children}
+      </select>
+    );
+  },
+  SelectTrigger: ({ children }: any) => <>{children}</>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+}));
 
 jest.mock("@/components/ui/image-upload", () => ({
   ImageUpload: ({ onImageUrlChange }: any) => (
@@ -140,34 +157,28 @@ describe("RestaurantRegistrationForm", () => {
   it("submits the form successfully", async () => {
     const mockRestaurantId = "new-restaurant-id";
     (supabase.from as jest.Mock).mockImplementation((table) => {
-      if (table === "restaurant_partners") {
-        return {
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({ data: null, error: null }),
-        };
-      }
-      if (table === "restaurants") {
-        return {
-          insert: jest.fn().mockReturnThis(),
-          select: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({ data: { id: mockRestaurantId }, error: null }),
-          delete: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      if (table === "restaurant_locations") {
-        return {
-          insert: jest.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      return {
+      const mockChain = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         single: jest.fn().mockResolvedValue({ data: null, error: null }),
         insert: jest.fn().mockReturnThis(),
         upsert: jest.fn().mockResolvedValue({ error: null }),
+        delete: jest.fn().mockReturnThis(),
+        then: jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: null, error: null, count: 0 }))),
       };
+
+      if (table === "restaurants") {
+        mockChain.single = jest.fn().mockResolvedValue({ data: { id: mockRestaurantId }, error: null });
+        mockChain.eq = jest.fn().mockReturnThis(); // For chaining
+        // Special case for delete call which might be awaited directly
+        (mockChain as any).then = jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: { id: mockRestaurantId }, error: null })));
+      }
+      
+      if (table === "restaurant_locations") {
+        mockChain.insert = jest.fn().mockResolvedValue({ error: null });
+      }
+
+      return mockChain;
     });
 
     renderWithRouter(<RestaurantRegistrationForm onSuccess={() => {}} setLoading={() => {}} setCurrentStep={() => {}} />);
@@ -220,34 +231,27 @@ describe("RestaurantRegistrationForm", () => {
   it("handles location insertion failure and attempts rollback (logic check)", async () => {
     const mockRestaurantId = "new-restaurant-id";
     (supabase.from as jest.Mock).mockImplementation((table) => {
-      if (table === "restaurant_partners") {
-        return {
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({ data: null, error: null }),
-        };
-      }
-      if (table === "restaurants") {
-        return {
-          insert: jest.fn().mockReturnThis(),
-          select: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({ data: { id: mockRestaurantId }, error: null }),
-          delete: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      if (table === "restaurant_locations") {
-        return {
-          insert: jest.fn().mockResolvedValue({ error: { message: "Location insertion failed" } }),
-        };
-      }
-      return {
+      const mockChain = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         single: jest.fn().mockResolvedValue({ data: null, error: null }),
         insert: jest.fn().mockReturnThis(),
         upsert: jest.fn().mockResolvedValue({ error: null }),
+        delete: jest.fn().mockReturnThis(),
+        then: jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: null, error: null, count: 0 }))),
       };
+
+      if (table === "restaurants") {
+        mockChain.single = jest.fn().mockResolvedValue({ data: { id: mockRestaurantId }, error: null });
+        mockChain.eq = jest.fn().mockReturnThis();
+        (mockChain as any).then = jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: { id: mockRestaurantId }, error: null })));
+      }
+      
+      if (table === "restaurant_locations") {
+        mockChain.insert = jest.fn().mockResolvedValue({ error: { message: "Location insertion failed" } });
+      }
+
+      return mockChain;
     });
 
     renderWithRouter(<RestaurantRegistrationForm onSuccess={() => {}} setLoading={() => {}} setCurrentStep={() => {}} />);

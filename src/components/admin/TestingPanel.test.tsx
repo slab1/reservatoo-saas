@@ -80,18 +80,14 @@ describe("TestingPanel", () => {
     ];
 
     (supabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "restaurant_partners") {
-        return {
-          select: jest.fn().mockReturnThis(),
-          order: jest.fn().mockResolvedValue({ data: mockPartners, error: null }),
-          update: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      return {
+      const mockChain = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+        order: jest.fn().mockResolvedValue({ data: mockPartners, error: null }),
+        update: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ error: null }),
+        then: jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: mockPartners, error: null }))),
       };
+      return mockChain;
     });
 
     const mockToast = jest.fn();
@@ -122,18 +118,14 @@ describe("TestingPanel", () => {
     ];
 
     (supabase.from as jest.Mock).mockImplementation((table: string) => {
-      if (table === "restaurant_partners") {
-        return {
-          select: jest.fn().mockReturnThis(),
-          order: jest.fn().mockResolvedValue({ data: mockPartners, error: null }),
-          update: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      return {
+      const mockChain = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+        order: jest.fn().mockResolvedValue({ data: mockPartners, error: null }),
+        update: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ error: null }),
+        then: jest.fn((onfulfilled: any) => Promise.resolve(onfulfilled({ data: mockPartners, error: null }))),
       };
+      return mockChain;
     });
 
     const mockToast = jest.fn();

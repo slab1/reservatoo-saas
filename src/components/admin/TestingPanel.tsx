@@ -511,6 +511,7 @@ export const TestingPanel = () => {
                                     className="h-8 w-8 hover:bg-green-50"
                                     onClick={() => simulatePayment(partner, true)}
                                     disabled={updating}
+                                    title="Simulate Success Payment"
                                   >
                                     <CreditCard className="h-4 w-4 text-green-600" />
                                   </Button>
@@ -526,6 +527,7 @@ export const TestingPanel = () => {
                                     className="h-8 w-8 hover:bg-orange-50"
                                     onClick={() => simulatePayment(partner, false)}
                                     disabled={updating}
+                                    title="Simulate Failed Payment"
                                   >
                                     <AlertTriangle className="h-4 w-4 text-orange-500" />
                                   </Button>
@@ -541,6 +543,7 @@ export const TestingPanel = () => {
                                     className="h-8 w-8 hover:bg-blue-50"
                                     onClick={() => simulateTrialExpiry(partner)}
                                     disabled={updating}
+                                    title="Simulate Trial Expiry"
                                   >
                                     <History className="h-4 w-4 text-blue-500" />
                                   </Button>
@@ -556,6 +559,7 @@ export const TestingPanel = () => {
                                      className="h-8 w-8 hover:bg-indigo-50"
                                      onClick={() => activateAccount(partner)}
                                      disabled={updating}
+                                     title="Activate Account & Complete Onboarding"
                                    >
                                      <CheckCircle2 className="h-4 w-4 text-indigo-500" />
                                    </Button>
@@ -571,6 +575,7 @@ export const TestingPanel = () => {
                                      className="h-8 w-8 hover:bg-yellow-50"
                                      onClick={() => resetOnboarding(partner)}
                                      disabled={updating}
+                                     title="Reset Onboarding State"
                                    >
                                      <RefreshCw className="h-4 w-4 text-yellow-600" />
                                    </Button>
