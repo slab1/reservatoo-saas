@@ -316,6 +316,7 @@ export interface Reservation {
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
+  combination_id?: string;
   reservation_date: string;
   reservation_time: string;
   guest_count: number;
@@ -328,6 +329,7 @@ export interface Reservation {
   user?: Profile;
   location?: RestaurantLocation;
   table?: Table;
+  combination?: TableCombination;
   restaurant?: Restaurant;
 }
 
@@ -336,6 +338,7 @@ export interface ReservationInput {
   restaurant_id?: string;
   restaurant_location_id?: string;
   table_id?: string;
+  combination_id?: string;
   reservation_date: string;
   reservation_time: string;
   guest_count: number;

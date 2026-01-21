@@ -17,17 +17,36 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION public.handle_booking_conflicts(p_booking_id UUID) RETURNS VOID AS $$
 DECLARE
   b RECORD;
+  v_table_ids UUID[];
 BEGIN
   SELECT * INTO b FROM public.reservations WHERE id = p_booking_id;
-  -- Example: cancel overlapping reservations for the same table
-  UPDATE public.reservations
+  
+  -- Get all affected table IDs for the new booking
+  IF b.combination_id IS NOT NULL THEN
+    SELECT table_ids INTO v_table_ids FROM public.table_combinations WHERE id = b.combination_id;
+  ELSE
+    v_table_ids := ARRAY[b.table_id];
+  END IF;
+
+  -- Cancel overlapping reservations for any of the tables involved
+  UPDATE public.reservations r
   SET status = 'cancelled', cancellation_reason = 'Conflict with another booking', updated_at = now()
-  WHERE table_id = b.table_id
-    AND reservation_date = b.reservation_date
-    AND status = 'pending'
-    AND id <> p_booking_id
+  WHERE r.id <> p_booking_id
+    AND r.reservation_date = b.reservation_date
+    AND r.status = 'pending'
     AND (
-      (reservation_time, reservation_time + COALESCE(estimated_duration, interval '90 minutes')) OVERLAPS
+      -- Check if single table matches
+      (r.table_id = ANY(v_table_ids))
+      OR 
+      -- Check if combination contains any of the tables
+      (r.combination_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.table_combinations tc 
+        WHERE tc.id = r.combination_id 
+        AND EXISTS (SELECT 1 FROM unnest(tc.table_ids) AS tid WHERE tid = ANY(v_table_ids))
+      ))
+    )
+    AND (
+      (r.reservation_time, r.reservation_time + COALESCE(r.estimated_duration, interval '90 minutes')) OVERLAPS
       (b.reservation_time, b.reservation_time + COALESCE(b.estimated_duration, interval '90 minutes'))
     );
 END;

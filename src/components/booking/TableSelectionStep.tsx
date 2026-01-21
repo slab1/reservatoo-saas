@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Table as TableIcon, RefreshCw } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/api/table';
 import { TableSelector } from './TableSelector';
@@ -10,16 +11,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface TableSelectionStepProps {
   availableTables: Table[];
+  availableCombinations?: any[];
   selectedTable: string | null;
+  selectedCombinationId?: string | null;
   setSelectedTable: (tableId: string | null) => void;
+  setSelectedCombinationId?: (combinationId: string | null) => void;
   checkAvailability: () => Promise<void>;
   isSubmitting?: boolean;
 }
 
 export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
   availableTables,
+  availableCombinations = [],
   selectedTable,
+  selectedCombinationId,
   setSelectedTable,
+  setSelectedCombinationId,
   checkAvailability,
   isSubmitting = false
 }) => {
@@ -95,23 +102,26 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">
-              {availableTables.length} {availableTables.length === 1 ? 'table' : 'tables'} available
+              {availableTables.length + availableCombinations.length} options available
             </p>
             <Button 
-              variant="outline" 
+              variant="ghost" 
               size="sm" 
               onClick={handleCheckAvailability}
-              isLoading={isRefreshing}
+              className="text-xs h-8"
             >
-              {!isRefreshing && <RefreshCw className="h-4 w-4 mr-1" />}
+              <RefreshCw className={cn("h-3 w-3 mr-1", isRefreshing && "animate-spin")} />
               Refresh
             </Button>
           </div>
           
           <TableSelector
             availableTables={availableTables}
+            availableCombinations={availableCombinations}
             selectedTable={selectedTable}
+            selectedCombinationId={selectedCombinationId}
             setSelectedTable={setSelectedTable}
+            setSelectedCombinationId={setSelectedCombinationId}
           />
         </div>
       )}

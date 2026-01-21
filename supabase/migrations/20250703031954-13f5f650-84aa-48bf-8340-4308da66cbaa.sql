@@ -1,6 +1,6 @@
 
 -- Create the missing waitlist table
-CREATE TABLE public.waitlist (
+CREATE TABLE IF NOT EXISTS public.waitlist (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   restaurant_id UUID NOT NULL,
   name TEXT NOT NULL,

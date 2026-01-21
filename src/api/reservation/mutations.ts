@@ -11,7 +11,9 @@ export const createReservation = async (reservation: ReservationInput): Promise<
       .insert({
         customer_id: reservation.customer_id,
         restaurant_id: reservation.restaurant_id,
+        restaurant_location_id: reservation.restaurant_location_id,
         table_id: reservation.table_id,
+        combination_id: reservation.combination_id,
         reservation_date: reservation.reservation_date,
         reservation_time: reservation.reservation_time,
         guest_count: reservation.guest_count,

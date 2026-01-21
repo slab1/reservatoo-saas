@@ -10,7 +10,9 @@ interface ConfirmReservationStepProps {
   time: string;
   guests: string;
   availableTables: Table[];
+  availableCombinations?: any[];
   selectedTable: string | null;
+  selectedCombinationId?: string | null;
   specialRequests: string;
   depositAmount: number;
   restaurantName: string;
@@ -22,13 +24,22 @@ export const ConfirmReservationStep: React.FC<ConfirmReservationStepProps> = ({
   time, 
   guests, 
   availableTables, 
+  availableCombinations = [],
   selectedTable, 
+  selectedCombinationId,
   specialRequests, 
   depositAmount, 
   restaurantName,
   restaurantAddress
 }) => {
     const getTableName = (tableId: string | null, tables: Table[]): string => {
+      if (selectedCombinationId) {
+        const comb = availableCombinations.find(c => c.id === selectedCombinationId);
+        if (comb) {
+          return `Combined Tables (${comb.table_ids.length} tables, Capacity ${comb.capacity})`;
+        }
+      }
+      
       const table = tables.find((t) => t.id === tableId);
       if (table) {
         return `Table ${table.table_number} (${table.section || 'Main Area'})`;

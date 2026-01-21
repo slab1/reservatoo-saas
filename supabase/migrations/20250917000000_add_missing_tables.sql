@@ -24,7 +24,7 @@ CREATE TABLE public.restaurant_staff (
 );
 
 -- Create waitlist table
-CREATE TABLE public.waitlist (
+CREATE TABLE IF NOT EXISTS public.waitlist (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
     customer_id UUID REFERENCES public.profiles(id),
@@ -41,7 +41,7 @@ CREATE TABLE public.waitlist (
 -- Create booking_audit_log table
 CREATE TABLE public.booking_audit_log (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    booking_id UUID REFERENCES public.bookings(id) ON DELETE CASCADE,
+    booking_id UUID REFERENCES public.reservations(id) ON DELETE CASCADE,
     changed_by UUID REFERENCES auth.users(id),
     change_type TEXT NOT NULL CHECK (change_type IN ('created', 'updated', 'cancelled', 'seated', 'completed')),
     old_data JSONB,

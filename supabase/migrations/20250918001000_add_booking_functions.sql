@@ -10,7 +10,7 @@ DECLARE
   overlap_count INTEGER;
 BEGIN
   SELECT COUNT(*) INTO overlap_count
-  FROM public.bookings
+  FROM public.reservations
   WHERE table_id = p_table_id
     AND restaurant_id = p_restaurant_id
     AND status IN ('confirmed', 'seated')

@@ -32,7 +32,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [availableTables, setAvailableTables] = useState<any[]>([]);
+  const [availableCombinations, setAvailableCombinations] = useState<any[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
+  const [selectedCombinationId, setSelectedCombinationId] = useState<string | null>(null);
   const [reservationId, setReservationId] = useState<string | null>(null);
   
   const navigate = useNavigate();
@@ -127,15 +129,37 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         return;
       }
       
-      const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
+      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount);
       
       if (!Array.isArray(tables)) {
         throw new Error('Invalid response from server');
       }
       
-      setAvailableTables(tables);
+      // Process tables and combinations
+      const processedTables = tables.filter(t => !t.combination_id);
+      const combinations = tables.filter(t => t.combination_id);
       
-      if (tables.length === 0) {
+      // Group combinations by ID
+      const groupedCombinations = combinations.reduce((acc, curr) => {
+        if (!acc[curr.combination_id]) {
+          acc[curr.combination_id] = {
+            id: curr.combination_id,
+            capacity: curr.capacity,
+            is_combination: true,
+            table_ids: [],
+            is_preferred: curr.is_preferred
+          };
+        }
+        acc[curr.combination_id].table_ids.push(curr.id);
+        return acc;
+      }, {} as Record<string, any>);
+      
+      const finalCombinations = Object.values(groupedCombinations);
+      
+      setAvailableTables(processedTables);
+      setAvailableCombinations(finalCombinations);
+      
+      if (processedTables.length === 0 && finalCombinations.length === 0) {
         // Provide more specific error messaging
         const allTables = await tableApi.getByRestaurantId(restaurantId);
         if (allTables.length === 0) {
@@ -144,9 +168,19 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
           toast.error(`No tables available for ${guestCount} guests at ${time}. Try a different time or reduce your party size.`);
         }
         setSelectedTable(null);
+        setSelectedCombinationId(null);
       } else {
-        setSelectedTable(tables[0].id);
-        toast.success(`${tables.length} ${tables.length === 1 ? 'table' : 'tables'} available!`);
+        // Prefer combinations for larger parties if available
+        if (finalCombinations.length > 0) {
+          setSelectedCombinationId(finalCombinations[0].id);
+          setSelectedTable(null);
+        } else {
+          setSelectedTable(processedTables[0].id);
+          setSelectedCombinationId(null);
+        }
+        
+        const totalAvailable = processedTables.length + finalCombinations.length;
+        toast.success(`${totalAvailable} ${totalAvailable === 1 ? 'option' : 'options'} available!`);
       }
     } catch (error) {
       console.error('Error checking availability:', error);
@@ -165,7 +199,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       return;
     }
 
-    if (!date || !selectedTable) {
+    if (!date || (!selectedTable && !selectedCombinationId)) {
       toast.error('Please select a date and table');
       return;
     }
@@ -182,12 +216,40 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       // 1. Re-verify availability one last time before creating reservation
       const formattedDate = format(date, 'yyyy-MM-dd');
       const guestCount = parseInt(guests);
-      const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
+      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount);
       
-      const isStillAvailable = tables.some(t => t.id === selectedTable);
+      if (!Array.isArray(tables)) {
+        throw new Error('Failed to verify availability');
+      }
+
+      let isStillAvailable = false;
+      if (selectedCombinationId) {
+        isStillAvailable = tables.some(t => t.combination_id === selectedCombinationId);
+      } else {
+        isStillAvailable = tables.some(t => t.id === selectedTable && !t.combination_id);
+      }
+
       if (!isStillAvailable) {
         toast.error('The selected table is no longer available. Please choose another table or time.');
-        setAvailableTables(tables);
+        // Refresh available tables/combinations
+        const processedTables = tables.filter(t => !t.combination_id);
+        const combinations = tables.filter(t => t.combination_id);
+        const groupedCombinations = combinations.reduce((acc, curr) => {
+          if (!acc[curr.combination_id]) {
+            acc[curr.combination_id] = {
+              id: curr.combination_id,
+              capacity: curr.capacity,
+              is_combination: true,
+              table_ids: [],
+              is_preferred: curr.is_preferred
+            };
+          }
+          acc[curr.combination_id].table_ids.push(curr.id);
+          return acc;
+        }, {} as Record<string, any>);
+        
+        setAvailableTables(processedTables);
+        setAvailableCombinations(Object.values(groupedCombinations));
         setStep(3);
         return;
       }
@@ -200,7 +262,8 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         customer_id: user.id,
         restaurant_id: restaurantId,
         restaurant_location_id: finalLocationId,
-        table_id: selectedTable,
+        table_id: selectedTable || undefined,
+        combination_id: selectedCombinationId || undefined,
         reservation_date: formattedDate,
         reservation_time: time,
         guest_count: guestCount,
@@ -262,8 +325,8 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         return true;
       }
       case 3: {
-        if (!selectedTable) {
-          toast.error('Please select a table');
+        if (!selectedTable && !selectedCombinationId) {
+          toast.error('Please select a table or combination');
           return false;
         }
         return true;
@@ -284,26 +347,10 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       
       try {
         setIsSubmitting(true);
-        const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
-        if (!date) {
-          toast.error('Please select a date');
-          return;
-        }
-        const formattedDate = format(date, 'yyyy-MM-dd');
-        const guestCount = parseInt(guests);
-        
-        const tables = await tableApi.getAvailableTables(finalLocationId, formattedDate, time, guestCount);
-        setAvailableTables(tables);
-        
-        if (tables.length === 0) {
-          toast.error('No tables available for the selected time and party size. Please try a different time or date.');
-          return; // Stay on step 2
-        } else {
-          setSelectedTable(tables[0].id);
-          setStep(3);
-        }
+        await checkAvailability();
+        setStep(3);
       } catch (error) {
-        toast.error('Failed to check availability. Please try again.');
+        // Error toast is already shown in checkAvailability
       } finally {
         setIsSubmitting(false);
       }
@@ -337,7 +384,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     setGuests('2');
     setSpecialRequests('');
     setAvailableTables([]);
+    setAvailableCombinations([]);
     setSelectedTable(null);
+    setSelectedCombinationId(null);
     setReservationId(null);
   };
 
@@ -401,8 +450,11 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         {step === 3 && (
           <TableSelectionStep
             availableTables={availableTables}
+            availableCombinations={availableCombinations}
             selectedTable={selectedTable}
+            selectedCombinationId={selectedCombinationId}
             setSelectedTable={setSelectedTable}
+            setSelectedCombinationId={setSelectedCombinationId}
             checkAvailability={checkAvailability}
             isSubmitting={isSubmitting}
           />
@@ -415,7 +467,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             guests={guests}
             specialRequests={specialRequests}
             selectedTable={selectedTable}
+            selectedCombinationId={selectedCombinationId}
             availableTables={availableTables}
+            availableCombinations={availableCombinations}
             restaurantName={restaurantName}
             depositAmount={depositAmount}
             restaurantAddress={getRestaurantAddress()}
@@ -490,7 +544,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             {step < 4 ? (
               <Button
                 onClick={nextStep}
-                disabled={isSubmitting || (step === 3 && !selectedTable)}
+                disabled={isSubmitting || (step === 3 && !selectedTable && !selectedCombinationId)}
               >
                 {isSubmitting ? (
                   <>
@@ -502,7 +556,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             ) : (
               <Button
                 onClick={user ? handleSubmit : () => navigate('/login', { state: { from: window.location.pathname } })}
-                disabled={isSubmitting || !selectedTable}
+                disabled={isSubmitting || (!selectedTable && !selectedCombinationId)}
               >
                 {isSubmitting ? (
                   <>

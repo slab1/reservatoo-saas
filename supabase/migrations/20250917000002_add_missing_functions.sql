@@ -24,17 +24,17 @@ BEGIN
         AND b.reservation_date = $2
         AND b.status NOT IN ('cancelled', 'no_show')
         AND (
-            ($3::TIME, ($3::TIME + $4))
+            ($3::TIME, ($3::TIME + $5))
             OVERLAPS 
-            (b.reservation_time, (b.reservation_time + COALESCE(b.estimated_duration, '90 minutes'::INTERVAL)))
+            (b.reservation_time, (b.reservation_time + COALESCE(b.estimated_duration, interval '90 minutes')))
         )
     )
     SELECT t.id, t.capacity
     FROM tables t
     WHERE t.restaurant_id = $1
     AND t.is_available = true
-    AND t.min_party_size <= $3
-    AND t.max_party_size >= $3
+    AND t.min_party_size <= $4
+    AND t.max_party_size >= $4
     AND t.id NOT IN (SELECT id FROM occupied_tables)
     ORDER BY t.capacity ASC;
 END;
@@ -189,17 +189,36 @@ SET search_path = public
 AS $$
 DECLARE
     conflict_count INTEGER;
+    v_table_ids UUID[];
 BEGIN
+    -- Get all affected table IDs for the new booking
+    IF NEW.combination_id IS NOT NULL THEN
+        SELECT table_ids INTO v_table_ids FROM public.table_combinations WHERE id = NEW.combination_id;
+    ELSE
+        v_table_ids := ARRAY[NEW.table_id];
+    END IF;
+
     -- Check for overlapping reservations
     SELECT COUNT(*) INTO conflict_count
     FROM reservations b
-    WHERE b.table_id = NEW.table_id
+    WHERE b.id <> NEW.id
     AND b.reservation_date = NEW.reservation_date
-    AND b.status NOT IN ('cancelled', 'no_show')
+    AND b.status NOT IN ('cancelled', 'no_show', 'completed')
     AND (
-        (NEW.reservation_time, (NEW.reservation_time + COALESCE(NEW.estimated_duration, '90 minutes'::INTERVAL)))
+        -- Check if single table matches
+        (b.table_id = ANY(v_table_ids))
+        OR 
+        -- Check if combination contains any of the tables
+        (b.combination_id IS NOT NULL AND EXISTS (
+            SELECT 1 FROM public.table_combinations tc 
+            WHERE tc.id = b.combination_id 
+            AND EXISTS (SELECT 1 FROM unnest(tc.table_ids) AS tid WHERE tid = ANY(v_table_ids))
+        ))
+    )
+    AND (
+        (NEW.reservation_time, (NEW.reservation_time + COALESCE(NEW.estimated_duration, interval '90 minutes')))
         OVERLAPS 
-        (b.reservation_time, (b.reservation_time + COALESCE(b.estimated_duration, '90 minutes'::INTERVAL)))
+        (b.reservation_time, (b.reservation_time + COALESCE(b.estimated_duration, interval '90 minutes')))
     );
 
     IF conflict_count > 0 THEN

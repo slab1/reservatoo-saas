@@ -38,15 +38,21 @@ const SECTIONS = {
 
 interface VisualTableSelectorProps {
   availableTables: Table[];
+  availableCombinations?: any[];
   selectedTable: string | null;
+  selectedCombinationId?: string | null;
   onSelectTable: (tableId: string) => void;
+  onSelectCombination?: (combinationId: string) => void;
   className?: string;
 }
 
 export function VisualTableSelector({
   availableTables,
+  availableCombinations = [],
   selectedTable,
+  selectedCombinationId,
   onSelectTable,
+  onSelectCombination,
   className
 }: VisualTableSelectorProps) {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
@@ -103,6 +109,18 @@ export function VisualTableSelector({
   const filteredTables = selectedSection 
     ? tables.filter(table => table.section === selectedSection)
     : tables;
+
+  // Get table IDs in selected combination
+  const combinationTableIds = useMemo(() => {
+    if (!selectedCombinationId || !availableCombinations) return [];
+    const combination = availableCombinations.find(c => c.id === selectedCombinationId);
+    return combination ? combination.table_ids : [];
+  }, [selectedCombinationId, availableCombinations]);
+
+  // Find which combination a table belongs to
+  const getTableCombination = (tableId: string) => {
+    return availableCombinations.find(c => c.table_ids.includes(tableId));
+  };
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -161,6 +179,8 @@ export function VisualTableSelector({
           {filteredTables.map((table, index) => {
             const tableId = table.id ? String(table.id) : `table-${table.table_number}-${index}`;
             const isSelected = table.id && String(table.id) === String(selectedTable);
+            const isInSelectedCombination = table.id && combinationTableIds.includes(String(table.id));
+            const tableComb = table.id ? getTableCombination(String(table.id)) : null;
             
             return (
               <div
@@ -172,9 +192,10 @@ export function VisualTableSelector({
                   table.capacity <= 2 ? "h-10 w-10" : 
                   table.capacity <= 4 ? "h-12 w-12" : 
                   table.capacity <= 6 ? "h-14 w-14" : "h-16 w-16",
-                  isSelected 
-                    ? "bg-primary text-primary-foreground ring-4 ring-primary/20" 
-                    : "bg-card hover:bg-accent border border-border"
+                  isSelected || isInSelectedCombination
+                    ? "bg-primary text-primary-foreground ring-4 ring-primary/20 scale-110" 
+                    : "bg-card hover:bg-accent border border-border",
+                  isInSelectedCombination && "ring-dashed ring-primary/40"
                 )}
                 style={{ 
                   left: `${table.x}%`, 
@@ -184,19 +205,31 @@ export function VisualTableSelector({
                   e.preventDefault();
                   e.stopPropagation();
                   console.log('SELECTING TABLE:', tableId);
-                  onSelectTable(tableId);
+                  
+                  if (tableComb && onSelectCombination) {
+                    onSelectCombination(tableComb.id);
+                  } else {
+                    onSelectTable(tableId);
+                  }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    onSelectTable(tableId);
+                    if (tableComb && onSelectCombination) {
+                      onSelectCombination(tableComb.id);
+                    } else {
+                      onSelectTable(tableId);
+                    }
                   }
                 }}
-                title={`Table ${table.table_number} (Seats ${table.capacity})`}
+                title={tableComb 
+                  ? `Part of Combination (Total Capacity: ${tableComb.capacity})` 
+                  : `Table ${table.table_number} (Seats ${table.capacity})`
+                }
               >
                 <div className="flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-xs font-bold">#{table.table_number}</span>
-                  {isSelected && <Check className="h-3 w-3 mt-0.5" />}
+                  {(isSelected || isInSelectedCombination) && <Check className="h-3 w-3 mt-0.5" />}
                 </div>
               </div>
             );
