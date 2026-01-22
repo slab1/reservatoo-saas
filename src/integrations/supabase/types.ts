@@ -127,6 +127,44 @@ export type Database = {
           },
         ]
       }
+      booking_audit_log: {
+        Row: {
+          booking_id: string | null
+          change_type: string
+          changed_at: string | null
+          changed_by: string | null
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+        }
+        Insert: {
+          booking_id?: string | null
+          change_type: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+        }
+        Update: {
+          booking_id?: string | null
+          change_type?: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_audit_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       capacity_alerts: {
         Row: {
           action_required: boolean | null
@@ -1717,7 +1755,6 @@ export type Database = {
           billing_details: Json | null
           brand: string | null
           created_at: string | null
-          customer_id: string
           expiry_month: number | null
           expiry_year: number | null
           id: string
@@ -1727,12 +1764,12 @@ export type Database = {
           provider_payment_method_id: string
           type: string
           updated_at: string | null
+          user_id: string
         }
         Insert: {
           billing_details?: Json | null
           brand?: string | null
           created_at?: string | null
-          customer_id: string
           expiry_month?: number | null
           expiry_year?: number | null
           id?: string
@@ -1742,12 +1779,12 @@ export type Database = {
           provider_payment_method_id: string
           type: string
           updated_at?: string | null
+          user_id: string
         }
         Update: {
           billing_details?: Json | null
           brand?: string | null
           created_at?: string | null
-          customer_id?: string
           expiry_month?: number | null
           expiry_year?: number | null
           id?: string
@@ -1757,6 +1794,7 @@ export type Database = {
           provider_payment_method_id?: string
           type?: string
           updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -2220,6 +2258,8 @@ export type Database = {
           first_name: string | null
           full_name: string | null
           id: string
+          is_active: boolean | null
+          last_login: string | null
           last_name: string | null
           phone: string | null
           preferences: Json | null
@@ -2233,6 +2273,8 @@ export type Database = {
           first_name?: string | null
           full_name?: string | null
           id?: string
+          is_active?: boolean | null
+          last_login?: string | null
           last_name?: string | null
           phone?: string | null
           preferences?: Json | null
@@ -2246,6 +2288,8 @@ export type Database = {
           first_name?: string | null
           full_name?: string | null
           id?: string
+          is_active?: boolean | null
+          last_login?: string | null
           last_name?: string | null
           phone?: string | null
           preferences?: Json | null
@@ -2339,30 +2383,30 @@ export type Database = {
       push_subscriptions: {
         Row: {
           created_at: string | null
-          customer_id: string | null
           endpoint: string | null
           id: string
           subscription: Json
           updated_at: string | null
           user_agent: string | null
+          user_id: string | null
         }
         Insert: {
           created_at?: string | null
-          customer_id?: string | null
           endpoint?: string | null
           id?: string
           subscription: Json
           updated_at?: string | null
           user_agent?: string | null
+          user_id?: string | null
         }
         Update: {
           created_at?: string | null
-          customer_id?: string | null
           endpoint?: string | null
           id?: string
           subscription?: Json
           updated_at?: string | null
           user_agent?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -2770,11 +2814,12 @@ export type Database = {
       }
       reservations: {
         Row: {
+          combination_id: string | null
           confirmation_code: string
           contact_info: Json | null
           created_at: string | null
           customer_id: string | null
-          estimated_duration: number | null
+          estimated_duration: string | null
           guest_count: number
           id: string
           party_size: number | null
@@ -2788,11 +2833,12 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          combination_id?: string | null
           confirmation_code?: string
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: number | null
+          estimated_duration?: string | null
           guest_count: number
           id?: string
           party_size?: number | null
@@ -2806,11 +2852,12 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          combination_id?: string | null
           confirmation_code?: string
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: number | null
+          estimated_duration?: string | null
           guest_count?: number
           id?: string
           party_size?: number | null
@@ -2824,6 +2871,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "reservations_combination_id_fkey"
+            columns: ["combination_id"]
+            isOneToOne: false
+            referencedRelation: "table_combinations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservations_restaurant_id_fkey"
             columns: ["restaurant_id"]
@@ -3117,7 +3171,6 @@ export type Database = {
           business_phone: string | null
           contact_name: string | null
           created_at: string | null
-          customer_id: string | null
           id: string
           onboarding_completed: boolean | null
           stripe_customer_id: string | null
@@ -3129,6 +3182,7 @@ export type Database = {
           tax_id: string | null
           trial_end_date: string | null
           updated_at: string | null
+          user_id: string | null
         }
         Insert: {
           address?: Json | null
@@ -3138,7 +3192,6 @@ export type Database = {
           business_phone?: string | null
           contact_name?: string | null
           created_at?: string | null
-          customer_id?: string | null
           id?: string
           onboarding_completed?: boolean | null
           stripe_customer_id?: string | null
@@ -3150,6 +3203,7 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
           address?: Json | null
@@ -3159,7 +3213,6 @@ export type Database = {
           business_phone?: string | null
           contact_name?: string | null
           created_at?: string | null
-          customer_id?: string | null
           id?: string
           onboarding_completed?: boolean | null
           stripe_customer_id?: string | null
@@ -3171,6 +3224,7 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -3913,7 +3967,36 @@ export type Database = {
           user_id?: string | null
           user_is_admin?: boolean | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_special_events_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "fk_special_events_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_special_events_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_special_events_restaurant"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_levels: {
         Row: {
@@ -4091,6 +4174,30 @@ export type Database = {
         }
         Relationships: []
       }
+      system_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string | null
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
       table_availability_status: {
         Row: {
           reservation_date: string
@@ -4136,10 +4243,13 @@ export type Database = {
           id: string
           is_active: boolean
           is_preferred: boolean
+          max_party_size: number | null
+          min_party_size: number
+          name: string
           priority: number
+          restaurant_id: string | null
           restaurant_location_id: string | null
-          table_a_id: string | null
-          table_b_id: string | null
+          table_ids: string[]
           updated_at: string
         }
         Insert: {
@@ -4147,10 +4257,13 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_preferred?: boolean
+          max_party_size?: number | null
+          min_party_size?: number
+          name: string
           priority?: number
+          restaurant_id?: string | null
           restaurant_location_id?: string | null
-          table_a_id?: string | null
-          table_b_id?: string | null
+          table_ids: string[]
           updated_at?: string
         }
         Update: {
@@ -4158,13 +4271,23 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_preferred?: boolean
+          max_party_size?: number | null
+          min_party_size?: number
+          name?: string
           priority?: number
+          restaurant_id?: string | null
           restaurant_location_id?: string | null
-          table_a_id?: string | null
-          table_b_id?: string | null
+          table_ids?: string[]
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "table_combinations_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "table_combinations_restaurant_location_id_fkey"
             columns: ["restaurant_location_id"]
@@ -4185,21 +4308,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_restaurants"
             referencedColumns: ["primary_location_id"]
-          },
-          {
-            foreignKeyName: "table_combinations_table_a_id_fkey"
-            columns: ["table_a_id"]
-            isOneToOne: false
-            referencedRelation: "tables"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "table_combinations_table_b_id_fkey"
-            columns: ["table_b_id"]
-            isOneToOne: false
-            referencedRelation: "tables"
-            referencedColumns: ["id"]
-          },
+          }
         ]
       }
       table_sections: {
@@ -4289,6 +4398,7 @@ export type Database = {
           location: string | null
           restaurant_id: string | null
           restaurant_location_id: string | null
+          section: string | null
           table_number: string
         }
         Insert: {
@@ -4299,6 +4409,7 @@ export type Database = {
           location?: string | null
           restaurant_id?: string | null
           restaurant_location_id?: string | null
+          section?: string | null
           table_number: string
         }
         Update: {
@@ -4309,6 +4420,7 @@ export type Database = {
           location?: string | null
           restaurant_id?: string | null
           restaurant_location_id?: string | null
+          section?: string | null
           table_number?: string
         }
         Relationships: [
@@ -4756,43 +4868,36 @@ export type Database = {
           assigned_at: string | null
           assigned_by: string | null
           created_at: string | null
-          user_id: string | null
           id: string
           restaurant_id: string | null
           role: string | null
           role_id: string | null
           updated_at: string | null
+          user_id: string | null
         }
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
           created_at?: string | null
-          user_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
           role_id?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
           assigned_at?: string | null
           assigned_by?: string | null
           created_at?: string | null
-          user_id?: string | null
           id?: string
           restaurant_id?: string | null
           role?: string | null
           role_id?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "fk_user_roles_user_id"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "fk_user_roles_restaurant"
             columns: ["restaurant_id"]
@@ -4826,6 +4931,91 @@ export type Database = {
             columns: ["role_id"]
             isOneToOne: false
             referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waitlist: {
+        Row: {
+          customer_id: string | null
+          id: string
+          join_time: string | null
+          notes: string | null
+          notification_sent: boolean | null
+          party_size: number
+          phone_number: string | null
+          quoted_wait_time: number | null
+          restaurant_id: string | null
+          seated_time: string | null
+          status: string
+        }
+        Insert: {
+          customer_id?: string | null
+          id?: string
+          join_time?: string | null
+          notes?: string | null
+          notification_sent?: boolean | null
+          party_size: number
+          phone_number?: string | null
+          quoted_wait_time?: number | null
+          restaurant_id?: string | null
+          seated_time?: string | null
+          status: string
+        }
+        Update: {
+          customer_id?: string | null
+          id?: string
+          join_time?: string | null
+          notes?: string | null
+          notification_sent?: boolean | null
+          party_size?: number
+          phone_number?: string | null
+          quoted_wait_time?: number | null
+          restaurant_id?: string | null
+          seated_time?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "waitlist_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
             referencedColumns: ["id"]
           },
         ]
@@ -4952,33 +5142,20 @@ export type Database = {
       }
       user_roles_unified: {
         Row: {
-          assigned_at: string | null
-          assigned_by: string | null
-          customer_id: string | null
+          created_at: string | null
           email: string | null
           first_name: string | null
           id: string | null
+          is_active: boolean | null
+          last_login: string | null
           last_name: string | null
           restaurant_id: string | null
           role: string | null
           role_id: string | null
+          updated_at: string | null
           user_id: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "fk_user_roles_customer_id"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_user_roles_customer_id"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "fk_user_roles_restaurant"
             columns: ["restaurant_id"]
@@ -5012,6 +5189,13 @@ export type Database = {
             columns: ["role_id"]
             isOneToOne: false
             referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5218,13 +5402,31 @@ export type Database = {
         Args: { function_name: string; function_schema?: string }
         Returns: boolean
       }
+      audit_booking_changes: {
+        Args: {
+          p_booking_id: string
+          p_change_type: string
+          p_changed_by: string
+          p_new_data: Json
+          p_old_data: Json
+        }
+        Returns: undefined
+      }
       authorize: { Args: { requested_permission: string }; Returns: boolean }
+      auto_confirm_booking: {
+        Args: { p_booking_id: string }
+        Returns: undefined
+      }
       calculate_dynamic_capacity: {
         Args: { restaurant_id_param: string; target_time: string }
         Returns: number
       }
       calculate_dynamic_capacity_wrapper: {
         Args: { restaurant_id_param: string; target_time: string }
+        Returns: number
+      }
+      calculate_restaurant_rating: {
+        Args: { p_restaurant_id: string }
         Returns: number
       }
       can_access_restaurant: {
@@ -5258,7 +5460,26 @@ export type Database = {
             }
             Returns: boolean
           }
+      can_manage_target_role: {
+        Args: { new_role: string; target_customer_id: string }
+        Returns: boolean
+      }
+      can_manage_target_role_impl: {
+        Args: { new_role: string; target_user_id: string }
+        Returns: boolean
+      }
       can_view_all_reservations: { Args: never; Returns: boolean }
+      can_view_all_roles: { Args: never; Returns: boolean }
+      cancel_overlapping_reservations: {
+        Args: {
+          b_estimated_duration: unknown
+          b_reservation_date: string
+          b_reservation_time: string
+          p_booking_id: string
+          v_table_ids: string[]
+        }
+        Returns: undefined
+      }
       check_can_manage_user_roles:
         | {
             Args: {
@@ -5281,6 +5502,30 @@ export type Database = {
         Returns: boolean
       }
       check_rls_enabled: { Args: { table_name: string }; Returns: boolean }
+      check_table_availability:
+        | {
+            Args: {
+              p_duration: unknown
+              p_reservation_date: string
+              p_reservation_time: string
+              p_restaurant_id: string
+              p_table_id: string
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              duration?: unknown
+              party_size: number
+              reservation_date: string
+              reservation_time: string
+              restaurant_id: string
+            }
+            Returns: {
+              capacity: number
+              table_id: string
+            }[]
+          }
       check_tenant_resource_limits: {
         Args: {
           current_usage: number
@@ -5408,6 +5653,28 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
+      find_available_time_slots:
+        | {
+            Args: {
+              p_date: string
+              p_party_size: number
+              p_restaurant_id: string
+            }
+            Returns: {
+              time_slot: string
+            }[]
+          }
+        | {
+            Args: {
+              party_size: number
+              restaurant_id: string
+              search_date: string
+            }
+            Returns: {
+              available_tables: Json
+              available_time: string
+            }[]
+          }
       fix_function_search_path: {
         Args: { function_name: string; function_schema?: string }
         Returns: boolean
@@ -5453,31 +5720,41 @@ export type Database = {
               table_number: string
             }[]
           }
-      get_available_tables_enhanced:
-        | {
-            Args: { p_location_id: string; p_party_size: number }
-            Returns: {
-              combination_id: string
-              is_preferred: boolean
-              table_id: string
-              total_capacity: number
-            }[]
-          }
-        | {
-            Args: {
-              p_duration_minutes?: number
-              p_location_id: string
-              p_party_size: number
-              p_reservation_date: string
-              p_reservation_time: string
-            }
-            Returns: {
-              combination_id: string
-              is_preferred: boolean
-              table_id: string
-              total_capacity: number
-            }[]
-          }
+      get_available_tables_enhanced: {
+        Args: {
+          p_duration_minutes?: number
+          p_location_id: string
+          p_party_size: number
+          p_reservation_date: string
+          p_reservation_time: string
+        }
+        Returns: {
+          capacity: number
+          combination_id: string
+          id: string
+          is_preferred: boolean
+          section: string
+          table_number: string
+        }[]
+      }
+      get_available_tables_enhanced_v2: {
+        Args: {
+          p_date: string
+          p_duration_minutes?: number
+          p_party_size: number
+          p_preferred_section?: string
+          p_restaurant_id: string
+          p_time: string
+        }
+        Returns: {
+          combination_id: string
+          is_preferred: boolean
+          section: string
+          table_id: string
+          table_number: string
+          total_capacity: number
+        }[]
+      }
       get_current_user_role: { Args: never; Returns: string }
       get_partner_subscription_status: {
         Args: { partner_user_id: string }
@@ -5646,7 +5923,7 @@ export type Database = {
         Args: { p_user_uuid: string }
         Returns: number
       }
-      get_user_highest_role: { Args: { _customer_id: string }; Returns: string }
+      get_user_highest_role: { Args: { _user_id: string }; Returns: string }
       get_user_restaurant_roles: {
         Args: { user_uuid: string }
         Returns: {
@@ -5658,6 +5935,10 @@ export type Database = {
         | { Args: never; Returns: string }
         | { Args: { user_id: string }; Returns: string }
       get_user_role_v2: { Args: { p_user_id?: string }; Returns: string }
+      handle_booking_conflicts: {
+        Args: { p_booking_id: string }
+        Returns: undefined
+      }
       has_menu_category_permission: { Args: never; Returns: boolean }
       has_role: {
         Args: { _customer_id: string; _role: string }
@@ -5692,6 +5973,10 @@ export type Database = {
       is_restaurant_admin:
         | { Args: { p_restaurant: string; p_user: string }; Returns: boolean }
         | { Args: { restaurant_id: string }; Returns: boolean }
+      is_restaurant_owner: {
+        Args: { target_restaurant_id: string }
+        Returns: boolean
+      }
       is_staff: { Args: never; Returns: boolean }
       join_waitlist: {
         Args: {
@@ -5713,6 +5998,21 @@ export type Database = {
           table_name: string
         }[]
       }
+      manage_waitlist:
+        | { Args: { p_restaurant_id: string }; Returns: undefined }
+        | {
+            Args: {
+              needed_capacity: number
+              restaurant_id: string
+              within_minutes?: number
+            }
+            Returns: {
+              customer_id: string
+              party_size: number
+              wait_duration: number
+              waitlist_id: string
+            }[]
+          }
       mark_notifications_read: {
         Args: { p_user_uuid: string }
         Returns: number
@@ -5759,6 +6059,16 @@ export type Database = {
           status_level: string
           total_functions: number
         }[]
+      }
+      send_notifications: {
+        Args: {
+          p_data: Json
+          p_message: string
+          p_title: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
       }
       sync_user_role_data: { Args: never; Returns: undefined }
       sync_user_roles: { Args: { p_user_id: string }; Returns: undefined }

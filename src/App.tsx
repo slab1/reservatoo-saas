@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/Header";
@@ -8,6 +9,7 @@ import { PaymentProvider } from "@/components/payment/PaymentProvider";
 import NotificationSystem from '@/components/notifications/NotificationSystem';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
+import { initGA, logPageView } from "@/utils/analytics";
 
 // Import pages
 import Index from "@/pages/Index";
@@ -74,6 +76,14 @@ const queryClient = new QueryClient({
 
 function AppContent() {
   const location = useLocation();
+
+  useEffect(() => {
+    initGA();
+  }, []);
+
+  useEffect(() => {
+    logPageView();
+  }, [location]);
 
   // Hide header on admin pages since they have their own sidebar layout
   const hideHeader = location.pathname.startsWith('/admin') ||

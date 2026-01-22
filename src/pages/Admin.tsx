@@ -25,6 +25,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SystemConfig } from '@/components/admin/SystemConfig';
 import { TestingPanel } from '@/components/admin/TestingPanel';
 import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
+import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -163,15 +164,7 @@ export default function Admin() {
 
       case 'database':
         return canManageDatabase ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Database Setup</CardTitle>
-              <CardDescription>Initialize database with sample data</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-muted-foreground">Database management tools have been removed for production.</div>
-            </CardContent>
-          </Card>
+          <DatabaseManager />
         ) : (
           <Card>
             <CardHeader>

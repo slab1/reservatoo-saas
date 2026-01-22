@@ -70,6 +70,8 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     end_date: new Date(),
   });
 
+  const [selectedPromotionForQr, setSelectedPromotionForQr] = useState<Promotion | null>(null);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -546,7 +548,11 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
                     {promotion.status === "active" ? "Deactivate" : "Activate"}
                   </Button>
                   
-                  <Button size="sm" variant="outline">
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => setSelectedPromotionForQr(promotion)}
+                  >
                     <QrCode className="h-3 w-3 mr-1" />
                     QR Code
                   </Button>
@@ -556,6 +562,51 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
           ))
         )}
       </div>
+
+      <Dialog open={!!selectedPromotionForQr} onOpenChange={(open) => !open && setSelectedPromotionForQr(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Promotion QR Code</DialogTitle>
+            <DialogDescription>
+              Customers can scan this code to redeem the promotion.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center space-y-4 py-4">
+            <div className="bg-white p-4 rounded-lg shadow-sm border">
+              {selectedPromotionForQr && (
+                <img 
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(selectedPromotionForQr.promo_code || selectedPromotionForQr.id)}`}
+                  alt="Promotion QR Code"
+                  className="w-48 h-48"
+                />
+              )}
+            </div>
+            <div className="text-center">
+              <p className="font-bold text-lg">{selectedPromotionForQr?.title}</p>
+              <p className="text-sm text-muted-foreground font-mono">
+                Code: {selectedPromotionForQr?.promo_code || "N/A"}
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-center">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (selectedPromotionForQr) {
+                  const url = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(selectedPromotionForQr.promo_code || selectedPromotionForQr.id)}`;
+                  window.open(url, '_blank');
+                }
+              }}
+            >
+              Download QR Code
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setSelectedPromotionForQr(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -9,6 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import { 
   MessageSquare, 
   Share2, 
@@ -31,9 +34,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { 
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
+
+const postSchema = z.object({
+  content: z.string().min(1, "Post content is required").max(280, "Content must be less than 280 characters"),
+  platform: z.string().min(1, "Platform is required"),
+  schedule_time: z.string().optional(),
+  image_url: z.string().url("Invalid image URL").optional().or(z.literal("")),
+});
+
+type PostFormValues = z.infer<typeof postSchema>;
 
 interface SocialPost {
   id: string;
@@ -53,15 +73,19 @@ interface SocialPost {
 export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<SocialPost | null>(null);
-  const [postData, setPostData] = useState({
-    content: "",
-    platform: "instagram",
-    schedule_time: "",
-    image_url: "",
-  });
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const form = useForm<PostFormValues>({
+    resolver: zodResolver(postSchema),
+    defaultValues: {
+      content: "",
+      platform: "instagram",
+      schedule_time: "",
+      image_url: "",
+    },
+  });
 
   // Fetch posts from database
   const { data: socialPosts, isLoading } = useQuery({
@@ -80,7 +104,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
 
   // Create post mutation
   const createPostMutation = useMutation({
-    mutationFn: async (newPost: typeof postData) => {
+    mutationFn: async (newPost: PostFormValues) => {
       const { data, error } = await (supabase as any)
         .from("social_media_posts")
         .insert({
@@ -102,7 +126,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
       queryClient.invalidateQueries({ queryKey: ["social-posts", restaurantId] });
       toast({ title: "Post created successfully!" });
       setIsCreatePostOpen(false);
-      resetForm();
+      form.reset();
     },
     onError: (error: any) => {
       toast({ title: "Failed to create post", description: error.message, variant: "destructive" });
@@ -111,10 +135,16 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
 
   // Update post mutation
   const updatePostMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<SocialPost> & { id: string }) => {
+    mutationFn: async ({ id, ...updates }: PostFormValues & { id: string }) => {
       const { data, error } = await (supabase as any)
         .from("social_media_posts")
-        .update(updates)
+        .update({
+          content: updates.content,
+          platform: updates.platform,
+          image_url: updates.image_url || null,
+          scheduled_at: updates.schedule_time || null,
+          status: updates.schedule_time ? "scheduled" : "published",
+        })
         .eq("id", id)
         .select()
         .single();
@@ -126,14 +156,14 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
       queryClient.invalidateQueries({ queryKey: ["social-posts", restaurantId] });
       toast({ title: "Post updated successfully!" });
       setEditingPost(null);
-      resetForm();
+      setIsCreatePostOpen(false);
+      form.reset();
     },
     onError: (error: any) => {
       toast({ title: "Failed to update post", description: error.message, variant: "destructive" });
     },
   });
 
-  // Delete post mutation
   const deletePostMutation = useMutation({
     mutationFn: async (postId: string) => {
       const { error } = await (supabase as any)
@@ -152,43 +182,23 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
     },
   });
 
-  const resetForm = () => {
-    setPostData({
-      content: "",
-      platform: "instagram",
-      schedule_time: "",
-      image_url: "",
-    });
-  };
-
-  const handleCreatePost = () => {
-    if (!postData.content.trim()) {
-      toast({ title: "Please add content to your post", variant: "destructive" });
-      return;
+  const onSubmit = (values: PostFormValues) => {
+    if (editingPost) {
+      updatePostMutation.mutate({ id: editingPost.id, ...values });
+    } else {
+      createPostMutation.mutate(values);
     }
-    createPostMutation.mutate(postData);
   };
 
   const handleEditPost = (post: SocialPost) => {
     setEditingPost(post);
-    setPostData({
+    form.reset({
       content: post.content,
       platform: post.platform,
       schedule_time: post.scheduled_at || "",
       image_url: post.image_url || "",
     });
     setIsCreatePostOpen(true);
-  };
-
-  const handleSaveEdit = () => {
-    if (!editingPost) return;
-    updatePostMutation.mutate({
-      id: editingPost.id,
-      content: postData.content,
-      platform: postData.platform,
-      image_url: postData.image_url || null,
-      scheduled_at: postData.schedule_time || null,
-    });
   };
 
   const handleDeletePost = (postId: string) => {
@@ -277,7 +287,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
           setIsCreatePostOpen(open);
           if (!open) {
             setEditingPost(null);
-            resetForm();
+            form.reset();
           }
         }}>
           <DialogTrigger asChild>
@@ -294,80 +304,111 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
               </DialogDescription>
             </DialogHeader>
             
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="platform">Platform</Label>
-                <Select
-                  value={postData.platform}
-                  onValueChange={(value) => setPostData(prev => ({ ...prev, platform: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="instagram">📷 Instagram</SelectItem>
-                    <SelectItem value="facebook">📘 Facebook</SelectItem>
-                    <SelectItem value="tiktok">🎵 TikTok</SelectItem>
-                    <SelectItem value="twitter">🐦 Twitter</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="content">Post Content</Label>
-                <Textarea
-                  id="content"
-                  value={postData.content}
-                  onChange={(e) => setPostData(prev => ({ ...prev, content: e.target.value }))}
-                  placeholder="What's happening at your restaurant today?"
-                  rows={4}
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="platform"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Platform</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a platform" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="instagram">📷 Instagram</SelectItem>
+                          <SelectItem value="facebook">📘 Facebook</SelectItem>
+                          <SelectItem value="tiktok">🎵 TikTok</SelectItem>
+                          <SelectItem value="twitter">🐦 Twitter</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <p className="text-sm text-muted-foreground">
-                  {postData.content.length}/280 characters
-                </p>
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="image_url">Image URL (Optional)</Label>
-                <Input
-                  id="image_url"
-                  value={postData.image_url}
-                  onChange={(e) => setPostData(prev => ({ ...prev, image_url: e.target.value }))}
-                  placeholder="https://example.com/image.jpg"
+                <FormField
+                  control={form.control}
+                  name="content"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Post Content</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder="What's happening at your restaurant today?"
+                          rows={4}
+                        />
+                      </FormControl>
+                      <div className="flex justify-between">
+                        <FormMessage />
+                        <p className="text-sm text-muted-foreground">
+                          {field.value.length}/280 characters
+                        </p>
+                      </div>
+                    </FormItem>
+                  )}
                 />
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="schedule_time">Schedule Time (Optional)</Label>
-                <Input
-                  id="schedule_time"
-                  type="datetime-local"
-                  value={postData.schedule_time}
-                  onChange={(e) => setPostData(prev => ({ ...prev, schedule_time: e.target.value }))}
+                <FormField
+                  control={form.control}
+                  name="image_url"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Image URL (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="https://example.com/image.jpg"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
-            </div>
 
-            <DialogFooter>
-              <Button variant="outline" onClick={() => {
-                setIsCreatePostOpen(false);
-                setEditingPost(null);
-                resetForm();
-              }}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={editingPost ? handleSaveEdit : handleCreatePost}
-                disabled={createPostMutation.isPending || updatePostMutation.isPending}
-              >
-                {createPostMutation.isPending || updatePostMutation.isPending 
-                  ? "Saving..." 
-                  : editingPost 
-                    ? "Save Changes" 
-                    : postData.schedule_time ? "Schedule Post" : "Post Now"
-                }
-              </Button>
-            </DialogFooter>
+                <FormField
+                  control={form.control}
+                  name="schedule_time"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Schedule Time (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="datetime-local"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button variant="outline" type="button" onClick={() => {
+                    setIsCreatePostOpen(false);
+                    setEditingPost(null);
+                    form.reset();
+                  }}>
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit"
+                    disabled={createPostMutation.isPending || updatePostMutation.isPending}
+                  >
+                    {createPostMutation.isPending || updatePostMutation.isPending 
+                      ? "Saving..." 
+                      : editingPost 
+                        ? "Save Changes" 
+                        : form.watch("schedule_time") ? "Schedule Post" : "Post Now"
+                    }
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
           </DialogContent>
         </Dialog>
       </div>

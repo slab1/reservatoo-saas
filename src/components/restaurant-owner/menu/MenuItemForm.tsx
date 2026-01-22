@@ -49,6 +49,10 @@ export function MenuItemForm({
   const [price, setPrice] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [isAvailable, setIsAvailable] = useState(true);
+  const [preparationTime, setPreparationTime] = useState<string>('');
+  const [dietaryTags, setDietaryTags] = useState<string>('');
+  const [allergens, setAllergens] = useState<string>('');
+  const [sortOrder, setSortOrder] = useState('0');
   const [imageUrl, setImageUrl] = useState<string>('');
   const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -64,6 +68,10 @@ export function MenuItemForm({
       setPrice(menuItem.price?.toString() || '');
       setCategoryId(menuItem.category_id || '');
       setIsAvailable(menuItem.is_available ?? true);
+      setPreparationTime(menuItem.preparation_time?.toString() || '');
+      setDietaryTags(menuItem.dietary_tags?.join(', ') || '');
+      setAllergens(menuItem.allergens?.join(', ') || '');
+      setSortOrder(menuItem.sort_order?.toString() || '0');
       setImageUrl(menuItem.image_url || '');
       setLocalImageUrl(menuItem.image_url || null);
     } else {
@@ -77,6 +85,10 @@ export function MenuItemForm({
     setPrice('');
     setCategoryId('');
     setIsAvailable(true);
+    setPreparationTime('');
+    setDietaryTags('');
+    setAllergens('');
+    setSortOrder('0');
     setImageUrl('');
     setLocalImageUrl(null);
     setFile(null);
@@ -146,6 +158,10 @@ export function MenuItemForm({
         price: parseFloat(price),
         category_id: categoryId || undefined,
         is_available: isAvailable,
+        preparation_time: preparationTime ? parseInt(preparationTime) : undefined,
+        dietary_tags: dietaryTags ? dietaryTags.split(',').map(t => t.trim()) : undefined,
+        allergens: allergens ? allergens.split(',').map(t => t.trim()) : undefined,
+        sort_order: parseInt(sortOrder) || 0,
         image_url: finalImageUrl || undefined,
         restaurant_id: restaurantId
       };
@@ -226,7 +242,19 @@ export function MenuItemForm({
                 />
               </div>
             </div>
-            
+            <div className="grid gap-2">
+              <Label htmlFor="preparation_time">Prep Time (min)</Label>
+              <Input
+                id="preparation_time"
+                type="number"
+                value={preparationTime}
+                onChange={(e) => setPreparationTime(e.target.value)}
+                placeholder="15"
+              />
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
               <Label htmlFor="category">Category</Label>
               <Select value={categoryId || '_uncategorized_'} onValueChange={(value) => setCategoryId(value === '_uncategorized_' ? '' : value)}>
@@ -243,6 +271,36 @@ export function MenuItemForm({
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sort_order">Sort Order</Label>
+              <Input
+                id="sort_order"
+                type="number"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="dietary_tags">Dietary Tags (comma separated)</Label>
+            <Input
+              id="dietary_tags"
+              value={dietaryTags}
+              onChange={(e) => setDietaryTags(e.target.value)}
+              placeholder="Vegan, Gluten-free, Spicy"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="allergens">Allergens (comma separated)</Label>
+            <Input
+              id="allergens"
+              value={allergens}
+              onChange={(e) => setAllergens(e.target.value)}
+              placeholder="Nuts, Dairy, Shellfish"
+            />
           </div>
           
           <div className="flex items-center gap-2">
@@ -251,7 +309,7 @@ export function MenuItemForm({
               checked={isAvailable}
               onCheckedChange={setIsAvailable}
             />
-            <Label htmlFor="available">Available for order</Label>
+            <Label htmlFor="available">Available for ordering</Label>
           </div>
           
           <div className="grid gap-2">

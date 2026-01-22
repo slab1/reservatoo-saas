@@ -10,7 +10,7 @@ import {
   Clock,
   DollarSign
 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { format, subMonths, startOfMonth, endOfMonth } from "date-fns";
 
 interface CustomerInsightsData {
@@ -366,13 +366,20 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={insights?.marketingGrowth}>
-              <CartesianGrid strokeDasharray="3 3" />
+            <LineChart data={insights?.marketingGrowth}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="month" />
               <YAxis />
               <Tooltip />
-              <Bar dataKey="subscribers" fill="hsl(var(--accent))" />
-            </BarChart>
+              <Line 
+                type="monotone" 
+                dataKey="subscribers" 
+                stroke="hsl(var(--primary))" 
+                strokeWidth={2}
+                dot={{ r: 4 }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
           </ResponsiveContainer>
         </CardContent>
       </Card>

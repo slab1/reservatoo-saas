@@ -34,7 +34,7 @@ export const menuCategoryApi = {
     }
   },
   
-  create: async (category: { name: string, description?: string }) => {
+  create: async (category: Omit<MenuCategory, "id" | "created_at" | "updated_at" | "items" | "menu_items">) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
@@ -50,7 +50,7 @@ export const menuCategoryApi = {
     }
   },
   
-  update: async (id: string, updates: { name?: string, description?: string }) => {
+  update: async (id: string, updates: Partial<MenuCategory>) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")

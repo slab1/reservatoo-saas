@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -89,6 +90,9 @@ export default function RestaurantDetails() {
   if (!restaurant) {
     return (
       <main className="container mx-auto py-20 px-4">
+        <Helmet>
+          <title>Restaurant Not Found | Reservatoo</title>
+        </Helmet>
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-4">
             <div className="inline-flex items-center justify-center p-4 bg-muted rounded-full mb-4">
@@ -158,6 +162,13 @@ export default function RestaurantDetails() {
 
   return (
     <main className="container mx-auto py-6 px-4">
+      <Helmet>
+        <title>{`${name} | ${cuisine || 'Restaurant'} | Reservatoo`}</title>
+        <meta name="description" content={description || `Book a table at ${name}. ${cuisine} cuisine.`} />
+        <meta property="og:title" content={`${name} - Reserve Now`} />
+        <meta property="og:description" content={description} />
+        {image_url && <meta property="og:image" content={image_url} />}
+      </Helmet>
       {/* Hero section */}
       <div className="relative h-[400px] md:h-[500px] w-full rounded-2xl overflow-hidden mb-8 shadow-xl">
         <OptimizedImage

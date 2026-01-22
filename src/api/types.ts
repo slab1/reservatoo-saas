@@ -293,8 +293,10 @@ export interface MenuItem {
   category_id?: string;
   restaurant_id?: string;
   is_available: boolean;
-  is_seasonal?: boolean;
-  dietary_info?: string[]; // e.g., ['vegetarian', 'gluten-free', 'vegan']
+  sort_order?: number;
+  preparation_time?: number;
+  dietary_tags?: string[];
+  allergens?: string[];
   created_at: string;
   updated_at: string;
   category?: MenuCategory;
@@ -304,6 +306,9 @@ export interface MenuCategory {
   id: string;
   name: string;
   description?: string;
+  restaurant_id?: string;
+  is_active?: boolean;
+  sort_order?: number;
   created_at: string;
   updated_at: string;
   items?: MenuItem[];

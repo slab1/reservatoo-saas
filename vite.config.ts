@@ -27,8 +27,9 @@ export default defineConfig(({ mode }) => ({
           charts: ['recharts']
         },
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name.endsWith('.css')) return 'assets/css/[name]-[hash][extname]';
-          if (/\.(png|jpe?g|gif|svg|webp|avif)$/.test(assetInfo.name)) {
+           const name = assetInfo.name || '';
+          if (name.endsWith('.css')) return 'assets/css/[name]-[hash][extname]';
+          if (/\.(png|jpe?g|gif|svg|webp|avif)$/.test(name)) {
             return 'assets/images/[name]-[hash][extname]';
           }
           return 'assets/[name]-[hash][extname]';

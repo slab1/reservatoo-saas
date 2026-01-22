@@ -33,12 +33,7 @@ export function useDashboardData(user: User | null) {
   const [totalLocations, setTotalLocations] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadDashboardData();
-    }
-  }, [user, loadDashboardData]);
-
+ 
   const loadDashboardData = useCallback(async () => {
     try {
       if (!user) return;
@@ -108,6 +103,13 @@ export function useDashboardData(user: User | null) {
       setIsLoading(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      loadDashboardData();
+    }
+  }, [user, loadDashboardData]);
+
 
   return {
     restaurants,

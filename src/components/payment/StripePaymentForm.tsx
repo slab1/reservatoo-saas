@@ -66,7 +66,7 @@ export function StripePaymentForm({
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('customer_id', (await supabase.auth.getUser()).data.user?.id)
+        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
         .eq('provider', 'stripe')
         .order('is_default', { ascending: false });
 
@@ -216,7 +216,7 @@ export function StripePaymentForm({
       const { error } = await supabase
         .from('payment_methods')
         .insert({
-          customer_id: user.id,
+          user_id: user.id,
           type: 'card',
           provider: 'stripe',
           provider_payment_method_id: paymentMethod.id,
@@ -244,7 +244,7 @@ export function StripePaymentForm({
         .from('payments')
         .insert({
           reservation_id: reservationId,
-          customer_id: user.id,
+          user_id: user.id,
           restaurant_id: restaurantId,
           amount: amount,
           currency: currency,

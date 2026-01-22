@@ -255,11 +255,24 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
                       <DropdownMenuContent>
                         <DropdownMenuItem
                           onClick={async () => {
-                            let profile = await staffApi.getById(member.id);
-                            if (!('address' in profile)) {
-                              profile = { ...profile, address: "" };
-                            }
-                            setSelectedStaff(profile as StaffProfile);
+                            const profile = await staffApi.getById(member.id);
+                            // Cast to StaffProfile, filling in required fields
+                            const staffProfile: StaffProfile = {
+                              id: member.id,
+                              user_id: member.user_id,
+                              restaurant_id: member.restaurant_id,
+                              staff_role: member.role || 'other',
+                              employment_status: member.is_active ? 'active' : 'inactive',
+                              hire_date: member.created_at || new Date().toISOString(),
+                              first_name: member.profiles?.first_name || '',
+                              last_name: member.profiles?.last_name || '',
+                              email: member.profiles?.email || '',
+                              phone: (profile as any)?.phone || '',
+                              is_active: member.is_active,
+                              created_at: member.created_at,
+                              updated_at: member.updated_at,
+                            };
+                            setSelectedStaff(staffProfile);
                           }}
                         >
                           <Eye className="h-4 w-4 mr-2" />
