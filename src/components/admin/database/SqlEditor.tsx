@@ -82,92 +82,90 @@ export function SqlEditor() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          <Button 
-            variant={activeTab === 'editor' ? 'secondary' : 'ghost'} 
-            onClick={() => setActiveTab('editor')}
-            size="sm"
-          >
-            SQL Editor
-          </Button>
-          <Button 
-            variant={activeTab === 'builder' ? 'secondary' : 'ghost'} 
-            onClick={() => setActiveTab('builder')}
-            size="sm"
-          >
-            Query Builder
-          </Button>
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            <Button 
+              variant={activeTab === 'editor' ? 'secondary' : 'ghost'} 
+              onClick={() => setActiveTab('editor')}
+              size="sm"
+            >
+              SQL Editor
+            </Button>
+            <Button 
+              variant={activeTab === 'builder' ? 'secondary' : 'ghost'} 
+              onClick={() => setActiveTab('builder')}
+              size="sm"
+            >
+              Query Builder
+            </Button>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={clearEditor}>
+              <Trash2 className="h-4 w-4 mr-2" /> Clear
+            </Button>
+            <Button size="sm" onClick={executeSql} disabled={isLoading || !sql.trim()}>
+              <Play className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+              Run Query
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={clearEditor}>
-            <Trash2 className="h-4 w-4 mr-2" /> Clear
-          </Button>
-          <Button size="sm" onClick={executeSql} disabled={isLoading || !sql.trim()}>
-            <Play className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-            Run Query
-          </Button>
-        </div>
-      </div>
 
-      <Card className="min-h-[400px]">
-        <CardContent className="p-0">
-          {activeTab === 'editor' ? (
-            <textarea
-              value={sql}
-              onChange={(e) => setSql(e.target.value)}
-              className="w-full h-[400px] p-4 font-mono text-sm bg-muted/30 focus:outline-none resize-none"
-              placeholder="SELECT * FROM table_name..."
-            />
-          ) : (
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>Table</Label>
-                  <Input 
-                    value={qbTable}
-                    onChange={(e) => setQbTable(e.target.value)}
-                    placeholder="table_name"
-                  />
+        <Card className="min-h-[400px]">
+          <CardContent className="p-0">
+            {activeTab === 'editor' ? (
+              <textarea
+                value={sql}
+                onChange={(e) => setSql(e.target.value)}
+                className="w-full h-[400px] p-4 font-mono text-sm bg-muted/30 focus:outline-none resize-none"
+                placeholder="SELECT * FROM table_name..."
+              />
+            ) : (
+              <div className="p-6 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Table</Label>
+                    <Input 
+                      value={qbTable}
+                      onChange={(e) => setQbTable(e.target.value)}
+                      placeholder="table_name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Columns (comma separated)</Label>
+                    <Input 
+                      value={qbColumns}
+                      onChange={(e) => setQbColumns(e.target.value)}
+                      placeholder="*, id, name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Limit</Label>
+                    <Input 
+                      type="number"
+                      value={qbLimit}
+                      onChange={(e) => setQbLimit(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Columns (comma separated)</Label>
-                  <Input 
-                    value={qbColumns}
-                    onChange={(e) => setQbColumns(e.target.value)}
-                    placeholder="*, id, name"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Limit</Label>
-                  <Input 
-                    type="number"
-                    value={qbLimit}
-                    onChange={(e) => setQbLimit(e.target.value)}
-                  />
-                </div>
+                <Button onClick={generateFromBuilder} className="w-full">
+                  Generate SQL & Switch to Editor
+                </Button>
               </div>
-              <Button onClick={generateFromBuilder} className="w-full">
-                Generate SQL & Switch to Editor
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
 
-      <div className="space-y-4">
-            
-            {error && (
-              <Alert variant="destructive" className="mt-4">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription className="font-mono text-xs">
-                  {error}
-                </AlertDescription>
-                {error.includes('exec_sql') && (
-                  <div className="mt-2 p-2 bg-destructive/10 rounded border border-destructive/20">
-                    <p className="text-xs mb-1">To enable this, run this SQL in Supabase Dashboard:</p>
-                    <pre className="text-[10px] bg-black/20 p-2 rounded overflow-x-auto">
+        {error && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription className="font-mono text-xs">
+              {error}
+            </AlertDescription>
+            {error.includes('exec_sql') && (
+              <div className="mt-2 p-2 bg-destructive/10 rounded border border-destructive/20">
+                <p className="text-xs mb-1">To enable this, run this SQL in Supabase Dashboard:</p>
+                <pre className="text-[10px] bg-black/20 p-2 rounded overflow-x-auto">
 {`CREATE OR REPLACE FUNCTION exec_sql(sql_query text)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -180,13 +178,11 @@ BEGIN
   RETURN result;
 END;
 $$;`}
-                    </pre>
-                  </div>
-                )}
-              </Alert>
+                </pre>
+              </div>
             )}
-          </CardContent>
-        </Card>
+          </Alert>
+        )}
 
         <Card>
           <CardHeader>
