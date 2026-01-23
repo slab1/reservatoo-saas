@@ -176,7 +176,12 @@ AS $$
 DECLARE
   result jsonb;
 BEGIN
-  EXECUTE 'SELECT jsonb_agg(t) FROM (' || sql_query || ') t' INTO result;
+  IF sql_query ILIKE 'SELECT%' OR sql_query ILIKE 'WITH%' THEN
+    EXECUTE 'SELECT jsonb_agg(t) FROM (' || sql_query || ') t' INTO result;
+  ELSE
+    EXECUTE sql_query;
+    result := '{"status": "success"}'::jsonb;
+  END IF;
   RETURN result;
 END;
 $$;`}
@@ -185,8 +190,6 @@ $$;`}
                 )}
               </Alert>
             )}
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>
@@ -246,6 +249,7 @@ $$;`}
           </CardContent>
         </Card>
       </div>
+    </div>
 
       <div className="space-y-4">
         <Card>

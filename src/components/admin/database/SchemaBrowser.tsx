@@ -10,9 +10,11 @@ import {
   Database,
   Activity,
   Shield,
-  FileCode
+  FileCode,
+  Plus
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -53,66 +55,101 @@ export function SchemaBrowser() {
     }
   });
 
-  // In a real comprehensive system, we'd fetch this from information_schema
-  // For now, we'll use a mix of known tables and mock dynamic discovery
+  // Dynamic schema discovery
   const { data: schemaData, isLoading } = useQuery({
     queryKey: ['database-schema'],
     queryFn: async () => {
-      // Try to fetch table info from a hypothetical RPC or information_schema
-      // Since we might not have the RPC yet, we'll return a structured mock 
-      // based on the Database type we saw earlier
-      return {
-        tables: [
-          {
-            name: 'restaurants',
-            description: 'Core table for restaurant information',
-            columns: [
-              { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
-              { name: 'name', type: 'text', isPrimary: false, isNullable: false },
-              { name: 'address', type: 'text', isPrimary: false, isNullable: true },
-              { name: 'phone', type: 'text', isPrimary: false, isNullable: true },
-              { name: 'created_at', type: 'timestamp with time zone', isPrimary: false, isNullable: true },
-            ],
-            relationships: [
-              { column: 'id', references: 'menu_categories.restaurant_id', type: 'One-to-Many' }
-            ]
-          },
-          {
-            name: 'menu_items',
-            description: 'Individual dishes and products',
-            columns: [
-              { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
-              { name: 'category_id', type: 'uuid', isPrimary: false, isNullable: false },
-              { name: 'name', type: 'text', isPrimary: false, isNullable: false },
-              { name: 'price', type: 'numeric', isPrimary: false, isNullable: false },
-              { name: 'is_available', type: 'boolean', isPrimary: false, isNullable: false, default: 'true' },
-            ],
-            relationships: [
-              { column: 'category_id', references: 'menu_categories.id', type: 'Many-to-One' }
-            ]
-          },
-          {
-            name: 'audit_logs',
-            description: 'System-wide activity logging',
-            columns: [
-              { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
-              { name: 'table_name', type: 'text', isPrimary: false, isNullable: false },
-              { name: 'action', type: 'text', isPrimary: false, isNullable: false },
-              { name: 'old_values', type: 'jsonb', isPrimary: false, isNullable: true },
-              { name: 'new_values', type: 'jsonb', isPrimary: false, isNullable: true },
-              { name: 'user_id', type: 'uuid', isPrimary: false, isNullable: true },
-            ],
-            relationships: []
-          }
-        ],
-        functions: [
-          { name: 'calculate_restaurant_rating', args: 'p_restaurant_id uuid', returns: 'numeric' },
-          { name: 'check_table_availability', args: 'p_restaurant_id uuid, p_date date', returns: 'boolean' }
-        ],
-        procedures: [
-          { name: 'cleanup_audit_logs', args: 'retention_days integer' }
-        ]
-      };
+      try {
+        // Try to fetch real schema info if exec_sql exists
+        const { data: tablesData, error: tablesError } = await supabase.rpc('exec_sql', { 
+          sql_query: `
+            SELECT 
+              t.table_name as name,
+              (SELECT description FROM pg_description WHERE objoid = ('public.' || t.table_name)::regclass AND objsubid = 0) as description,
+              jsonb_agg(jsonb_build_object(
+                'name', c.column_name,
+                'type', c.data_type,
+                'isPrimary', (
+                  SELECT EXISTS (
+                    SELECT 1 FROM information_schema.key_column_usage kcu
+                    JOIN information_schema.table_constraints tc ON kcu.constraint_name = tc.constraint_name
+                    WHERE kcu.table_name = t.table_name AND kcu.column_name = c.column_name AND tc.constraint_type = 'PRIMARY KEY'
+                  )
+                ),
+                'isNullable', c.is_nullable = 'YES'
+              )) as columns
+            FROM information_schema.tables t
+            JOIN information_schema.columns c ON t.table_name = c.table_name
+            WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+            GROUP BY t.table_name;
+          `
+        });
+
+        if (tablesError) throw tablesError;
+        
+        return {
+          tables: (tablesData as any[]).map(t => ({
+            ...t,
+            relationships: [] // Relationships would need more complex SQL
+          })),
+          procedures: [],
+          functions: []
+        };
+      } catch (e) {
+        // Fallback to mock data if RPC fails
+        return {
+          tables: [
+            {
+              name: 'restaurants',
+              description: 'Core table for restaurant information',
+              columns: [
+                { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
+                { name: 'name', type: 'text', isPrimary: false, isNullable: false },
+                { name: 'address', type: 'text', isPrimary: false, isNullable: true },
+                { name: 'phone', type: 'text', isPrimary: false, isNullable: true },
+                { name: 'created_at', type: 'timestamp with time zone', isPrimary: false, isNullable: true },
+              ],
+              relationships: [
+                { column: 'id', references: 'menu_categories.restaurant_id', type: 'One-to-Many' }
+              ]
+            },
+            {
+              name: 'menu_items',
+              description: 'Individual dishes and products',
+              columns: [
+                { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
+                { name: 'category_id', type: 'uuid', isPrimary: false, isNullable: false },
+                { name: 'name', type: 'text', isPrimary: false, isNullable: false },
+                { name: 'price', type: 'numeric', isPrimary: false, isNullable: false },
+                { name: 'is_available', type: 'boolean', isPrimary: false, isNullable: false, default: 'true' },
+              ],
+              relationships: [
+                { column: 'category_id', references: 'menu_categories.id', type: 'Many-to-One' }
+              ]
+            },
+            {
+              name: 'audit_logs',
+              description: 'System-wide activity logging',
+              columns: [
+                { name: 'id', type: 'uuid', isPrimary: true, isNullable: false },
+                { name: 'table_name', type: 'text', isPrimary: false, isNullable: false },
+                { name: 'action', type: 'text', isPrimary: false, isNullable: false },
+                { name: 'old_values', type: 'jsonb', isPrimary: false, isNullable: true },
+                { name: 'new_values', type: 'jsonb', isPrimary: false, isNullable: true },
+                { name: 'user_id', type: 'uuid', isPrimary: false, isNullable: true },
+              ],
+              relationships: []
+            }
+          ],
+          functions: [
+            { name: 'calculate_restaurant_rating', args: 'p_restaurant_id uuid', returns: 'numeric' },
+            { name: 'check_table_availability', args: 'p_restaurant_id uuid, p_date date', returns: 'boolean' }
+          ],
+          procedures: [
+            { name: 'cleanup_audit_logs', args: 'retention_days integer' }
+          ]
+        };
+      }
     }
   });
 

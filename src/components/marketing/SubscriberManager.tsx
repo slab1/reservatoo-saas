@@ -183,7 +183,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
 
   const bulkActionMutation = useMutation({
     mutationFn: async ({ ids, action }: { ids: string[], action: 'delete' | 'activate' | 'deactivate' }) => {
-      let query = (supabase as any).from("marketing_subscribers");
+    const query = (supabase as any).from("marketing_subscribers");
       
       if (action === 'delete') {
         const { error } = await query.delete().in("id", ids);

@@ -142,6 +142,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           show: true
         },
         {
+          id: 'database',
+          label: 'Database',
+          icon: Database,
+          show: canManageDatabase
+        },
+        {
           id: 'locations',
           label: 'Locations',
           icon: MapPin,
@@ -212,12 +218,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       label: "System",
       items: [
-        {
-          id: 'database',
-          label: 'Database',
-          icon: Database,
-          show: canManageDatabase
-        },
         {
           id: 'audit-logs',
           label: 'Audit Logs',

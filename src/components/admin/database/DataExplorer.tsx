@@ -55,15 +55,24 @@ export function DataExplorer() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<any | null>(null);
 
-  // Tables list - in a real app, this would be dynamic
-  const tables = [
-    'restaurants', 
-    'menu_items', 
-    'menu_categories', 
-    'users', 
-    'reservations', 
-    'audit_logs'
-  ];
+  // Tables list - dynamic discovery
+  const { data: discoveredTables } = useQuery({
+    queryKey: ['discovered-tables'],
+    queryFn: async () => {
+      try {
+        const { data, error } = await supabase.rpc('exec_sql', { 
+          sql_query: "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;" 
+        });
+        if (error) throw error;
+        return (data as any[]).map(t => t.table_name);
+      } catch (e) {
+        // Fallback to core tables if RPC fails
+        return ['restaurants', 'menu_items', 'menu_categories', 'users', 'reservations', 'audit_logs'];
+      }
+    }
+  });
+
+  const tables = discoveredTables || ['restaurants', 'menu_items', 'menu_categories', 'users', 'reservations', 'audit_logs'];
 
   // Fetch data from the selected table
   const { data, isLoading, error, refetch } = useQuery({
