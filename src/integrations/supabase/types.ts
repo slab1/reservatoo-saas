@@ -1283,7 +1283,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
-          restaurant_id: string | null
+          restaurant_id: string
           sort_order: number | null
           updated_at: string | null
         }
@@ -1293,7 +1293,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
-          restaurant_id?: string | null
+          restaurant_id: string
           sort_order?: number | null
           updated_at?: string | null
         }
@@ -1303,7 +1303,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
-          restaurant_id?: string | null
+          restaurant_id?: string
           sort_order?: number | null
           updated_at?: string | null
         }
@@ -1394,7 +1394,7 @@ export type Database = {
           name: string
           preparation_time: number | null
           price: number
-          restaurant_id: string | null
+          restaurant_id: string
           sort_order: number | null
           updated_at: string | null
         }
@@ -1411,7 +1411,7 @@ export type Database = {
           name: string
           preparation_time?: number | null
           price: number
-          restaurant_id?: string | null
+          restaurant_id: string
           sort_order?: number | null
           updated_at?: string | null
         }
@@ -1428,7 +1428,7 @@ export type Database = {
           name?: string
           preparation_time?: number | null
           price?: number
-          restaurant_id?: string | null
+          restaurant_id?: string
           sort_order?: number | null
           updated_at?: string | null
         }
@@ -2819,10 +2819,11 @@ export type Database = {
           contact_info: Json | null
           created_at: string | null
           customer_id: string | null
-          estimated_duration: string | null
+          estimated_duration: unknown
           guest_count: number
           id: string
           party_size: number | null
+          payment_status: string | null
           reservation_date: string
           reservation_time: string
           restaurant_id: string | null
@@ -2830,6 +2831,7 @@ export type Database = {
           special_requests: string | null
           status: string | null
           table_id: string | null
+          total_amount: number | null
           updated_at: string | null
         }
         Insert: {
@@ -2838,10 +2840,11 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: string | null
+          estimated_duration?: unknown
           guest_count: number
           id?: string
           party_size?: number | null
+          payment_status?: string | null
           reservation_date: string
           reservation_time: string
           restaurant_id?: string | null
@@ -2849,6 +2852,7 @@ export type Database = {
           special_requests?: string | null
           status?: string | null
           table_id?: string | null
+          total_amount?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -2857,10 +2861,11 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: string | null
+          estimated_duration?: unknown
           guest_count?: number
           id?: string
           party_size?: number | null
+          payment_status?: string | null
           reservation_date?: string
           reservation_time?: string
           restaurant_id?: string | null
@@ -2868,6 +2873,7 @@ export type Database = {
           special_requests?: string | null
           status?: string | null
           table_id?: string | null
+          total_amount?: number | null
           updated_at?: string | null
         }
         Relationships: [
@@ -4243,13 +4249,10 @@ export type Database = {
           id: string
           is_active: boolean
           is_preferred: boolean
-          max_party_size: number | null
-          min_party_size: number
-          name: string
           priority: number
-          restaurant_id: string | null
           restaurant_location_id: string | null
-          table_ids: string[]
+          table_a_id: string | null
+          table_b_id: string | null
           updated_at: string
         }
         Insert: {
@@ -4257,13 +4260,10 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_preferred?: boolean
-          max_party_size?: number | null
-          min_party_size?: number
-          name: string
           priority?: number
-          restaurant_id?: string | null
           restaurant_location_id?: string | null
-          table_ids: string[]
+          table_a_id?: string | null
+          table_b_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -4271,23 +4271,13 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_preferred?: boolean
-          max_party_size?: number | null
-          min_party_size?: number
-          name?: string
           priority?: number
-          restaurant_id?: string | null
           restaurant_location_id?: string | null
-          table_ids?: string[]
+          table_a_id?: string | null
+          table_b_id?: string | null
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "table_combinations_restaurant_id_fkey"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "restaurants"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "table_combinations_restaurant_location_id_fkey"
             columns: ["restaurant_location_id"]
@@ -4308,7 +4298,21 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_restaurants"
             referencedColumns: ["primary_location_id"]
-          }
+          },
+          {
+            foreignKeyName: "table_combinations_table_a_id_fkey"
+            columns: ["table_a_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "table_combinations_table_b_id_fkey"
+            columns: ["table_b_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
         ]
       }
       table_sections: {
@@ -5962,6 +5966,10 @@ export type Database = {
       }
       increment_helpful_count: {
         Args: { review_id: string }
+        Returns: undefined
+      }
+      initialize_restaurant_defaults: {
+        Args: { p_restaurant_id: string }
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
