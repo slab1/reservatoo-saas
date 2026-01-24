@@ -8,7 +8,8 @@ export const initGA = () => {
     ReactGA.initialize(TRACKING_ID);
     console.log("GA4 Initialized");
   } else {
-    console.warn("GA4 Tracking ID not found. Analytics disabled.");
+    // Just a log, no warning to avoid console clutter for dev environments
+    console.log("GA4 Tracking ID not found. Analytics disabled.");
   }
 };
 

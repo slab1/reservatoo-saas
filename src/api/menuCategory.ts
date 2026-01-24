@@ -8,7 +8,7 @@ export const menuCategoryApi = {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .select("*, items:menu_items(*)");
+        .select("*, items:menu_items!fk_menu_items_category(*)");
       
       if (error) throw error;
       
@@ -22,7 +22,7 @@ export const menuCategoryApi = {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .select("*, items:menu_items(*)")
+        .select("*, items:menu_items!fk_menu_items_category(*)")
         .eq("id", id)
         .single();
       

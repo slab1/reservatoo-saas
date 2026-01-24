@@ -18,7 +18,9 @@ export const convertToJson = (input: unknown): Json => {
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown, customMessage?: string): { error: string } => {
+export const handleApiError = (error: unknown, customMessage?: string): ApiErrorResponse => {
+  console.error("API Error:", error);
+  
   let errorMessage = customMessage || "An error occurred while connecting to the server.";
   
   // Extract more specific error information
@@ -27,6 +29,10 @@ export const handleApiError = (error: unknown, customMessage?: string): { error:
       errorMessage = customMessage || error.message;
     } else if ('error' in error && typeof error.error === 'string') {
       errorMessage = customMessage || error.error;
+    } else if ('error_description' in error && typeof error.error_description === 'string') {
+      errorMessage = customMessage || error.error_description;
+    } else if ('code' in error && error.code === '42501') {
+      errorMessage = customMessage || "Permission denied. You do not have access to this resource.";
     }
   }
   
@@ -38,6 +44,11 @@ export const handleApiError = (error: unknown, customMessage?: string): { error:
 /**
  * Type guard to check if an API response is an error object
  */
-export const isApiError = (data: any): data is { error: string | null | undefined } => {
-  return typeof data === 'object' && data !== null && 'error' in data;
+export const isApiError = (data: any): data is ApiErrorResponse => {
+  return (
+    data !== null &&
+    typeof data === 'object' &&
+    'error' in data &&
+    typeof data.error === 'string'
+  );
 };

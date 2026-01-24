@@ -39,15 +39,35 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ShieldCheck, RefreshCw, CreditCard, CheckCircle2, AlertTriangle, UserPlus, Trash2, History } from "lucide-react";
 import { format, subDays, addMonths } from "date-fns";
-
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Search, X, Filter } from "lucide-react";
 
+interface Plan {
+  id: string;
+  name: string;
+}
+
+interface Partner {
+  id: string;
+  business_name: string;
+  business_email: string;
+  business_phone: string;
+  contact_name: string;
+  subscription_plan_id: string | null;
+  subscription_status: string | null;
+  onboarding_completed: boolean;
+  trial_end_date: string | null;
+  subscription_end_date: string | null;
+  user_id: string | null;
+  created_at: string;
+  subscription_plans?: Plan;
+}
+
 export const TestingPanel = () => {
-  const [partners, setPartners] = useState<any[]>([]);
-  const [plans, setPlans] = useState<any[]>([]);
+  const [partners, setPartners] = useState<Partner[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPartner, setSelectedPartner] = useState<any>(null);
+  const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { toast } = useToast();
@@ -110,7 +130,7 @@ export const TestingPanel = () => {
     fetchData();
   }, [fetchData]);
 
-  const handleEditClick = (partner: any) => {
+  const handleEditClick = (partner: Partner) => {
     setSelectedPartner(partner);
     setEditPlanId(partner.subscription_plan_id || "");
     setEditStatus(partner.subscription_status || "");
@@ -209,7 +229,7 @@ export const TestingPanel = () => {
     }
   };
 
-  const simulatePayment = async (partner: any, success: boolean = true) => {
+  const simulatePayment = async (partner: Partner, success: boolean = true) => {
     try {
       setUpdating(true);
       const nextMonth = addMonths(new Date(), 1);
@@ -249,7 +269,7 @@ export const TestingPanel = () => {
     }
   };
 
-  const simulateTrialExpiry = async (partner: any) => {
+  const simulateTrialExpiry = async (partner: Partner) => {
     try {
       setUpdating(true);
       const yesterday = subDays(new Date(), 1);
@@ -282,7 +302,7 @@ export const TestingPanel = () => {
     }
   };
 
-  const activateAccount = async (partner: any) => {
+  const activateAccount = async (partner: Partner) => {
     try {
       setUpdating(true);
       const { error } = await supabase
@@ -312,7 +332,7 @@ export const TestingPanel = () => {
     }
   };
 
-  const handleDeletePartner = async (partner: any) => {
+  const handleDeletePartner = async (partner: Partner) => {
     if (!confirm(`Are you sure you want to delete ${partner.business_name}?`)) return;
     
     try {
@@ -340,7 +360,7 @@ export const TestingPanel = () => {
     }
   };
 
-  const resetOnboarding = async (partner: any) => {
+  const resetOnboarding = async (partner: Partner) => {
     try {
       setUpdating(true);
       const { error } = await supabase
@@ -369,13 +389,15 @@ export const TestingPanel = () => {
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string | null) => {
+    if (!status) return <Badge variant="secondary">None</Badge>;
+    
     switch (status) {
       case 'active': return <Badge className="bg-green-500">Active</Badge>;
       case 'trial': return <Badge className="bg-blue-500">Trial</Badge>;
       case 'expired': return <Badge variant="destructive">Expired</Badge>;
       case 'cancelled': return <Badge variant="outline">Cancelled</Badge>;
-      default: return <Badge variant="secondary">{status || 'None'}</Badge>;
+      default: return <Badge variant="secondary">{status}</Badge>;
     }
   };
 

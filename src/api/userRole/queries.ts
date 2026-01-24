@@ -110,16 +110,12 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
       const userRole = role ? mapDbRoleToUserRole(role.role, role.role_id) : 'customer';
       
       return {
-        id: role?.id || `temp-${profile.id}`, // Use role id if exists, otherwise temp id
+        id: role?.id || profile.id, // Fallback to profile.id if no role record exists
         user_id: profile.id,
         role: userRole,
         restaurant_id: role?.restaurant_id || null,
-        created_at: profile.created_at
-          ? new Date(profile.created_at).toLocaleDateString()
-          : (role?.created_at ? new Date(role.created_at).toLocaleDateString() : "N/A"),
-        updated_at: role?.updated_at
-          ? new Date(role.updated_at).toLocaleDateString()
-          : "N/A",
+        created_at: profile.created_at || role?.created_at || "N/A",
+        updated_at: role?.updated_at || profile.created_at || "N/A",
         is_active: profile.is_active ?? true,
         last_login: profile.last_login,
         profiles: {
@@ -142,17 +138,10 @@ export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErro
           user_id: role.user_id,
           role: userRole,
           restaurant_id: role.restaurant_id,
-          created_at: role.created_at
-            ? new Date(role.created_at).toLocaleDateString()
-            : "N/A",
-          updated_at: role.updated_at
-            ? new Date(role.updated_at).toLocaleDateString()
-            : "N/A",
-          profiles: {
-            first_name: "Unknown",
-            last_name: "User",
-            email: "No email info",
-          },
+          created_at: role.created_at || "N/A",
+          updated_at: role.updated_at || "N/A",
+          is_active: true,
+          profiles: null
         });
       }
     });

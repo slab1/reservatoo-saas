@@ -23,8 +23,20 @@ export interface SpecialEvent {
   quote_estimate?: number;
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
   payment_status: 'unpaid' | 'deposit_paid' | 'fully_paid';
+  internal_notes?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface SpecialEventOrderItem {
+  id: string;
+  special_event_id: string;
+  menu_item_id: string;
+  quantity: number;
+  unit_price: number;
+  notes?: string;
+  created_at: string;
+  menu_item?: MenuItem;
 }
 
 // Loyalty Programs types
@@ -202,6 +214,8 @@ export interface Restaurant {
   created_at?: string;
   updated_at: string;
   admin_id: string;
+  status?: 'pending' | 'approved' | 'rejected';
+  is_active?: boolean;
   chef_bio?: string;
   chef_name?: string;
   history?: string;

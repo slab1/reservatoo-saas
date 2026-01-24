@@ -3,8 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { locationApi } from "@/api/location";
+import { inventoryApi } from "@/api/inventory";
 import { Reservation, RestaurantLocation } from "@/api/types";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   Select, 
   SelectContent, 
@@ -22,12 +23,19 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Calendar, Clock, Users, User, MapPin, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar, Clock, Users, User, MapPin, AlertCircle, ShoppingCart, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { ReservationOrderDialog } from "./ReservationOrderDialog";
+import { toast } from "sonner";
 
 export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [selectedLocation, setSelectedLocation] = useState<string>(restaurantId || "");
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (restaurantId) {
@@ -54,6 +62,37 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
     },
     enabled: !!selectedLocation
   });
+
+  const handleStatusChange = async (reservationId: string, newStatus: string) => {
+    setUpdatingStatus(reservationId);
+    try {
+      const success = await reservationApi.update(reservationId, { status: newStatus });
+      if (success) {
+        toast.success(`Status updated to ${newStatus}`);
+        
+        // If status is completed, trigger inventory depletion
+        if (newStatus === 'completed') {
+          const depletionSuccess = await inventoryApi.depleteFromReservation(reservationId);
+          if (depletionSuccess) {
+            toast.success("Inventory stock automatically updated based on order items");
+          } else {
+            toast.error("Failed to update inventory stock");
+          }
+        }
+        
+        queryClient.invalidateQueries({ queryKey: ['location-reservations'] });
+      }
+    } catch (error) {
+      toast.error("Failed to update status");
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
+  const openOrderDialog = (reservationId: string) => {
+    setSelectedReservationId(reservationId);
+    setOrderDialogOpen(true);
+  };
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -166,6 +205,7 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
                     <TableHead>Date</TableHead>
                     <TableHead>Time</TableHead>
                     <TableHead>Party Size</TableHead>
+                    <TableHead>Orders</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -198,7 +238,42 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
                           <span>{res.guest_count} guests</span>
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(res.status)}</TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => openOrderDialog(res.id)}
+                          className="flex items-center gap-1"
+                        >
+                          <ShoppingCart className="h-3.5 w-3.5" />
+                          Items
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {updatingStatus === res.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                          ) : (
+                            <Select 
+                              defaultValue={res.status} 
+                              onValueChange={(val) => handleStatusChange(res.id, val)}
+                              disabled={res.status === 'completed' || res.status === 'cancelled'}
+                            >
+                              <SelectTrigger className="h-8 w-[120px]">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="confirmed">Confirmed</SelectItem>
+                                <SelectItem value="seated">Seated</SelectItem>
+                                <SelectItem value="completed">Completed</SelectItem>
+                                <SelectItem value="cancelled">Cancelled</SelectItem>
+                                <SelectItem value="no_show">No Show</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -207,6 +282,15 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
           )}
         </CardContent>
       </Card>
+
+      {selectedReservationId && (
+        <ReservationOrderDialog 
+          reservationId={selectedReservationId}
+          restaurantId={selectedLocation}
+          isOpen={orderDialogOpen}
+          onClose={() => setOrderDialogOpen(false)}
+        />
+      )}
     </div>
   );
 }

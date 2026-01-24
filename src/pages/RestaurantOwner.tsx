@@ -14,11 +14,24 @@ import { SpecialEventsTab } from "@/components/restaurant-owner/SpecialEventsTab
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
 import { WaitlistManagement } from "@/components/restaurant-owner/WaitlistManagement";
 import { EnhancedAnalytics } from "@/components/restaurant-owner/EnhancedAnalytics";
-import { CalendarDays, Menu, CreditCard, Settings, BarChart3, Sparkles, Users, ListFilter } from "lucide-react";
+import { 
+  CalendarDays, 
+  Utensils, 
+  Settings, 
+  Users, 
+  Clock, 
+  MapPin, 
+  Star, 
+  Palette,
+  Package 
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { RestaurantRegistrationPrompt } from "@/components/restaurant-owner/RestaurantRegistrationPrompt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
-import { paymentApi } from "@/api/payment";
+import { restaurantPaymentApi } from "@/api/restaurant/payment";
 import { reviewsApi } from "@/api/reviews";
 import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
 import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
@@ -31,6 +44,7 @@ import { QuickActions } from "@/components/restaurant-owner/QuickActions";
 import { RestaurantSelector } from "@/components/restaurant-owner/RestaurantSelector";
 import { NoRestaurantsState } from "@/components/restaurant-owner/NoRestaurantsState";
 import { NoSubscriptionState } from "@/components/restaurant-owner/NoSubscriptionState";
+import { InventoryDashboard } from "@/components/inventory/InventoryDashboard";
 import StaffManagement from "@/components/staff/StaffManagement";
 
 export default function RestaurantOwnerDashboard() {
@@ -95,7 +109,7 @@ export default function RestaurantOwnerDashboard() {
       try {
         const reservationsData = await reservationApi.getByRestaurantId(selectedRestaurant.id);
         const menuItems = await menuItemApi.getByRestaurantId(selectedRestaurant.id);
-        const revenueMetrics = await paymentApi.getRevenueMetrics(selectedRestaurant.id, "all");
+        const revenueMetrics = await restaurantPaymentApi.getRevenueAnalytics(selectedRestaurant.id, "all");
         const reviews = await reviewsApi.getByRestaurantId(selectedRestaurant.id);
         
         setReservations(reservationsData);
@@ -187,6 +201,25 @@ export default function RestaurantOwnerDashboard() {
           subscription={subscription}
           onUpgrade={handleUpgradeSubscription}
           onManage={handleManageSubscription}
+          hasPending={false}
+        />
+      </Container>
+    );
+  }
+
+  const hasPendingRestaurants = restaurants.some(r => r.status === 'pending');
+  const hasRejectedRestaurants = restaurants.some(r => r.status === 'rejected');
+  const activeRestaurants = restaurants.filter(r => r.status === 'approved' || !r.status);
+
+  if (activeRestaurants.length === 0 && (hasPendingRestaurants || hasRejectedRestaurants)) {
+    return (
+      <Container>
+        <NoRestaurantsState
+          subscription={subscription}
+          onUpgrade={handleUpgradeSubscription}
+          onManage={handleManageSubscription}
+          hasPending={hasPendingRestaurants}
+          hasRejected={hasRejectedRestaurants}
         />
       </Container>
     );
@@ -204,14 +237,14 @@ export default function RestaurantOwnerDashboard() {
           </div>
           
           <RestaurantSelector
-            restaurants={restaurants}
+            restaurants={activeRestaurants}
             selectedRestaurant={selectedRestaurant}
             onSelect={setSelectedRestaurant}
           />
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-9">
+          <TabsList className="grid w-full grid-cols-5 md:grid-cols-10">
             <TabsTrigger value="overview">
               <Settings className="h-4 w-4 mr-2" />
               Overview
@@ -221,38 +254,48 @@ export default function RestaurantOwnerDashboard() {
               Reservations
             </TabsTrigger>
             <TabsTrigger value="waitlist">
-              <ListFilter className="h-4 w-4 mr-2" />
+              <Clock className="h-4 w-4 mr-2" />
               Waitlist
             </TabsTrigger>
-            <TabsTrigger value="events">
-              <Sparkles className="h-4 w-4 mr-2" />
-              Events
-            </TabsTrigger>
             <TabsTrigger value="menu">
-              <Menu className="h-4 w-4 mr-2" />
+              <Utensils className="h-4 w-4 mr-2" />
               Menu
+            </TabsTrigger>
+            <TabsTrigger value="inventory">
+              <Package className="h-4 w-4 mr-2" />
+              Inventory
+            </TabsTrigger>
+            <TabsTrigger value="locations">
+              <MapPin className="h-4 w-4 mr-2" />
+              Locations
+            </TabsTrigger>
+            <TabsTrigger value="events">
+              <Star className="h-4 w-4 mr-2" />
+              Events
             </TabsTrigger>
             <TabsTrigger value="staff">
               <Users className="h-4 w-4 mr-2" />
               Staff
             </TabsTrigger>
-            <TabsTrigger value="payments">
-              <CreditCard className="h-4 w-4 mr-2" />
-              Payments
+            <TabsTrigger value="reviews">
+              <Star className="h-4 w-4 mr-2" />
+              Reviews
             </TabsTrigger>
-            <TabsTrigger value="analytics">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
-            <TabsTrigger value="settings">
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
+            <TabsTrigger value="appearance">
+              <Palette className="h-4 w-4 mr-2" />
+              Appearance
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <SubscriptionStatusCard
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+              <SubscriptionStatusCard 
+                subscription={subscription}
+                onUpgrade={handleUpgradeSubscription}
+                onManage={handleManageSubscription}
+              />
+              <RestaurantRegistrationPrompt 
+                restaurants={restaurants}
                 subscription={subscription}
                 onUpgrade={handleUpgradeSubscription}
                 onManage={handleManageSubscription}
@@ -260,14 +303,14 @@ export default function RestaurantOwnerDashboard() {
             </div>
             
             <OverviewTab 
-              restaurants={restaurants}
+              restaurants={activeRestaurants}
               selectedRestaurantId={selectedRestaurant?.id}
               totalLocations={overviewStats.totalLocations}
               totalReservations={overviewStats.reservations}
               pendingReservations={overviewStats.pendingReservations}
               reservations={reservations as any}
               onRestaurantSelect={(restaurant) => {
-                const fullRestaurant = restaurants.find(r => r.id === restaurant.id);
+                const fullRestaurant = activeRestaurants.find(r => r.id === restaurant.id);
                 if (fullRestaurant) setSelectedRestaurant(fullRestaurant);
               }}
               onTabChange={setActiveTab}
@@ -294,6 +337,10 @@ export default function RestaurantOwnerDashboard() {
 
           <TabsContent value="menu">
             <MenuTab restaurantId={selectedRestaurant?.id} />
+          </TabsContent>
+
+          <TabsContent value="inventory">
+            <InventoryDashboard restaurantId={selectedRestaurant?.id} />
           </TabsContent>
 
           <TabsContent value="staff">

@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
+import { userRoleApi } from "@/api/userRole";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Upload, MapPin, Clock, Users, Star, Info, Plus, AlertCircle } from "lucide-react";
 import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
@@ -446,7 +447,8 @@ export function RestaurantRegistrationForm({
           image_url: data.imageUrl || null,
           admin_id: user.id,
           slug: slug,
-          is_active: true,
+          is_active: false,
+          status: 'pending',
           phone: primaryLoc.phone,
           email: primaryLoc.email,
           website: primaryLoc.website,
@@ -505,6 +507,28 @@ export function RestaurantRegistrationForm({
         }
         
         throw new Error(`Failed to create restaurant locations: ${locationsError.message}. Restaurant creation rolled back.`);
+      }
+
+      // Upgrade user role to restaurant_owner if they are currently a customer
+      try {
+        const { user: authUser } = await supabase.auth.getUser();
+        if (authUser) {
+          // Get current role to avoid downgrading admins
+          const currentRole = await userRoleApi.getByUserId(authUser.id);
+          
+          // Only upgrade if they are a customer or have no role (which defaults to customer)
+          // We don't want to downgrade superadmins or system_admins who might be registering a test restaurant
+          const roleValue = typeof currentRole === 'string' ? currentRole : (currentRole as any)?.role;
+          
+          if (!roleValue || roleValue === 'customer') {
+            console.log("Upgrading user to restaurant_owner role...");
+            await userRoleApi.updateRole(authUser.id, 'restaurant_owner', 'Upgraded after restaurant registration');
+          }
+        }
+      } catch (roleError) {
+        console.warn("Failed to update user role, but restaurant was created:", roleError);
+        // We don't throw here to avoid rolling back a successful restaurant creation
+        // The admin can manually fix roles if needed, or the user can try again
       }
 
       // Add to marketing if opted in

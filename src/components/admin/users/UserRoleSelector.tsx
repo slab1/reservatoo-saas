@@ -15,6 +15,7 @@ interface UserRoleSelectorProps {
   userRole: string | undefined;
   manageableRoles: UserRole[];
   onRoleChange: (userId: string, newRole: UserRole) => void;
+  disabled?: boolean;
 }
 
 const ROLES: UserRole[] = [
@@ -42,7 +43,8 @@ export function UserRoleSelector({
   userId, 
   userRole, 
   manageableRoles, 
-  onRoleChange 
+  onRoleChange,
+  disabled = false
 }: UserRoleSelectorProps) {
   if (!userRole) {
     return (
@@ -56,6 +58,7 @@ export function UserRoleSelector({
     <Select
       value={currentRole || ""}
       onValueChange={(value) => onRoleChange(userId, value as UserRole)}
+      disabled={disabled}
     >
       <SelectTrigger className="w-[130px]">
         <SelectValue placeholder="Select role" />

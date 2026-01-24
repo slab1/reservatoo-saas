@@ -11,6 +11,7 @@ import { toast } from "sonner";
 // API
 import { userRoleApi } from "@/api/userRole";
 import { roleApi } from "@/api/role";
+import { isApiError } from "@/api/utils";
 
 // Types
 import { UserRole } from "@/api/types";
@@ -58,6 +59,7 @@ export function UsersTable() {
   const { user: currentUser } = useAuth();
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
   const [updateSuccess, setUpdateSuccess] = useState(false);
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const {
     data: users = [],
@@ -67,30 +69,29 @@ export function UsersTable() {
   } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      try {
-        const userData = await userRoleApi.getAllRoles();
-        console.log("Fetched user data:", userData);
-        
-        // Handle potential error response
-        if (userData && 'error' in userData) {
-          console.error("Error in getAllRoles:", userData.error);
-          return [];
-        }
-        
-        return (userData || []) as UserWithRole[];
-      } catch (error) {
-        console.error("Query error:", error);
+      const userData = await userRoleApi.getAllRoles();
+      console.log("Fetched user data:", userData);
+      
+      // Handle potential error response using standardized type guard
+      if (isApiError(userData)) {
+        console.error("Error in getAllRoles:", userData.error);
         return [];
       }
+      
+      return (userData || []) as UserWithRole[];
     },
   });
 
   const handleRoleChange = async (userId: string, newRole: string) => {
+    if (processingId) return;
+    setProcessingId(userId);
+    
     console.log(`Starting role change for user ${userId} to ${newRole}`);
     console.log(`Current user:`, currentUser);
     
     if (!currentUser || !currentUser.role) {
       toast.error("You don't have permission to update roles");
+      setProcessingId(null);
       return;
     }
 
@@ -102,6 +103,7 @@ export function UsersTable() {
     ) {
       console.log("Preventing superadmin self-downgrade");
       toast.error("Superadmins cannot downgrade their own role");
+      setProcessingId(null);
       return;
     }
 
@@ -122,58 +124,46 @@ export function UsersTable() {
       const result = await userRoleApi.updateRole(userId, newRole as UserRole);
       console.log("Update role result:", result);
       
-      // Type guard to check if the result is an error
-      const isErrorResult = (res: unknown): res is { error: string } => {
-        return res && typeof res === 'object' && 'error' in res && typeof res.error === 'string';
-      };
-
-      // Type guard to check if the result is a success response
-      const isSuccessResult = (res: unknown): res is { id: unknown; role: UserRole } => {
-        return res && typeof res === 'object' && 'id' in res && 'role' in res && !('error' in res);
-      };
-
-      if (isErrorResult(result)) {
+      if (isApiError(result)) {
         console.error("Role update failed with error:", result.error);
         throw new Error(result.error);
       }
       
-      if (isSuccessResult(result)) {
-        console.log("Role update successful");
-        toast.success(`User role updated to ${newRole}`);
-        setUpdateSuccess(true);
-        setTimeout(() => setUpdateSuccess(false), 2000);
-        refetch();
-      } else {
-        console.error("Unexpected response format:", result);
-        throw new Error('Unexpected response format from role update');
-      }
+      console.log("Role update successful");
+      toast.success(`User role updated to ${newRole}`);
+      setUpdateSuccess(true);
+      setTimeout(() => setUpdateSuccess(false), 2000);
+      refetch();
     } catch (error) {
       console.error("Error updating user role:", error);
       toast.error(
         error instanceof Error ? error.message : "Failed to update user role"
       );
+    } finally {
+      setProcessingId(null);
     }
   };
 
   const handleToggleStatus = async (userId: string, isActive: boolean) => {
+    if (processingId) return;
+    setProcessingId(userId);
+
     if (!currentUser || !currentUser.role) {
       toast.error("You don't have permission to change user status");
+      setProcessingId(null);
       return;
     }
 
     if (userId === currentUser.id) {
       toast.error("You cannot deactivate your own account");
+      setProcessingId(null);
       return;
     }
 
     try {
       const result = await userRoleApi.toggleStatus(userId, isActive);
       
-      const isErrorResult = (res: unknown): res is { error: string } => {
-        return res && typeof res === 'object' && 'error' in res && typeof res.error === 'string';
-      };
-
-      if (isErrorResult(result)) {
+      if (isApiError(result)) {
         throw new Error(result.error);
       }
 
@@ -184,6 +174,8 @@ export function UsersTable() {
       toast.error(
         error instanceof Error ? error.message : "Failed to update user status"
       );
+    } finally {
+      setProcessingId(null);
     }
   };
 
@@ -289,6 +281,7 @@ export function UsersTable() {
                       onRoleChange={handleRoleChange}
                       onToggleStatus={handleToggleStatus}
                       onViewDetails={handleViewDetails}
+                      isProcessing={processingId === user.id}
                     />
                   ))
                 )}

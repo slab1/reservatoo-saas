@@ -8,7 +8,9 @@ import {
   History,
   AlertTriangle,
   CheckCircle2,
-  Table as TableIcon
+  Table as TableIcon,
+  Download,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,34 @@ export function SqlEditor() {
   const [qbTable, setQbTable] = useState('restaurants');
   const [qbColumns, setQbColumns] = useState('*');
   const [qbLimit, setQbLimit] = useState('10');
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Copied to clipboard');
+  };
+
+  const exportToCsv = () => {
+    if (!results || !Array.isArray(results) || results.length === 0) return;
+    
+    const headers = Object.keys(results[0]).join(',');
+    const rows = results.map(row => 
+      Object.values(row).map(val => 
+        typeof val === 'string' ? `"${val.replace(/"/g, '""')}"` : val
+      ).join(',')
+    ).join('\n');
+    
+    const csv = `${headers}\n${rows}`;
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `query_results_${new Date().getTime()}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast.success('Results exported to CSV');
+  };
 
   const generateFromBuilder = () => {
     const generatedSql = `SELECT ${qbColumns} FROM ${qbTable} LIMIT ${qbLimit};`;
@@ -196,47 +226,83 @@ $$;`}
                 <TableIcon className="h-5 w-5 mr-2" />
                 Query Results
               </CardTitle>
-              {results && (
-                <Badge variant="secondary">
-                  {Array.isArray(results) ? results.length : 0} rows returned
-                </Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {results && Array.isArray(results) && results.length > 0 && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => copyToClipboard(JSON.stringify(results, null, 2))}>
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy JSON
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={exportToCsv}>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export CSV
+                    </Button>
+                  </>
+                )}
+                {results && Array.isArray(results) && (
+                  <Badge variant="secondary">
+                    {results.length} rows returned
+                  </Badge>
+                )}
+                {results && !Array.isArray(results) && (
+                  <Badge variant="secondary">
+                    Success
+                  </Badge>
+                )}
+              </div>
             </div>
           </CardHeader>
           <CardContent>
             {results ? (
               <div className="rounded-md border overflow-hidden">
                 <div className="overflow-x-auto max-h-[400px]">
-                  <Table>
-                    <TableHeader className="bg-muted/50 sticky top-0">
-                      <TableRow>
-                        {results.length > 0 && Object.keys(results[0]).map(key => (
-                          <TableHead key={key} className="font-mono text-xs font-bold whitespace-nowrap">
-                            {key}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {results.map((row, i) => (
-                        <TableRow key={i} className="hover:bg-accent/50 transition-colors">
-                          {Object.values(row).map((val: any, j) => (
-                            <TableCell key={j} className="font-mono text-xs whitespace-nowrap truncate max-w-[200px]">
-                              {val === null ? <span className="text-muted-foreground italic">null</span> : 
-                               typeof val === 'object' ? JSON.stringify(val) : String(val)}
-                            </TableCell>
+                  {Array.isArray(results) ? (
+                    <Table>
+                      <TableHeader className="bg-muted/50 sticky top-0">
+                        <TableRow>
+                          {results.length > 0 && Object.keys(results[0]).map(key => (
+                            <TableHead key={key} className="font-mono text-xs font-bold whitespace-nowrap">
+                              {key}
+                            </TableHead>
                           ))}
                         </TableRow>
-                      ))}
-                      {results.length === 0 && (
-                        <TableRow>
-                          <TableCell className="h-24 text-center">
-                            <p className="text-muted-foreground italic">Query returned no rows.</p>
-                          </TableCell>
-                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {results.map((row, i) => (
+                          <TableRow key={i} className="hover:bg-accent/50 transition-colors">
+                            {Object.values(row).map((val: any, j) => (
+                              <TableCell key={j} className="font-mono text-xs whitespace-nowrap truncate max-w-[200px]">
+                                {val === null ? <span className="text-muted-foreground italic">null</span> : 
+                                 typeof val === 'object' ? JSON.stringify(val) : String(val)}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                        {results.length === 0 && (
+                          <TableRow>
+                            <TableCell className="h-24 text-center" colSpan={100}>
+                              <p className="text-muted-foreground italic">Query returned no rows.</p>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="p-8 text-center space-y-4">
+                      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 text-green-600 mb-2">
+                        <CheckCircle2 className="h-6 w-6" />
+                      </div>
+                      <h3 className="text-lg font-medium">Command Executed Successfully</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                        {results.message || 'The SQL command was executed without returning any data rows.'}
+                      </p>
+                      {results.status && (
+                        <Badge variant="outline" className="mt-2">
+                          Status: {results.status}
+                        </Badge>
                       )}
-                    </TableBody>
-                  </Table>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

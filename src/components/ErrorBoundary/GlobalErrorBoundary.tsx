@@ -3,6 +3,7 @@ import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { errorTracker } from "@/utils/error-tracking";
 
 interface Props {
   children: ReactNode;
@@ -54,8 +55,13 @@ export class GlobalErrorBoundary extends Component<Props, State> {
     // Call custom error handler if provided
     this.props.onError?.(error, errorInfo);
 
-    // TODO: Send to external error tracking service
-    // this.reportErrorToService(error, errorInfo);
+    // Track error in error tracker
+    errorTracker.captureError(error, 'error', {
+      context: `error_boundary_${this.props.level || 'component'}`,
+      errorId: this.state.errorId,
+      componentStack: errorInfo.componentStack,
+      retryCount: this.retryCount
+    });
   }
 
   componentDidUpdate(prevProps: Props) {

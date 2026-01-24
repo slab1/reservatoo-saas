@@ -79,5 +79,64 @@ export const menuItemApi = {
       handleApiError(error);
       return [];
     }
+  },
+
+  getIngredients: async (menuItemId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("menu_item_ingredients")
+        .select(`
+          *,
+          ingredient:ingredients(
+            *,
+            stock_levels(current_quantity)
+          )
+        `)
+        .eq("menu_item_id", menuItemId);
+
+      if (error) throw error;
+      
+      // Map the data to include stock quantity for convenience
+      return (data || []).map((item: any) => ({
+        ...item,
+        current_stock: item.ingredient?.stock_levels?.[0]?.current_quantity || 0
+      }));
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  updateIngredients: async (menuItemId: string, ingredients: { ingredient_id: string, quantity_required: number, unit: string }[]) => {
+    try {
+      // Delete existing ingredients
+      const { error: deleteError } = await supabase
+        .from("menu_item_ingredients")
+        .delete()
+        .eq("menu_item_id", menuItemId);
+
+      if (deleteError) throw deleteError;
+
+      // Insert new ingredients
+      if (ingredients.length > 0) {
+        const { error: insertError } = await supabase
+          .from("menu_item_ingredients")
+          .insert(
+            ingredients.map(ing => ({
+              menu_item_id: menuItemId,
+              ingredient_id: ing.ingredient_id,
+              quantity_required: ing.quantity_required,
+              unit: ing.unit
+            }))
+          );
+
+        if (insertError) throw insertError;
+      }
+
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
   }
 };

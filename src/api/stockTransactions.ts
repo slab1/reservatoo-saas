@@ -12,6 +12,7 @@ export interface StockTransaction {
   stock_level_id?: string;
   unit_cost?: number;
   updated_at?: string;
+  restaurant_id?: string;
 
   // Joined fields
   ingredients?: {
@@ -24,17 +25,24 @@ export interface StockTransaction {
 }
 
 export const stockTransactionsApi = {
-  async getRecent(limit = 5): Promise<StockTransaction[]> {
+  async getRecent(limit = 5, restaurantId?: string): Promise<StockTransaction[]> {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('stock_transactions')
         .select(`
           *,
           ingredients:ingredient_id (name),
           profiles:created_by (first_name, last_name)
-        `)
+        `);
+      
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId);
+      }
+
+      const { data, error } = await query
         .order('created_at', { ascending: false })
         .limit(limit);
+
       if (error) throw error;
       return data as StockTransaction[];
     } catch (error) {
@@ -42,5 +50,20 @@ export const stockTransactionsApi = {
       return [];
     }
   },
-  // Add more CRUD methods as needed
+
+  async create(transaction: Omit<StockTransaction, 'id' | 'created_at' | 'created_by'>): Promise<StockTransaction | null> {
+    try {
+      const { data, error } = await supabase
+        .from('stock_transactions')
+        .insert([transaction])
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data as StockTransaction;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  }
 };

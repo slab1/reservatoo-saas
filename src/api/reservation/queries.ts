@@ -108,11 +108,18 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
         table:table_id (
           id,
           table_number,
+          capacity,
           section
+        ),
+        combination:combination_id (
+          id,
+          name,
+          max_party_size,
+          table_ids
         )
       `)
       .eq("id", id)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
     

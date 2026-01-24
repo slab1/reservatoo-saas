@@ -27,6 +27,17 @@ import { supabase } from '@/integrations/supabase/client';
 import { ImageIcon, X, Image, Upload } from 'lucide-react';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 
+import { inventoryApi, InventoryItem } from '@/api/inventory';
+import { Plus, Trash2 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+
+interface MenuItemIngredient {
+  ingredient_id: string;
+  quantity_required: number;
+  unit: string;
+  ingredient?: InventoryItem;
+}
+
 interface MenuItemFormProps {
   open: boolean;
   onClose: () => void;
@@ -58,7 +69,20 @@ export function MenuItemForm({
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [availableIngredients, setAvailableIngredients] = useState<InventoryItem[]>([]);
+  const [selectedIngredients, setSelectedIngredients] = useState<MenuItemIngredient[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch available ingredients
+  useEffect(() => {
+    const fetchIngredients = async () => {
+      if (restaurantId && open) {
+        const ingredients = await inventoryApi.getAll(restaurantId);
+        setAvailableIngredients(ingredients);
+      }
+    };
+    fetchIngredients();
+  }, [restaurantId, open]);
 
   // Reset form when menu item changes
   useEffect(() => {
@@ -74,6 +98,18 @@ export function MenuItemForm({
       setSortOrder(menuItem.sort_order?.toString() || '0');
       setImageUrl(menuItem.image_url || '');
       setLocalImageUrl(menuItem.image_url || null);
+
+      // Fetch menu item ingredients
+      const fetchMenuItemIngredients = async () => {
+        const ingredients = await menuItemApi.getIngredients(menuItem.id);
+        setSelectedIngredients(ingredients.map((ing: any) => ({
+          ingredient_id: ing.ingredient_id,
+          quantity_required: ing.quantity_required,
+          unit: ing.unit,
+          ingredient: ing.ingredient
+        })));
+      };
+      fetchMenuItemIngredients();
     } else {
       resetForm();
     }
@@ -92,9 +128,37 @@ export function MenuItemForm({
     setImageUrl('');
     setLocalImageUrl(null);
     setFile(null);
+    setSelectedIngredients([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
+
+  const handleAddIngredient = () => {
+    setSelectedIngredients([...selectedIngredients, { ingredient_id: '', quantity_required: 0, unit: '' }]);
+  };
+
+  const handleRemoveIngredient = (index: number) => {
+    const newIngredients = [...selectedIngredients];
+    newIngredients.splice(index, 1);
+    setSelectedIngredients(newIngredients);
+  };
+
+  const handleIngredientChange = (index: number, field: keyof MenuItemIngredient, value: any) => {
+    const newIngredients = [...selectedIngredients];
+    
+    if (field === 'ingredient_id') {
+      const ingredient = availableIngredients.find(i => i.id === value);
+      newIngredients[index] = { 
+        ...newIngredients[index], 
+        [field]: value,
+        unit: ingredient?.unit || '' 
+      };
+    } else {
+      newIngredients[index] = { ...newIngredients[index], [field]: value };
+    }
+    
+    setSelectedIngredients(newIngredients);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -166,14 +230,29 @@ export function MenuItemForm({
         restaurant_id: restaurantId
       };
 
+      let savedMenuItem: MenuItem | null = null;
       if (menuItem) {
         // Update existing menu item
-        await menuItemApi.update(menuItem.id, menuItemData);
+        savedMenuItem = await menuItemApi.update(menuItem.id, menuItemData);
         toast.success('Menu item updated successfully');
       } else {
         // Create new menu item
-        await menuItemApi.create(menuItemData);
+        savedMenuItem = await menuItemApi.create(menuItemData);
         toast.success('Menu item added successfully');
+      }
+      
+      // Update ingredients if menu item was saved successfully
+      if (savedMenuItem) {
+        await menuItemApi.updateIngredients(
+          savedMenuItem.id, 
+          selectedIngredients
+            .filter(ing => ing.ingredient_id && ing.quantity_required > 0)
+            .map(ing => ({
+              ingredient_id: ing.ingredient_id,
+              quantity_required: ing.quantity_required,
+              unit: ing.unit
+            }))
+        );
       }
       
       onSave();
@@ -302,6 +381,112 @@ export function MenuItemForm({
               placeholder="Nuts, Dairy, Shellfish"
             />
           </div>
+
+          <Separator className="my-2" />
+          
+          <div className="grid gap-4">
+            <div className="flex items-center justify-between">
+              <Label className="text-base font-semibold">Ingredients & Recipe</Label>
+              <Button 
+                type="button" 
+                variant="outline" 
+                size="sm" 
+                onClick={handleAddIngredient}
+                className="h-8"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add Ingredient
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {selectedIngredients.map((item, index) => (
+                <div key={index} className="flex gap-2 items-end">
+                  <div className="flex-1 grid gap-1.5">
+                    <Label className="text-xs text-muted-foreground">Ingredient</Label>
+                    <Select 
+                      value={item.ingredient_id} 
+                      onValueChange={(value) => handleIngredientChange(index, 'ingredient_id', value)}
+                    >
+                      <SelectTrigger className="h-9">
+                        <SelectValue placeholder="Select ingredient" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableIngredients.map((ing) => {
+                          const isLowStock = ing.quantity <= ing.min_stock;
+                          return (
+                            <SelectItem key={ing.id} value={ing.id}>
+                              <div className="flex items-center justify-between w-full gap-4">
+                                <span>{ing.name}</span>
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                                  isLowStock ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+                                }`}>
+                                  {ing.quantity} {ing.unit}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="w-24 grid gap-1.5">
+                    <Label className="text-xs text-muted-foreground">Qty</Label>
+                    <Input
+                      type="number"
+                      value={item.quantity_required}
+                      onChange={(e) => handleIngredientChange(index, 'quantity_required', parseFloat(e.target.value))}
+                      placeholder="0.00"
+                      className="h-9"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                  
+                  <div className="w-16 grid gap-1.5">
+                    <Label className="text-xs text-muted-foreground">Unit</Label>
+                    <Input
+                      value={item.unit}
+                      readOnly
+                      disabled
+                      className="h-9 bg-muted"
+                    />
+                  </div>
+                  
+                  {item.ingredient_id && (
+                    <div className="flex flex-col items-center justify-center h-9 px-2 border rounded-md bg-muted/30">
+                      <span className="text-[10px] text-muted-foreground leading-none mb-1">Stock</span>
+                      <span className={`text-[10px] font-bold leading-none ${
+                        (availableIngredients.find(i => i.id === item.ingredient_id)?.quantity || 0) <= (availableIngredients.find(i => i.id === item.ingredient_id)?.min_stock || 0)
+                          ? 'text-amber-600'
+                          : 'text-green-600'
+                      }`}>
+                        {availableIngredients.find(i => i.id === item.ingredient_id)?.quantity || 0}
+                      </span>
+                    </div>
+                  )}
+                  
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => handleRemoveIngredient(index)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              
+              {selectedIngredients.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-2 italic">
+                  No ingredients linked. Add ingredients to track stock auto-depletion.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Separator className="my-2" />
           
           <div className="flex items-center gap-2">
             <Switch

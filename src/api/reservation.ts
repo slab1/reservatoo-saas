@@ -75,7 +75,7 @@ export const reservationApi = {
           combination:combination_id (
             id,
             name,
-            capacity,
+            max_party_size,
             table_ids
           )
         `)

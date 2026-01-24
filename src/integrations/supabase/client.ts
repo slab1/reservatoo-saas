@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { env } from '@/config/env';
+import { testDatabaseConnection as robustTestConnection } from '@/utils/db-connection';
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -20,22 +21,5 @@ export const isSupabaseConfigured = (): boolean => {
            !env.supabaseAnonKey.includes('placeholder'));
 };
 
-// Helper function to test database connection
-export const testDatabaseConnection = async (): Promise<boolean> => {
-  try {
-    const { data, error } = await supabase
-      .from('restaurants')
-      .select('id')
-      .limit(1);
-    
-    if (error) {
-      console.error('Database connection test failed:', error);
-      return false;
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('Database connection test failed:', error);
-    return false;
-  }
-};
+// Helper function to test database connection (re-exporting robust version)
+export const testDatabaseConnection = robustTestConnection;

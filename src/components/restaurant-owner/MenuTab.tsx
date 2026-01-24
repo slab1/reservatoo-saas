@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, Clock, Info } from 'lucide-react';
+import { Plus, Edit, Trash2, Clock, Info, Package, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { MenuCategory, MenuItem } from '@/api/types';
@@ -300,6 +300,24 @@ function MenuItemRow({ item, onEdit, onDelete, onToggleAvailability }: {
   onDelete: (id: string) => void,
   onToggleAvailability: (is_available: boolean) => void
 }) {
+  const { data: ingredients = [] } = useQuery({
+    queryKey: ['menu-item-ingredients', item.id],
+    queryFn: () => menuItemApi.getIngredients(item.id),
+  });
+
+  const lowStockIngredients = ingredients.filter((ing: any) => {
+    const currentStock = ing.current_stock || 0;
+    const required = ing.quantity_required || 0;
+    const threshold = ing.ingredient?.reorder_threshold || 10;
+    return currentStock < required || currentStock <= threshold;
+  });
+
+  const outOfStockIngredients = ingredients.filter((ing: any) => {
+    const currentStock = ing.current_stock || 0;
+    const required = ing.quantity_required || 0;
+    return currentStock < required;
+  });
+
   return (
     <div className={`flex items-center gap-4 p-4 border rounded-lg bg-card transition-colors ${!item.is_available ? "bg-muted/50" : ""}`}>
       {item.image_url ? (
@@ -319,6 +337,17 @@ function MenuItemRow({ item, onEdit, onDelete, onToggleAvailability }: {
           <h4 className="font-semibold truncate">{item.name}</h4>
           <span className="font-bold text-primary">${item.price.toFixed(2)}</span>
           {!item.is_available && <Badge variant="secondary">Unavailable</Badge>}
+          {outOfStockIngredients.length > 0 ? (
+            <Badge variant="destructive" className="flex items-center gap-1">
+              <AlertTriangle className="h-3 w-3" />
+              Out of Stock
+            </Badge>
+          ) : lowStockIngredients.length > 0 && (
+            <Badge variant="secondary" className="bg-amber-100 text-amber-700 hover:bg-amber-100 flex items-center gap-1">
+              <AlertTriangle className="h-3 w-3" />
+              Low Stock
+            </Badge>
+          )}
           {item.preparation_time && (
             <div className="flex items-center text-xs text-muted-foreground ml-2">
               <Clock className="h-3 w-3 mr-1" />
@@ -331,7 +360,7 @@ function MenuItemRow({ item, onEdit, onDelete, onToggleAvailability }: {
           <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{item.description}</p>
         )}
         
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap items-center">
           {item.dietary_tags?.map(tag => (
             <Badge key={tag} variant="outline" className="text-[10px] py-0 h-5">
               {tag}
@@ -341,6 +370,13 @@ function MenuItemRow({ item, onEdit, onDelete, onToggleAvailability }: {
             <Badge variant="destructive" className="text-[10px] py-0 h-5 bg-destructive/10 text-destructive border-destructive/20">
               Allergens: {item.allergens.join(', ')}
             </Badge>
+          )}
+          
+          {ingredients.length > 0 && (
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full border border-dashed">
+              <Package className="h-3 w-3" />
+              <span>{ingredients.length} ingredients</span>
+            </div>
           )}
         </div>
       </div>

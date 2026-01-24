@@ -92,11 +92,16 @@ export function OptimizedImage({
         if (isLoading) {
           console.warn(`Image load timeout for: ${currentSrc}`);
           setIsLoading(false);
+          // If timeout occurs, try fallback if we're not already using it
+          if (currentSrc !== fallbackSrc) {
+            setHasError(true);
+            setCurrentSrc(fallbackSrc);
+          }
         }
       }, 10000); // 10s timeout
       return () => clearTimeout(timer);
     }
-  }, [isLoading, isInView, currentSrc]);
+  }, [isLoading, isInView, currentSrc, fallbackSrc]);
 
   // Generate responsive srcSet for better performance
   const generateSrcSet = useCallback((baseSrc: string) => {
@@ -105,10 +110,20 @@ export function OptimizedImage({
     // Support both external (Unsplash, etc.) and local images
     if (baseSrc.startsWith('http')) {
       const sizes = [640, 768, 1024, 1280, 1536];
+      
+      // Clean up existing width parameters to avoid duplicates
+      let baseUrl = baseSrc;
+      if (baseSrc.includes('unsplash.com')) {
+        const url = new URL(baseSrc);
+        url.searchParams.delete('w');
+        url.searchParams.delete('width');
+        baseUrl = url.toString();
+      }
+
       return sizes
         .map(size => {
-          const separator = baseSrc.includes('?') ? '&' : '?';
-          return `${baseSrc}${separator}w=${size}&q=75&auto=format ${size}w`;
+          const separator = baseUrl.includes('?') ? '&' : '?';
+          return `${baseUrl}${separator}w=${size}&q=75&auto=format ${size}w`;
         })
         .join(', ');
     }

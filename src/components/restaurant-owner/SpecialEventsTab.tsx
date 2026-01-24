@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { specialEventApi } from '@/api/specialEvent';
+import { inventoryApi } from '@/api/inventory';
 import { SpecialEvent } from '@/api/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -38,6 +39,10 @@ import {
 } from "@/components/ui/select";
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { SpecialEventOrderDialog } from './SpecialEventOrderDialog';
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 interface SpecialEventsTabProps {
   restaurantId?: string;
@@ -47,6 +52,23 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
   const queryClient = useQueryClient();
   const [selectedEvent, setSelectedEvent] = useState<SpecialEvent | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [isOrderDialogOpen, setIsOrderDialogOpen] = useState(false);
+  const [editDetails, setEditDetails] = useState({
+    quote_estimate: 0,
+    deposit_amount: 0,
+    internal_notes: ''
+  });
+
+  // Update editDetails when selectedEvent changes
+  React.useEffect(() => {
+    if (selectedEvent) {
+      setEditDetails({
+        quote_estimate: selectedEvent.quote_estimate || 0,
+        deposit_amount: selectedEvent.deposit_amount || 0,
+        internal_notes: selectedEvent.internal_notes || ''
+      });
+    }
+  }, [selectedEvent]);
 
   const { data: events = [], isLoading } = useQuery({
     queryKey: ['restaurant-special-events', restaurantId],
@@ -62,11 +84,26 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
   );
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string, status: string }) => 
-      specialEventApi.updateStatus(id, status),
-    onSuccess: () => {
+    mutationFn: async ({ id, status }: { id: string, status: string }) => {
+      const result = await specialEventApi.updateStatus(id, status);
+      
+      // If marked as completed, deplete inventory
+      if (status === 'completed') {
+        const success = await inventoryApi.depleteFromSpecialEvent(id);
+        if (!success) {
+          throw new Error('Failed to deplete inventory stock');
+        }
+      }
+      
+      return result;
+    },
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-special-events', restaurantId] });
-      toast.success('Event status updated');
+      if (variables.status === 'completed') {
+        toast.success('Event marked as completed and inventory stock updated');
+      } else {
+        toast.success('Event status updated');
+      }
     },
     onError: (error) => {
       toast.error('Failed to update status: ' + (error as Error).message);
@@ -82,6 +119,19 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
     },
     onError: (error) => {
       toast.error('Failed to update payment status: ' + (error as Error).message);
+    }
+  });
+
+  const updateDetailsMutation = useMutation({
+    mutationFn: ({ id, details }: { id: string, details: any }) => 
+      specialEventApi.updateDetails(id, details),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['restaurant-special-events', restaurantId] });
+      if (data) setSelectedEvent(data as unknown as SpecialEvent);
+      toast.success('Event details updated');
+    },
+    onError: (error) => {
+      toast.error('Failed to update details: ' + (error as Error).message);
     }
   });
 
@@ -335,6 +385,76 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
               </div>
             )}
 
+            <div className="grid md:grid-cols-2 gap-8 pt-6 border-t">
+              <div className="space-y-4">
+                <h4 className="font-semibold text-sm uppercase tracking-wider text-muted-foreground">Internal Management</h4>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="quote" className="text-xs">Est. Quote ($)</Label>
+                      <Input 
+                        id="quote"
+                        type="number" 
+                        value={editDetails.quote_estimate}
+                        onChange={(e) => setEditDetails({...editDetails, quote_estimate: parseFloat(e.target.value) || 0})}
+                        className="h-8"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="deposit" className="text-xs">Required Deposit ($)</Label>
+                      <Input 
+                        id="deposit"
+                        type="number" 
+                        value={editDetails.deposit_amount}
+                        onChange={(e) => setEditDetails({...editDetails, deposit_amount: parseFloat(e.target.value) || 0})}
+                        className="h-8"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="notes" className="text-xs">Internal Staff Notes</Label>
+                    <Textarea 
+                      id="notes"
+                      placeholder="Add private notes about this event..."
+                      value={editDetails.internal_notes}
+                      onChange={(e) => setEditDetails({...editDetails, internal_notes: e.target.value})}
+                      className="text-sm min-h-[80px]"
+                    />
+                  </div>
+                  <Button 
+                    size="sm" 
+                    className="w-full"
+                    onClick={() => updateDetailsMutation.mutate({ 
+                      id: selectedEvent.id, 
+                      details: editDetails 
+                    })}
+                    disabled={updateDetailsMutation.isPending}
+                  >
+                    {updateDetailsMutation.isPending ? "Saving..." : "Save Management Details"}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-semibold text-sm uppercase tracking-wider text-muted-foreground">Order & Inventory</h4>
+                <div className="p-4 bg-background border rounded-lg flex flex-col items-center justify-center gap-3">
+                  <ShoppingCart className="h-8 w-8 text-muted-foreground opacity-40" />
+                  <div className="text-center">
+                    <p className="text-sm font-medium">Event Menu Items</p>
+                    <p className="text-xs text-muted-foreground">Link menu items to this event to track inventory and costs.</p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full"
+                    onClick={() => setIsOrderDialogOpen(true)}
+                  >
+                    Manage Order Items
+                  </Button>
+                </div>
+              </div>
+            </div>
+
             <div className="flex justify-between items-center pt-6 border-t">
               <div className="flex items-center gap-4">
                 <div className="text-center p-3 bg-background border rounded-lg">
@@ -364,10 +484,27 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
                     </Button>
                   </>
                 )}
+                {selectedEvent.status === 'confirmed' && (
+                  <Button 
+                    className="bg-blue-600 hover:bg-blue-700"
+                    onClick={() => updateStatusMutation.mutate({ id: selectedEvent.id, status: 'completed' })}
+                  >
+                    Mark as Completed
+                  </Button>
+                )}
               </div>
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {selectedEvent && (
+        <SpecialEventOrderDialog
+          eventId={selectedEvent.id}
+          restaurantId={restaurantId || ''}
+          isOpen={isOrderDialogOpen}
+          onClose={() => setIsOrderDialogOpen(false)}
+        />
       )}
     </div>
   );

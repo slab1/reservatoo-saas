@@ -1,0 +1,71 @@
+
+import { supabase } from "@/integrations/supabase/client";
+import { handleApiError } from "./utils";
+
+export interface ReservationOrderItem {
+  id: string;
+  reservation_id: string;
+  menu_item_id: string;
+  quantity: number;
+  unit_price: number;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  menu_item?: {
+    name: string;
+    price: number;
+  };
+}
+
+export const reservationOrderApi = {
+  getByReservationId: async (reservationId: string): Promise<ReservationOrderItem[]> => {
+    try {
+      const { data, error } = await supabase
+        .from("reservation_order_items")
+        .select(`
+          *,
+          menu_item:menu_item_id (
+            name,
+            price
+          )
+        `)
+        .eq("reservation_id", reservationId);
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  addItems: async (items: Omit<ReservationOrderItem, 'id' | 'created_at' | 'updated_at'>[]) => {
+    try {
+      const { data, error } = await supabase
+        .from("reservation_order_items")
+        .insert(items)
+        .select();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  removeItem: async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("reservation_order_items")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  }
+};

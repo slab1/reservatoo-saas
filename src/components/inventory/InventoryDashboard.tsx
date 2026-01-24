@@ -1,12 +1,12 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Package, AlertTriangle, TrendingDown, Plus } from 'lucide-react';
+import { Search, Package, AlertTriangle, TrendingDown, Plus, Store } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from "@/integrations/supabase/client";
 import { StockTransaction } from '@/api/stockTransactions';
@@ -14,12 +14,15 @@ import { InventoryList } from './InventoryList';
 import { IngredientForm } from './IngredientForm';
 import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
+import { useAuth } from '@/hooks/use-auth';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface StockLevelItem {
   id: string;
   current_quantity: number;
   ingredient_id: string;
   unit_cost: number | null;
+  restaurant_id: string;
   ingredients?: {
     reorder_threshold?: number;
   };
@@ -30,6 +33,7 @@ interface TransactionItem {
   transaction_type: string;
   quantity_change: number;
   created_at: string;
+  restaurant_id: string;
   ingredients?: {
     name?: string;
   };
@@ -39,15 +43,71 @@ interface TransactionItem {
   };
 }
 
-export function InventoryDashboard() {
+interface InventoryDashboardProps {
+  restaurantId?: string;
+}
+
+export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(restaurantId || null);
+
+  // Update selectedRestaurantId when restaurantId prop changes
+  useEffect(() => {
+    if (restaurantId) {
+      setSelectedRestaurantId(restaurantId);
+    }
+  }, [restaurantId]);
+
+  // Fetch managed restaurants
+  const { data: managedRestaurants, isLoading: loadingRestaurants } = useQuery({
+    queryKey: ['managed-restaurants', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      
+      // 1. Try as owner
+      const { data: ownedData } = await supabase
+        .from('restaurants')
+        .select('id, name')
+        .eq('admin_id', user.id);
+      
+      // 2. Try as staff
+      const { data: staffData } = await supabase
+        .from('restaurant_staff')
+        .select('restaurant_id, restaurants(name)')
+        .eq('user_id', user.id);
+      
+      const restaurants = [
+        ...(ownedData || []),
+        ...(staffData?.map(s => ({ 
+          id: s.restaurant_id, 
+          name: s.restaurants ? (s.restaurants as any).name : 'Unknown Restaurant' 
+        })) || [])
+      ];
+      
+      // Deduplicate by ID
+      const uniqueRestaurants = Array.from(new Map(restaurants.map(r => [r.id, r])).values());
+      
+      return uniqueRestaurants;
+    },
+    enabled: !!user
+  });
+
+  // Set default restaurant
+  useEffect(() => {
+    if (managedRestaurants && managedRestaurants.length > 0 && !selectedRestaurantId) {
+      setSelectedRestaurantId(managedRestaurants[0].id);
+    }
+  }, [managedRestaurants, selectedRestaurantId]);
 
   // Get inventory statistics
   const { data: stats } = useQuery({
-    queryKey: ['inventory-stats'],
+    queryKey: ['inventory-stats', selectedRestaurantId],
     queryFn: async () => {
+      if (!selectedRestaurantId) return null;
+
       const { data: stockData, error: stockError } = await (supabase as any)
         .from('stock_levels')
         .select(`
@@ -55,7 +115,8 @@ export function InventoryDashboard() {
           ingredients:ingredient_id (
             reorder_threshold
           )
-        `);
+        `)
+        .eq('restaurant_id', selectedRestaurantId);
 
       if (stockError) throw stockError;
 
@@ -83,11 +144,14 @@ export function InventoryDashboard() {
         totalValue,
       };
     },
+    enabled: !!selectedRestaurantId,
   });
 
   const { data: recentTransactions } = useQuery({
-    queryKey: ['recent-transactions'],
+    queryKey: ['recent-transactions', selectedRestaurantId],
     queryFn: async () => {
+      if (!selectedRestaurantId) return [];
+
       const { data, error } = await supabase
         .from('stock_transactions')
         .select(`
@@ -100,27 +164,63 @@ export function InventoryDashboard() {
             last_name
           )
         `)
+        .eq('restaurant_id', selectedRestaurantId)
         .order('created_at', { ascending: false })
         .limit(5);
 
       if (error) throw error;
       return (data || []) as unknown as StockTransaction[];
     },
+    enabled: !!selectedRestaurantId,
   });
+
+  if (loadingRestaurants) {
+    return <div className="flex items-center justify-center h-screen">Loading dashboard...</div>;
+  }
+
+  if (!selectedRestaurantId && !loadingRestaurants) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] space-y-4">
+        <Store className="h-12 w-12 text-muted-foreground" />
+        <h2 className="text-xl font-semibold">No restaurant found</h2>
+        <p className="text-muted-foreground">You don't have access to any restaurant's inventory.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Inventory Management</h1>
           <p className="text-muted-foreground">
             Track ingredients, manage stock levels, and monitor inventory health
           </p>
         </div>
-        <Button onClick={() => setActiveTab('add-ingredient')}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Ingredient
-        </Button>
+        
+        <div className="flex items-center gap-3">
+          {managedRestaurants && managedRestaurants.length > 1 && (
+            <div className="w-64">
+              <Select value={selectedRestaurantId || ''} onValueChange={setSelectedRestaurantId}>
+                <SelectTrigger>
+                  <Store className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Select restaurant" />
+                </SelectTrigger>
+                <SelectContent>
+                  {managedRestaurants.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <Button onClick={() => setActiveTab('add-ingredient')}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Ingredient
+          </Button>
+        </div>
       </div>
 
       {/* Statistics Cards */}
@@ -209,7 +309,11 @@ export function InventoryDashboard() {
             </CardContent>
           </Card>
 
-          <InventoryList searchTerm={searchTerm} showLowStockOnly={showLowStockOnly} />
+          <InventoryList 
+            searchTerm={searchTerm} 
+            showLowStockOnly={showLowStockOnly} 
+            restaurantId={selectedRestaurantId!}
+          />
 
           {/* Recent Transactions */}
           <Card>
@@ -223,7 +327,7 @@ export function InventoryDashboard() {
                   {recentTransactions.map((transaction: StockTransaction) => (
                     <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
                       <div>
-                        <p className="font-medium">Ingredient ID: {transaction.ingredient_id}</p>
+                        <p className="font-medium">{transaction.ingredients?.name || `Ingredient ID: ${transaction.ingredient_id}`}</p>
                         <p className="text-sm text-muted-foreground">
                           {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
                         </p>
@@ -253,7 +357,7 @@ export function InventoryDashboard() {
               <CardDescription>Add a new ingredient to your inventory system</CardDescription>
             </CardHeader>
             <CardContent>
-              <IngredientForm />
+              <IngredientForm restaurantId={selectedRestaurantId!} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -265,23 +369,62 @@ export function InventoryDashboard() {
               <CardDescription>Add or remove stock quantities</CardDescription>
             </CardHeader>
             <CardContent>
-              <StockTransactionForm />
+              <StockTransactionForm restaurantId={selectedRestaurantId!} />
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="reports">
-          <InventoryReports />
+          <InventoryReports restaurantId={selectedRestaurantId!} />
         </TabsContent>
 
         <TabsContent value="settings">
           <Card>
             <CardHeader>
               <CardTitle>Inventory Settings</CardTitle>
-              <CardDescription>Configure inventory management preferences</CardDescription>
+              <CardDescription>Configure inventory management preferences for this restaurant</CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Settings coming soon...</p>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-base">Low Stock Alerts</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receive notifications when ingredients fall below reorder thresholds
+                    </p>
+                  </div>
+                  <Switch checked={true} disabled />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-base">Auto-calculate Valuation</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Automatically update inventory value based on latest unit costs
+                    </p>
+                  </div>
+                  <Switch checked={true} disabled />
+                </div>
+              </div>
+              
+              <div className="pt-4 border-t">
+                <h4 className="text-sm font-medium mb-4">Inventory Data Management</h4>
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="outline" size="sm" onClick={() => toast.info("Exporting inventory...")}>
+                    <Package className="mr-2 h-4 w-4" />
+                    Export CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => toast.info("Importing functionality coming soon")}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Import Ingredients
+                  </Button>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t">
+                <p className="text-xs text-muted-foreground">
+                  Restaurant ID: <code className="bg-muted px-1 rounded">{selectedRestaurantId}</code>
+                </p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

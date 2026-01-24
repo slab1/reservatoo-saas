@@ -141,12 +141,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           icon: Utensils,
           show: true
         },
-        {
-          id: 'database',
-          label: 'Database',
-          icon: Database,
-          show: canManageDatabase
-        },
+
         {
           id: 'locations',
           label: 'Locations',
@@ -171,12 +166,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           icon: Utensils,
           show: user.role === 'restaurant_owner' || user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin'
         },
-        {
-          id: 'subscriptions',
-          label: 'Subscriptions',
-          icon: CreditCard,
-          show: user.role === 'system_admin' || user.role === 'superadmin'
-        },
+
       ]
     },
     {
@@ -231,15 +221,27 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           show: true
         },
         {
-          id: 'system-config',
-          label: 'Configuration',
-          icon: Settings,
+          id: 'subscriptions',
+          label: 'Subscriptions',
+          icon: CreditCard,
           show: user.role === 'superadmin' || user.role === 'system_admin'
         },
         {
           id: 'testing-panel',
           label: 'Testing Panel',
           icon: ShieldCheck,
+          show: user.role === 'superadmin' || user.role === 'system_admin'
+        },
+        {
+          id: 'database',
+          label: 'Database Manager',
+          icon: Database,
+          show: user.role === 'superadmin' || user.role === 'system_admin'
+        },
+        {
+          id: 'system-config',
+          label: 'System Config',
+          icon: Settings,
           show: user.role === 'superadmin' || user.role === 'system_admin'
         }
       ]

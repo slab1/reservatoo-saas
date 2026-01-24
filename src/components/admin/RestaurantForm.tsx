@@ -40,6 +40,8 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
   const [openingHours, setOpeningHours] = useState<any>(
     restaurant?.opening_hours || DEFAULT_OPERATING_HOURS
   );
+  const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>(restaurant?.status || 'pending');
+  const [isActive, setIsActive] = useState(restaurant?.is_active ?? true);
   const [rating, setRating] = useState(restaurant?.rating?.toString() || "4.0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
@@ -118,7 +120,9 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
         features: selectedFeatures.join(','),
         rating: parseFloat(rating) || 4.0,
         admin_id: adminId,
-        opening_hours: openingHours
+        opening_hours: openingHours,
+        status: status,
+        is_active: isActive
       };
 
       if (restaurant) {
@@ -214,6 +218,37 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
             />
           </div>
           
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="status">Approval Status</Label>
+              <select 
+                id="status" 
+                value={status} 
+                onChange={(e) => {
+                  const newStatus = e.target.value as 'pending' | 'approved' | 'rejected';
+                  setStatus(newStatus);
+                  // Auto-sync is_active when status changes in form
+                  if (newStatus === 'approved') setIsActive(true);
+                  else if (newStatus === 'rejected') setIsActive(false);
+                }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            
+            <div className="flex items-center space-x-2 pt-8">
+              <Checkbox 
+                id="isActive" 
+                checked={isActive} 
+                onCheckedChange={(checked) => setIsActive(checked === true)} 
+              />
+              <Label htmlFor="isActive" className="cursor-pointer">Is Active (Visible to public)</Label>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
             <Textarea

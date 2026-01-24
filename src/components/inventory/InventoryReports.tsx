@@ -33,7 +33,11 @@ interface StockLevelData {
   };
 }
 
-export function InventoryReports() {
+interface InventoryReportsProps {
+  restaurantId: string;
+}
+
+export function InventoryReports({ restaurantId }: InventoryReportsProps) {
   const [dateRange, setDateRange] = useState<{
     from: Date | undefined;
     to: Date | undefined;
@@ -44,23 +48,23 @@ export function InventoryReports() {
   const [reportType, setReportType] = useState('usage');
 
   const { data: reportData, isLoading } = useQuery({
-    queryKey: ['inventory-reports', reportType, dateRange],
+    queryKey: ['inventory-reports', reportType, dateRange, restaurantId],
     queryFn: async () => {
       const { from, to } = dateRange;
       if (!from || !to) return null;
 
       switch (reportType) {
         case 'usage':
-          return await getUsageReport(from, to);
+          return await getUsageReport(from, to, restaurantId);
         case 'valuation':
-          return await getValuationReport();
+          return await getValuationReport(restaurantId);
         case 'trends':
-          return await getTrendsReport(from, to);
+          return await getTrendsReport(from, to, restaurantId);
         default:
           return null;
       }
     },
-    enabled: !!dateRange.from && !!dateRange.to,
+    enabled: !!dateRange.from && !!dateRange.to && !!restaurantId,
   });
 
   const exportReport = () => {
@@ -322,13 +326,14 @@ function TrendsReport({ data }: { data: any }) {
 }
 
 // Helper functions for data fetching
-async function getUsageReport(from: Date, to: Date) {
+async function getUsageReport(from: Date, to: Date, restaurantId: string) {
   const { data } = await (supabase as any)
     .from('stock_transactions')
     .select(`
       *,
       ingredients:ingredient_id (name, category, unit)
     `)
+    .eq('restaurant_id', restaurantId)
     .eq('transaction_type', 'out')
     .gte('created_at', from.toISOString())
     .lte('created_at', to.toISOString());
@@ -359,13 +364,14 @@ async function getUsageReport(from: Date, to: Date) {
   return { topUsed };
 }
 
-async function getValuationReport() {
+async function getValuationReport(restaurantId: string) {
   const { data } = await (supabase as any)
     .from('stock_levels')
     .select(`
       *,
       ingredients:ingredient_id (name, category, unit)
-    `);
+    `)
+    .eq('restaurant_id', restaurantId);
 
   const stockLevels = (data || []) as StockLevelData[];
 
@@ -401,11 +407,12 @@ async function getValuationReport() {
   return { totalValue, categoryValue, highValueItems };
 }
 
-async function getTrendsReport(from: Date, to: Date) {
+async function getTrendsReport(from: Date, to: Date, restaurantId: string) {
   // 1. Get top 5 ingredients by stock level
   const { data: topStock } = await (supabase as any)
     .from('stock_levels')
     .select('ingredient_id, current_quantity, ingredients(name)')
+    .eq('restaurant_id', restaurantId)
     .order('current_quantity', { ascending: false })
     .limit(5);
 
@@ -428,6 +435,7 @@ async function getTrendsReport(from: Date, to: Date) {
   const { data: transactions } = await (supabase as any)
     .from('stock_transactions')
     .select('ingredient_id, quantity_change, created_at')
+    .eq('restaurant_id', restaurantId)
     .in('ingredient_id', ingredientIds)
     .gte('created_at', from.toISOString())
     .order('created_at', { ascending: false }); // Newest first

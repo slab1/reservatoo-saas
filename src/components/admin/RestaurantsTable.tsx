@@ -23,17 +23,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Edit, Trash, Plus, Image } from "lucide-react";
+import { Edit, Trash, Plus, Image, CheckCircle, XCircle } from "lucide-react";
 import { RestaurantForm } from "./RestaurantForm";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { useAuth } from "@/hooks/use-auth";
 import { roleApi } from "@/api/role";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
 
 export function RestaurantsTable() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRestaurant, setEditingRestaurant] = useState<Restaurant | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [restaurantToDelete, setRestaurantToDelete] = useState<Restaurant | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
@@ -104,6 +106,20 @@ export function RestaurantsTable() {
     handleFormClose();
   };
 
+  const handleStatusUpdate = async (restaurantId: string, newStatus: 'approved' | 'rejected') => {
+    try {
+      await restaurantApi.update(restaurantId, { 
+        status: newStatus,
+        is_active: newStatus === 'approved'
+      });
+      toast.success(`Restaurant ${newStatus} successfully`);
+      refetch();
+    } catch (error) {
+      console.error(`Error updating restaurant status:`, error);
+      toast.error(`Failed to update restaurant status`);
+    }
+  };
+
   const handleImageClick = (restaurant: Restaurant) => {
     if (canEditRestaurant) {
       setCurrentRestaurant(restaurant);
@@ -158,10 +174,26 @@ export function RestaurantsTable() {
     }
   };
 
-  const filteredRestaurants = (restaurants as Restaurant[] || [])?.filter(restaurant => 
-    restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (restaurant.description && restaurant.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredRestaurants = (restaurants as Restaurant[] || [])?.filter(restaurant => {
+    const matchesSearch = restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (restaurant.description && restaurant.description.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    const matchesStatus = statusFilter === "all" || restaurant.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusBadge = (status: string | undefined) => {
+    switch (status) {
+      case 'approved':
+        return <Badge className="bg-green-100 text-green-800 border-green-200">Approved</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive">Rejected</Badge>;
+      case 'pending':
+      default:
+        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 border-yellow-200">Pending</Badge>;
+    }
+  };
 
   if (error) {
     return <div>Error loading restaurants: {(error as Error).message}</div>;
@@ -194,6 +226,16 @@ export function RestaurantsTable() {
           onChange={(e) => setSearchTerm(e.target.value)}
           className="max-w-sm"
         />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-10 w-full sm:w-[180px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
       </div>
 
       {isLoading ? (
@@ -208,6 +250,7 @@ export function RestaurantsTable() {
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead className="min-w-[150px]">Name</TableHead>
                 <TableHead className="hidden md:table-cell min-w-[200px]">Description</TableHead>
+                <TableHead className="min-w-[120px]">Status</TableHead>
                 <TableHead className="min-w-[120px]">Locations</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -215,7 +258,7 @@ export function RestaurantsTable() {
             <TableBody>
               {filteredRestaurants.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
+                  <TableCell colSpan={6} className="text-center">
                     No restaurants found
                   </TableCell>
                 </TableRow>
@@ -241,9 +284,32 @@ export function RestaurantsTable() {
                     <TableCell className="hidden md:table-cell max-w-[300px] truncate">
                       {restaurant.description || "No description"}
                     </TableCell>
+                    <TableCell>{getStatusBadge(restaurant.status)}</TableCell>
                     <TableCell>{restaurant.locations?.length || 0} locations</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        {user?.role === 'superadmin' && restaurant.status === 'pending' && (
+                          <>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                              onClick={() => handleStatusUpdate(restaurant.id, 'approved')}
+                              title="Approve"
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              onClick={() => handleStatusUpdate(restaurant.id, 'rejected')}
+                              title="Reject"
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
                         {canEditRestaurant && (
                           <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>
                             <Edit className="h-4 w-4" />

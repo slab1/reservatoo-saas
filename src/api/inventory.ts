@@ -15,12 +15,13 @@ export interface InventoryItem {
   created_at: string;
   updated_at: string;
   location_id?: string;
+  restaurant_id?: string;
 }
 
 export const inventoryApi = {
-  async getAll(): Promise<InventoryItem[]> {
+  async getAll(restaurantId?: string): Promise<InventoryItem[]> {
     try {
-      const { data, error } = await (supabase as any)
+      let query = (supabase as any)
         .from('ingredients')
         .select(`
           *,
@@ -30,6 +31,12 @@ export const inventoryApi = {
             unit_cost
           )
         `);
+      
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId);
+      }
+      
+      const { data, error } = await query;
       
       if (error) throw error;
 
@@ -47,7 +54,8 @@ export const inventoryApi = {
           is_active: item.is_active !== false,
           created_at: item.created_at,
           updated_at: item.updated_at,
-          location_id: stock.location_id
+          location_id: stock.location_id,
+          restaurant_id: item.restaurant_id
         };
       });
     } catch (error) {
@@ -86,7 +94,8 @@ export const inventoryApi = {
         is_active: data.is_active !== false,
         created_at: data.created_at,
         updated_at: data.updated_at,
-        location_id: stock.location_id
+        location_id: stock.location_id,
+        restaurant_id: data.restaurant_id
       };
     } catch (error) {
       handleApiError(error);
@@ -96,6 +105,10 @@ export const inventoryApi = {
 
   async create(item: Omit<InventoryItem, 'id' | 'created_at' | 'updated_at'>): Promise<InventoryItem | null> {
     try {
+      if (!item.restaurant_id) {
+        throw new Error('restaurant_id is required for creating an ingredient');
+      }
+
       // 1. Insert into ingredients
       const { data: ingredient, error: ingError } = await (supabase as any)
         .from('ingredients')
@@ -104,7 +117,8 @@ export const inventoryApi = {
           category: item.category,
           unit: item.unit,
           reorder_threshold: item.min_stock,
-          is_active: item.is_active
+          is_active: item.is_active,
+          restaurant_id: item.restaurant_id
         }])
         .select()
         .single();
@@ -118,7 +132,8 @@ export const inventoryApi = {
           ingredient_id: ingredient.id,
           current_quantity: item.quantity,
           unit_cost: item.unit_cost || 0,
-          location_id: item.location_id || 'default'
+          location_id: item.location_id || null,
+          restaurant_id: item.restaurant_id
         }])
         .select()
         .single();
@@ -132,7 +147,8 @@ export const inventoryApi = {
         updated_at: ingredient.updated_at,
         quantity: stock.current_quantity,
         unit_cost: stock.unit_cost,
-        location_id: stock.location_id
+        location_id: stock.location_id,
+        restaurant_id: ingredient.restaurant_id
       };
     } catch (error) {
       handleApiError(error);
@@ -149,6 +165,7 @@ export const inventoryApi = {
       if (updates.unit) ingredientUpdates.unit = updates.unit;
       if (updates.min_stock !== undefined) ingredientUpdates.reorder_threshold = updates.min_stock;
       if (updates.is_active !== undefined) ingredientUpdates.is_active = updates.is_active;
+      if (updates.restaurant_id) ingredientUpdates.restaurant_id = updates.restaurant_id;
 
       if (Object.keys(ingredientUpdates).length > 0) {
         const { error: ingError } = await (supabase as any)
@@ -162,6 +179,8 @@ export const inventoryApi = {
       const stockUpdates: any = {};
       if (updates.quantity !== undefined) stockUpdates.current_quantity = updates.quantity;
       if (updates.unit_cost !== undefined) stockUpdates.unit_cost = updates.unit_cost;
+      if (updates.location_id !== undefined) stockUpdates.location_id = updates.location_id;
+      if (updates.restaurant_id) stockUpdates.restaurant_id = updates.restaurant_id;
 
       if (Object.keys(stockUpdates).length > 0) {
         const { error: stockError } = await (supabase as any)
@@ -183,6 +202,142 @@ export const inventoryApi = {
       // Due to cascade delete, deleting from ingredients should be enough
       const { error } = await (supabase as any).from('ingredients').delete().eq('id', id);
       if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  async depleteFromReservation(reservationId: string): Promise<boolean> {
+    try {
+      // 1. Get all order items for the reservation
+      const { data: orderItems, error: orderError } = await supabase
+        .from('reservation_order_items')
+        .select(`
+          menu_item_id,
+          quantity,
+          menu_item:menu_items (
+            name,
+            menu_item_ingredients (
+              ingredient_id,
+              quantity_required
+            )
+          )
+        `)
+        .eq('reservation_id', reservationId);
+
+      if (orderError) throw orderError;
+      if (!orderItems || orderItems.length === 0) return true;
+
+      // 2. Aggregate all ingredients needed
+      const ingredientConsumption: Record<string, number> = {};
+      
+      orderItems.forEach((item: any) => {
+        const ingredients = (item.menu_item as any)?.menu_item_ingredients || [];
+        ingredients.forEach((ing: any) => {
+          const totalNeeded = ing.quantity_required * item.quantity;
+          ingredientConsumption[ing.ingredient_id] = (ingredientConsumption[ing.ingredient_id] || 0) + totalNeeded;
+        });
+      });
+
+      // 3. Update stock levels for each ingredient
+      for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
+        const { data: currentStock, error: stockFetchError } = await (supabase as any)
+          .from('stock_levels')
+          .select('current_quantity, restaurant_id')
+          .eq('ingredient_id', ingredientId)
+          .single();
+
+        if (stockFetchError) continue;
+
+        const newQuantity = Math.max(0, (currentStock.current_quantity || 0) - amount);
+
+        const { error: updateError } = await (supabase as any)
+          .from('stock_levels')
+          .update({ current_quantity: newQuantity })
+          .eq('ingredient_id', ingredientId);
+
+        if (!updateError) {
+          // 4. Record transaction
+          await (supabase as any).from('stock_transactions').insert({
+            ingredient_id: ingredientId,
+            restaurant_id: currentStock.restaurant_id,
+            transaction_type: 'usage',
+            quantity: -amount,
+            notes: `Auto-depleted from reservation ${reservationId}`
+          });
+        }
+      }
+
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  async depleteFromSpecialEvent(eventId: string): Promise<boolean> {
+    try {
+      // 1. Get all order items for the special event
+      const { data: orderItems, error: orderError } = await supabase
+        .from('special_event_order_items')
+        .select(`
+          menu_item_id,
+          quantity,
+          menu_item:menu_items (
+            name,
+            menu_item_ingredients (
+              ingredient_id,
+              quantity_required
+            )
+          )
+        `)
+        .eq('special_event_id', eventId);
+
+      if (orderError) throw orderError;
+      if (!orderItems || orderItems.length === 0) return true;
+
+      // 2. Aggregate all ingredients needed
+      const ingredientConsumption: Record<string, number> = {};
+      
+      orderItems.forEach((item: any) => {
+        const ingredients = (item.menu_item as any)?.menu_item_ingredients || [];
+        ingredients.forEach((ing: any) => {
+          const totalNeeded = ing.quantity_required * item.quantity;
+          ingredientConsumption[ing.ingredient_id] = (ingredientConsumption[ing.ingredient_id] || 0) + totalNeeded;
+        });
+      });
+
+      // 3. Update stock levels for each ingredient
+      for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
+        const { data: currentStock, error: stockFetchError } = await (supabase as any)
+          .from('stock_levels')
+          .select('current_quantity, restaurant_id')
+          .eq('ingredient_id', ingredientId)
+          .single();
+
+        if (stockFetchError) continue;
+
+        const newQuantity = Math.max(0, (currentStock.current_quantity || 0) - amount);
+
+        const { error: updateError } = await (supabase as any)
+          .from('stock_levels')
+          .update({ current_quantity: newQuantity })
+          .eq('ingredient_id', ingredientId);
+
+        if (!updateError) {
+          // 4. Record transaction
+          await (supabase as any).from('stock_transactions').insert({
+            ingredient_id: ingredientId,
+            restaurant_id: currentStock.restaurant_id,
+            transaction_type: 'usage',
+            quantity: -amount,
+            notes: `Auto-depleted from special event ${eventId}`
+          });
+        }
+      }
+
       return true;
     } catch (error) {
       handleApiError(error);

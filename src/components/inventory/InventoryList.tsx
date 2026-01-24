@@ -13,24 +13,23 @@ import { useToast } from '@/hooks/use-toast';
 interface InventoryListProps {
   searchTerm?: string;
   showLowStockOnly?: boolean;
+  restaurantId: string;
 }
 
-
-
-export function InventoryList({ searchTerm = '', showLowStockOnly = false }: InventoryListProps) {
+export function InventoryList({ searchTerm = '', showLowStockOnly = false, restaurantId }: InventoryListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Fetch recent stock transactions
   const { data: recentTransactions, isLoading: isLoadingTransactions } = useQuery({
-    queryKey: ['recent-stock-transactions'],
-    queryFn: async () => await stockTransactionsApi.getRecent(5),
+    queryKey: ['recent-stock-transactions', restaurantId],
+    queryFn: async () => await stockTransactionsApi.getRecent(5, restaurantId),
   });
 
   const { data: inventoryItems, isLoading } = useQuery({
-    queryKey: ['inventory-list', searchTerm, showLowStockOnly],
+    queryKey: ['inventory-list', restaurantId, searchTerm, showLowStockOnly],
     queryFn: async () => {
-      let items = await inventoryApi.getAll();
+      let items = await inventoryApi.getAll(restaurantId);
 
       if (showLowStockOnly) {
         items = items.filter(item => item.quantity <= (item.min_stock || 10));
@@ -55,7 +54,7 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
       await inventoryApi.delete(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-list', restaurantId] });
       toast({ title: 'Ingredient deleted successfully' });
     },
     onError: (error) => {
@@ -83,46 +82,8 @@ export function InventoryList({ searchTerm = '', showLowStockOnly = false }: Inv
     );
   }
 
-  // Optionally, render recent transactions at the top or bottom
-  // Example: render below inventory list
-
   return (
     <div className="space-y-4">
-      {/* Recent Transactions Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Transactions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoadingTransactions ? (
-            <div className="text-center text-muted-foreground py-4">Loading recent transactions...</div>
-          ) : recentTransactions && recentTransactions.length > 0 ? (
-            <div className="space-y-2">
-              {recentTransactions.map((transaction: StockTransaction) => (
-                <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-md">
-                  <div>
-                    <p className="font-medium">
-                      {transaction.ingredients?.name || `Ingredient ID: ${transaction.ingredient_id}`}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {transaction.quantity_change > 0 ? '+' : ''}{transaction.quantity_change} units
-                      {transaction.notes ? ` (${transaction.notes})` : ''}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(transaction.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-center text-muted-foreground py-4">No recent transactions</p>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Inventory Items List */}
       {inventoryItems.map((item) => {
         const minimumLevel = item.min_stock || 10;

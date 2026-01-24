@@ -71,15 +71,18 @@ export const restaurantApi = {
           locations:restaurant_locations(*),
           gallery:restaurant_gallery(*),
           settings:restaurant_settings(*),
-          menuCategories:menu_categories(*, items:menu_items(*))
+          menuCategories:menu_categories(*, items:menu_items!fk_menu_items_category(*))
         `)
         .eq("id", id)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error fetching restaurant by ID:', error);
+        throw error;
+      }
       return data as unknown as Restaurant;
     } catch (error) {
-      console.warn('Failed to fetch restaurant by ID:', error);
+      console.error('Caught error in getById:', error);
       return null;
     }
   },
@@ -100,15 +103,18 @@ export const restaurantApi = {
           locations:restaurant_locations(*),
           gallery:restaurant_gallery(*),
           settings:restaurant_settings(*),
-          menuCategories:menu_categories(*, items:menu_items(*))
+          menuCategories:menu_categories(*, items:menu_items!fk_menu_items_category(*))
         `)
         .ilike("slug", slug)
         .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error fetching restaurant by slug:', error);
+        throw error;
+      }
       return data as unknown as Restaurant;
     } catch (error) {
-      console.warn('Failed to fetch restaurant by slug:', error);
+      console.error('Caught error in getBySlug:', error);
       return null;
     }
   },
@@ -156,7 +162,9 @@ export const restaurantApi = {
         rating: updates.rating,
         features: updates.features,
         opening_hours: updates.opening_hours,
-        admin_id: updates.admin_id
+        admin_id: updates.admin_id,
+        status: updates.status,
+        is_active: updates.is_active
       };
 
       // Remove undefined values

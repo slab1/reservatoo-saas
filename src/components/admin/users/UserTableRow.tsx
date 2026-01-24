@@ -31,6 +31,7 @@ interface UserTableRowProps {
   onRoleChange: (userId: string, newRole: UserRole) => void;
   onToggleStatus: (userId: string, isActive: boolean) => void;
   getRoleBadgeStyles: (role: UserRole | null) => string;
+  isProcessing?: boolean;
 }
 
 export function UserTableRow({
@@ -41,11 +42,13 @@ export function UserTableRow({
   onRoleChange,
   onToggleStatus,
   getRoleBadgeStyles,
+  isProcessing = false,
 }: UserTableRowProps) {
   const isActive = user.is_active ?? true;
 
   return (
-    <TableRow key={user.user_id} className={!isActive ? "bg-slate-50 opacity-70" : ""}>
+    <TableRow key={user.user_id} className={`${!isActive ? "bg-slate-50 opacity-70" : ""} ${isProcessing ? "animate-pulse" : ""}`}>
+
       <TableCell className="font-medium">
         <div className="flex flex-col">
           <p>
@@ -70,7 +73,9 @@ export function UserTableRow({
         </Badge>
       </TableCell>
       <TableCell className="hidden lg:table-cell">
-        {user.created_at}
+        {user.created_at && user.created_at !== "N/A" 
+          ? new Date(user.created_at).toLocaleDateString() 
+          : "N/A"}
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-3">
@@ -82,6 +87,7 @@ export function UserTableRow({
                     checked={isActive}
                     onCheckedChange={(checked) => onToggleStatus(user.user_id, checked)}
                     className="data-[state=checked]:bg-green-500"
+                    disabled={isProcessing}
                   />
                 </div>
               </TooltipTrigger>
@@ -103,6 +109,7 @@ export function UserTableRow({
               userRole={currentUserRole}
               manageableRoles={manageableRoles}
               onRoleChange={onRoleChange}
+              disabled={isProcessing}
             />
           </div>
         </div>

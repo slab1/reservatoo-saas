@@ -30,7 +30,11 @@ interface Ingredient {
   unit?: string;
 }
 
-export function StockTransactionForm() {
+interface StockTransactionFormProps {
+  restaurantId: string;
+}
+
+export function StockTransactionForm({ restaurantId }: StockTransactionFormProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -48,11 +52,12 @@ export function StockTransactionForm() {
   });
 
   const { data: ingredients } = useQuery({
-    queryKey: ['ingredients-for-transaction'],
+    queryKey: ['ingredients-for-transaction', restaurantId],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from('ingredients')
         .select('id, name, unit')
+        .eq('restaurant_id', restaurantId)
         .order('name');
 
       if (error) throw error;
@@ -74,7 +79,7 @@ export function StockTransactionForm() {
         .from('stock_levels')
         .select('id, current_quantity')
         .eq('ingredient_id', data.ingredient_id)
-        .eq('location_id', 'default');
+        .eq('restaurant_id', restaurantId);
 
       if (fetchError) throw fetchError;
 
@@ -96,6 +101,7 @@ export function StockTransactionForm() {
           .insert([{
             ingredient_id: data.ingredient_id,
             current_quantity: quantityChange,
+            restaurant_id: restaurantId,
             location_id: 'default'
           }])
           .select()
@@ -117,13 +123,15 @@ export function StockTransactionForm() {
           reason: data.reason,
           notes: data.notes || null,
           created_by: user.id,
+          restaurant_id: restaurantId
         }]);
 
       if (txError) throw txError;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
-      queryClient.invalidateQueries({ queryKey: ['stock-transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-list', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['stock-transactions', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['recent-stock-transactions', restaurantId] });
       toast({ title: 'Stock transaction recorded successfully' });
       form.reset();
     },

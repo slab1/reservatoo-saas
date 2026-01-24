@@ -211,7 +211,7 @@ export function useRealtimeNotifications() {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `customer_id=eq.${user.id}`
+          filter: `user_id=eq.${user.id}`
         },
         (payload) => {
           const newDbNotif = payload.new as DbNotification;

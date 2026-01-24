@@ -53,7 +53,11 @@ const UNITS = [
   'dozen',
 ];
 
-export function IngredientForm() {
+interface IngredientFormProps {
+  restaurantId: string;
+}
+
+export function IngredientForm({ restaurantId }: IngredientFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -82,11 +86,12 @@ export function IngredientForm() {
         max_stock: data.maximum_stock_level || 0,
         unit_cost: data.cost_per_unit || 0,
         is_active: true,
+        restaurant_id: restaurantId,
       });
       if (!created) throw new Error('Failed to create ingredient');
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inventory-list'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-list', restaurantId] });
       toast({ title: 'Ingredient created successfully' });
       form.reset();
     },
