@@ -114,7 +114,7 @@ export const enhancedRestaurantApi = {
               city: addressObj.city || '',
               state: addressObj.state || '',
               zip: addressObj.zip || '',
-              phone: contactObj.phone || '',
+              phone_number: contactObj.phone_number || contactObj.phone || '',
               email: contactObj.email || '',
               created_at: loc.created_at,
               updated_at: loc.created_at,

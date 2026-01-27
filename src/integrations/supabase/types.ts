@@ -1519,6 +1519,7 @@ export type Database = {
         Row: {
           created_at: string | null
           customer_id: string | null
+          user_id: string | null
           data: Json | null
           expires_at: string | null
           id: string
@@ -1531,6 +1532,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           customer_id?: string | null
+          user_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1543,6 +1545,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           customer_id?: string | null
+          user_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -2261,7 +2264,7 @@ export type Database = {
           is_active: boolean | null
           last_login: string | null
           last_name: string | null
-          phone: string | null
+          phone_number: string | null
           preferences: Json | null
           updated_at: string | null
         }
@@ -2276,7 +2279,7 @@ export type Database = {
           is_active?: boolean | null
           last_login?: string | null
           last_name?: string | null
-          phone?: string | null
+          phone_number?: string | null
           preferences?: Json | null
           updated_at?: string | null
         }
@@ -2291,7 +2294,7 @@ export type Database = {
           is_active?: boolean | null
           last_login?: string | null
           last_name?: string | null
-          phone?: string | null
+          phone_number?: string | null
           preferences?: Json | null
           updated_at?: string | null
         }
@@ -2819,6 +2822,7 @@ export type Database = {
           contact_info: Json | null
           created_at: string | null
           customer_id: string | null
+          user_id: string | null
           estimated_duration: unknown
           guest_count: number
           id: string
@@ -2840,6 +2844,7 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
+          user_id?: string | null
           estimated_duration?: unknown
           guest_count: number
           id?: string
@@ -2861,6 +2866,7 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
+          user_id?: string | null
           estimated_duration?: unknown
           guest_count?: number
           id?: string
@@ -2878,66 +2884,80 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "reservations_combination_id_fkey"
+            foreignKeyName: "fk_reservations_combination"
             columns: ["combination_id"]
             isOneToOne: false
             referencedRelation: "table_combinations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_id_fkey"
+            foreignKeyName: "fk_reservations_restaurant"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "capacity_status_view"
             referencedColumns: ["restaurant_id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_id_fkey"
+            foreignKeyName: "fk_reservations_restaurant"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_id_fkey"
+            foreignKeyName: "fk_reservations_restaurant"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "v_restaurants"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_id_fkey"
+            foreignKeyName: "fk_reservations_restaurant"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "v_restaurants_with_location"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            foreignKeyName: "fk_reservations_location"
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "restaurant_locations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            foreignKeyName: "fk_reservations_location"
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "v_restaurant_locations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservations_restaurant_location_id_fkey"
+            foreignKeyName: "fk_reservations_location"
             columns: ["restaurant_location_id"]
             isOneToOne: false
             referencedRelation: "v_restaurants"
             referencedColumns: ["primary_location_id"]
           },
           {
-            foreignKeyName: "reservations_table_id_fkey"
+            foreignKeyName: "fk_reservations_table"
             columns: ["table_id"]
             isOneToOne: false
             referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_reservations_customer_profile"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_reservations_user_profile"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

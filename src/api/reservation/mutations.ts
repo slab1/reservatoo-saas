@@ -22,7 +22,31 @@ export const createReservation = async (reservation: ReservationInput): Promise<
         contact_info: reservation.contact_info,
         estimated_duration: reservation.estimated_duration
       })
-      .select()
+      .select(`
+        *,
+        user:profiles!fk_reservations_customer_profile (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone_number
+        ),
+        restaurant:restaurants!fk_reservations_restaurant (
+          id,
+          name,
+          image_url,
+          description
+        ),
+        location:restaurant_locations!fk_reservations_location (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code
+        ),
+        table:tables!fk_reservations_table (*)
+      `)
       .single();
 
     if (error) throw error;

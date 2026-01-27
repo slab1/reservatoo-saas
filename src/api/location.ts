@@ -114,7 +114,7 @@ export const locationApi = {
       } as Record<string, string>;
 
       const contactInfoJson: Json = {
-        phone: locationData.phone ?? "",
+        phone_number: locationData.phone_number ?? "",
         email: locationData.email ?? ""
       };
 
@@ -123,6 +123,7 @@ export const locationApi = {
         .insert({
           address: addressJson,
           contact_info: contactInfoJson,
+          phone_number: locationData.phone_number ?? "",
           restaurant_id: locationData.restaurant_id ?? "",
         })
         .select()
@@ -149,11 +150,14 @@ export const locationApi = {
         };
       }
       
-      if (locationData.phone || locationData.email) {
+      if (locationData.phone_number || locationData.email) {
         updateData.contact_info = {
-          phone: locationData.phone,
+          phone_number: locationData.phone_number,
           email: locationData.email
         };
+        if (locationData.phone_number) {
+          updateData.phone_number = locationData.phone_number;
+        }
       }
 
       const { error } = await supabase

@@ -62,6 +62,7 @@ import RestaurantRegistration from "@/pages/RestaurantRegistration";
 import AuthSetup from "@/pages/AuthSetup";
 import EnhancedDashboard from "@/pages/EnhancedDashboard";
 import SeedDemoData from "@/pages/SeedDemoData";
+import Developer from "@/pages/Developer";
 // Create a client
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -163,6 +164,7 @@ function AppContent() {
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/features" element={<Features />} />
           <Route path="/case-studies" element={<CaseStudies />} />
+          <Route path="/developer" element={<Developer />} />
 
           {/* Legal Routes */}
           <Route path="/terms" element={<TermsOfService />} />

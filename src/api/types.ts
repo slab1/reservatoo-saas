@@ -98,12 +98,28 @@ export interface RestaurantSettings {
   max_party_size: number;
   default_seating_duration: number;
   auto_confirm_limit?: number;
+  auto_confirm_bookings: boolean;
+  created_at?: string;
+  updated_at?: string;
   require_deposit?: boolean;
   deposit_amount?: number;
+  deposit_type?: 'flat' | 'percentage';
   cancellation_policy?: Record<string, any>;
-  created_at: string;
-  updated_at: string;
 }
+export interface Notification {
+  id: string;
+  user_id: string;
+  customer_id?: string;
+  type: string;
+  title: string;
+  message: string;
+  data?: Record<string, any>;
+  read: boolean;
+  read_at?: string;
+  created_at: string;
+  expires_at?: string;
+}
+
 // Booking Audit Log types
 export interface BookingAuditLog {
   id: string;
@@ -141,6 +157,7 @@ export type UserRole =
   | 'inventory_manager'
   | 'restaurant_manager' 
   | 'restaurant_owner' 
+  | 'admin'
   | 'system_admin' 
   | 'superadmin';
 
@@ -160,6 +177,7 @@ export const ROLE_GROUP_DISPLAY: Record<RoleGroup, string> = {
 export const ROLE_HIERARCHY: Record<UserRole, { group: RoleGroup; level: number; description: string }> = {
   'superadmin': { group: 'admin', level: 10, description: 'Full system administrator with all permissions' },
   'system_admin': { group: 'admin', level: 9, description: 'System administrator with elevated permissions' },
+  'admin': { group: 'admin', level: 8.5, description: 'Administrator with general management permissions' },
   'restaurant_owner': { group: 'partners', level: 8, description: 'Restaurant owner with management capabilities' },
   'restaurant_manager': { group: 'restaurant_staff', level: 7, description: 'Restaurant manager with staff oversight' },
   'inventory_manager': { group: 'restaurant_staff', level: 6, description: 'Inventory and supply chain management' },
@@ -187,14 +205,13 @@ export interface Profile {
   first_name: string;
   last_name: string;
   email: string;
-  phone?: string;
+  phone_number?: string;
   address: string;
   avatar_url?: string;
   staff_role?: string;
   employment_status?: 'active' | 'inactive' | 'terminated';
   hire_date?: string;
   termination_date?: string;
-  role?: string;
   created_at: string;
   updated_at: string;
   reservations?: Reservation[];
@@ -266,7 +283,7 @@ export interface RestaurantLocation {
   city?: string;
   state?: string;
   zip?: string;
-  phone?: string;
+  phone_number?: string;
   email?: string;
   contact_info?: Json;
   latitude?: number;
@@ -530,8 +547,8 @@ export type UserType = {
   id: string;
   email: string;
   name: string;
-  role: string;
-  phone?: string;
+  role: UserRole;
+  phone_number?: string;
   address?: string;
   avatar_url?: string;
   reservations?: unknown[];
@@ -539,12 +556,12 @@ export type UserType = {
   user_metadata?: {
     first_name?: string;
     last_name?: string;
-    phone?: string;
+    phone_number?: string;
     [key: string]: Json;
   };
 } | null;
 
-export type StaffRole = 'waiter' | 'chef' | 'manager' | 'host' | 'bartender' | 'cleaner' | 'other';
+export type StaffRole = 'manager' | 'host' | 'server' | 'waiter' | 'chef' | 'bartender' | 'cleaner' | 'inventory_manager' | 'owner' | 'other';
 
 export interface StaffProfile extends Profile {
   id: string;
@@ -602,6 +619,7 @@ export interface PushSubscription {
 export interface Notification {
   id: string;
   customer_id: string;
+  user_id?: string;
   type: 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response' | 'new_booking' | 'reservation_reminder' | 'system_announcement';
   title: string;
   message: string;

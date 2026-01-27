@@ -16,7 +16,7 @@ export interface Staff {
     first_name: string | null;
     last_name: string | null;
     email: string | null;
-    phone: string | null;
+    phone_number: string | null;
   };
 }
 
@@ -31,7 +31,7 @@ export const staffApi = {
             first_name,
             last_name,
             email,
-            phone
+            phone_number
           )
         `);
       if (error) throw error;
@@ -51,7 +51,7 @@ export const staffApi = {
             first_name,
             last_name,
             email,
-            phone
+            phone_number
           )
         `)
         .eq('restaurant_id', restaurantId);
@@ -72,7 +72,7 @@ export const staffApi = {
             first_name,
             last_name,
             email,
-            phone
+            phone_number
           )
         `)
         .eq('id', id)

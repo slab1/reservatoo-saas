@@ -53,7 +53,7 @@ export const restaurantSearchApi = {
             city,
             state,
             zip,
-            phone,
+            phone_number,
             latitude,
             longitude,
             operating_hours

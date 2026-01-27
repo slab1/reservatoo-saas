@@ -28,7 +28,7 @@ const setupPushNotifications = async (userId: string) => {
 
         // Send subscription to server
         await supabase.from('push_subscriptions').upsert({
-          customer_id: userId,
+          user_id: userId,
           subscription: JSON.stringify(subscription),
           user_agent: navigator.userAgent,
           created_at: new Date().toISOString()
@@ -108,13 +108,14 @@ export function useRealtimeNotifications() {
 
     if (persist) {
       const dbResult = await notificationsApi.createNotification({
+        user_id: user.id,
         customer_id: user.id,
         type: notification.type,
         title: notification.title,
         message: notification.message,
         data: notification.data,
         read: false
-      });
+      } as any);
       
       if (dbResult) {
         id = dbResult.id;

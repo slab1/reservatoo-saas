@@ -26,7 +26,7 @@ const specialEventSchema = z.object({
   contact: z.object({
     name: z.string().min(2, { message: "Please enter your name" }),
     email: z.string().email({ message: "Please enter a valid email" }),
-    phone: z.string().min(10, { message: "Please enter a valid phone number" }),
+    phone_number: z.string().min(10, { message: "Please enter a valid phone number" }),
   }),
 });
 
@@ -53,7 +53,7 @@ export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormP
       contact: {
         name: user ? user.email.split('@')[0] : "",
         email: user?.email || "",
-        phone: "",
+        phone_number: "",
       },
     },
   });
@@ -73,7 +73,7 @@ export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormP
         dietary_requirements: data.dietaryRequirements,
         contact_name: data.contact.name,
         contact_email: data.contact.email,
-        contact_phone: data.contact.phone,
+        contact_phone: data.contact.phone_number,
         status: "pending",
         special_services: {
           privateSpace: true,
@@ -259,12 +259,12 @@ export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormP
 
               <FormField
                 control={form.control}
-                name="contact.phone"
+                name="contact.phone_number"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contact Phone</FormLabel>
+                    <FormLabel>Phone Number</FormLabel>
                     <FormControl>
-                      <Input placeholder="(555) 123-4567" {...field} />
+                      <Input placeholder="+1 (555) 000-0000" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

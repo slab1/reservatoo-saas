@@ -8,7 +8,7 @@ export type UserType = {
   lastName?: string;
   avatar_url?: string;
   role: UserRole;
-  phone?: string;
+  phone_number?: string;
   address?: string;
   reservations?: any[];
   createdAt?: string;

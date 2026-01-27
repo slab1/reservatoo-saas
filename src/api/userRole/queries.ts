@@ -10,27 +10,29 @@ const mapDbRoleToUserRole = (dbRole: string | null | undefined, roleId: string |
   const value = dbRole || roleId;
   if (!value) return 'customer';
   
+  const normalizedValue = value.toLowerCase().trim();
+  
   const roleMap: Record<string, UserRole> = {
-    // Map display names
-    'Administrator': 'superadmin',
-    'System Admin': 'system_admin',
-    'Restaurant Owner': 'restaurant_owner',
-    'Restaurant Manager': 'restaurant_manager',
-    'Inventory Manager': 'inventory_manager',
-    'Restaurant Staff': 'restaurant_staff',
-    'Customer': 'customer',
-    // Map role_id values
-    'admin': 'superadmin',
+    // Standardized values
     'superadmin': 'superadmin',
+    'admin': 'superadmin',
+    'administrator': 'superadmin',
     'system_admin': 'system_admin',
+    'system admin': 'system_admin',
     'restaurant_owner': 'restaurant_owner',
+    'restaurant owner': 'restaurant_owner',
+    'partner': 'restaurant_owner',
     'restaurant_manager': 'restaurant_manager',
+    'restaurant manager': 'restaurant_manager',
     'inventory_manager': 'inventory_manager',
+    'inventory manager': 'inventory_manager',
     'restaurant_staff': 'restaurant_staff',
+    'restaurant staff': 'restaurant_staff',
+    'staff': 'restaurant_staff',
     'customer': 'customer',
   };
   
-  return roleMap[value] || 'customer';
+  return roleMap[normalizedValue] || 'customer';
 };
 
 export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErrorResponse> => {
@@ -223,5 +225,27 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
       system_admin: 0,
       superadmin: 0,
     };
+  }
+};
+
+/**
+ * Get all superadmins
+ */
+export const getSuperAdmins = async (): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
+  try {
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("*, profiles(*)")
+      .eq("role", "superadmin");
+
+    if (error) throw error;
+    
+    return (data || []).map(item => ({
+      ...item,
+      role: 'superadmin' as UserRole,
+      profiles: item.profiles as any
+    })) as UserWithRoleProfile[];
+  } catch (error) {
+    return handleApiError(error);
   }
 };

@@ -10,7 +10,7 @@ interface ProfileFromDb {
   email: string;
   first_name: string | null;
   last_name: string | null;
-  phone?: string | null;
+  phone_number?: string | null;
   address?: string | null;
   avatar_url?: string | null;
   created_at: string;
@@ -23,7 +23,7 @@ const mapProfileData = (data: ProfileFromDb): Profile => ({
   email: data.email,
   first_name: data.first_name || "",
   last_name: data.last_name || "",
-  phone: data.phone || "",
+  phone_number: data.phone_number || "",
   address: data.address || "",
   avatar_url: data.avatar_url || "",
   created_at: data.created_at,
@@ -38,7 +38,7 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
         )
         .eq("id", userId)
         .single();
@@ -69,7 +69,7 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
         )
         .eq("email", email)
         .maybeSingle();
@@ -98,7 +98,7 @@ export const profileApi = {
         first_name: profileData.first_name,
         last_name: profileData.last_name,
         full_name: `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim() || null,
-        phone: profileData.phone,
+        phone_number: profileData.phone_number,
         address: profileData.address,
         avatar_url: profileData.avatar_url,
         updated_at: new Date().toISOString(),
@@ -109,7 +109,7 @@ export const profileApi = {
         .update(updatedData)
         .eq("id", userId)
         .select(
-          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
         )
         .single();
 
@@ -137,7 +137,7 @@ export const profileApi = {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, email, first_name, last_name, full_name, phone, address, avatar_url, created_at, updated_at"
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
         )
         .order("created_at", { ascending: false });
 

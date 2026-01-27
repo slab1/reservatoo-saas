@@ -26,6 +26,7 @@ import { SystemConfig } from '@/components/admin/SystemConfig';
 import { TestingPanel } from '@/components/admin/TestingPanel';
 import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
 import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
+import { DeveloperSettings } from '@/components/admin/DeveloperSettings';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -195,6 +196,18 @@ export default function Admin() {
             <CardHeader>
               <CardTitle>Access Denied</CardTitle>
               <CardDescription>You don't have permission to manage system configuration</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+      case 'developer':
+        return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
+          <DeveloperSettings />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to access developer settings</CardDescription>
             </CardHeader>
           </Card>
         );

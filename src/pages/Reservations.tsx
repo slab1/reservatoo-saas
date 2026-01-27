@@ -261,7 +261,7 @@ export default function ReservationsPage() {
                           variant="outline" 
                           size="sm" 
                           className="flex-1 sm:flex-none"
-                          onClick={() => navigate(`/reservations/${reservation.id}`)}
+                          onClick={() => navigate(`/reservation/${reservation.id}`)}
                         >
                           <ExternalLink className="h-4 w-4 mr-2" />
                           Details

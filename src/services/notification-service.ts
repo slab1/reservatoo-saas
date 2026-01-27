@@ -163,8 +163,8 @@ export class NotificationService {
         .from('reservations')
         .select(`
           *,
-          restaurant:restaurant_id(name),
-          user:user_id(email, phone)
+          restaurant:restaurants!fk_reservations_restaurant (name),
+          user:profiles!fk_reservations_customer_profile (email, phone_number)
         `)
         .eq('status', 'confirmed')
         .gte('reservation_date', now.toISOString().split('T')[0])
@@ -220,7 +220,7 @@ export class NotificationService {
       // Get user profile for contact info
       const { data: userProfile } = await supabase
         .from('profiles')
-        .select('email, phone')
+        .select('email, phone_number')
         .eq('id', reservationData.customer_id)
         .single();
 
@@ -229,7 +229,7 @@ export class NotificationService {
         userProfile?.email ? this.sendBookingConfirmationEmail(reservationData, userProfile.email, restaurantName) : Promise.resolve({ success: false, reason: 'no_email' }),
 
         // Send SMS confirmation
-        userProfile?.phone ? this.sendBookingConfirmationSMS(reservationData, userProfile.phone, restaurantName) : Promise.resolve({ success: false, reason: 'no_phone' }),
+        userProfile?.phone_number ? this.sendBookingConfirmationSMS(reservationData, userProfile.phone_number, restaurantName) : Promise.resolve({ success: false, reason: 'no_phone' }),
 
         // Send push notification
         this.sendPushNotification(reservationData.customer_id, 'Reservation Confirmed!', `Your booking at ${restaurantName} has been confirmed.`, reservationData),

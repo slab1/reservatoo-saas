@@ -11,7 +11,7 @@ export interface RecurringReservation {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone_number: string;
   partySize: number;
   dayOfWeek: string;
   time: string;
@@ -28,7 +28,7 @@ export interface RecurringReservation {
 export interface RecurringReservationInput {
   name: string;
   email: string;
-  phone: string;
+  phone_number: string;
   partySize: number;
   dayOfWeek: string;
   time: string;

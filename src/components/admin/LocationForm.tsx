@@ -38,8 +38,8 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
     ? (location.address as any)?.zip || '' 
     : (location as any)?.zip || '';
   const initialPhone = typeof (location as any)?.contact_info === 'object'
-    ? (location as any)?.contact_info?.phone || ''
-    : location?.phone || '';
+    ? (location as any)?.contact_info?.phone_number || (location as any)?.contact_info?.phone || ''
+    : location?.phone_number || (location as any)?.phone || '';
   const initialEmail = typeof (location as any)?.contact_info === 'object'
     ? (location as any)?.contact_info?.email || ''
     : location?.email || '';
@@ -49,7 +49,7 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
   const [city, setCity] = useState(initialCity);
   const [state, setState] = useState(initialState);
   const [zip, setZip] = useState(initialZip);
-  const [phone, setPhone] = useState(initialPhone);
+  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
   const [email, setEmail] = useState(initialEmail);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -84,7 +84,7 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
         city,
         state,
         zip,
-        phone,
+        phone_number: phoneNumber,
         email
       };
 
@@ -203,8 +203,8 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
               <Label htmlFor="phone">Phone</Label>
               <Input
                 id="phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="Enter phone number"
                 required
               />

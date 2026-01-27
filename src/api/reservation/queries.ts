@@ -10,12 +10,12 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
       .from("reservations")
       .select(`
         *,
-        restaurant:restaurant_id (
+        restaurant:restaurants!fk_reservations_restaurant (
           id,
           name,
           image_url
         ),
-        location:restaurant_location_id (
+        location:restaurant_locations!fk_reservations_location (
           id,
           location_name,
           address,
@@ -24,10 +24,16 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
           zip_code,
           phone_number
         ),
-        table:table_id (
+        table:tables!fk_reservations_table (
           id,
           table_number,
           section
+        ),
+        combination:table_combinations!fk_reservations_combination (
+          id,
+          name,
+          max_party_size,
+          table_ids
         )
       `)
       .eq("customer_id", userId)
@@ -51,12 +57,12 @@ export const getReservationsByRestaurantId = async (restaurantId: string): Promi
       .from("reservations")
       .select(`
         *,
-        restaurant:restaurant_id (
+        restaurant:restaurants!fk_reservations_restaurant (
           id,
           name,
           image_url
         ),
-        table:table_id (
+        table:tables!fk_reservations_table (
           id,
           table_number,
           section
@@ -83,20 +89,20 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
       .from("reservations")
       .select(`
         *,
-        user:customer_id (
+        user:profiles!fk_reservations_customer_profile (
           id,
           first_name,
           last_name,
           email,
-          phone
+          phone_number
         ),
-        restaurant:restaurant_id (
+        restaurant:restaurants!fk_reservations_restaurant (
           id,
           name,
           image_url,
           description
         ),
-        location:restaurant_location_id (
+        location:restaurant_locations!fk_reservations_location (
           id,
           location_name,
           address,
@@ -105,13 +111,13 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
           zip_code,
           phone_number
         ),
-        table:table_id (
+        table:tables!fk_reservations_table (
           id,
           table_number,
           capacity,
           section
         ),
-        combination:combination_id (
+        combination:table_combinations!fk_reservations_combination (
           id,
           name,
           max_party_size,
@@ -139,20 +145,20 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
       .from("reservations")
       .select(`
         *,
-        user:customer_id (
+        user:profiles!fk_reservations_customer_profile (
           id,
           first_name,
           last_name,
           email,
-          phone
+          phone_number
         ),
-        restaurant:restaurant_id (
+        restaurant:restaurants!fk_reservations_restaurant (
           id,
           name,
           image_url,
           description
         ),
-        location:restaurant_location_id (
+        location:restaurant_locations!fk_reservations_location (
           id,
           location_name,
           address,
@@ -160,7 +166,7 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
           state,
           zip_code
         ),
-        table:table_id (*)
+        table:tables!fk_reservations_table (*)
       `)
       .order("created_at", { ascending: false });
 

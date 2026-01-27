@@ -39,7 +39,7 @@ export function StripePaymentForm({
   const [billingDetails, setBillingDetails] = useState({
     name: '',
     email: '',
-    phone: '',
+    phone_number: '',
     address: {
       line1: '',
       line2: '',
@@ -149,7 +149,7 @@ export function StripePaymentForm({
           billing_details: {
             name: billingDetails.name,
             email: billingDetails.email,
-            phone: billingDetails.phone,
+            phone: billingDetails.phone_number,
             address: {
               line1: billingDetails.address.line1,
               line2: billingDetails.address.line2,

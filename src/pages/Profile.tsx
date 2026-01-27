@@ -25,7 +25,7 @@ const profileSchema = z.object({
   firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
   lastName: z.string().min(2, { message: 'Last name must be at least 2 characters long' }),
   email: z.string().email({ message: 'Please enter a valid email address' }),
-  phone: z.string().regex(/^(\+?\d{1,3}[- ]?)?\d{10}$/, { message: 'Please enter a valid 10-digit phone number' }).optional().or(z.literal('')),
+  phone_number: z.string().regex(/^(\+?\d{1,3}[- ]?)?\d{10}$/, { message: 'Please enter a valid 10-digit phone number' }).optional().or(z.literal('')),
   address: z.string().optional(),
   avatar_url: z.string().url().optional().or(z.literal('')),
 });
@@ -67,7 +67,7 @@ export default function Profile() {
       firstName: '',
       lastName: '',
       email: '',
-      phone: '',
+      phone_number: '',
       address: '',
       avatar_url: '',
     },
@@ -108,7 +108,7 @@ export default function Profile() {
         firstName: user.firstName || '',
         lastName: user.lastName || '',
         email: user.email || '',
-        phone: user.phone || '',
+        phone_number: user.phone_number || '',
         address: user.address || '',
         avatar_url: user.avatar_url || '',
       });
@@ -366,7 +366,7 @@ export default function Profile() {
                           
                           <FormField
                             control={form.control}
-                            name="phone"
+                            name="phone_number"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Phone Number</FormLabel>

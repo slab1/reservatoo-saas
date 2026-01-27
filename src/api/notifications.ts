@@ -6,12 +6,12 @@ export const notificationsApi = {
   /**
    * Fetch notifications for a user
    */
-  getUserNotifications: async (customer_id: string): Promise<Notification[]> => {
+  getUserNotifications: async (userId: string): Promise<Notification[]> => {
     try {
       const { data, error } = await (supabase as any)
         .from("notifications")
         .select("*")
-        .eq("customer_id", customer_id)
+        .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Notification[];
@@ -41,12 +41,12 @@ export const notificationsApi = {
   /**
    * Mark all notifications as read for a user
    */
-  markAllAsRead: async (customer_id: string): Promise<boolean> => {
+  markAllAsRead: async (userId: string): Promise<boolean> => {
     try {
       const { error } = await (supabase as any)
         .from("notifications")
         .update({ read: true })
-        .eq("customer_id", customer_id)
+        .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
         .eq("read", false);
       if (error) throw error;
       return true;
@@ -59,12 +59,12 @@ export const notificationsApi = {
   /**
    * Clear all notifications for a user
    */
-  clearAll: async (customer_id: string): Promise<boolean> => {
+  clearAll: async (userId: string): Promise<boolean> => {
     try {
       const { error } = await (supabase as any)
         .from("notifications")
         .delete()
-        .eq("customer_id", customer_id);
+        .or(`user_id.eq.${userId},customer_id.eq.${userId}`);
       if (error) throw error;
       return true;
     } catch (error) {

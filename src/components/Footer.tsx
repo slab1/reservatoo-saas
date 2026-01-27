@@ -43,6 +43,7 @@ export function Footer() {
               <FooterLink href="/partnership">Partner With Us</FooterLink>
               <FooterLink href="/pricing">Pricing</FooterLink>
               <FooterLink href="/case-studies">Success Stories</FooterLink>
+              <FooterLink href="/developer">Developer Portal</FooterLink>
             </ul>
           </div>
           

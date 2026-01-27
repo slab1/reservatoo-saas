@@ -10,14 +10,14 @@ export const specialEventApi = {
         .from("special_events")
         .select(`
           *,
-          restaurant:restaurant_id (
+          restaurant:restaurants!fk_special_events_restaurant (
             id,
             name,
             image_url
           ),
-          location:location_id (
+          location:restaurant_locations!special_events_location_id_fkey (
             id,
-            name,
+            location_name,
             address,
             city,
             state
@@ -41,14 +41,14 @@ export const specialEventApi = {
         .from("special_events")
         .select(`
           *,
-          restaurant:restaurant_id (
+          restaurant:restaurants!fk_special_events_restaurant (
             id,
             name,
             image_url
           ),
-          location:location_id (
+          location:restaurant_locations!special_events_location_id_fkey (
             id,
-            name,
+            location_name,
             address,
             city,
             state
@@ -72,14 +72,14 @@ export const specialEventApi = {
         .from("special_events")
         .select(`
           *,
-          restaurant:restaurant_id (
+          restaurant:restaurants!fk_special_events_restaurant (
             id,
             name,
             image_url
           ),
-          location:location_id (
+          location:restaurant_locations!special_events_location_id_fkey (
             id,
-            name,
+            location_name,
             address,
             city,
             state

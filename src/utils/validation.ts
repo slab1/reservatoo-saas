@@ -37,8 +37,8 @@ export const validateEmail = (email: string): boolean => {
   return emailSchema.safeParse(email).success;
 };
 
-export const validatePhone = (phone: string): boolean => {
-  return phoneSchema.safeParse(phone).success;
+export const validatePhone = (phoneNumber: string): boolean => {
+  return phoneSchema.safeParse(phoneNumber).success;
 };
 
 export const sanitizeInput = (input: string): string => {

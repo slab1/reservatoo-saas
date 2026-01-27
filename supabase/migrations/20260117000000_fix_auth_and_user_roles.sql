@@ -5,6 +5,9 @@
 -- 4. Create role audit table if missing
 
 -- Create role_change_audit table if it doesn't exist
+BEGIN;
+
+-- Create role_change_audit table if it doesn't exist
 CREATE TABLE IF NOT EXISTS public.role_change_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   customer_id uuid NOT NULL,
@@ -18,69 +21,78 @@ CREATE TABLE IF NOT EXISTS public.role_change_audit (
 -- Enable RLS on audit table
 ALTER TABLE public.role_change_audit ENABLE ROW LEVEL SECURITY;
 
--- Drop existing audit policies to recreate
+-- Drop existing audit policies to recreate (if present)
 DROP POLICY IF EXISTS "Admins can view role audit logs" ON public.role_change_audit;
 
--- Fix handle_new_user to be robust and use correct column names
+-- Create/replace handle_new_user trigger function
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER~
+SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  -- Insert into profiles table
+  -- Insert/update into profiles table
   INSERT INTO public.profiles (id, first_name, last_name, email)
   VALUES (
-    new.id,
-    COALESCE(new.raw_user_meta_data->>'first_name', COALESCE(new.raw_user_meta_data->>'full_name', '')),
-    COALESCE(new.raw_user_meta_data->>'last_name', ''),
-    new.email
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'first_name', COALESCE(NEW.raw_user_meta_data->>'full_name', '')),
+    COALESCE(NEW.raw_user_meta_data->>'last_name', ''),
+    NEW.email
   )
   ON CONFLICT (id) DO UPDATE SET
-    first_name = COALESCE(EXCLUDED.first_name, profiles.first_name),
-    last_name = COALESCE(EXCLUDED.last_name, profiles.last_name),
-    email = COALESCE(EXCLUDED.email, profiles.email),
+    first_name = COALESCE(EXCLUDED.first_name, public.profiles.first_name),
+    last_name = COALESCE(EXCLUDED.last_name, public.profiles.last_name),
+    email = COALESCE(EXCLUDED.email, public.profiles.email),
     updated_at = now();
-  
+
   -- Assign default 'customer' role if no role exists
   INSERT INTO public.user_roles (user_id, role)
-  VALUES (new.id, 'customer')
+  VALUES (NEW.id, 'customer')
   ON CONFLICT (user_id) DO NOTHING;
-  
+
   -- Initialize loyalty points for new users
   INSERT INTO public.loyalty_points (customer_id, points, tier)
-  VALUES (new.id, 0, 'Bronze')
+  VALUES (NEW.id, 0, 'Bronze')
   ON CONFLICT (customer_id) DO NOTHING;
-  
-  RETURN new;
+
+  RETURN NEW;
 END;
 $$;
 
 -- Helper functions for admin checks
 CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   RETURN EXISTS (
     SELECT 1 FROM public.user_roles
     WHERE user_id = auth.uid()
-    AND role IN ('superadmin', 'system_admin', 'admin')
+      AND role IN ('superadmin', 'system_admin', 'admin')
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$;
 
 CREATE OR REPLACE FUNCTION public.is_admin_user()
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   RETURN public.is_admin();
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$;
 
--- Fix RPC functions that might be using user_id instead of customer_id
+-- Ensure RPC functions exist
 CREATE OR REPLACE FUNCTION public.get_user_role(target_user_id uuid)
 RETURNS text
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
+SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
@@ -92,17 +104,20 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  res text;
 BEGIN
-  RETURN (SELECT role FROM public.user_roles WHERE user_id = auth.uid() LIMIT 1);
+  SELECT role INTO res FROM public.user_roles WHERE user_id = auth.uid() LIMIT 1;
+  RETURN res;
 END;
 $$;
 
--- Function to get user's highest role (used in frontend)
 DROP FUNCTION IF EXISTS public.get_user_highest_role(uuid);
 CREATE OR REPLACE FUNCTION public.get_user_highest_role(_user_id uuid)
 RETURNS text
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
+SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT role
@@ -118,15 +133,15 @@ AS $$
     WHEN 'customer' THEN 10
     ELSE 0
   END DESC
-  LIMIT 1
+  LIMIT 1;
 $$;
 
--- Function to check role hierarchy level (used in frontend)
 DROP FUNCTION IF EXISTS public.has_role_level(uuid, integer);
 CREATE OR REPLACE FUNCTION public.has_role_level(_user_id uuid, _min_level integer)
 RETURNS boolean
 LANGUAGE sql
-STABLE SECURITY DEFINER
+STABLE
+SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
@@ -143,7 +158,7 @@ AS $$
         WHEN 'customer' THEN 10
         ELSE 0
       END >= _min_level
-  )
+  );
 $$;
 
 CREATE OR REPLACE FUNCTION public.user_has_role(target_user_id uuid, required_role text)
@@ -156,12 +171,12 @@ DECLARE
   user_role TEXT;
 BEGIN
   SELECT role INTO user_role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
-  RETURN user_role = required_role OR 
-         (user_role = 'superadmin') OR
-         (user_role = 'system_admin' AND required_role NOT IN ('superadmin')) OR
-         (user_role = 'restaurant_owner' AND required_role IN ('restaurant_manager', 'restaurant_staff', 'inventory_manager', 'customer')) OR
-         (user_role = 'restaurant_manager' AND required_role IN ('restaurant_staff', 'inventory_manager', 'customer')) OR
-         (user_role = 'restaurant_staff' AND required_role = 'customer');
+  RETURN user_role = required_role
+    OR user_role = 'superadmin'
+    OR (user_role = 'system_admin' AND required_role <> 'superadmin')
+    OR (user_role = 'restaurant_owner' AND required_role IN ('restaurant_manager', 'restaurant_staff', 'inventory_manager', 'customer'))
+    OR (user_role = 'restaurant_manager' AND required_role IN ('restaurant_staff', 'inventory_manager', 'customer'))
+    OR (user_role = 'restaurant_staff' AND required_role = 'customer');
 END;
 $$;
 
@@ -250,16 +265,16 @@ AS $$
 DECLARE
     user_role text;
 BEGIN
-    SELECT role INTO user_role 
-    FROM public.user_roles 
-    WHERE user_id = auth.uid() 
+    SELECT role INTO user_role
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
     LIMIT 1;
 
     RETURN COALESCE(user_role IN ('superadmin', 'system_admin', 'admin', 'restaurant_owner', 'restaurant_manager'), false);
 END;
 $$;
 
--- Fix the audit trigger function
+-- Audit trigger function
 CREATE OR REPLACE FUNCTION public.audit_role_changes()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -274,8 +289,8 @@ BEGIN
     INSERT INTO public.role_change_audit (customer_id, old_role, new_role, changed_by, reason)
     VALUES (NEW.user_id, NULL, NEW.role, auth.uid(), 'Initial role assignment');
   END IF;
-  
-  RETURN COALESCE(NEW, OLD);
+
+  RETURN NEW;
 END;
 $$;
 
@@ -293,7 +308,7 @@ BEGIN
   INSERT INTO public.profiles (id, first_name, last_name, email)
   SELECT 
     au.id,
-    COALESCE(au.raw_user_meta_data->>'first_name', ''),
+    COALESCE(au.raw_user_meta_data->>'first_name', COALESCE(au.raw_user_meta_data->>'full_name','')),
     COALESCE(au.raw_user_meta_data->>'last_name', ''),
     au.email
   FROM auth.users au
@@ -308,7 +323,7 @@ BEGIN
   FROM auth.users au
   LEFT JOIN public.user_roles ur ON au.id = ur.user_id
   WHERE ur.user_id IS NULL;
-  
+
   -- Insert missing loyalty points
   INSERT INTO public.loyalty_points (customer_id, points, tier)
   SELECT 
@@ -321,9 +336,11 @@ BEGIN
 END;
 $$;
 
--- Policies for role_change_audit
+-- Policies for role_change_audit: admins can view audit logs
 CREATE POLICY "Admins can view role audit logs"
 ON public.role_change_audit
 FOR SELECT
 TO authenticated
 USING (public.is_admin());
+
+COMMIT;

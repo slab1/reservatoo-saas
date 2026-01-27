@@ -8,27 +8,29 @@ import { UserRole } from '@/api/types';
 const mapRoleToUserRole = (dbRole: string | null | undefined): UserRole => {
   if (!dbRole) return 'customer';
   
+  const normalizedRole = dbRole.toLowerCase().trim();
+  
   const roleMap: Record<string, UserRole> = {
-    // Map display names
-    'Administrator': 'superadmin',
-    'System Admin': 'system_admin',
-    'Restaurant Owner': 'restaurant_owner',
-    'Restaurant Manager': 'restaurant_manager',
-    'Inventory Manager': 'inventory_manager',
-    'Restaurant Staff': 'restaurant_staff',
-    'Customer': 'customer',
-    // Map role_id values
-    'admin': 'superadmin',
+    // Standardized values
     'superadmin': 'superadmin',
+    'admin': 'superadmin',
+    'administrator': 'superadmin',
     'system_admin': 'system_admin',
+    'system admin': 'system_admin',
     'restaurant_owner': 'restaurant_owner',
+    'restaurant owner': 'restaurant_owner',
+    'partner': 'restaurant_owner',
     'restaurant_manager': 'restaurant_manager',
+    'restaurant manager': 'restaurant_manager',
     'inventory_manager': 'inventory_manager',
+    'inventory manager': 'inventory_manager',
     'restaurant_staff': 'restaurant_staff',
+    'restaurant staff': 'restaurant_staff',
+    'staff': 'restaurant_staff',
     'customer': 'customer',
   };
   
-  return roleMap[dbRole] || 'customer';
+  return roleMap[normalizedRole] || 'customer';
 };
 
 export const useUserData = () => {
@@ -86,18 +88,32 @@ export const useUserData = () => {
       
       // Extract role data with fallback to customer
       let rawRole: string = 'customer';
+      let roleSource: string = 'default';
+      
       if (roleData.status === 'fulfilled' && roleData.value) {
+        roleSource = 'api_success';
         if (typeof roleData.value === 'string') {
           rawRole = roleData.value;
-        } else if (typeof roleData.value === 'object' && 'role' in roleData.value) {
-          rawRole = (roleData.value as any).role;
+        } else if (typeof roleData.value === 'object') {
+          // Some APIs return the whole object, some just the role string
+          rawRole = (roleData.value as any).role || (roleData.value as any).role_id || 'customer';
+          console.log('useUserData: Extracted role from object:', rawRole, roleData.value);
         }
       } else if (roleData.status === 'rejected') {
-        console.warn('Role lookup failed, using default customer role:', roleData.reason);
+        roleSource = 'api_rejected';
+        console.warn('useUserData: Role lookup failed, using default customer role:', roleData.reason);
+      }
+
+      // SECONDARY FALLBACK: Check profile.role if userRoleApi returned customer
+      if ((rawRole === 'customer' || !rawRole) && profile?.role) {
+        console.log('useUserData: Using secondary fallback role from profile:', profile.role);
+        rawRole = profile.role;
+        roleSource = 'profile_fallback';
       }
 
       // Map to standardized role
       const userRole = mapRoleToUserRole(rawRole);
+      console.log(`useUserData: Role detection - Raw: "${rawRole}", Mapped: "${userRole}", Source: ${roleSource}`);
       console.log('Mapped role:', rawRole, '->', userRole);
 
       // Build user object with safe fallbacks
@@ -111,7 +127,7 @@ export const useUserData = () => {
         lastName: profile?.last_name || authUser.user_metadata?.last_name || authUser.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
         avatar_url: profile?.avatar_url || authUser.user_metadata?.avatar_url || '',
         role: userRole,
-        phone: profile?.phone || authUser.user_metadata?.phone || '',
+        phone_number: profile?.phone_number || authUser.user_metadata?.phone_number || authUser.user_metadata?.phone || '',
         address: profile?.address || authUser.user_metadata?.address || '',
         createdAt: authUser.created_at,
         is_admin: userRole === 'superadmin' || userRole === 'system_admin'

@@ -15,7 +15,7 @@ export const waitlistApi = {
       return (data || []).map((item: any) => ({
         ...item,
         status: item.status as WaitlistEntry['status'],
-        phone_number: item.phone,
+        phone_number: item.phone_number,
         quoted_wait_time: item.estimated_wait_time,
         join_time: item.created_at
       }));
@@ -38,7 +38,7 @@ export const waitlistApi = {
       return (data || []).map((item: any) => ({
         ...item,
         status: item.status as WaitlistEntry['status'],
-        phone_number: item.phone,
+        phone_number: item.phone_number,
         quoted_wait_time: item.estimated_wait_time,
         join_time: item.created_at
       }));
@@ -61,7 +61,7 @@ export const waitlistApi = {
       return data ? {
         ...data,
         status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone,
+        phone_number: data.phone_number,
         quoted_wait_time: data.estimated_wait_time,
         join_time: data.created_at
       } : null;
@@ -79,7 +79,7 @@ export const waitlistApi = {
         .insert({ 
           restaurant_id: entry.restaurant_id,
           party_size: entry.party_size,
-          phone: entry.phone_number,
+          phone_number: entry.phone_number,
           estimated_wait_time: entry.quoted_wait_time,
           customer_id: entry.customer_id,
           status: entry.status || "waiting"
@@ -95,7 +95,7 @@ export const waitlistApi = {
         party_size: data.party_size,
         status: data.status as WaitlistEntry['status'],
         quoted_wait_time: data.estimated_wait_time,
-        phone_number: data.phone
+        phone_number: data.phone_number
       } : null;
     } catch (error) {
       handleApiError(error);
@@ -117,7 +117,7 @@ export const waitlistApi = {
       return data ? {
         ...data,
         status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone,
+        phone_number: data.phone_number,
         quoted_wait_time: data.estimated_wait_time,
         join_time: data.created_at
       } : null;
@@ -144,7 +144,7 @@ export const waitlistApi = {
       return data ? {
         ...data,
         status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone,
+        phone_number: data.phone_number,
         quoted_wait_time: data.estimated_wait_time,
         join_time: data.created_at
       } : null;
@@ -171,7 +171,7 @@ export const waitlistApi = {
       return data ? {
         ...data,
         status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone,
+        phone_number: data.phone_number,
         quoted_wait_time: data.estimated_wait_time,
         join_time: data.created_at
       } : null;
@@ -197,3 +197,5 @@ export const waitlistApi = {
     }
   },
 };
+
+export default waitlistApi;
