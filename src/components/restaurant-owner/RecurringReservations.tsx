@@ -72,7 +72,7 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
       return;
     }
     
-    if (!newReservation.name || !newReservation.email || !newReservation.phone || 
+    if (!newReservation.name || !newReservation.email || !newReservation.phone_number || 
         !newReservation.partySize || !newReservation.dayOfWeek || !newReservation.time || !startDate) {
       toast.error("Please fill in all required fields");
       return;
@@ -84,7 +84,7 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
       const reservationData: RecurringReservationInput = {
         name: newReservation.name || '',
         email: newReservation.email || '',
-        phone_number: (newReservation as any).phone || '',
+        phone_number: newReservation.phone_number || '',
         partySize: newReservation.partySize || 2,
         dayOfWeek: newReservation.dayOfWeek || 'Friday',
         time: newReservation.time || '19:00',
@@ -147,10 +147,10 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     try {
       setIsSubmitting(true);
       
-      const updateData: unknown = {
-        ...newReservation,
+      const updateData: Partial<RecurringReservationInput> = {
+        ...newReservation as RecurringReservationInput,
         startDate: startDate.toISOString().split('T')[0],
-        endDate: endDate ? endDate.toISOString().split('T')[0] : null,
+        endDate: endDate ? endDate.toISOString().split('T')[0] : undefined,
       };
       
       const result = await recurringReservationApi.update(currentReservation.id, updateData);
@@ -269,8 +269,8 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
                 <Input 
                   id="phone" 
                   placeholder="555-123-4567" 
-                  value={newReservation.phone || ''}
-                  onChange={(e) => setNewReservation({...newReservation, phone: e.target.value})}
+                  value={newReservation.phone_number || ''}
+                  onChange={(e) => setNewReservation({...newReservation, phone_number: e.target.value})}
                 />
               </div>
               

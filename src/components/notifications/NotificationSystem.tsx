@@ -55,6 +55,53 @@ const NotificationSystem: React.FC = () => {
     return 'Just now';
   };
 
+  const handleNotificationClick = (notification: any) => {
+    // Mark as read first
+    if (!notification.read) {
+      markAsRead(notification.id);
+    }
+
+    // Navigation logic based on type
+    const data = notification.data || {};
+    
+    switch (notification.type) {
+      case 'reservation_confirmed':
+      case 'reservation_cancelled':
+      case 'reservation_reminder':
+      case 'table_ready':
+      case 'new_booking':
+        if (data.id) {
+          navigate(`/reservations/${data.id}`);
+        } else {
+          navigate('/profile?tab=reservations');
+        }
+        break;
+      case 'staff_assigned':
+      case 'schedule_update':
+      case 'shift_reminder':
+        navigate('/staff-dashboard');
+        break;
+      case 'staff_invitation':
+        navigate('/profile?tab=notifications');
+        break;
+      case 'special_offer':
+        if (data.restaurant_id) {
+          navigate(`/restaurants/${data.restaurant_id}`);
+        } else {
+          navigate('/restaurants');
+        }
+        break;
+      case 'system_announcement':
+        // Stay on current page or go to help/about
+        break;
+      default:
+        // No specific navigation
+        break;
+    }
+    
+    setIsOpen(false);
+  };
+
   if (authLoading || !user) return null;
 
   return (
@@ -152,7 +199,7 @@ const NotificationSystem: React.FC = () => {
                         className={`p-4 hover:bg-muted/50 transition-colors cursor-pointer group ${
                           !notification.read ? 'bg-primary/5 border-l-2 border-l-primary' : 'border-l-2 border-l-transparent'
                         }`}
-                        onClick={() => markAsRead(notification.id)}
+                        onClick={() => handleNotificationClick(notification)}
                       >
                         <div className="flex items-start gap-3">
                           <div className="mt-1">{getIcon(notification.type)}</div>
@@ -174,7 +221,10 @@ const NotificationSystem: React.FC = () => {
                                   variant="ghost"
                                   size="sm"
                                   className="h-7 px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
-                                  onClick={() => markAsRead(notification.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    markAsRead(notification.id);
+                                  }}
                                 >
                                   <Check className="h-3 w-3" /> Mark read
                                 </Button>
@@ -189,7 +239,15 @@ const NotificationSystem: React.FC = () => {
               </CardContent>
               {notifications.length > 0 && (
                 <div className="p-2 border-t bg-muted/10 text-center">
-                  <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground hover:text-foreground">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="w-full text-[10px] h-7 text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setIsOpen(false);
+                      navigate('/profile?tab=notifications');
+                    }}
+                  >
                     View all notifications
                   </Button>
                 </div>

@@ -2,13 +2,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Clock, TrendingUp, Users } from "lucide-react";
 import { processDataByHour } from './utils';
+import { Reservation } from '@/api/types';
 
 interface MetricsCardsProps {
   totalReservations: number;
   pendingCount: number;
   confirmedCount: number;
   averagePartySize: number;
-  reservationsData: any[];
+  reservationsData: Reservation[];
 }
 
 export function MetricsCards({ 

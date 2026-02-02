@@ -4,7 +4,7 @@ describe('notificationsApi integration', () => {
   it('runs notifications integration tests', async () => {
     // 1. Create a notification
     const notification = await notificationsApi.createNotification({
-      customer_id: 'test-user',
+      user_id: 'test-user',
       title: 'Test Notification',
       message: 'This is a test notification',
       read: false,

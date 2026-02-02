@@ -13,21 +13,7 @@ import { Clock, Users, Phone, MessageSquare, CheckCircle, XCircle, UserX } from 
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { NotificationService } from '@/services/notification-service';
-
-interface WaitlistEntry {
-  id: string;
-  name?: string;
-  restaurant_id: string;
-  user_id: string;
-  phone_number: string;
-  position: number;
-  party_size: number;
-  estimated_wait_time?: number;
-  special_requests?: string;
-  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
-  created_at: string;
-  updated_at: string;
-}
+import { WaitlistEntry } from '@/api/types';
 
 interface WaitlistManagementProps {
   restaurantId: string;
@@ -90,10 +76,10 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         estimated_wait_time: 30,
         special_requests: ''
       });
-      toast.success('Added to waitlist_entries successfully');
+      toast.success('Added to waitlist successfully');
     },
-    onError: (error) => {
-      toast.error('Failed to add to waitlist_entries: ' + error.message);
+    onError: (error: Error) => {
+      toast.error('Failed to add to waitlist: ' + error.message);
     }
   });
 
@@ -116,8 +102,8 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                        variables.status === 'cancelled' ? 'cancelled' : 'marked as no-show';
       toast.success(`Customer ${statusMsg} successfully`);
     },
-    onError: (error) => {
-      toast.error('Failed to update waitlist_entries: ' + error.message);
+    onError: (error: Error) => {
+      toast.error('Failed to update waitlist: ' + error.message);
     }
   });
 

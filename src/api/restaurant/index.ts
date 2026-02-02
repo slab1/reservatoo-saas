@@ -139,7 +139,7 @@ export const restaurantApi = {
 
       const { data, error } = await supabase
         .from("restaurants")
-        .insert(restaurantData as any)
+        .insert(restaurantData)
         .select()
         .single();
 

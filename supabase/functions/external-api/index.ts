@@ -1,8 +1,14 @@
-import { OpenAPIHono, createRoute, z } from "https://esm.sh/@hono/zod-openapi@0.16.4";
-import { swaggerUI } from "https://esm.sh/@hono/swagger-ui@0.2.1";
+import { OpenAPIHono, createRoute, z } from "https://esm.sh/@hono/zod-openapi@0.18.3";
+import { swaggerUI } from "https://esm.sh/@hono/swagger-ui@0.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 // --- Types & Schemas ---
+
+type Variables = {
+  key_id: string;
+  user_id: string;
+  scopes: string[];
+};
 
 const RestaurantSchema = z.object({
   id: z.string().uuid().openapi({ example: "123e4567-e89b-12d3-a456-426614174000" }),
@@ -18,7 +24,7 @@ const ErrorSchema = z.object({
 
 // --- Hono App Setup ---
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<{ Variables: Variables }>();
 
 // --- CORS Configuration ---
 const corsHeaders = {
@@ -27,7 +33,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'Content-Type, X-API-KEY, Authorization',
 };
 
-app.options("*", (c) => c.text("", 204, corsHeaders));
+app.options("*", (c) => c.body(null, 204, corsHeaders));
 
 // Initialize Supabase Admin
 const supabaseAdmin = createClient(

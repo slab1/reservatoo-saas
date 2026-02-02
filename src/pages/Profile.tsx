@@ -21,6 +21,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import NotificationPreferences from '@/components/notifications/NotificationPreferences';
+import NotificationList from '@/components/notifications/NotificationList';
 
 const profileSchema = z.object({
   firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
@@ -517,7 +518,8 @@ export default function Profile() {
               </ErrorBoundary>
 
               <ErrorBoundary>
-                <TabsContent value="notifications">
+                <TabsContent value="notifications" className="space-y-8">
+                  <NotificationList />
                   <NotificationPreferences />
                 </TabsContent>
               </ErrorBoundary>

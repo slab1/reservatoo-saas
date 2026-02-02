@@ -1,7 +1,6 @@
-
+import { Reservation } from '@/api/types';
 import { COLORS } from './constants';
-
-export const processReservationsByDate = (reservationsData: any[], timeRange: 'week' | 'month' | 'year') => {
+export const processReservationsByDate = (reservationsData: Reservation[], timeRange: 'week' | 'month' | 'year') => {
   const now = new Date();
   const dateFormat: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   
@@ -45,11 +44,11 @@ export const processReservationsByDate = (reservationsData: any[], timeRange: 'w
   return Array.from(reservationsByDate, ([date, count]) => ({ date, count }));
 };
 
-export const processDataByPartySize = (reservationsData: any[]) => {
-  const partySizeCounts = new Map();
+export const processDataByPartySize = (reservationsData: Reservation[]) => {
+  const partySizeCounts = new Map<number, number>();
   
   reservationsData.forEach(reservation => {
-    const partySize = reservation.guest_count || reservation.party_size;
+    const partySize = reservation.guest_count;
     
     if (partySize) {
       if (partySizeCounts.has(partySize)) {
@@ -66,14 +65,14 @@ export const processDataByPartySize = (reservationsData: any[]) => {
   }));
 };
 
-export const processDataByStatus = (reservationsData: any[]) => {
-  const statusCounts = new Map();
+export const processDataByStatus = (reservationsData: Reservation[]) => {
+  const statusCounts = new Map<string, number>();
   
   reservationsData.forEach(reservation => {
     const status = reservation.status;
     
     if (statusCounts.has(status)) {
-      statusCounts.set(status, statusCounts.get(status) + 1);
+      statusCounts.set(status, (statusCounts.get(status) || 0) + 1);
     } else {
       statusCounts.set(status, 1);
     }
@@ -90,7 +89,7 @@ export const processDataByStatus = (reservationsData: any[]) => {
  * @param reservationsData Array of reservation objects
  * @returns Array of objects with hour and count properties
  */
-export const processDataByHour = (reservationsData: any[]): { hour: number; count: number }[] => {
+export const processDataByHour = (reservationsData: Reservation[]): { hour: number; count: number }[] => {
   // Initialize hours array (0-23)
   const hourCounts = Array.from({ length: 24 }, (_, i) => ({
     hour: i,

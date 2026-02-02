@@ -3,9 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Plus } from "lucide-react";
 import { SubscriptionStatusCard } from '@/components/partnership/SubscriptionStatusCard';
+import { PartnerSubscription } from "@/api/types";
 
 interface NoSubscriptionStateProps {
-  subscription: any;
+  subscription: PartnerSubscription;
   onUpgrade: () => void;
   onManage: () => void;
 }

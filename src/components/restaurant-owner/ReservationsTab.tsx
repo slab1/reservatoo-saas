@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { locationApi } from "@/api/location";
 import { inventoryApi } from "@/api/inventory";
-import { Reservation, RestaurantLocation } from "@/api/types";
+import { Reservation, RestaurantLocation, RestaurantLocationAddress, Json } from "@/api/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   Select, 
@@ -106,10 +106,11 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
     return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
   };
 
-  const formatAddress = (address: any) => {
+  const formatAddress = (address: RestaurantLocationAddress | string | Json) => {
     if (typeof address === 'string') return address;
     if (typeof address === 'object' && address !== null) {
-      const parts = [address.street, address.city, address.state].filter(Boolean);
+      const addr = address as RestaurantLocationAddress;
+      const parts = [addr.street, addr.city, addr.state].filter(Boolean);
       return parts.join(', ') || 'Unnamed Location';
     }
     return 'Unnamed Location';

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Restaurant } from "@/api/types";
+import { Restaurant, RestaurantLocationAddress } from "@/api/types";
 
 export function useOwnerRestaurants(userId: string | undefined) {
   return useQuery({
@@ -16,13 +16,17 @@ export function useOwnerRestaurants(userId: string | undefined) {
       if (error) throw error;
       
       // Transform data to match Restaurant type
-      return (data || []).map((r: any) => ({
-        ...r,
-        locations: r.locations?.map((loc: any) => ({
+      return (data || []).map((r) => {
+        const locations = (r as any).locations?.map((loc: any) => ({
           ...loc,
-          address: loc.address as string | { street?: string; city?: string; state?: string; zip?: string; country?: string }
-        }))
-      })) as Restaurant[];
+          address: loc.address as string | RestaurantLocationAddress
+        }));
+
+        return {
+          ...r,
+          locations
+        };
+      }) as Restaurant[];
     },
     enabled: !!userId,
   });

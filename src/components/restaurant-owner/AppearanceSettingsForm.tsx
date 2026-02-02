@@ -3,28 +3,18 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AppearanceSettings, ThemeSettings, Json } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Loader2, RotateCcw } from 'lucide-react';
 
-interface AppearanceSettings {
-  id: string;
-  restaurant_id: string;
-  theme: {
-    primaryColor: string;
-    accentColor: string;
-    fontFamily: string;
-    borderRadius: string;
-  };
-}
-
 interface AppearanceSettingsFormProps {
   restaurantId: string;
 }
 
-const DEFAULT_THEME = {
+const DEFAULT_THEME: ThemeSettings = {
   primaryColor: '#3b82f6',
   accentColor: '#10b981',
   fontFamily: 'Inter',
@@ -51,27 +41,29 @@ export function AppearanceSettingsForm({ restaurantId }: AppearanceSettingsFormP
   });
 
   useEffect(() => {
-    if (settings?.theme) {
-      setTheme({
-        ...DEFAULT_THEME,
-        ...(settings.theme as any),
-      });
-    }
+      if (settings?.theme) {
+        const themeData = settings.theme as unknown as Partial<ThemeSettings>;
+        setTheme({
+          ...DEFAULT_THEME,
+          ...themeData,
+        });
+      }
   }, [settings]);
 
   const mutation = useMutation({
-    mutationFn: async (updatedTheme: any) => {
+    mutationFn: async (updatedTheme: ThemeSettings) => {
+      const themeJson = updatedTheme as unknown as Json;
       if (settings?.id) {
         const { error } = await supabase
           .from('restaurant_appearance_settings')
-          .update({ theme: updatedTheme })
+          .update({ theme: themeJson })
           .eq('restaurant_id', restaurantId);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('restaurant_appearance_settings')
           .insert({
-            theme: updatedTheme,
+            theme: themeJson,
             restaurant_id: restaurantId,
           });
         if (error) throw error;
@@ -81,7 +73,7 @@ export function AppearanceSettingsForm({ restaurantId }: AppearanceSettingsFormP
       queryClient.invalidateQueries({ queryKey: ['appearance-settings', restaurantId] });
       toast.success('Appearance settings updated successfully');
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error(`Failed to update settings: ${error.message}`);
     },
   });

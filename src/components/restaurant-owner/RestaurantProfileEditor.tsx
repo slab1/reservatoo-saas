@@ -30,7 +30,7 @@ const restaurantFormSchema = z.object({
   price: z.string().min(1, { message: "Please select a price range." }),
   image_url: z.string().url({ message: "Please enter a valid URL for the image." }).optional().or(z.literal("")),
   features: z.array(z.string()).default([]),
-  opening_hours: z.record(z.any()).optional(),
+  opening_hours: z.record(z.unknown()).optional(),
   languages: z.array(z.string()).default(['en']),
 });
 
@@ -69,7 +69,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
         : (typeof restaurant?.features === 'string' 
             ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
             : []),
-      opening_hours: (restaurant?.opening_hours as any) || DEFAULT_OPERATING_HOURS,
+      opening_hours: (restaurant?.opening_hours as Record<string, unknown>) || DEFAULT_OPERATING_HOURS,
       languages: ['en'], // Default to English
     },
   });
@@ -116,7 +116,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
   }
 
   // Function to handle auto-save of individual fields
-  const handleAutoSave = async (field: keyof RestaurantFormValues, value: any) => {
+  const handleAutoSave = async <K extends keyof RestaurantFormValues>(field: K, value: RestaurantFormValues[K]) => {
     if (!user || !restaurant) return;
     
     // Don't auto-save if value hasn't changed
@@ -355,7 +355,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                                     ? [...current, feature]
                                     : current.filter((value) => value !== feature);
                                   field.onChange(next);
-                                  handleAutoSave("features", next.join('.'));
+                                  handleAutoSave("features", next.join(','));
                                 }}
                               />
                             </FormControl>

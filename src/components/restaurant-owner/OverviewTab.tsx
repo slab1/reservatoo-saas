@@ -89,7 +89,7 @@ export function OverviewTab({
                 {(() => {
                   const r = restaurants.find(r => r.id === currentRestaurantId);
                   if (!r) return null;
-                  const validation = performFullValidation(r as any, (r as any).locations || []);
+                  const validation = performFullValidation(r, r.locations || []);
                   return (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between mb-2">

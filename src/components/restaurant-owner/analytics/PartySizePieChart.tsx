@@ -10,9 +10,10 @@ import {
 } from 'recharts';
 import { processDataByPartySize } from './utils';
 import { COLORS } from './constants';
+import { Reservation } from '@/api/types';
 
 interface PartySizePieChartProps {
-  reservationsData: any[];
+  reservationsData: Reservation[];
 }
 
 export function PartySizePieChart({ reservationsData }: PartySizePieChartProps) {

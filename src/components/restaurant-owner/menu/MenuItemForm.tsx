@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { menuItemApi } from '@/api/menuItem';
-import { MenuCategory, MenuItem } from '@/api/types';
+import { MenuCategory, MenuItem, MenuItemIngredient } from '@/api/types';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { X, Image, Plus, Trash2 } from 'lucide-react';
@@ -124,7 +124,7 @@ export function MenuItemForm({
         // Fetch menu item ingredients
         const fetchMenuItemIngredients = async () => {
           const ingredients = await menuItemApi.getIngredients(menuItem.id);
-          form.setValue('ingredients', ingredients.map((ing: any) => ({
+          form.setValue('ingredients', ingredients.map((ing: MenuItemIngredient) => ({
             ingredient_id: ing.ingredient_id,
             quantity_required: ing.quantity_required,
             unit: ing.unit

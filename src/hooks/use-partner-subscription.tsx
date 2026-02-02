@@ -2,17 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
-
-interface PartnerSubscription {
-  hasActiveSubscription: boolean;
-  subscriptionStatus: string | null;
-  planName: string | null;
-  features: string[] | null;
-  trialEndDate: string | null;
-  subscriptionEndDate: string | null;
-  maxLocations: number | null;
-  maxStaff: number | null;
-}
+import { PartnerSubscription } from '@/api/types';
 
 export const usePartnerSubscription = () => {
   const { user } = useAuth();

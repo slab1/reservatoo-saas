@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/api/types";
 
 interface User {
   id: string;
@@ -14,8 +15,8 @@ interface Restaurant {
   locations?: Array<{
     id: string;
     restaurant_id: string;
-    address: any;
-    contact_info: any;
+    address: Json;
+    contact_info: Json;
   }>;
 }
 
@@ -33,7 +34,6 @@ export function useDashboardData(user: User | null) {
   const [totalLocations, setTotalLocations] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
- 
   const loadDashboardData = useCallback(async () => {
     try {
       if (!user) return;
@@ -58,7 +58,7 @@ export function useDashboardData(user: User | null) {
         throw restaurantError;
       }
       
-      setRestaurants((restaurantData as any) || []);
+      setRestaurants((restaurantData as unknown as Restaurant[]) || []);
       
       // Calculate locations and reservations
       let locationCount = 0;

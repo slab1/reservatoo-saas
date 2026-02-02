@@ -258,7 +258,7 @@ export function AdvancedSearch({ onSearch, onFiltersChange, initialFilters = {},
                   <Label className="text-sm font-medium">Sort By</Label>
                   <Select
                     value={filters.sortBy}
-                    onValueChange={(value) => updateFilters({ sortBy: value as any })}
+                    onValueChange={(value) => updateFilters({ sortBy: value as SearchFilters['sortBy'] })}
                   >
                     <SelectTrigger>
                       <SelectValue />

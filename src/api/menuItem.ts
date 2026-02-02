@@ -1,7 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { MenuItem } from "./types";
+import { MenuItem, MenuItemIngredient } from "./types";
 
 export const menuItemApi = {
   getByRestaurantId: async (restaurantId: string): Promise<MenuItem[]> => {
@@ -71,7 +71,7 @@ export const menuItemApi = {
     return data || [];
   },
 
-  getIngredients: async (menuItemId: string) => {
+  getIngredients: async (menuItemId: string): Promise<MenuItemIngredient[]> => {
     const { data, error } = await supabase
       .from("menu_item_ingredients")
       .select(`
@@ -92,7 +92,7 @@ export const menuItemApi = {
     return (data || []).map((item: any) => ({
       ...item,
       current_stock: item.ingredient?.stock_levels?.[0]?.current_quantity || 0
-    }));
+    })) as MenuItemIngredient[];
   },
 
   updateIngredients: async (menuItemId: string, ingredients: { ingredient_id: string, quantity_required: number, unit: string }[]) => {

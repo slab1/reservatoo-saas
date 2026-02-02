@@ -6,16 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Calendar, Crown, AlertTriangle, CheckCircle } from "lucide-react";
 import { format, differenceInDays } from 'date-fns';
+import { PartnerSubscription } from '@/api/types';
 
 interface SubscriptionStatusCardProps {
-  subscription: {
-    hasActiveSubscription: boolean;
-    subscriptionStatus: string | null;
-    planName: string | null;
-    features: string[] | null;
-    trialEndDate: string | null;
-    subscriptionEndDate: string | null;
-  };
+  subscription: PartnerSubscription;
   onUpgrade?: () => void;
   onManage?: () => void;
 }

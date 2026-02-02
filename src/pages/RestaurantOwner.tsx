@@ -143,7 +143,7 @@ export default function RestaurantOwnerDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-9 h-auto">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 lg:grid-cols-10 h-auto">
             <TabsTrigger value="overview" className="flex items-center gap-2 py-2">
               <CalendarDays className="h-4 w-4" />
               <span className="hidden sm:inline">Overview</span>

@@ -2,11 +2,11 @@ import { Plus } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { Restaurant } from "@/api/types";
+import { Restaurant, PartnerSubscription } from "@/api/types";
 
 interface RestaurantRegistrationPromptProps {
   restaurants: Restaurant[];
-  subscription: any;
+  subscription: PartnerSubscription;
   onUpgrade: () => void;
   onManage: () => void;
 }
@@ -17,7 +17,7 @@ export const RestaurantRegistrationPrompt = ({
 }: RestaurantRegistrationPromptProps) => {
   const navigate = useNavigate();
   
-  const maxRestaurants = subscription?.max_restaurants || 1;
+  const maxRestaurants = subscription?.maxLocations || 1;
   const currentRestaurants = restaurants.length;
   const canAddMore = currentRestaurants < maxRestaurants;
 

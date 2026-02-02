@@ -65,7 +65,10 @@ export function EnhancedAnalytics({ restaurantId }: EnhancedAnalyticsProps) {
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            <Select defaultValue={timeRange} onValueChange={(value) => setTimeRange(value as any)}>
+            <Select 
+              defaultValue={timeRange} 
+              onValueChange={(value: 'week' | 'month' | 'quarter' | 'year') => setTimeRange(value)}
+            >
               <SelectTrigger className="w-[120px]">
                 <SelectValue placeholder="Time Range" />
               </SelectTrigger>

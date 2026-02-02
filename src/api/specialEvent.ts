@@ -1,12 +1,10 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { SpecialEvent } from "./types";
 
 export const specialEventApi = {
   getByUserId: async (userId: string) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .select(`
         *,
         restaurant:restaurants!fk_special_events_restaurant (
@@ -30,12 +28,11 @@ export const specialEventApi = {
       throw error;
     }
     
-    return (data || []) as unknown as SpecialEvent[];
+    return (data || []) as SpecialEvent[];
   },
 
   getByRestaurantId: async (restaurantId: string) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .select(`
         *,
         restaurant:restaurants!fk_special_events_restaurant (
@@ -59,12 +56,11 @@ export const specialEventApi = {
       throw error;
     }
     
-    return (data || []) as unknown as SpecialEvent[];
+    return (data || []) as SpecialEvent[];
   },
 
   getById: async (id: string) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .select(`
         *,
         restaurant:restaurants!fk_special_events_restaurant (
@@ -88,12 +84,11 @@ export const specialEventApi = {
       throw error;
     }
     
-    return data as unknown as SpecialEvent;
+    return data as SpecialEvent;
   },
 
   updateStatus: async (id: string, status: string) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
@@ -108,8 +103,7 @@ export const specialEventApi = {
   },
 
   updatePaymentStatus: async (id: string, paymentStatus: string) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
@@ -124,8 +118,7 @@ export const specialEventApi = {
   },
 
   updateDetails: async (id: string, details: { quote_estimate?: number, deposit_amount?: number, internal_notes?: string }) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .update({ ...details, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
@@ -140,8 +133,7 @@ export const specialEventApi = {
   },
 
   getOrderItems: async (eventId: string) => {
-    const { data, error } = await supabase
-      .from("special_event_order_items")
+    const { data, error } = await supabase.from("special_event_order_items")
       .select(`
         *,
         menu_item:menu_items (
@@ -160,8 +152,7 @@ export const specialEventApi = {
   },
 
   addOrderItems: async (items: any[]) => {
-    const { data, error } = await supabase
-      .from("special_event_order_items")
+    const { data, error } = await supabase.from("special_event_order_items")
       .insert(items)
       .select();
 
@@ -174,8 +165,7 @@ export const specialEventApi = {
   },
 
   removeOrderItem: async (id: string) => {
-    const { error } = await supabase
-      .from("special_event_order_items")
+    const { error } = await supabase.from("special_event_order_items")
       .delete()
       .eq("id", id);
 
@@ -188,8 +178,7 @@ export const specialEventApi = {
   },
 
   create: async (event: Omit<SpecialEvent, "id" | "created_at" | "updated_at">) => {
-    const { data, error } = await supabase
-      .from("special_events")
+    const { data, error } = await supabase.from("special_events")
       .insert(event)
       .select()
       .single();

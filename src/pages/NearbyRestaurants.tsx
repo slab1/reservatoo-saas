@@ -199,6 +199,7 @@ export default function NearbyRestaurants() {
                   restaurants={restaurants} 
                   onRestaurantClick={handleRestaurantClick}
                   height="100%"
+                  userLocation={userLocation ? [userLocation.lat, userLocation.lng] : undefined}
                 />
               </div>
             )

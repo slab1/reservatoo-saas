@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { RestaurantLocation } from '@/api/types';
+import { RestaurantLocation, RestaurantLocationAddress } from '@/api/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MapPin, Navigation, Car, Landmark, Locate, ExternalLink } from 'lucide-react';
@@ -52,23 +52,28 @@ export function InteractiveRestaurantMap({
 }: InteractiveRestaurantMapProps) {
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [targetCoords, setTargetCoords] = useState<[number, number] | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const getTargetCoords = async () => {
       if (location.latitude && location.longitude) {
-        setTargetCoords([location.latitude, location.longitude]);
+        const coords: [number, number] = [location.latitude, location.longitude];
+        setTargetCoords(coords);
+        setMapCenter(coords);
         return;
       }
 
       // Geocode address if coordinates are missing
-      const addr = typeof location.address === 'string' 
-        ? location.address 
-        : typeof location.address === 'object' && location.address !== null
-          ? `${(location.address as any).street || ''}, ${(location.address as any).city || ''}, ${(location.address as any).state || ''} ${(location.address as any).zip || ''}`
-          : '';
+      let addr = '';
+      if (typeof location.address === 'string') {
+        addr = location.address;
+      } else if (typeof location.address === 'object' && location.address !== null) {
+        const addressObj = location.address as RestaurantLocationAddress;
+        addr = `${addressObj.street || ''}, ${addressObj.city || ''}, ${addressObj.state || ''} ${addressObj.zip || ''}`;
+      }
       
-      if (!addr) {
+      if (!addr || addr.trim() === ', ,') {
         setError("Location address not available");
         return;
       }
@@ -77,7 +82,9 @@ export function InteractiveRestaurantMap({
         const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr)}&limit=1`);
         const data = await response.json();
         if (data && data[0]) {
-          setTargetCoords([parseFloat(data[0].lat), parseFloat(data[0].lon)]);
+          const coords: [number, number] = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+          setTargetCoords(coords);
+          setMapCenter(coords);
         }
       } catch (err) {
         console.error("Geocoding failed:", err);
@@ -92,7 +99,9 @@ export function InteractiveRestaurantMap({
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setUserCoords([position.coords.latitude, position.coords.longitude]);
+          const coords: [number, number] = [position.coords.latitude, position.coords.longitude];
+          setUserCoords(coords);
+          setMapCenter(coords);
         },
         (err) => {
           console.error("Geolocation error:", err);
@@ -143,7 +152,7 @@ export function InteractiveRestaurantMap({
                       {typeof location.address === 'string' 
                         ? location.address 
                         : typeof location.address === 'object' && location.address !== null
-                          ? (location.address as any).street
+                          ? (location.address as RestaurantLocationAddress).street
                           : ''}
                     </p>
                   </div>
@@ -161,7 +170,7 @@ export function InteractiveRestaurantMap({
                 </>
               )}
 
-              <MapUpdater center={targetCoords} zoom={zoom} />
+              <MapUpdater center={mapCenter || targetCoords} zoom={zoom} />
             </MapContainer>
           )}
 

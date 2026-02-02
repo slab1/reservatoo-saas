@@ -4,9 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { SubscriptionStatusCard } from "@/components/partnership/SubscriptionStatusCard";
+import { PartnerSubscription } from "@/api/types";
 
 interface NoRestaurantsStateProps {
-  subscription: any;
+  subscription: PartnerSubscription;
   onUpgrade: () => void;
   onManage: () => void;
   hasPending?: boolean;

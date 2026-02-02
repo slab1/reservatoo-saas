@@ -128,7 +128,7 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
   });
 
   const updateDetailsMutation = useMutation({
-    mutationFn: ({ id, details }: { id: string, details: any }) => 
+    mutationFn: ({ id, details }: { id: string, details: { quote_estimate?: number, deposit_amount?: number, internal_notes?: string } }) => 
       specialEventApi.updateDetails(id, details),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-special-events', restaurantId] });

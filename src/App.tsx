@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AuthProvider } from "@/providers/AuthProvider";
+import { NotificationProvider } from "@/providers/NotificationProvider";
 import { PaymentProvider } from "@/components/payment/PaymentProvider";
 import NotificationSystem from '@/components/notifications/NotificationSystem';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
@@ -189,12 +190,14 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <PaymentProvider>
-          <Router>
-            <AppContent />
-            <Toaster />
-          </Router>
-        </PaymentProvider>
+        <NotificationProvider>
+          <PaymentProvider>
+            <Router>
+              <AppContent />
+              <Toaster />
+            </Router>
+          </PaymentProvider>
+        </NotificationProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

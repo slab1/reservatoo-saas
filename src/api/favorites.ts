@@ -5,7 +5,7 @@ import { errorTracker } from '@/utils/error-tracking';
 
 export interface Favorite {
   id: string;
-  customer_id: string;
+  user_id: string;
   restaurant_id: string;
   created_at: string;
   restaurant?: Restaurant;
@@ -22,7 +22,7 @@ export const favoritesApi = {
       const { data: existing } = await supabase
         .from('user_favorites')
         .select('id')
-        .eq('customer_id', user.id)
+        .eq('user_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -33,7 +33,7 @@ export const favoritesApi = {
       const { error } = await supabase
         .from('user_favorites')
         .insert({
-          customer_id: user.id,
+          user_id: user.id,
           restaurant_id: restaurantId
         });
 
@@ -58,7 +58,7 @@ export const favoritesApi = {
       const { error } = await supabase
         .from('user_favorites')
         .delete()
-        .eq('customer_id', user.id)
+        .eq('user_id', user.id)
         .eq('restaurant_id', restaurantId);
 
       if (error) throw error;
@@ -83,7 +83,7 @@ export const favoritesApi = {
       const { data: existing } = await supabase
         .from('user_favorites')
         .select('id')
-        .eq('customer_id', user.id)
+        .eq('user_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -131,7 +131,7 @@ export const favoritesApi = {
             )
           )
         `)
-        .eq('customer_id', user.id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -154,7 +154,7 @@ export const favoritesApi = {
       const { data, error } = await supabase
         .from('user_favorites')
         .select('id')
-        .eq('customer_id', user.id)
+        .eq('user_id', user.id)
         .eq('restaurant_id', restaurantId)
         .maybeSingle();
 
@@ -233,7 +233,7 @@ export const favoritesApi = {
             cuisine
           )
         `)
-        .eq('customer_id', user.id);
+        .eq('user_id', user.id);
 
       if (error) throw error;
 

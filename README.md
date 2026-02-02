@@ -9,6 +9,8 @@ A modern, feature-rich restaurant reservation platform with chef booking service
 - **Restaurant Listings**: Browse restaurants with detailed information, photos, and reviews
 - **Reservation System**: Book tables at your favorite restaurants
 - **User Accounts**: Manage your profile, reservations, and preferences
+- **Real-time Notifications**: Instant updates for booking status, reminders, and offers
+- **Notification Management**: Global state management with a dedicated notification center
 - **Restaurant Management**: Dashboard for restaurant owners to manage locations and bookings
 - **Admin Portal**: Complete admin functionality to oversee the platform
 
@@ -79,6 +81,7 @@ project-root/
 │   │   └── supabase/     # Supabase client and types
 │   ├── lib/              # Utility functions and constants
 │   ├── pages/            # Page components
+│   ├── providers/        # Context providers (Auth, Notification, etc.)
 │   └── App.tsx           # Main application component
 ├── supabase/             # Supabase configuration and functions
 └── README.md
@@ -105,11 +108,10 @@ The main tables in the database include:
 
 ## Deployment
 
-This project can be deployed to any hosting service that supports Node.js applications. For optimal performance with Supabase, we recommend:
+This project can be deployed to any hosting service that supports Node.js applications. For optimal performance with Supabase, we recommend Vercel, Netlify, or AWS Amplify.
 
-- Vercel
-- Netlify
-- AWS Amplify
+### Production Readiness
+Before deploying, visit the `/production-ready` page in the application to run system diagnostics and ensure all configurations (Database, Auth, Payments, Monitoring) are properly set for a live environment.
 
 ## Contributing
 

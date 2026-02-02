@@ -10,9 +10,10 @@ import {
 } from 'recharts';
 import { processDataByStatus } from './utils';
 import { COLORS } from './constants';
+import { Reservation } from '@/api/types';
 
 interface StatusPieChartProps {
-  reservationsData: any[];
+  reservationsData: Reservation[];
 }
 
 export function StatusPieChart({ reservationsData }: StatusPieChartProps) {

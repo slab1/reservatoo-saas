@@ -107,6 +107,30 @@ export interface RestaurantSettings {
   cancellation_policy?: Record<string, any>;
 }
 
+export interface WaitlistSettings {
+  id: string;
+  restaurant_id: string;
+  max_party_size: number;
+  notify_staff: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ThemeSettings {
+  primaryColor: string;
+  accentColor: string;
+  fontFamily: string;
+  borderRadius: string;
+}
+
+export interface AppearanceSettings {
+  id: string;
+  restaurant_id: string;
+  theme: ThemeSettings;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export type RealtimeNotificationType = 
   | 'reservation_confirmed' 
   | 'reservation_cancelled' 
@@ -124,7 +148,6 @@ export type RealtimeNotificationType =
 export interface Notification {
   id: string;
   user_id: string;
-  customer_id?: string;
   type: RealtimeNotificationType;
   title: string;
   message: string;
@@ -821,6 +844,47 @@ export interface Invoice {
   notes?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface MenuItemIngredient {
+  id: string;
+  menu_item_id: string;
+  ingredient_id: string;
+  quantity_required: number;
+  unit: string;
+  created_at: string;
+  updated_at: string;
+  ingredient?: Ingredient;
+  current_stock?: number;
+}
+
+export interface Ingredient {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  unit: string;
+  reorder_threshold: number;
+  created_at: string;
+  updated_at: string;
+  stock_levels?: StockLevel[];
+}
+
+export interface StockLevel {
+  id: string;
+  ingredient_id: string;
+  current_quantity: number;
+  last_updated: string;
+}
+
+export interface PartnerSubscription {
+  hasActiveSubscription: boolean;
+  subscriptionStatus: string | null;
+  planName: string | null;
+  features: string[] | null;
+  trialEndDate: string | null;
+  subscriptionEndDate: string | null;
+  maxLocations: number | null;
+  maxStaff: number | null;
 }
 
 // Stripe-specific types

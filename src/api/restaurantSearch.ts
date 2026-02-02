@@ -280,7 +280,7 @@ export const restaurantSearchApi = {
         const { data: favData } = await supabase
           .from('user_favorites' as any)
           .select('restaurant_id')
-          .eq('customer_id', user.id)
+          .eq('user_id', user.id)
           .in('restaurant_id', restaurantIds);
 
         favorites = (favData as any)?.map((f: any) => f.restaurant_id) || [];

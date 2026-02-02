@@ -14,9 +14,10 @@ import {
 import { processDataByHour } from './utils';
 import { CHART_CONFIG, COLORS } from './constants';
 import { useState, useEffect } from 'react';
+import { Reservation } from '@/api/types';
 
 interface TimeDistributionChartProps {
-  reservationsData: any[];
+  reservationsData: Reservation[];
 }
 
 // Custom tooltip to format the hour display
@@ -46,7 +47,7 @@ const formatXAxis = (hour: number) => {
 };
 
 export function TimeDistributionChart({ reservationsData }: TimeDistributionChartProps) {
-  const [reservationsByHour, setReservationsByHour] = useState<any[]>([]);
+  const [reservationsByHour, setReservationsByHour] = useState<{ hour: number; count: number }[]>([]);
   
   useEffect(() => {
     // Process data only when reservationsData changes

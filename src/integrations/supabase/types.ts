@@ -3959,7 +3959,7 @@ export type Database = {
           description: string | null
           id: string
           payload: Json | null
-          requested_date: string | null
+          event_date: string | null
           restaurant_id: string | null
           status: string | null
           title: string | null
@@ -3972,7 +3972,7 @@ export type Database = {
           description?: string | null
           id?: string
           payload?: Json | null
-          requested_date?: string | null
+          event_date?: string | null
           restaurant_id?: string | null
           status?: string | null
           title?: string | null
@@ -3985,7 +3985,7 @@ export type Database = {
           description?: string | null
           id?: string
           payload?: Json | null
-          requested_date?: string | null
+          event_date?: string | null
           restaurant_id?: string | null
           status?: string | null
           title?: string | null
@@ -5566,7 +5566,7 @@ export type Database = {
       confirm_reservation_transactional:
         | {
             Args: {
-              p_customer_id: string
+              p_user_id: string
               p_location_id: string
               p_party_size: number
               p_reservation_date: string
@@ -5577,7 +5577,7 @@ export type Database = {
           }
         | {
             Args: {
-              p_customer_id: string
+              p_user_id: string
               p_location_id: string
               p_party_size: number
               p_reservation_date: string
@@ -5589,7 +5589,7 @@ export type Database = {
           }
         | {
             Args: {
-              p_customer_id: string
+              p_user_id: string
               p_location_id: string
               p_party_size: number
               p_reservation_date: string
@@ -5615,7 +5615,7 @@ export type Database = {
         | {
             Args: {
               p_currency: string
-              p_customer_id: string
+              p_user_id: string
               p_items: Json
               p_reservation_id: string
               p_restaurant_id: string
@@ -5627,7 +5627,7 @@ export type Database = {
         | {
             Args: {
               p_currency: string
-              p_customer_id: string
+              p_user_id: string
               p_items: Json
               p_performed_by: string
               p_reservation_id: string
@@ -5641,7 +5641,7 @@ export type Database = {
         Args: {
           p_charge_amount: number
           p_currency: string
-          p_customer_id: string
+          p_user_id: string
           p_items: Json
           p_payment_method: string
           p_performed_by: string
@@ -5656,7 +5656,7 @@ export type Database = {
       create_subscription_secure:
         | {
             Args: {
-              p_customer_id: string
+              p_user_id: string
               p_plan: string
               p_started_at?: string
             }
@@ -6008,7 +6008,7 @@ export type Database = {
       is_staff: { Args: never; Returns: boolean }
       join_waitlist: {
         Args: {
-          p_customer_id: string
+          p_user_id: string
           p_name: string
           p_party_size: number
           p_phone: string

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Restaurant, RestaurantLocation } from '@/api/types';
+import { Restaurant, RestaurantLocation, RestaurantLocationAddress } from '@/api/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -28,11 +28,20 @@ interface FreeMapProps {
   locations?: RestaurantLocation[];
   restaurants?: Restaurant[];
   center?: [number, number];
+  userLocation?: [number, number];
   zoom?: number;
   height?: string;
   onLocationClick?: (location: RestaurantLocation) => void;
   onRestaurantClick?: (restaurant: Restaurant) => void;
 }
+
+// User location icon
+const UserLocationIcon = L.divIcon({
+  className: 'user-location-marker',
+  html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg animate-pulse"></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8]
+});
 
 // Helper component to update map view
 function MapAutoCenter({ center }: { center: [number, number] }) {
@@ -47,6 +56,7 @@ export function FreeMap({
   locations,
   restaurants,
   center = [40.7128, -74.0060], // Default NYC
+  userLocation,
   zoom = 13,
   height = '400px',
   onLocationClick,
@@ -67,9 +77,9 @@ export function FreeMap({
           if (loc.latitude && loc.longitude) {
             newCoords[loc.id] = [loc.latitude, loc.longitude];
           } else {
-            const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as any : null;
+            const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as RestaurantLocationAddress : null;
             const addr = typeof loc.address === 'string' 
-              ? `${loc.address}, ${(loc as any).city || ''}, ${(loc as any).state || ''} ${(loc as any).zip || ''}`
+              ? `${loc.address}, ${loc.city || ''}, ${loc.state || ''} ${loc.zip || ''}`
               : `${addrObj?.street || ''}, ${addrObj?.city || ''}, ${addrObj?.state || ''} ${addrObj?.zip || ''}`;
             itemsToGeocode.push({ id: loc.id, address: addr });
           }
@@ -84,9 +94,9 @@ export function FreeMap({
               if (loc.latitude && loc.longitude) {
                 newCoords[`${res.id}-${loc.id}`] = [loc.latitude, loc.longitude];
               } else {
-                const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as any : null;
+                const addrObj = typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? loc.address as RestaurantLocationAddress : null;
                 const addr = typeof loc.address === 'string'
-                  ? `${loc.address}, ${(loc as any).city || ''}, ${(loc as any).state || ''} ${(loc as any).zip || ''}`
+                  ? `${loc.address}, ${loc.city || ''}, ${loc.state || ''} ${loc.zip || ''}`
                   : `${addrObj?.street || ''}, ${addrObj?.city || ''}, ${addrObj?.state || ''} ${addrObj?.zip || ''}`;
                 itemsToGeocode.push({ id: `${res.id}-${loc.id}`, address: addr });
               }
@@ -127,8 +137,8 @@ export function FreeMap({
     geocodeAll();
   }, [locations, restaurants]);
 
-  // Determine initial center based on first geocoded result
-  const mapCenter = Object.values(coords).length > 0 ? Object.values(coords)[0] : center;
+  // Determine initial center based on user location, then first geocoded result, then default center
+  const mapCenter = userLocation || (Object.values(coords).length > 0 ? Object.values(coords)[0] : center);
 
   return (
     <div style={{ height, width: '100%', position: 'relative' }} className="rounded-lg overflow-hidden border">
@@ -153,6 +163,12 @@ export function FreeMap({
         
         <MapAutoCenter center={mapCenter} />
 
+        {userLocation && (
+          <Marker position={userLocation} icon={UserLocationIcon}>
+            <Popup>You are here</Popup>
+          </Marker>
+        )}
+
         {locations?.map(loc => coords[loc.id] && (
           <Marker 
             key={loc.id} 
@@ -164,7 +180,7 @@ export function FreeMap({
             <Popup>
               <div className="p-1">
                 <h3 className="font-semibold">
-                  {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as any).street : 'Address')}
+                  {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as RestaurantLocationAddress).street : 'Address')}
                 </h3>
                 <p className="text-xs text-muted-foreground">{loc.city}, {loc.state}</p>
                 <div className="mt-2">
@@ -198,10 +214,10 @@ export function FreeMap({
                           <div className="p-1">
                             <h3 className="font-semibold">{res.name}</h3>
                             <p className="text-xs text-muted-foreground">
-                              {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as any).street : '')}
+                              {typeof loc.address === 'string' ? loc.address : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? (loc.address as RestaurantLocationAddress).street : '')}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {typeof loc.address === 'string' ? `${(loc as any).city || ''}, ${(loc as any).state || ''}` : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? `${(loc.address as any).city || ''}, ${(loc.address as any).state || ''}` : '')}
+                              {typeof loc.address === 'string' ? `${loc.city || ''}, ${loc.state || ''}` : (typeof loc.address === 'object' && loc.address && !Array.isArray(loc.address) ? `${(loc.address as RestaurantLocationAddress).city || ''}, ${(loc.address as RestaurantLocationAddress).state || ''}` : '')}
                             </p>
                             <Button 
                               variant="link" 

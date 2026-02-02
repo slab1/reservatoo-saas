@@ -17,7 +17,7 @@ interface OperatingHoursEditorProps {
 }
 
 export function OperatingHoursEditor({ value, onChange }: OperatingHoursEditorProps) {
-  const handleDayChange = (day: DayOfWeek, field: keyof OperatingHours, newValue: any) => {
+  const handleDayChange = (day: DayOfWeek, field: keyof OperatingHours, newValue: string | boolean) => {
     const updatedHours = {
       ...value,
       [day]: {

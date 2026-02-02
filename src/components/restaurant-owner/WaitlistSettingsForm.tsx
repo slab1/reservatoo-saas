@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { WaitlistSettings } from '@/api/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,13 +10,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
-
-interface WaitlistSettings {
-  id: string;
-  restaurant_id: string;
-  max_party_size: number;
-  notify_staff: boolean;
-}
 
 interface WaitlistSettingsFormProps {
   restaurantId: string;
@@ -74,7 +68,7 @@ export function WaitlistSettingsForm({ restaurantId }: WaitlistSettingsFormProps
       queryClient.invalidateQueries({ queryKey: ['waitlist-settings', restaurantId] });
       toast.success('Waitlist settings updated successfully');
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error(`Failed to update settings: ${error.message}`);
     },
   });

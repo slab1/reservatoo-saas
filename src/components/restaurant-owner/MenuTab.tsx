@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, Clock, Info, Package, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { MenuCategory, MenuItem } from '@/api/types';
+import { MenuCategory, MenuItem, MenuItemIngredient } from '@/api/types';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { MenuItemForm } from './menu/MenuItemForm';
 import { MenuCategoryForm } from './menu/MenuCategoryForm';
@@ -68,7 +68,7 @@ export function MenuTab({ restaurantId }: MenuTabProps) {
       queryClient.invalidateQueries({ queryKey: ['menu-items', restaurantId] });
       toast.success('Item deleted successfully');
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error('Failed to delete item: ' + error.message);
     }
   });
@@ -86,7 +86,7 @@ export function MenuTab({ restaurantId }: MenuTabProps) {
       queryClient.invalidateQueries({ queryKey: ['menu-categories', restaurantId] });
       toast.success('Category deleted successfully');
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error(error.message);
     }
   });
@@ -305,14 +305,14 @@ function MenuItemRow({ item, onEdit, onDelete, onToggleAvailability }: {
     queryFn: () => menuItemApi.getIngredients(item.id),
   });
 
-  const lowStockIngredients = ingredients.filter((ing: any) => {
+  const lowStockIngredients = ingredients.filter((ing: MenuItemIngredient) => {
     const currentStock = ing.current_stock || 0;
     const required = ing.quantity_required || 0;
     const threshold = ing.ingredient?.reorder_threshold || 10;
     return currentStock < required || currentStock <= threshold;
   });
 
-  const outOfStockIngredients = ingredients.filter((ing: any) => {
+  const outOfStockIngredients = ingredients.filter((ing: MenuItemIngredient) => {
     const currentStock = ing.current_stock || 0;
     const required = ing.quantity_required || 0;
     return currentStock < required;

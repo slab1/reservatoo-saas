@@ -1,7 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { RestaurantLocation, Json } from "./types";
+import { RestaurantLocation, Json, RestaurantLocationAddress } from "./types";
 
 // Helper function to get restaurant contact info for authorized users
 export const getRestaurantContactInfo = async (locationId: string) => {
@@ -37,12 +37,13 @@ export const locationApi = {
       if (error) throw error;
 
       // Apply client-side filtering and sorting since we're using an RPC
-      let filtered = locations || [];
+      let filtered = (locations || []) as unknown as RestaurantLocation[];
       
       // Apply sorting
-      filtered.sort((a: any, b: any) => {
-        const aVal = a[sortBy];
-        const bVal = b[sortBy];
+      filtered.sort((a, b) => {
+        const aVal = a[sortBy as keyof RestaurantLocation];
+        const bVal = b[sortBy as keyof RestaurantLocation];
+        if (aVal === undefined || bVal === undefined) return 0;
         if (order === "asc") {
           return aVal > bVal ? 1 : -1;
         } else {
@@ -72,7 +73,7 @@ export const locationApi = {
       // Filter by restaurant_id
       const filteredLocations = (publicLocations || []).filter(
         (location: any) => location.restaurant_id === restaurant_id
-      );
+      ) as unknown as RestaurantLocation[];
 
       return filteredLocations as unknown as RestaurantLocation[];
     } catch (error) {
@@ -103,15 +104,15 @@ export const locationApi = {
     try {
       // The database uses JSONB for address and contact_info
       const streetValue = typeof locationData.address === 'object' 
-        ? (locationData.address as any)?.street || '' 
+        ? (locationData.address as RestaurantLocationAddress)?.street || '' 
         : String(locationData.address ?? '');
       
-      const addressJson = {
+      const addressJson: RestaurantLocationAddress = {
         street: streetValue,
         city: locationData.city ?? "",
         state: locationData.state ?? "",
         zip: locationData.zip ?? ""
-      } as Record<string, string>;
+      };
 
       const contactInfoJson: Json = {
         phone_number: locationData.phone_number ?? "",
@@ -139,22 +140,22 @@ export const locationApi = {
   update: async (id: string, locationData: Partial<RestaurantLocation>) => {
     try {
       // Build update object with JSONB structure if needed
-      const updateData: any = {};
+      const updateData: Partial<RestaurantLocation> = {};
       
       if (locationData.address || locationData.city || locationData.state || locationData.zip) {
         updateData.address = {
-          street: locationData.address,
+          street: typeof locationData.address === 'string' ? locationData.address : (locationData.address as RestaurantLocationAddress)?.street,
           city: locationData.city,
           state: locationData.state,
           zip: locationData.zip
-        };
+        } as Json;
       }
       
       if (locationData.phone_number || locationData.email) {
         updateData.contact_info = {
           phone_number: locationData.phone_number,
           email: locationData.email
-        };
+        } as Json;
         if (locationData.phone_number) {
           updateData.phone_number = locationData.phone_number;
         }

@@ -11,7 +11,7 @@ export const notificationsApi = {
       const { data, error } = await supabase
         .from("notifications")
         .select("*")
-        .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as unknown as Notification[];
@@ -46,7 +46,7 @@ export const notificationsApi = {
       const { error } = await supabase
         .from("notifications")
         .update({ read: true })
-        .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
+        .eq("user_id", userId)
         .eq("read", false);
       if (error) throw error;
       return true;
@@ -64,7 +64,7 @@ export const notificationsApi = {
       const { error } = await supabase
         .from("notifications")
         .delete()
-        .or(`user_id.eq.${userId},customer_id.eq.${userId}`);
+        .eq("user_id", userId);
       if (error) throw error;
       return true;
     } catch (error) {

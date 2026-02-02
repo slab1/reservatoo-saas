@@ -12,9 +12,10 @@ import {
 } from 'recharts';
 import { processReservationsByDate } from './utils';
 import { CHART_CONFIG } from './constants';
+import { Reservation } from '@/api/types';
 
 interface ReservationsChartProps {
-  reservationsData: any[];
+  reservationsData: Reservation[];
   timeRange: 'week' | 'month' | 'year';
 }
 
