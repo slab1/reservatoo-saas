@@ -21,7 +21,7 @@ export const recommendationService = {
   async getUserRecommendations(userId: string, limit: number = 4): Promise<RecommendationScore[]> {
     try {
       // Get user's reservation history
-      const { data: reservations } = await (supabase as any)
+      const { data: reservations } = await supabase
         .from('reservations')
         .select('restaurant_location_id, created_at, party_size')
         .eq('customer_id', userId)

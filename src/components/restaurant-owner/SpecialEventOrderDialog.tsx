@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -27,12 +26,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Plus, Trash2, Utensils, ShoppingCart, Loader2, AlertTriangle } from "lucide-react";
-import { specialEventApi } from "@/api/specialEvent";
-import { menuItemApi } from "@/api/menuItem";
-import { inventoryApi, InventoryItem } from "@/api/inventory";
-import { MenuItem, SpecialEventOrderItem } from "@/api/types";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
+import { useSpecialEventOrders } from "@/hooks/use-special-event-orders";
+import { useMenuItems, useAllMenuItemsIngredients } from "@/hooks/use-menu-items";
+import { useInventory } from "@/hooks/use-inventory";
 
 interface SpecialEventOrderDialogProps {
   eventId: string;
@@ -47,49 +45,26 @@ export function SpecialEventOrderDialog({
   isOpen, 
   onClose 
 }: SpecialEventOrderDialogProps) {
-  const [orderItems, setOrderItems] = useState<SpecialEventOrderItem[]>([]);
-  const [availableMenuItems, setAvailableMenuItems] = useState<MenuItem[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [menuItemIngredients, setMenuItemIngredients] = useState<Record<string, any[]>>({});
-  const [loading, setLoading] = useState(true);
+  const { 
+    orderItems, 
+    isLoading: loadingOrders,
+    addItems,
+    isAdding,
+    removeItem,
+    isRemoving
+  } = useSpecialEventOrders(eventId);
+
+  const { data: availableMenuItems = [], isLoading: loadingMenu } = useMenuItems(restaurantId);
+  const { data: inventory = [], isLoading: loadingInventory } = useInventory(restaurantId);
+  const { data: menuItemIngredients = {}, isLoading: loadingIngredients } = useAllMenuItemsIngredients(availableMenuItems);
+
   const [saving, setSaving] = useState(false);
   const [newItem, setNewItem] = useState({
     menu_item_id: "",
     quantity: 1
   });
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchData();
-    }
-  }, [isOpen, eventId, restaurantId]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [items, menu, inv] = await Promise.all([
-        specialEventApi.getOrderItems(eventId),
-        menuItemApi.getByRestaurantId(restaurantId),
-        inventoryApi.getAll(restaurantId)
-      ]);
-      setOrderItems(items as unknown as SpecialEventOrderItem[]);
-      setAvailableMenuItems(menu);
-      setInventory(inv);
-
-      // Fetch ingredients for all menu items to check stock levels
-      const ingredientsMap: Record<string, any[]> = {};
-      await Promise.all(menu.map(async (item) => {
-        const ingredients = await menuItemApi.getIngredients(item.id);
-        ingredientsMap[item.id] = ingredients;
-      }));
-      setMenuItemIngredients(ingredientsMap);
-    } catch (error) {
-      console.error("Error fetching event order data:", error);
-      toast.error("Failed to load order data");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loading = loadingOrders || loadingMenu || loadingInventory || loadingIngredients;
 
   const getStockWarning = (menuItemId: string, quantity: number = 1) => {
     const ingredients = menuItemIngredients[menuItemId] || [];
@@ -132,21 +107,16 @@ export function SpecialEventOrderDialog({
 
     setSaving(true);
     try {
-      const addedItem = await specialEventApi.addOrderItem({
+      await addItems([{
         special_event_id: eventId,
         menu_item_id: newItem.menu_item_id,
         quantity: newItem.quantity,
         unit_price: menuItem.price,
         notes: ""
-      });
-
-      if (addedItem) {
-        toast.success("Item added to event order");
-        setNewItem({ menu_item_id: "", quantity: 1 });
-        fetchData();
-      }
+      }]);
+      setNewItem({ menu_item_id: "", quantity: 1 });
     } catch (error) {
-      toast.error("Failed to add item");
+      // Error handled by mutation
     } finally {
       setSaving(false);
     }
@@ -154,13 +124,9 @@ export function SpecialEventOrderDialog({
 
   const handleRemoveItem = async (id: string) => {
     try {
-      const success = await specialEventApi.removeOrderItem(id);
-      if (success) {
-        setOrderItems(orderItems.filter(item => item.id !== id));
-        toast.success("Item removed");
-      }
+      await removeItem(id);
     } catch (error) {
-      toast.error("Failed to remove item");
+      // Error handled by mutation
     }
   };
 

@@ -1,13 +1,14 @@
-
 import React, { useState } from 'react';
-import { Bell, X, Check, AlertCircle, Info, CheckCircle, Trash2 } from 'lucide-react';
+import { Bell, X, Check, AlertCircle, Info, CheckCircle, Trash2, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/use-auth';
 import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
+import { useNavigate } from 'react-router-dom';
 
 const NotificationSystem: React.FC = () => {
+  const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const { 
     notifications, 
@@ -115,6 +116,18 @@ const NotificationSystem: React.FC = () => {
                       </Button>
                     </>
                   )}
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 hover:text-primary" 
+                    onClick={() => {
+                      setIsOpen(false);
+                      navigate('/profile?tab=notifications');
+                    }}
+                    title="Notification Settings"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsOpen(false)}>
                     <X className="h-4 w-4" />
                   </Button>
@@ -136,9 +149,10 @@ const NotificationSystem: React.FC = () => {
                     {notifications.map((notification) => (
                       <div
                         key={notification.id}
-                        className={`p-4 hover:bg-muted/50 transition-colors cursor-default group ${
+                        className={`p-4 hover:bg-muted/50 transition-colors cursor-pointer group ${
                           !notification.read ? 'bg-primary/5 border-l-2 border-l-primary' : 'border-l-2 border-l-transparent'
                         }`}
+                        onClick={() => markAsRead(notification.id)}
                       >
                         <div className="flex items-start gap-3">
                           <div className="mt-1">{getIcon(notification.type)}</div>

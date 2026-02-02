@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
@@ -17,7 +16,7 @@ export const loyaltyApi = {
       const { data, error } = await supabase
         .from('loyalty_points')
         .select("*")
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .single();
       
       if (error) {
@@ -47,7 +46,7 @@ export const loyaltyApi = {
       const { data, error } = await supabase
         .from('loyalty_points')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           points: 0,
           tier: "Bronze"
         })
@@ -81,7 +80,7 @@ export const loyaltyApi = {
       const { data: transactions, error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .select("*")
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       
       if (transactionError) throw transactionError;
@@ -120,7 +119,7 @@ export const loyaltyApi = {
           points: currentPoints.points + points,
           updated_at: new Date().toISOString()
         })
-        .eq("customer_id", userId);
+        .eq("user_id", userId);
       
       if (pointsError) throw pointsError;
       
@@ -128,7 +127,7 @@ export const loyaltyApi = {
       const { error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           points,
           description: reason,
           restaurant_id: null,
@@ -179,7 +178,7 @@ export const loyaltyApi = {
             tier: newTier,
             updated_at: new Date().toISOString()
           })
-          .eq("customer_id", userId);
+          .eq("user_id", userId);
         
         if (error) throw error;
         
@@ -258,7 +257,7 @@ export const loyaltyApi = {
           points: newPointsBalance,
           updated_at: new Date().toISOString()
         })
-        .eq("customer_id", userId);
+        .eq("user_id", userId);
       
       if (pointsError) throw pointsError;
       
@@ -266,7 +265,7 @@ export const loyaltyApi = {
       const { error: redemptionError } = await supabase
         .from('loyalty_redemptions')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           reward_id: rewardId,
           points_used: typedReward.points_required
         });
@@ -277,7 +276,7 @@ export const loyaltyApi = {
       const { error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           points: -typedReward.points_required,
           description: `Redeemed reward: ${typedReward.name}`,
           restaurant_id: null,
@@ -308,7 +307,7 @@ export const loyaltyApi = {
       const { data, error } = await supabase
         .from('loyalty_redemptions')
         .select(`*, reward:reward_id(*)`)
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       
       if (error) throw error;

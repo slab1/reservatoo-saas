@@ -32,7 +32,7 @@ import {
   Bar,
   Cell
 } from 'recharts';
-import { supabase } from '@/integrations/supabase/client';
+import { useAnalytics, AnalyticsData } from '@/hooks/use-analytics';
 import { 
   Dialog, 
   DialogContent, 
@@ -48,32 +48,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
-interface BusinessMetric {
-  id: string;
-  name: string;
-  value: number;
-  target: number;
-  unit: string;
-  trend: 'up' | 'down' | 'stable';
-  change: number;
-  status: 'good' | 'warning' | 'critical';
-}
-
-interface BusinessGoal {
-  id: string;
-  title: string;
-  description: string;
-  progress: number;
-  target: number;
-  deadline: string;
-  status: 'on-track' | 'at-risk' | 'behind';
-}
+type BusinessGoal = AnalyticsData['goals'][0];
 
 export const BusinessAnalyticsDashboard: React.FC = () => {
-  const [metrics, setMetrics] = useState<BusinessMetric[]>([]);
-  const [goals, setGoals] = useState<BusinessGoal[]>([]);
-  const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState('30d');
+  const { data: analytics, isLoading: loading } = useAnalytics(dateRange);
+  const [goals, setGoals] = useState<AnalyticsData['goals']>([]);
   const [isAddingGoal, setIsAddingGoal] = useState(false);
   const [newGoal, setNewGoal] = useState({
     title: '',
@@ -83,102 +63,12 @@ export const BusinessAnalyticsDashboard: React.FC = () => {
   });
 
   useEffect(() => {
-    fetchBusinessData();
-  }, [dateRange]);
-
-  const fetchBusinessData = async () => {
-    try {
-      setLoading(true);
-      
-      // Fetch real data from Supabase to calculate metrics
-      const [reservationsResult, profilesResult] = await Promise.all([
-        supabase.from('reservations').select('*'),
-        supabase.from('profiles').select('*')
-      ]);
-
-      const reservations = reservationsResult.data || [];
-      const profiles = profilesResult.data || [];
-
-      // Calculate real-ish metrics
-      const totalRevenue = 125000; // Mocked until payments are fully integrated
-      const totalCustomers = profiles.length;
-      const reservationRate = (reservations.length / 1000) * 100; // Mocked base
-      const satisfaction = 4.7;
-
-      const updatedMetrics: BusinessMetric[] = [
-        {
-          id: '1',
-          name: 'Monthly Revenue',
-          value: totalRevenue,
-          target: 150000,
-          unit: '$',
-          trend: 'up',
-          change: 12.5,
-          status: 'good'
-        },
-        {
-          id: '2',
-          name: 'Customer Acquisition',
-          value: totalCustomers,
-          target: 500,
-          unit: 'customers',
-          trend: 'up',
-          change: 8.3,
-          status: 'warning'
-        },
-        {
-          id: '3',
-          name: 'Reservation Rate',
-          value: parseFloat(reservationRate.toFixed(1)),
-          target: 85,
-          unit: '%',
-          trend: 'stable',
-          change: 0.2,
-          status: 'warning'
-        },
-        {
-          id: '4',
-          name: 'Customer Satisfaction',
-          value: satisfaction,
-          target: 4.5,
-          unit: '/5',
-          trend: 'up',
-          change: 0.3,
-          status: 'good'
-        }
-      ];
-
-      // Use some initial goals
-      const initialGoals: BusinessGoal[] = [
-        {
-          id: '1',
-          title: 'Increase Monthly Revenue to $200K',
-          description: 'Target monthly recurring revenue through new customer acquisition and upselling',
-          progress: 125000,
-          target: 200000,
-          deadline: '2024-12-31',
-          status: 'on-track'
-        },
-        {
-          id: '2',
-          title: 'Expand to 5 New Locations',
-          description: 'Open new restaurant locations in target markets',
-          progress: 2,
-          target: 5,
-          deadline: '2024-10-31',
-          status: 'at-risk'
-        }
-      ];
-
-      setMetrics(updatedMetrics);
-      setGoals(initialGoals);
-    } catch (error) {
-      console.error('Error fetching business data:', error);
-      toast.error("Failed to load business intelligence data");
-    } finally {
-      setLoading(false);
+    if (analytics?.goals) {
+      setGoals(analytics.goals);
     }
-  };
+  }, [analytics]);
+
+  const metrics = analytics?.metrics || [];
 
   const handleAddGoal = () => {
     if (!newGoal.title || !newGoal.target || !newGoal.deadline) {

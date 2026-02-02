@@ -2,9 +2,8 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { File, Upload, X, FileText, Loader2 } from 'lucide-react';
+import { X, FileText, Loader2, Upload } from 'lucide-react';
+import { useUpload } from '@/hooks/use-upload';
 
 interface FileUploadProps {
   onFileUrlChange: (url: string | null, metadata?: { name: string, size: number, type: string }) => void;
@@ -13,6 +12,8 @@ interface FileUploadProps {
   fileTypes?: string; // e.g., "image/*", "application/pdf", etc.
   className?: string;
   buttonText?: string;
+  initialUrl?: string | null;
+  initialFileName?: string | null;
 }
 
 export function FileUpload({ 
@@ -21,53 +22,50 @@ export function FileUpload({
   storagePath,
   fileTypes = "*",
   className = '',
-  buttonText = 'Upload File'
+  buttonText = 'Upload File',
+  initialUrl = null,
+  initialFileName = null
 }: FileUploadProps) {
-  const [isUploading, setIsUploading] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string | null>(initialUrl);
+  const [fileName, setFileName] = useState<string | null>(initialFileName);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const { upload, replace, deleteFile, isUploading } = useUpload({
+    bucket: storageBucket,
+    path: storagePath,
+    onSuccess: (url) => {
+      // Logic for onSuccess is handled in handleFileChange to pass metadata
+    }
+  });
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    
+    const file = e.target.files[0];
+    const prevFileName = fileName;
+    const prevFileUrl = fileUrl;
+    setFileName(file.name);
+    
     try {
-      if (!e.target.files || e.target.files.length === 0) return;
-      
-      const file = e.target.files[0];
-      setIsUploading(true);
-      setFileName(file.name);
-      
-      // Upload to Supabase Storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${storagePath}/${fileName}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from(storageBucket)
-        .upload(filePath, file);
-      
-      if (uploadError) throw uploadError;
-      
-      const { data: { publicUrl } } = supabase.storage
-        .from(storageBucket)
-        .getPublicUrl(filePath);
-      
-      onFileUrlChange(publicUrl, {
+      const url = await replace(file, fileUrl);
+      setFileUrl(url);
+      onFileUrlChange(url, {
         name: file.name,
         size: file.size,
         type: file.type
       });
-      toast.success('File uploaded successfully');
-      
     } catch (error) {
-      console.error('Error uploading file:', error);
-      toast.error('Failed to upload file');
-      setFileName(null);
-    } finally {
-      setIsUploading(false);
+      setFileName(prevFileName);
+      setFileUrl(prevFileUrl);
     }
   };
 
-  const handleClear = () => {
+  const handleClear = async () => {
+    if (fileUrl) {
+      await deleteFile(fileUrl);
+    }
     setFileName(null);
+    setFileUrl(null);
     onFileUrlChange(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';

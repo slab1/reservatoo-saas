@@ -42,23 +42,23 @@ import { useAuth } from "@/hooks/use-auth";
 
 export const DeveloperSettings: React.FC = () => {
   const { user } = useAuth();
-  const { subscription, loading: subLoading } = usePartnerSubscription();
+  const { subscription: partnerSubscription, loading: subLoading } = usePartnerSubscription();
   const queryClient = useQueryClient();
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyQuota, setNewKeyQuota] = useState('1000');
   const [newKeyExpiresIn, setNewKeyExpiresIn] = useState('never');
 
   const isAdmin = user?.role === 'superadmin' || user?.role === 'system_admin';
-  const hasApiAccess = isAdmin || subscription.features?.includes('api_access');
+  const hasApiAccess = isAdmin || partnerSubscription.features?.includes('api_access');
 
   // Set default quota based on subscription if not admin
   useEffect(() => {
-    if (!isAdmin && subscription.planName) {
-      const quota = subscription.planName === 'Enterprise' ? '50000' : 
-                   subscription.planName === 'Premium' ? '5000' : '100';
+    if (!isAdmin && partnerSubscription.planName) {
+      const quota = partnerSubscription.planName === 'Enterprise' ? '50000' : 
+                   partnerSubscription.planName === 'Premium' ? '5000' : '100';
       setNewKeyQuota(quota);
     }
-  }, [subscription.planName, isAdmin]);
+  }, [partnerSubscription.planName, isAdmin]);
 
   const [generatedKey, setGeneratedKey] = useState<{prefix: string, secret: string} | null>(null);
   const [copied, setCopied] = useState(false);

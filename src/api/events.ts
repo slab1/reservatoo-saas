@@ -19,9 +19,9 @@ export interface Event {
 export const eventsApi = {
   async getAll(): Promise<Event[]> {
     try {
-      const { data, error } = await (supabase as any).from('events').select('*');
+      const { data, error } = await supabase.from('events').select('*');
       if (error) throw error;
-      return data as Event[];
+      return data as unknown as Event[];
     } catch (error) {
       handleApiError(error);
       return [];
@@ -29,9 +29,9 @@ export const eventsApi = {
   },
   async getById(id: string): Promise<Event | null> {
     try {
-      const { data, error } = await (supabase as any).from('events').select('*').eq('id', id).single();
+      const { data, error } = await supabase.from('events').select('*').eq('id', id).single();
       if (error) throw error;
-      return data as Event;
+      return data as unknown as Event;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -39,9 +39,9 @@ export const eventsApi = {
   },
   async create(event: Omit<Event, 'id' | 'created_at' | 'updated_at'>): Promise<Event | null> {
     try {
-      const { data, error } = await (supabase as any).from('events').insert(event).select().single();
+      const { data, error } = await supabase.from('events').insert(event as any).select().single();
       if (error) throw error;
-      return data as Event;
+      return data as unknown as Event;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -49,9 +49,9 @@ export const eventsApi = {
   },
   async update(id: string, updates: Partial<Event>): Promise<Event | null> {
     try {
-      const { data, error } = await (supabase as any).from('events').update(updates).eq('id', id).select().single();
+      const { data, error } = await supabase.from('events').update(updates as any).eq('id', id).select().single();
       if (error) throw error;
-      return data as Event;
+      return data as unknown as Event;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -59,7 +59,7 @@ export const eventsApi = {
   },
   async delete(id: string): Promise<boolean> {
     try {
-      const { error } = await (supabase as any).from('events').delete().eq('id', id);
+      const { error } = await supabase.from('events').delete().eq('id', id);
       if (error) throw error;
       return true;
     } catch (error) {

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -27,13 +27,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Plus, Trash2, Utensils, ShoppingCart, Loader2, AlertTriangle } from "lucide-react";
-import { reservationOrderApi, ReservationOrderItem } from "@/api/reservationOrder";
-import { menuItemApi } from "@/api/menuItem";
-import { inventoryApi, InventoryItem } from "@/api/inventory";
-import { MenuItem } from "@/api/types";
+import { ReservationOrderItem } from "@/api/reservationOrder";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { useReservationOrders } from "@/hooks/use-reservation-orders";
+import { useMenuItems, useAllMenuItemsIngredients } from "@/hooks/use-menu-items";
+import { useInventory } from "@/hooks/use-inventory";
 
 interface ReservationOrderDialogProps {
   reservationId: string;
@@ -48,49 +48,26 @@ export function ReservationOrderDialog({
   isOpen, 
   onClose 
 }: ReservationOrderDialogProps) {
-  const [orderItems, setOrderItems] = useState<ReservationOrderItem[]>([]);
-  const [availableMenuItems, setAvailableMenuItems] = useState<MenuItem[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [menuItemIngredients, setMenuItemIngredients] = useState<Record<string, any[]>>({});
-  const [loading, setLoading] = useState(true);
+  const { 
+    data: orderItems = [], 
+    isLoading: loadingOrders,
+    addItems,
+    isAdding,
+    removeItem,
+    isRemoving
+  } = useReservationOrders(reservationId);
+
+  const { data: availableMenuItems = [], isLoading: loadingMenu } = useMenuItems(restaurantId);
+  const { data: inventory = [], isLoading: loadingInventory } = useInventory(restaurantId);
+  const { data: menuItemIngredients = {}, isLoading: loadingIngredients } = useAllMenuItemsIngredients(availableMenuItems);
+
   const [saving, setSaving] = useState(false);
   const [newItem, setNewItem] = useState({
     menu_item_id: "",
     quantity: 1
   });
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchData();
-    }
-  }, [isOpen, reservationId, restaurantId]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [items, menu, inv] = await Promise.all([
-        reservationOrderApi.getByReservationId(reservationId),
-        menuItemApi.getByRestaurantId(restaurantId),
-        inventoryApi.getAll(restaurantId)
-      ]);
-      setOrderItems(items);
-      setAvailableMenuItems(menu);
-      setInventory(inv);
-
-      // Fetch ingredients for all menu items to check stock levels
-      const ingredientsMap: Record<string, any[]> = {};
-      await Promise.all(menu.map(async (item) => {
-        const ingredients = await menuItemApi.getIngredients(item.id);
-        ingredientsMap[item.id] = ingredients;
-      }));
-      setMenuItemIngredients(ingredientsMap);
-    } catch (error) {
-      console.error("Error fetching order data:", error);
-      toast.error("Failed to load order data");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loading = loadingOrders || loadingMenu || loadingInventory || loadingIngredients;
 
   const getStockWarning = (menuItemId: string, quantity: number = 1) => {
     const ingredients = menuItemIngredients[menuItemId] || [];
@@ -133,21 +110,16 @@ export function ReservationOrderDialog({
 
     setSaving(true);
     try {
-      const addedItems = await reservationOrderApi.addItems([{
+      await addItems([{
         reservation_id: reservationId,
         menu_item_id: newItem.menu_item_id,
         quantity: newItem.quantity,
         unit_price: menuItem.price,
         notes: ""
       }]);
-
-      if (addedItems) {
-        toast.success("Item added to order");
-        setNewItem({ menu_item_id: "", quantity: 1 });
-        fetchData();
-      }
+      setNewItem({ menu_item_id: "", quantity: 1 });
     } catch (error) {
-      toast.error("Failed to add item");
+      // Error handled by mutation
     } finally {
       setSaving(false);
     }
@@ -155,13 +127,9 @@ export function ReservationOrderDialog({
 
   const handleRemoveItem = async (id: string) => {
     try {
-      const success = await reservationOrderApi.removeItem(id);
-      if (success) {
-        setOrderItems(orderItems.filter(item => item.id !== id));
-        toast.success("Item removed");
-      }
+      await removeItem(id);
     } catch (error) {
-      toast.error("Failed to remove item");
+      // Error handled by mutation
     }
   };
 

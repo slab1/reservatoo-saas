@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { OptimizedImage } from '@/components/ui/optimized-image';
+import NotificationPreferences from '@/components/notifications/NotificationPreferences';
 
 const profileSchema = z.object({
   firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
@@ -56,11 +57,14 @@ const ProfileSkeleton = () => (
 
 export default function Profile() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, session, logout, updateUserProfile, isLoading: authLoading, isUserDataLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
+  const defaultTab = searchParams.get('tab') || 'profile';
+
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -271,10 +275,11 @@ export default function Profile() {
           </div>
           
           <div className="lg:col-span-2">
-            <Tabs defaultValue="profile" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+            <Tabs defaultValue={defaultTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="profile">Profile Information</TabsTrigger>
                 <TabsTrigger value="reservations">My Reservations</TabsTrigger>
+                <TabsTrigger value="notifications">Notifications</TabsTrigger>
               </TabsList>
               
               <ErrorBoundary>
@@ -508,6 +513,12 @@ export default function Profile() {
                       )}
                     </CardContent>
                   </Card>
+                </TabsContent>
+              </ErrorBoundary>
+
+              <ErrorBoundary>
+                <TabsContent value="notifications">
+                  <NotificationPreferences />
                 </TabsContent>
               </ErrorBoundary>
             </Tabs>

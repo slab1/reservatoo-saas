@@ -51,10 +51,11 @@ export default function Login() {
   useEffect(() => {
     console.log('Login: Auth state check:', { hasSession: !!session, isLoading, authLoading });
     if (session && !isLoading && !authLoading) {
-      console.log('Login: Session established, navigating to profile');
-      navigate('/profile');
+      console.log('Login: Session established, navigating');
+      const from = location.state?.from || '/profile';
+      navigate(from, { replace: true });
     }
-  }, [session, isLoading, authLoading, navigate]);
+  }, [session, isLoading, authLoading, navigate, location.state]);
 
   const onSubmit = async (data: LoginValues) => {
     setIsLoading(true);
@@ -178,7 +179,11 @@ export default function Login() {
         <CardFooter className="flex flex-col space-y-4">
           <div className="text-sm text-center text-muted-foreground">
             Don't have an account?{" "}
-            <Link to="/signup" className="text-primary font-medium hover:underline">
+            <Link 
+              to="/signup" 
+              state={{ from: location.state?.from }}
+              className="text-primary font-medium hover:underline"
+            >
               Sign up
             </Link>
           </div>

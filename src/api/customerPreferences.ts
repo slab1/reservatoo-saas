@@ -6,15 +6,15 @@ export const customerPreferencesApi = {
   /**
    * Fetch preferences for a customer
    */
-  getPreferences: async (customer_id: string): Promise<CustomerPreferences | null> => {
+  getPreferences: async (user_id: string): Promise<CustomerPreferences | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("customer_preferences")
         .select("*")
-        .eq("customer_id", customer_id)
+        .eq("user_id", user_id)
         .single();
       if (error) throw error;
-      return data as CustomerPreferences;
+      return data as unknown as CustomerPreferences;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -24,16 +24,16 @@ export const customerPreferencesApi = {
   /**
    * Update preferences for a customer
    */
-  updatePreferences: async (customer_id: string, updates: Partial<CustomerPreferences>): Promise<CustomerPreferences | null> => {
+  updatePreferences: async (user_id: string, updates: Partial<CustomerPreferences>): Promise<CustomerPreferences | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("customer_preferences")
-        .update(updates)
-        .eq("customer_id", customer_id)
+        .update(updates as any)
+        .eq("user_id", user_id)
         .select()
         .single();
       if (error) throw error;
-      return data as CustomerPreferences;
+      return data as unknown as CustomerPreferences;
     } catch (error) {
       handleApiError(error);
       return null;

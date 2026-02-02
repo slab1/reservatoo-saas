@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { StaffProfile, StaffRole } from "@/api/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CalendarDays, Mail, Phone, Clock, User, Briefcase } from "lucide-react";
+import { CalendarDays, Mail, Phone, Clock, User, Briefcase, Bell, Check, X } from "lucide-react";
+import { notificationsApi } from "@/api/notifications";
 
 interface StaffDetailsProps {
   open: boolean;
@@ -49,6 +50,26 @@ function calculateTenure(hireDate: string): string {
 }
 
 export function StaffDetails({ open, onOpenChange, staffMember }: StaffDetailsProps) {
+  const [prefs, setPrefs] = useState<any>(null);
+  const [loadingPrefs, setLoadingPrefs] = useState(false);
+
+  useEffect(() => {
+    const fetchPrefs = async () => {
+      if (staffMember?.user_id) {
+        setLoadingPrefs(true);
+        const data = await notificationsApi.getPreferences(staffMember.user_id);
+        setPrefs(data);
+        setLoadingPrefs(false);
+      }
+    };
+
+    if (open && staffMember) {
+      fetchPrefs();
+    } else if (!open) {
+      setPrefs(null);
+    }
+  }, [open, staffMember]);
+
   if (!staffMember) return null;
 
   return (
@@ -86,10 +107,10 @@ export function StaffDetails({ open, onOpenChange, staffMember }: StaffDetailsPr
                 <Mail className="h-4 w-4 text-muted-foreground" />
                 <span>{staffMember.email}</span>
               </div>
-              {staffMember.phone && (
+              {staffMember.phone_number && (
                 <div className="flex items-center gap-3">
                   <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span>{staffMember.phone}</span>
+                  <span>{staffMember.phone_number}</span>
                 </div>
               )}
             </CardContent>
@@ -163,6 +184,64 @@ export function StaffDetails({ open, onOpenChange, staffMember }: StaffDetailsPr
                     </p>
                   </div>
                 </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Notification Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                Notification Settings
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {loadingPrefs ? (
+                <div className="flex items-center justify-center py-4">
+                  <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
+                </div>
+              ) : prefs ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium border-b pb-1">Channels</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Email</span>
+                        {prefs.email_enabled ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Push Notifications</span>
+                        {prefs.push_enabled ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">SMS</span>
+                        {prefs.sms_enabled ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium border-b pb-1">Types</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Bookings</span>
+                        {prefs.booking_confirmations ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Reminders</span>
+                        {prefs.reservation_reminders ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">System</span>
+                        {prefs.system_notifications ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground italic text-center py-2">
+                  No notification preferences configured for this user.
+                </p>
               )}
             </CardContent>
           </Card>

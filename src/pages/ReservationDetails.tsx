@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { reservationApi } from "@/api/reservation";
 import { useAuth } from "@/hooks/use-auth";
+import { isApiError } from "@/api/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -62,13 +63,19 @@ export default function ReservationDetailsPage() {
     );
   }
 
-  if (error) {
+  if (error || (reservation && isApiError(reservation))) {
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : (reservation && isApiError(reservation)) 
+        ? reservation.error 
+        : "The reservation you're looking for doesn't exist or you don't have permission to view it.";
+
     return (
       <Container>
         <div className="text-center py-12">
           <h2 className="text-2xl font-bold mb-4">Reservation Not Found</h2>
           <p className="text-muted-foreground mb-6">
-            The reservation you're looking for doesn't exist or you don't have permission to view it.
+            {errorMessage}
           </p>
           <Button onClick={() => navigate("/reservations")}>
             <ArrowLeft className="h-4 w-4 mr-2" />

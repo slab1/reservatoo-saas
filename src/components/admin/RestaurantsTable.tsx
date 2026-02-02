@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import restaurantApi from "@/api/restaurant";
@@ -27,9 +27,8 @@ import { Edit, Trash, Plus, Image, CheckCircle, XCircle } from "lucide-react";
 import { RestaurantForm } from "./RestaurantForm";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { useAuth } from "@/hooks/use-auth";
-import { roleApi } from "@/api/role";
-import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { useUpload } from "@/hooks/use-upload";
 
 export function RestaurantsTable() {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -41,10 +40,14 @@ export function RestaurantsTable() {
   const [deleteReason, setDeleteReason] = useState("");
   const [imageUploadDialog, setImageUploadDialog] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [currentRestaurant, setCurrentRestaurant] = useState<Restaurant | null>(null);
   const { user } = useAuth();
+
+  const { upload, replace, uploading } = useUpload({
+    bucket: 'restaurant-images',
+    compress: true
+  });
 
   const { 
     data: restaurants, 
@@ -139,38 +142,28 @@ export function RestaurantsTable() {
     if (!selectedFile || !currentRestaurant) return;
     
     try {
-      setUploading(true);
-      
       const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${currentRestaurant.id}.${fileExt}`;
       const filePath = `restaurants/${fileName}`;
       
-      const { error: uploadError } = await supabase.storage
-        .from('restaurant-images')
-        .upload(filePath, selectedFile, { upsert: true });
+      const publicUrl = await replace(selectedFile, currentRestaurant.image_url, filePath);
       
-      if (uploadError) throw uploadError;
-      
-      const { data: { publicUrl } } = supabase.storage
-        .from('restaurant-images')
-        .getPublicUrl(filePath);
-      
-      await restaurantApi.update(currentRestaurant.id, {
-        image_url: publicUrl
-      });
-      
-      toast.success("Restaurant image updated successfully");
-      refetch();
-      setImageUploadDialog(false);
-      setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+      if (publicUrl) {
+        await restaurantApi.update(currentRestaurant.id, {
+          image_url: publicUrl
+        });
+        
+        toast.success("Restaurant image updated successfully");
+        refetch();
+        setImageUploadDialog(false);
+        setSelectedFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
       }
     } catch (error) {
       console.error("Error uploading image:", error);
       toast.error("Failed to upload image");
-    } finally {
-      setUploading(false);
     }
   };
 

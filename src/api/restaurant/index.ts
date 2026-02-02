@@ -137,14 +137,14 @@ export const restaurantApi = {
         slug
       };
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("restaurants")
         .insert(restaurantData as any)
         .select()
         .single();
 
       if (error) throw error;
-      return data as Restaurant;
+      return data as unknown as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;

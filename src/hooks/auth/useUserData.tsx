@@ -148,7 +148,7 @@ export const useUserData = () => {
         lastName: authUser.user_metadata?.last_name || authUser.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
         avatar_url: authUser.user_metadata?.avatar_url || '',
         role: 'customer',
-        phone: authUser.user_metadata?.phone || '',
+        phone_number: authUser.user_metadata?.phone_number || authUser.user_metadata?.phone || '',
         address: authUser.user_metadata?.address || '',
         is_admin: false
       };

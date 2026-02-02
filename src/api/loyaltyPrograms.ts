@@ -8,13 +8,13 @@ export const loyaltyProgramsApi = {
    */
   getPrograms: async (restaurant_id: string): Promise<LoyaltyProgram[]> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("loyalty_programs")
         .select("*")
         .eq("restaurant_id", restaurant_id)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return data as LoyaltyProgram[];
+      return data as unknown as LoyaltyProgram[];
     } catch (error) {
       handleApiError(error);
       return [];
@@ -26,13 +26,13 @@ export const loyaltyProgramsApi = {
    */
   addProgram: async (program: Omit<LoyaltyProgram, "id" | "created_at" | "updated_at">): Promise<LoyaltyProgram | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("loyalty_programs")
-        .insert(program)
+        .insert(program as any)
         .select()
         .single();
       if (error) throw error;
-      return data as LoyaltyProgram;
+      return data as unknown as LoyaltyProgram;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -44,14 +44,14 @@ export const loyaltyProgramsApi = {
    */
   updateProgram: async (id: string, updates: Partial<LoyaltyProgram>): Promise<LoyaltyProgram | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("loyalty_programs")
-        .update(updates)
+        .update(updates as any)
         .eq("id", id)
         .select()
         .single();
       if (error) throw error;
-      return data as LoyaltyProgram;
+      return data as unknown as LoyaltyProgram;
     } catch (error) {
       handleApiError(error);
       return null;

@@ -117,7 +117,7 @@ export default function Partnership() {
           user_id: user.id,
           business_name: data.businessInfo.businessName,
           business_email: data.businessInfo.businessEmail,
-          business_phone: data.businessInfo.businessPhone,
+          business_phone: data.businessInfo.business_phone_number,
           contact_name: data.businessInfo.contactName,
           business_license: data.businessInfo.businessLicense,
           tax_id: data.businessInfo.taxId,

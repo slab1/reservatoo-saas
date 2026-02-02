@@ -10,7 +10,7 @@ interface SubscriptionLimitsCardProps {
 }
 
 export function SubscriptionLimitsCard({ restaurantCount }: SubscriptionLimitsCardProps) {
-  const { subscription, loading: subLoading } = usePartnerSubscription();
+  const { subscription: partnerSubscription, loading: subLoading } = usePartnerSubscription();
   const [staffCount, setStaffCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -38,8 +38,8 @@ export function SubscriptionLimitsCard({ restaurantCount }: SubscriptionLimitsCa
     );
   }
 
-  const staffLimit = subscription?.maxStaff || 0;
-  const locationLimit = subscription?.maxLocations || 0;
+  const staffLimit = partnerSubscription?.maxStaff || 0;
+  const locationLimit = partnerSubscription?.maxLocations || 0;
 
   const staffUsage = staffLimit > 0 ? (staffCount || 0) / staffLimit * 100 : 0;
   const locationUsage = locationLimit > 0 ? restaurantCount / locationLimit * 100 : 0;
@@ -49,7 +49,7 @@ export function SubscriptionLimitsCard({ restaurantCount }: SubscriptionLimitsCa
       <CardHeader>
         <CardTitle className="text-lg">Subscription Limits</CardTitle>
         <CardDescription>
-          Your current plan: <span className="font-semibold text-primary">{subscription?.planName}</span>
+          Your current plan: <span className="font-semibold text-primary">{partnerSubscription?.planName}</span>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

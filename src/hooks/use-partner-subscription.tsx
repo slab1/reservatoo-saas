@@ -40,7 +40,7 @@ export const usePartnerSubscription = () => {
       setError(null);
 
       // Get partner data with subscription plan
-      const response = await (supabase as any)
+      const response = await supabase
         .from('restaurant_partners')
         .select(`
           *,

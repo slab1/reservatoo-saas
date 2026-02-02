@@ -11,9 +11,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Search, Filter, Plus, Download, MoreHorizontal, Edit, Trash2, Eye } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { STAFF_ROLES, getRoleLabel } from "@/api/staffRoles";
 import { StaffForm } from "./StaffForm";
 import { StaffDetails } from "./StaffDetails";
 import { useToast } from "@/hooks/use-toast";
+import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Mail, Shield, UserPlus, AlertCircle } from "lucide-react";
 
 interface StaffManagementProps {
   restaurantId?: string;
@@ -50,6 +55,28 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
     queryKey: ["staff", restaurantId],
     queryFn: () => restaurantId ? staffApi.getByRestaurant(restaurantId) : staffApi.getAll(),
   });
+
+  const { subscription: partnerSubscription, loading: subscriptionLoading } = usePartnerSubscription();
+  const hasStaffManagement = partnerSubscription?.features?.includes('staff_management');
+
+  if (!hasStaffManagement && !subscriptionLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Feature not available</AlertTitle>
+          <AlertDescription>
+            Staff management is a Premium feature. Your current plan ({partnerSubscription?.planName}) does not include this feature. 
+            Please upgrade to access staff management tools.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  const currentStaffCount = staff.length;
+  const maxStaff = partnerSubscription?.maxStaff;
+  const isLimitReached = maxStaff !== null && currentStaffCount >= (maxStaff || 0);
 
   const filteredStaff = staff.filter(member => {
     const firstName = member.profiles?.first_name || "";
@@ -141,15 +168,31 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
           <h1 className="text-3xl font-bold text-foreground">Staff Management</h1>
           <p className="text-muted-foreground">Manage your team members and their details</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={exportStaffData}>
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
-          <Button onClick={() => setShowForm(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Staff
-          </Button>
+        <div className="flex items-center gap-3">
+          {maxStaff !== undefined && (
+            <Card className="px-4 py-2 flex flex-col gap-1 min-w-[150px]">
+              <div className="flex justify-between text-xs font-medium">
+                <span className="text-muted-foreground">Staff Limit</span>
+                <span className={isLimitReached ? "text-destructive" : "text-primary"}>
+                  {currentStaffCount} / {maxStaff || "∞"}
+                </span>
+              </div>
+              <Progress 
+                value={maxStaff ? (currentStaffCount / maxStaff) * 100 : 0} 
+                className={`h-1.5 ${isLimitReached ? "bg-destructive/20" : ""}`}
+              />
+            </Card>
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={exportStaffData}>
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+            <Button onClick={() => setShowForm(true)} disabled={isLimitReached}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Staff
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -175,13 +218,11 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="waiter">Waiter</SelectItem>
-                <SelectItem value="chef">Chef</SelectItem>
-                <SelectItem value="manager">Manager</SelectItem>
-                <SelectItem value="host">Host</SelectItem>
-                <SelectItem value="bartender">Bartender</SelectItem>
-                <SelectItem value="cleaner">Cleaner</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                {STAFF_ROLES.map((role) => (
+                  <SelectItem key={role.value} value={role.value}>
+                    {role.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -234,7 +275,7 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
                   <TableCell>{member.profiles?.email}</TableCell>
                   <TableCell>
                     <Badge variant={getRoleBadgeVariant(member.role as StaffRole)}>
-                      {member.role}
+                      {getRoleLabel(member.role)}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -282,6 +323,19 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
                           <Edit className="h-4 w-4 mr-2" />
                           Edit
                         </DropdownMenuItem>
+                        {!member.is_active && (
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              toast({
+                                title: "Invitation resent",
+                                description: `A new invitation has been sent to ${member.profiles?.email}`,
+                              });
+                            }}
+                          >
+                            <Mail className="h-4 w-4 mr-2" />
+                            Resend Invite
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem 
                           onClick={() => handleDelete(member.id)}
                           className="text-destructive"

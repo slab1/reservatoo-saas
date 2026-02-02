@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { NotificationService } from '@/services/notification-service';
 import { SpecialEventOrderDialog } from './SpecialEventOrderDialog';
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -99,6 +100,10 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-special-events', restaurantId] });
+      
+      // Trigger notification for status change
+      NotificationService.notifySpecialEventStatusChange(variables.id, variables.status);
+
       if (variables.status === 'completed') {
         toast.success('Event marked as completed and inventory stock updated');
       } else {

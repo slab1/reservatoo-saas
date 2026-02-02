@@ -313,11 +313,27 @@ export default function Booking() {
                         )}
                       </div>
                       
-                      {restaurant.locations?.[0]?.contact_info && (
+                      {(restaurant.locations?.[0]?.contact_info || restaurant.locations?.[0]?.phone_number || restaurant.locations?.[0]?.email) && (
                         <div className="pt-4 mt-4 border-t">
                           <h4 className="font-semibold mb-2 text-sm uppercase tracking-wider text-muted-foreground">Contact Information</h4>
                           <div className="text-sm space-y-1">
-                            {typeof restaurant.locations[0].contact_info === 'object' ? (
+                            {restaurant.locations[0].phone_number && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-muted-foreground">Phone:</span>
+                                <a href={`tel:${restaurant.locations[0].phone_number}`} className="hover:text-primary transition-colors">
+                                  {restaurant.locations[0].phone_number}
+                                </a>
+                              </div>
+                            )}
+                            {restaurant.locations[0].email && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-muted-foreground">Email:</span>
+                                <a href={`mailto:${restaurant.locations[0].email}`} className="hover:text-primary transition-colors">
+                                  {restaurant.locations[0].email}
+                                </a>
+                              </div>
+                            )}
+                            {!restaurant.locations[0].phone_number && !restaurant.locations[0].email && typeof restaurant.locations[0].contact_info === 'object' && (
                               <>
                                 {(restaurant.locations[0].contact_info as any).phone && (
                                   <div className="flex items-center gap-2">
@@ -336,7 +352,8 @@ export default function Booking() {
                                   </div>
                                 )}
                               </>
-                            ) : (
+                            )}
+                            {!restaurant.locations[0].phone_number && !restaurant.locations[0].email && typeof restaurant.locations[0].contact_info === 'string' && (
                               <p>{restaurant.locations[0].contact_info}</p>
                             )}
                           </div>
@@ -695,26 +712,30 @@ export default function Booking() {
                         <CardTitle className="text-lg">Contact Info</CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3">
-                        {selectedLocation?.contact_info ? (
-                          typeof selectedLocation.contact_info === 'object' ? (
-                            <>
-                              {(selectedLocation.contact_info as any).phone && (
-                                <div className="flex items-center gap-3 text-sm">
-                                  <Badge variant="outline" className="w-16 justify-center">Phone</Badge>
-                                  <span>{(selectedLocation.contact_info as any).phone}</span>
-                                </div>
-                              )}
-                              {(selectedLocation.contact_info as any).email && (
-                                <div className="flex items-center gap-3 text-sm">
-                                  <Badge variant="outline" className="w-16 justify-center">Email</Badge>
-                                  <span>{(selectedLocation.contact_info as any).email}</span>
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <p className="text-sm">{selectedLocation.contact_info}</p>
-                          )
-                        ) : (
+                        {/* Prioritize direct fields over contact_info JSONB */}
+                        {(selectedLocation?.phone_number || (selectedLocation?.contact_info as any)?.phone || (selectedLocation?.contact_info as any)?.phone_number) && (
+                          <div className="flex items-center gap-3 text-sm">
+                            <Badge variant="outline" className="w-16 justify-center">Phone</Badge>
+                            <span>
+                              {selectedLocation?.phone_number || 
+                               (selectedLocation?.contact_info as any)?.phone_number || 
+                               (selectedLocation?.contact_info as any)?.phone}
+                            </span>
+                          </div>
+                        )}
+                        
+                        {(selectedLocation?.email || (selectedLocation?.contact_info as any)?.email) && (
+                          <div className="flex items-center gap-3 text-sm">
+                            <Badge variant="outline" className="w-16 justify-center">Email</Badge>
+                            <span>
+                              {selectedLocation?.email || (selectedLocation?.contact_info as any)?.email}
+                            </span>
+                          </div>
+                        )}
+
+                        {!selectedLocation?.phone_number && 
+                         !selectedLocation?.email && 
+                         !selectedLocation?.contact_info && (
                           <p className="text-sm text-muted-foreground">No contact information provided</p>
                         )}
                       </CardContent>

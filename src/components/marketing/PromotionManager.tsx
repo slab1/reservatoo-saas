@@ -86,7 +86,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
   const { data: promotions, isLoading } = useQuery({
     queryKey: ["promotions", restaurantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("promotions")
         .select("*")
         .eq("restaurant_id", restaurantId)
@@ -99,7 +99,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
 
   const createPromotionMutation = useMutation({
     mutationFn: async (promotionData: typeof formData) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("promotions")
         .insert({
           restaurant_id: restaurantId,
@@ -130,7 +130,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     onError: (error) => {
       toast({
         title: "Error creating promotion",
-        description: error.message,
+        description: (error as any).message,
         variant: "destructive",
       });
     },
@@ -138,7 +138,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
 
   const updatePromotionMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Promotion> }) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("promotions")
         .update(updates)
         .eq("id", id)
@@ -156,7 +156,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
 
   const deletePromotionMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("promotions")
         .delete()
         .eq("id", id);

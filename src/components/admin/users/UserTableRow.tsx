@@ -52,9 +52,11 @@ export function UserTableRow({
       <TableCell className="font-medium">
         <div className="flex flex-col">
           <p>
-            {`${user.profiles?.first_name || ""} ${
-              user.profiles?.last_name || ""
-            }`.trim() || "Unknown User"}
+            {user.profiles
+              ? `${user.profiles.first_name || ""} ${user.profiles.last_name || ""}`.trim() || "No Name"
+              : user.role 
+                ? `${user.role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} (No Profile)`
+                : "Unknown User"}
           </p>
           {!isActive && (
             <span className="text-[10px] font-bold text-red-500 uppercase">Deactivated</span>

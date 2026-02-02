@@ -11,7 +11,7 @@ export const numberSchema = z.number().min(0, 'Must be a positive number');
 export const businessInfoSchema = z.object({
   businessName: requiredStringSchema,
   businessEmail: emailSchema,
-  businessPhone: phoneSchema,
+  business_phone_number: phoneSchema,
   contactName: requiredStringSchema,
   businessLicense: z.string().optional(),
   taxId: z.string().optional(),

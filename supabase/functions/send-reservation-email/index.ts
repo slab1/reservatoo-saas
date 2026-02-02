@@ -76,12 +76,38 @@ serve(async (req) => {
     
     if (reservationError) throw reservationError;
     
-    // Get the user's email
-    const { data: user, error: userError } = await supabaseClient.auth.admin.getUserById(
-      reservation.user_id
-    );
+    // Get the user's email and preferences
+    const [userResponse, preferencesResponse] = await Promise.all([
+      supabaseClient.auth.admin.getUserById(reservation.user_id),
+      supabaseClient
+        .from("notification_preferences")
+        .select("*")
+        .eq("user_id", reservation.user_id)
+        .single()
+    ]);
+    
+    const { data: user, error: userError } = userResponse;
+    const { data: preferences, error: preferencesError } = preferencesResponse;
     
     if (userError) throw userError;
+
+    // Check if user has disabled email notifications or specifically booking confirmations
+    if (preferences) {
+      if (!preferences.email_enabled) {
+        console.log(`Email notifications disabled for user ${reservation.user_id}. Skipping email.`);
+        return new Response(
+          JSON.stringify({ success: true, message: "Email notifications disabled by user" }),
+          { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 200 }
+        );
+      }
+      if (!preferences.booking_confirmations) {
+        console.log(`Booking confirmations disabled for user ${reservation.user_id}. Skipping email.`);
+        return new Response(
+          JSON.stringify({ success: true, message: "Booking confirmations disabled by user" }),
+          { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 200 }
+        );
+      }
+    }
     
     // Format the date and time for display
     const reservationDate = new Date(reservation.reservation_date);
@@ -172,7 +198,7 @@ serve(async (req) => {
             <h3 style="margin-top: 0;">${restaurantName}</h3>
             <p><strong>Date:</strong> ${formattedDate}</p>
             <p><strong>Time:</strong> ${formattedTime}</p>
-            <p><strong>Party Size:</strong> ${reservation.party_size} guests</p>
+            <p><strong>Party Size:</strong> ${reservation.guest_count} guests</p>
             <p><strong>Confirmation Code:</strong> <span class="confirmation-code">${confirmationCode}</span></p>
             <p><strong>Address:</strong> ${restaurantAddress}</p>
             <p><strong>Phone:</strong> ${restaurantPhone}</p>
@@ -237,7 +263,7 @@ serve(async (req) => {
               <p><strong>Guest:</strong> ${user.user.email}</p>
               <p><strong>Date:</strong> ${formattedDate}</p>
               <p><strong>Time:</strong> ${formattedTime}</p>
-              <p><strong>Party Size:</strong> ${reservation.party_size} guests</p>
+              <p><strong>Party Size:</strong> ${reservation.guest_count} guests</p>
               <p><strong>Confirmation Code:</strong> ${confirmationCode}</p>
               ${reservation.special_requests ? `<p><strong>Special Requests:</strong> ${reservation.special_requests}</p>` : ''}
               <p>View all details in your restaurant dashboard.</p>

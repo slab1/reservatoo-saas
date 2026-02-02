@@ -22,8 +22,8 @@ export const monitoringApi = {
     try {
       // We try to use a generic audit log table if available, 
       // or fallback to console/analytics if not
-      const { error } = await (supabase as any)
-        .from("system_audit_logs")
+      const { error } = await supabase
+        .from("system_audit_logs" as any)
         .insert(log);
       
       if (error) {
@@ -45,8 +45,8 @@ export const monitoringApi = {
       const dateLimit = new Date();
       dateLimit.setDate(dateLimit.getDate() - days);
       
-      const { count, error } = await (supabase as any)
-        .from("system_audit_logs")
+      const { count, error } = await supabase
+        .from("system_audit_logs" as any)
         .select('*', { count: 'exact', head: true })
         .eq('target_id', target_id)
         .eq('action', 'update')

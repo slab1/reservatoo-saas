@@ -12,13 +12,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Clock, Users, Phone, MessageSquare, CheckCircle, XCircle, UserX } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { NotificationService } from '@/services/notification-service';
 
 interface WaitlistEntry {
   id: string;
   name?: string;
   restaurant_id: string;
   user_id: string;
-  phone: string;
+  phone_number: string;
   position: number;
   party_size: number;
   estimated_wait_time?: number;
@@ -36,7 +37,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newEntry, setNewEntry] = useState({
     name: '',
-    phone: '',
+    phoneNumber: '',
     party_size: 2,
     estimated_wait_time: 30,
     special_requests: ''
@@ -67,7 +68,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         .insert({
           restaurant_id: restaurantId,
           name: entry.name,
-          phone: entry.phone,
+          phone_number: entry.phoneNumber,
           party_size: entry.party_size,
           estimated_wait_time: entry.estimated_wait_time,
           special_requests: entry.special_requests,
@@ -84,7 +85,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
       setIsAddDialogOpen(false);
       setNewEntry({
         name: '',
-        phone: '',
+        phoneNumber: '',
         party_size: 2,
         estimated_wait_time: 30,
         special_requests: ''
@@ -107,6 +108,10 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['waitlist_entries', restaurantId] });
+      
+      // Trigger notification for status change
+      NotificationService.notifyWaitlistStatusChange(variables.id, variables.status);
+
       const statusMsg = variables.status === 'seated' ? 'seated' : 
                        variables.status === 'cancelled' ? 'cancelled' : 'marked as no-show';
       toast.success(`Customer ${statusMsg} successfully`);
@@ -173,8 +178,8 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                   <Input
                     id="phone"
                     type="tel"
-                    value={newEntry.phone}
-                    onChange={(e) => setNewEntry(prev => ({ ...prev, phone: e.target.value }))}
+                    value={newEntry.phoneNumber}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, phoneNumber: e.target.value }))}
                     required
                   />
                 </div>
@@ -262,7 +267,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Phone className="h-3 w-3" />
-                      {entry.phone}
+                      {entry.phone_number}
                     </span>
                     <span className="flex items-center gap-1">
                       <Users className="h-3 w-3" />

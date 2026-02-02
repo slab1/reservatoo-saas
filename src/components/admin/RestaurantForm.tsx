@@ -1,4 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import { toast } from "sonner";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,15 +11,36 @@ import restaurantApi from "@/api/restaurant";
 import { Restaurant } from "@/api/types";
 import { Textarea } from "@/components/ui/textarea";
 import { RestaurantGallery } from "./RestaurantGallery";
-import { Image, Upload, Info } from "lucide-react";
+import { Image, Upload, Info, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
 import { ensureStorageBuckets } from "@/integrations/supabase/setupStorage";
-import { CUISINE_TYPES, FEATURE_OPTIONS, DEFAULT_OPERATING_HOURS } from "@/api/restaurant/constants";
+import { CUISINE_TYPES, DEFAULT_OPERATING_HOURS } from "@/api/restaurant/constants";
 import { Checkbox } from "@/components/ui/checkbox";
-import { OperatingHoursEditor } from "../restaurant-owner/OperatingHoursEditor";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { useUpload } from "@/hooks/use-upload";
+import { 
+  Form, 
+  FormControl, 
+  FormField, 
+  FormItem, 
+  FormLabel, 
+  FormMessage,
+  FormDescription
+} from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const restaurantSchema = z.object({
+  name: z.string().min(1, "Restaurant name is required"),
+  description: z.string().optional(),
+  cuisine: z.string().min(1, "Cuisine type is required"),
+  price: z.string().default("$$"),
+  rating: z.string().default("4.0"),
+  status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
+  is_active: z.boolean().default(true),
+  image_url: z.string().optional(),
+});
+
+type RestaurantFormValues = z.infer<typeof restaurantSchema>;
 
 interface RestaurantFormProps {
   restaurant?: Restaurant | null;
@@ -25,104 +49,65 @@ interface RestaurantFormProps {
 }
 
 export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantFormProps) {
-  const [name, setName] = useState(restaurant?.name || "");
-  const [description, setDescription] = useState(restaurant?.description || "");
-  const [imageUrl, setImageUrl] = useState(restaurant?.image_url || "");
-  const [cuisine, setCuisine] = useState(restaurant?.cuisine || "");
-  const [price, setPrice] = useState(restaurant?.price || "$$");
-  const [selectedFeatures, setSelectedFeatures] = useState<string[]>(
-    Array.isArray(restaurant?.features) 
-      ? restaurant.features 
-      : (typeof restaurant?.features === 'string' 
-          ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
-          : [])
-  );
-  const [openingHours, setOpeningHours] = useState<any>(
-    restaurant?.opening_hours || DEFAULT_OPERATING_HOURS
-  );
-  const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>(restaurant?.status || 'pending');
-  const [isActive, setIsActive] = useState(restaurant?.is_active ?? true);
-  const [rating, setRating] = useState(restaurant?.rating?.toString() || "4.0");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showGallery, setShowGallery] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(restaurant?.image_url || null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showGallery, setShowGallery] = useState(false);
+  
+  const { upload, replace, isUploading: uploading } = useUpload({
+    bucket: 'restaurant-images',
+    compress: true
+  });
+
+  const form = useForm<RestaurantFormValues>({
+    resolver: zodResolver(restaurantSchema),
+    defaultValues: {
+      name: restaurant?.name || "",
+      description: restaurant?.description || "",
+      cuisine: restaurant?.cuisine || "",
+      price: restaurant?.price || "$$",
+      rating: restaurant?.rating?.toString() || "4.0",
+      status: restaurant?.status || 'pending',
+      is_active: restaurant?.is_active ?? true,
+      image_url: restaurant?.image_url || "",
+    }
+  });
+
+  const { isSubmitting } = form.formState;
 
   useEffect(() => {
     ensureStorageBuckets();
   }, []);
 
   const canManageGallery = user && (user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin');
-  
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
+      try {
+        const oldUrl = form.getValues("image_url");
+        const publicUrl = await replace(file, oldUrl);
+        if (publicUrl) {
+          form.setValue("image_url", publicUrl);
+        }
+      } catch (error) {
+        // Error toast is already shown by useUpload
+      }
     }
   };
   
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validate required fields
-    if (!name.trim()) {
-      toast.error("Restaurant name is required");
-      return;
-    }
-    
-    if (!cuisine.trim()) {
-      toast.error("Cuisine type is required");
-      return;
-    }
-
-    setIsSubmitting(true);
-
+  const onFormSubmit = async (values: RestaurantFormValues) => {
     try {
-      let finalImageUrl = imageUrl;
-      
-      if (imageFile) {
-        await ensureStorageBuckets();
-        
-        const fileExt = imageFile.name.split('.').pop();
-        const fileName = `${Date.now()}.${fileExt}`;
-        const filePath = `${fileName}`;
-        
-        const { error: uploadError, data } = await supabase.storage
-          .from('restaurant-images')
-          .upload(filePath, imageFile, {
-            cacheControl: '3600',
-            upsert: true
-          });
-        
-        if (uploadError) {
-          console.error('Upload error:', uploadError);
-          throw uploadError;
-        }
-        
-        const { data: { publicUrl } } = supabase.storage
-          .from('restaurant-images')
-          .getPublicUrl(filePath);
-        
-        finalImageUrl = publicUrl;
-      }
-
       const adminId = restaurant?.admin_id || (user?.id || "");
 
       const restaurantData = {
-        name: name.trim(),
-        description: description.trim() || "Great dining experience awaits you",
-        image_url: finalImageUrl || "/placeholder.svg",
-        cuisine: cuisine.trim(),
-        price: price || "$$",
-        features: selectedFeatures.join(','),
-        rating: parseFloat(rating) || 4.0,
+        ...values,
+        rating: parseFloat(values.rating) || 4.0,
+        name: values.name.trim(),
+        description: values.description?.trim() || "Great dining experience awaits you",
+        image_url: values.image_url || "/placeholder.svg",
         admin_id: adminId,
-        opening_hours: openingHours,
-        status: status,
-        is_active: isActive
+        features: Array.isArray(restaurant?.features) ? restaurant?.features.join(',') : (restaurant?.features || ""),
+        opening_hours: restaurant?.opening_hours || DEFAULT_OPERATING_HOURS
       };
 
       if (restaurant) {
@@ -136,14 +121,14 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     } catch (error) {
       console.error("Error saving restaurant:", error);
       toast.error("Failed to save restaurant");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   if (showGallery && restaurant) {
     return <RestaurantGallery restaurantId={restaurant.id} onClose={() => setShowGallery(false)} />;
   }
+
+  const imageUrl = form.watch("image_url");
 
   return (
     <Card className="w-full max-w-2xl mx-auto my-4">
@@ -160,232 +145,211 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
           </Button>
         )}
       </CardHeader>
-      <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Restaurant Name *</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter restaurant name"
-              required
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onFormSubmit)}>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Restaurant Name *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter restaurant name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="cuisine">Cuisine Type *</Label>
-            <select 
-              id="cuisine" 
-              value={cuisine} 
-              onChange={(e) => setCuisine(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            >
-              <option value="">Select a cuisine</option>
-              {CUISINE_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
-              ))}
-            </select>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="price">Price Range</Label>
-            <select 
-              id="price" 
-              value={price} 
-              onChange={(e) => setPrice(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="$">$ - Budget friendly</option>
-              <option value="$$">$$ - Moderate</option>
-              <option value="$$$">$$$ - Upscale</option>
-              <option value="$$$$">$$$$ - Fine dining</option>
-            </select>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="rating">Rating</Label>
-            <Input
-              id="rating"
-              type="number"
-              min="1"
-              max="5"
-              step="0.1"
-              value={rating}
-              onChange={(e) => setRating(e.target.value)}
-              placeholder="4.0"
+            
+            <FormField
+              control={form.control}
+              name="cuisine"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cuisine Type *</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a cuisine" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CUISINE_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="status">Approval Status</Label>
-              <select 
-                id="status" 
-                value={status} 
-                onChange={(e) => {
-                  const newStatus = e.target.value as 'pending' | 'approved' | 'rejected';
-                  setStatus(newStatus);
-                  // Auto-sync is_active when status changes in form
-                  if (newStatus === 'approved') setIsActive(true);
-                  else if (newStatus === 'rejected') setIsActive(false);
-                }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Price Range</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select price range" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="$">$ - Budget friendly</SelectItem>
+                        <SelectItem value="$$">$$ - Moderate</SelectItem>
+                        <SelectItem value="$$$">$$$ - Upscale</SelectItem>
+                        <SelectItem value="$$$$">$$$$ - Fine dining</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="rating"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Rating</FormLabel>
+                    <FormControl>
+                      <Input type="number" min="1" max="5" step="0.1" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             
-            <div className="flex items-center space-x-2 pt-8">
-              <Checkbox 
-                id="isActive" 
-                checked={isActive} 
-                onCheckedChange={(checked) => setIsActive(checked === true)} 
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Approval Status</FormLabel>
+                    <Select 
+                      onValueChange={(val) => {
+                        field.onChange(val);
+                        if (val === 'approved') form.setValue('is_active', true);
+                        else if (val === 'rejected') form.setValue('is_active', false);
+                      }} 
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <Label htmlFor="isActive" className="cursor-pointer">Is Active (Visible to public)</Label>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter restaurant description"
-              rows={4}
-            />
-          </div>
-          
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Label>Restaurant Features</Label>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Select all features that apply</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            <div className="grid grid-cols-2 gap-2 p-4 border rounded-md bg-muted/10">
-              {FEATURE_OPTIONS.map((feature) => (
-                <div key={feature} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`feature-${feature}`}
-                    checked={selectedFeatures.includes(feature)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedFeatures([...selectedFeatures, feature]);
-                      } else {
-                        setSelectedFeatures(selectedFeatures.filter(f => f !== feature));
-                      }
-                    }}
-                  />
-                  <Label 
-                    htmlFor={`feature-${feature}`}
-                    className="text-sm font-normal cursor-pointer"
-                  >
-                    {feature}
-                  </Label>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-4 pt-4 border-t">
-            <Label className="text-base font-semibold">Operating Hours</Label>
-            <OperatingHoursEditor 
-              value={openingHours} 
-              onChange={setOpeningHours} 
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <Label>Restaurant Image</Label>
-            <div className="flex flex-col gap-4">
-              {imagePreview && (
-                <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-                  <OptimizedImage 
-                    src={imagePreview} 
-                    alt="Restaurant preview" 
-                    className="w-full h-full object-cover"
-                    aspectRatio="16/9"
-                    lazy={false}
-                  />
-                </div>
-              )}
               
+              <FormField
+                control={form.control}
+                name="is_active"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 mt-8">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel>
+                        Is Active
+                      </FormLabel>
+                      <FormDescription>
+                        Visible to public
+                      </FormDescription>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Tell us about your restaurant..." 
+                      className="resize-none" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="space-y-2">
+              <Label>Restaurant Image</Label>
               <div className="flex items-center gap-4">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  className="flex gap-2" 
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload className="h-4 w-4" />
-                  {imagePreview ? 'Change Image' : 'Upload Image'}
-                </Button>
-                <Input 
-                  id="image-upload"
-                  type="file"
-                  accept="image/*"
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                
-                {imagePreview && (
+                <div className="relative h-24 w-24 rounded-md overflow-hidden border">
+                  {imageUrl ? (
+                    <OptimizedImage 
+                      src={imageUrl} 
+                      alt="Restaurant preview" 
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center bg-muted">
+                      <Image className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
                   <Button 
                     type="button" 
-                    variant="ghost" 
-                    className="text-destructive hover:text-destructive" 
-                    onClick={() => {
-                      setImagePreview(null);
-                      setImageFile(null);
-                      setImageUrl("");
-                      if (fileInputRef.current) {
-                        fileInputRef.current.value = '';
-                      }
-                    }}
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
                   >
-                    Remove Image
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Upload className="h-4 w-4 mr-2" />}
+                    {imageUrl ? "Change Image" : "Upload Image"}
                   </Button>
-                )}
+                  <p className="text-xs text-muted-foreground">
+                    Recommended: 1200 x 800 px
+                  </p>
+                </div>
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept="image/*"
+                  onChange={handleFileChange}
+                />
               </div>
-              
-              <p className="text-xs text-muted-foreground">
-                Or you can provide an image URL:
-              </p>
-              <Input
-                id="imageUrl"
-                value={imageUrl}
-                onChange={(e) => {
-                  setImageUrl(e.target.value);
-                  if (e.target.value && !imageFile) {
-                    setImagePreview(e.target.value);
-                  }
-                }}
-                placeholder="Enter image URL (optional if uploading)"
-              />
             </div>
-          </div>
-        </CardContent>
-        <CardFooter className="flex justify-between">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : restaurant ? "Update Restaurant" : "Create Restaurant"}
-          </Button>
-        </CardFooter>
-      </form>
+          </CardContent>
+          <CardFooter className="flex justify-between">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {restaurant ? "Update Restaurant" : "Create Restaurant"}
+            </Button>
+          </CardFooter>
+        </form>
+      </Form>
     </Card>
   );
 }

@@ -91,7 +91,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   const { data: socialPosts, isLoading } = useQuery({
     queryKey: ["social-posts", restaurantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("social_media_posts")
         .select("*")
         .eq("restaurant_id", restaurantId)
@@ -105,7 +105,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   // Create post mutation
   const createPostMutation = useMutation({
     mutationFn: async (newPost: PostFormValues) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("social_media_posts")
         .insert({
           restaurant_id: restaurantId,
@@ -136,7 +136,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
   // Update post mutation
   const updatePostMutation = useMutation({
     mutationFn: async ({ id, ...updates }: PostFormValues & { id: string }) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("social_media_posts")
         .update({
           content: updates.content,
@@ -166,7 +166,7 @@ export function SocialMediaManager({ restaurantId }: { restaurantId: string }) {
 
   const deletePostMutation = useMutation({
     mutationFn: async (postId: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("social_media_posts")
         .delete()
         .eq("id", postId);

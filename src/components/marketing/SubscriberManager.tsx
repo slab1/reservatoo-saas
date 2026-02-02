@@ -97,7 +97,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
   const { data: subscribers, isLoading } = useQuery({
     queryKey: ["marketing-subscribers", restaurantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("marketing_subscribers")
         .select("*")
         .eq("restaurant_id", restaurantId)
@@ -110,7 +110,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
 
   const addSubscriberMutation = useMutation({
     mutationFn: async (values: SubscriberFormValues) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("marketing_subscribers")
         .insert({
           restaurant_id: restaurantId,
@@ -146,7 +146,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
 
   const toggleStatusMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("marketing_subscribers")
         .update({ is_active: !is_active })
         .eq("id", id);
@@ -164,7 +164,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
 
   const deleteSubscriberMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("marketing_subscribers")
         .delete()
         .eq("id", id);
@@ -183,7 +183,7 @@ export function SubscriberManager({ restaurantId }: { restaurantId: string }) {
 
   const bulkActionMutation = useMutation({
     mutationFn: async ({ ids, action }: { ids: string[], action: 'delete' | 'activate' | 'deactivate' }) => {
-    const query = (supabase as any).from("marketing_subscribers");
+    const query = supabase.from("marketing_subscribers");
       
       if (action === 'delete') {
         const { error } = await query.delete().in("id", ids);

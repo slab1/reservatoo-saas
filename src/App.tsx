@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider } from "@/providers/AuthProvider";
 import { PaymentProvider } from "@/components/payment/PaymentProvider";
 import NotificationSystem from '@/components/notifications/NotificationSystem';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
@@ -50,6 +50,7 @@ import ChefBookingDetails from "@/pages/ChefBookingDetails";
 import ChefsWarehouse from "@/pages/ChefsWarehouse";
 import StaffPage from "@/pages/StaffPage";
 import StaffDashboard from "@/pages/StaffDashboard";
+import StaffSchedule from "@/components/staff/StaffSchedule";
 import Inventory from "@/pages/Inventory";
 import Loyalty from "@/pages/Loyalty";
 import Partnership from "./pages/Partnership";
@@ -131,6 +132,7 @@ function AppContent() {
 
           {/* Staff Management */}
           <Route path="/staff" element={<StaffPage />} />
+          <Route path="/staff/schedule" element={<StaffSchedule />} />
           <Route path="/staff-dashboard" element={<StaffDashboard />} />
           <Route path="/marketing-hub" element= {<MarketingHub />} />
 

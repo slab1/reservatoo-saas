@@ -327,7 +327,7 @@ function TrendsReport({ data }: { data: any }) {
 
 // Helper functions for data fetching
 async function getUsageReport(from: Date, to: Date, restaurantId: string) {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from('stock_transactions')
     .select(`
       *,
@@ -365,7 +365,7 @@ async function getUsageReport(from: Date, to: Date, restaurantId: string) {
 }
 
 async function getValuationReport(restaurantId: string) {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from('stock_levels')
     .select(`
       *,
@@ -409,7 +409,7 @@ async function getValuationReport(restaurantId: string) {
 
 async function getTrendsReport(from: Date, to: Date, restaurantId: string) {
   // 1. Get top 5 ingredients by stock level
-  const { data: topStock } = await (supabase as any)
+  const { data: topStock } = await supabase
     .from('stock_levels')
     .select('ingredient_id, current_quantity, ingredients(name)')
     .eq('restaurant_id', restaurantId)
@@ -432,7 +432,7 @@ async function getTrendsReport(from: Date, to: Date, restaurantId: string) {
   }, {});
 
   // 2. Get transactions for these ingredients since 'from' (fetching up to NOW to calculate backwards)
-  const { data: transactions } = await (supabase as any)
+  const { data: transactions } = await supabase
     .from('stock_transactions')
     .select('ingredient_id, quantity_change, created_at')
     .eq('restaurant_id', restaurantId)
@@ -440,7 +440,7 @@ async function getTrendsReport(from: Date, to: Date, restaurantId: string) {
     .gte('created_at', from.toISOString())
     .order('created_at', { ascending: false }); // Newest first
 
-  const allTransactions = (transactions || []) as any[];
+  const allTransactions = transactions || [];
   
   // Map of ingredient -> current quantity
   const currentStocks: Record<string, number> = {};

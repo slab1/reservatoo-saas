@@ -165,7 +165,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
           full_name: fullName,
           first_name: profile.firstName,
           last_name: profile.lastName,
-          phone: profile.phone || null,
+          phone_number: profile.phone_number || null,
           address: profile.address,
           avatar_url: profile.avatar_url,
         },

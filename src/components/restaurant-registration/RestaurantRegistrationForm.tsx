@@ -33,7 +33,7 @@ const locationSchema = z.object({
   city: z.string().min(2, "City is required"),
   state: z.string().optional().or(z.literal("")),
   postalCode: z.string().optional().or(z.literal("")),
-  phone: z.string().regex(/^\+?[\d\s\-()]{7,20}$/, "Please enter a valid phone number"),
+  phone_number: z.string().regex(/^\+?[\d\s\-()]{7,20}$/, "Please enter a valid phone number"),
   email: z.string().email("Valid email is required"),
   website: z.string().optional().or(z.literal("")).transform(val => {
     if (!val) return val;
@@ -201,7 +201,7 @@ function LocationFields({ idx, form }: {
         />
         <FormField
           control={form.control}
-          name={`locations.${idx}.phone` as const}
+          name={`locations.${idx}.phone_number` as const}
           render={({ field }) => (
             <FormItem>
               <FormLabel>Phone Number</FormLabel>
@@ -323,7 +323,7 @@ export function RestaurantRegistrationForm({
   const [currentStep, setCurrentStepLocal] = useState(1);
   const { toast } = useToast();
   const { user } = useAuth();
-  const { subscription, loading: subscriptionLoading } = usePartnerSubscription();
+  const { subscription: partnerSubscription, loading: subscriptionLoading } = usePartnerSubscription();
   const [currentLocationsCount, setCurrentLocationsCount] = useState(0);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
 
@@ -389,7 +389,7 @@ export function RestaurantRegistrationForm({
           city: "",
           state: "",
           postalCode: "",
-          phone: "",
+          phone_number: "",
           email: "",
           website: "",
           operatingHours: DEFAULT_OPERATING_HOURS,
@@ -419,7 +419,7 @@ export function RestaurantRegistrationForm({
       // Check location limits
       const totalRequestedLocations = data.locations.length;
       const totalProjectedLocations = currentLocationsCount + totalRequestedLocations;
-      const maxAllowedLocations = (subscription as any)?.maxLocations || (subscription as any)?.max_locations;
+      const maxAllowedLocations = (partnerSubscription as any)?.maxLocations || (partnerSubscription as any)?.max_locations;
 
       if (maxAllowedLocations !== undefined && maxAllowedLocations !== null && totalProjectedLocations > maxAllowedLocations) {
         throw new Error(`Plan limit reached: Your current plan allows a maximum of ${maxAllowedLocations} locations. You currently have ${currentLocationsCount} and are trying to add ${totalRequestedLocations} more.`);
@@ -449,7 +449,7 @@ export function RestaurantRegistrationForm({
           slug: slug,
           is_active: false,
           status: 'pending',
-          phone: primaryLoc.phone,
+          phone_number: primaryLoc.phone_number,
           email: primaryLoc.email,
           website: primaryLoc.website,
           country_code: primaryLoc.country,
@@ -481,7 +481,7 @@ export function RestaurantRegistrationForm({
         city: loc.city,
         state: loc.state,
         zip: loc.postalCode,
-        phone: loc.phone,
+        phone_number: loc.phone_number,
         email: loc.email,
         website: loc.website,
         operating_hours: loc.operatingHours as any,
@@ -773,15 +773,15 @@ export function RestaurantRegistrationForm({
                     Location(s) & Contact
                   </h3>
 
-                  {subscription?.maxLocations !== null && (
-                    <Alert variant={currentLocationsCount + fields.length > (subscription?.maxLocations || 0) ? "destructive" : "default"}>
+                  {partnerSubscription?.maxLocations !== null && (
+                    <Alert variant={currentLocationsCount + fields.length > (partnerSubscription?.maxLocations || 0) ? "destructive" : "default"}>
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Location Limit Information</AlertTitle>
                       <AlertDescription>
-                        Your current plan ({subscription?.planName}) allows up to {subscription?.maxLocations} locations. 
+                        Your current plan ({partnerSubscription?.planName}) allows up to {partnerSubscription?.maxLocations} locations. 
                         You already have {currentLocationsCount} location(s). 
                         You are adding {fields.length} more. 
-                        {currentLocationsCount + fields.length > (subscription?.maxLocations || 0) && (
+                        {currentLocationsCount + fields.length > (partnerSubscription?.maxLocations || 0) && (
                           <span className="font-bold block mt-1">
                             Warning: You have exceeded your plan limit. Please upgrade or remove locations.
                           </span>
@@ -810,11 +810,11 @@ export function RestaurantRegistrationForm({
                     ))}
                   </div>
                   
-                  {subscription?.maxLocations !== null && currentLocationsCount + fields.length >= (subscription?.maxLocations || 0) ? (
+                  {partnerSubscription?.maxLocations !== null && currentLocationsCount + fields.length >= (partnerSubscription?.maxLocations || 0) ? (
                     <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-3 text-amber-800">
                       <Info className="h-5 w-5" />
                       <p className="text-sm">
-                        You've reached the maximum number of locations ({subscription?.maxLocations}) allowed for your <strong>{subscription?.planName}</strong> plan. 
+                        You've reached the maximum number of locations ({partnerSubscription?.maxLocations}) allowed for your <strong>{partnerSubscription?.planName}</strong> plan. 
                         You have {currentLocationsCount} existing locations and are adding {fields.length} more.
                         Upgrade your plan to add more locations.
                       </p>

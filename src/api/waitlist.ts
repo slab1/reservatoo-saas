@@ -81,7 +81,7 @@ export const waitlistApi = {
           party_size: entry.party_size,
           phone_number: entry.phone_number,
           estimated_wait_time: entry.quoted_wait_time,
-          customer_id: entry.customer_id,
+          user_id: entry.user_id,
           status: entry.status || "waiting"
         })
         .select()
@@ -91,7 +91,7 @@ export const waitlistApi = {
       return data ? {
         id: data.id,
         restaurant_id: data.restaurant_id,
-        customer_id: data.customer_id,
+        user_id: data.user_id,
         party_size: data.party_size,
         status: data.status as WaitlistEntry['status'],
         quoted_wait_time: data.estimated_wait_time,

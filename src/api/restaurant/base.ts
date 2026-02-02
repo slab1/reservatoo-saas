@@ -4,12 +4,7 @@ import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
 
-// Type-safe supabase client for tables that may not exist yet
-const db = supabase as any;
-
-/**
- * Base restaurant operations
- */
+// Base restaurant operations
 export const restaurantBaseApi = {
   getAll: async () => {
     try {
@@ -68,9 +63,9 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>) => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData as any])
+        .insert([restaurantData])
         .select();
 
       if (error) {

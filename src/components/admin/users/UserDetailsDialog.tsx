@@ -127,7 +127,7 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
         <DialogHeader>
           <DialogTitle>User Management</DialogTitle>
           <DialogDescription>
-            Detailed information and activity history for {user.profiles?.first_name || "this user"}
+            Detailed information and activity history for {user.profiles?.first_name || (user.role ? `${user.role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} (No Profile)` : "this user")}
           </DialogDescription>
         </DialogHeader>
 
@@ -151,9 +151,11 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
               <div className="space-y-1">
                 <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</h4>
                 <p className="text-sm font-medium">
-                  {user.profiles?.first_name && user.profiles?.last_name
-                    ? `${user.profiles.first_name} ${user.profiles.last_name}`
-                    : "Unknown User"}
+                  {user.profiles?.first_name || user.profiles?.last_name
+                    ? `${user.profiles.first_name || ""} ${user.profiles.last_name || ""}`.trim()
+                    : user.role 
+                      ? `${user.role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} (No Profile)`
+                      : "Unknown User"}
                 </p>
               </div>
               <div className="space-y-1">

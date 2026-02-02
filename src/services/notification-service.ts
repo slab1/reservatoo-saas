@@ -1,20 +1,43 @@
 import { supabase } from '@/integrations/supabase/client';
+import { RealtimeNotificationType } from '@/api/types';
 
 // Email/SMS notification service
 export class NotificationService {
 
-  // Send booking confirmation email
-  static async sendBookingConfirmationEmail(reservationData: any, userEmail: string, restaurantName: string) {
+  // Send reservation related email (confirmation, cancellation, etc.)
+  static async sendReservationEmail(reservationData: any, userEmail: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
     try {
-      // In production, this would integrate with an email service like SendGrid, Mailgun, etc.
-      // For now, we'll log the email that would be sent
+      // Check user preferences for email
+      const { data: preferences } = await supabase
+        .from('notification_preferences')
+        .select('email_enabled, booking_confirmations')
+        .eq('user_id', reservationData.user_id)
+        .single();
+
+      if (preferences) {
+        if (!preferences.email_enabled) {
+          console.log(`Email notifications disabled for user ${reservationData.user_id}. Skipping email.`);
+          return { success: true, message: "Email notifications disabled by user" };
+        }
+        if (!preferences.booking_confirmations) {
+          console.log(`Booking confirmations via email disabled for user ${reservationData.user_id}. Skipping email.`);
+          return { success: true, message: "Booking confirmations disabled by user" };
+        }
+      }
+
+      const subjectMap = {
+        confirmed: `Reservation Confirmed - ${restaurantName}`,
+        cancelled: `Reservation Cancelled - ${restaurantName}`,
+        updated: `Reservation Updated - ${restaurantName}`
+      };
 
       const emailData = {
         to: userEmail,
-        subject: `Reservation Confirmed - ${restaurantName}`,
-        template: 'booking-confirmation',
+        subject: subjectMap[type],
+        template: type === 'cancelled' ? 'booking-cancellation' : 'booking-confirmation',
         data: {
           restaurantName,
+          status: type,
           reservationDate: new Date(reservationData.reservation_date).toLocaleDateString(),
           reservationTime: new Date(reservationData.reservation_time).toLocaleTimeString(),
           partySize: reservationData.guest_count,
@@ -23,14 +46,14 @@ export class NotificationService {
         }
       };
 
-      console.log('📧 Would send email:', emailData);
+      console.log(`📧 Would send ${type} email:`, emailData);
 
       // Store email notification in database
       await (supabase.from('email_notifications') as any).insert({
-        customer_id: reservationData.customer_id,
-        type: 'booking_confirmation',
-        recipient_email: reservationData.email || 'guest@example.com',
-        subject: 'Booking Confirmation',
+        user_id: reservationData.user_id,
+        type: `booking_${type}`,
+        recipient_email: userEmail,
+        subject: subjectMap[type],
         email_data: emailData,
         status: 'pending',
         created_at: new Date().toISOString()
@@ -38,26 +61,46 @@ export class NotificationService {
 
       return { success: true };
     } catch (error) {
-      console.error('Failed to send booking confirmation email:', error);
+      console.error(`Failed to send reservation ${type} email:`, error);
       return { success: false, error };
     }
   }
 
-  // Send booking confirmation SMS
-  static async sendBookingConfirmationSMS(reservationData: any, userPhone: string, restaurantName: string) {
+  // Send reservation related SMS
+  static async sendReservationSMS(reservationData: any, userPhone: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
     try {
-      // In production, this would integrate with an SMS service like Twilio, AWS SNS, etc.
+      // Check user preferences for SMS
+      const { data: preferences } = await supabase
+        .from('notification_preferences')
+        .select('sms_enabled, booking_confirmations')
+        .eq('user_id', reservationData.user_id)
+        .single();
+
+      if (preferences) {
+        if (!preferences.sms_enabled) {
+          console.log(`SMS notifications disabled for user ${reservationData.user_id}. Skipping SMS.`);
+          return { success: true, message: "SMS notifications disabled by user" };
+        }
+        if (!preferences.booking_confirmations) {
+          console.log(`Booking confirmations via SMS disabled for user ${reservationData.user_id}. Skipping SMS.`);
+          return { success: true, message: "Booking confirmations disabled by user" };
+        }
+      }
+
+      const statusIcon = type === 'confirmed' ? '✅' : type === 'cancelled' ? '❌' : 'ℹ️';
+      const statusText = type === 'confirmed' ? 'confirmed' : type === 'cancelled' ? 'cancelled' : 'updated';
+
       const smsData = {
         to: userPhone,
-        message: `✅ Reservation confirmed at ${restaurantName}!\n📅 ${new Date(reservationData.reservation_date).toLocaleDateString()}\n🕐 ${new Date(reservationData.reservation_time).toLocaleTimeString()}\n👥 ${reservationData.guest_count} people\nID: ${reservationData.id.slice(0, 8)}`
+        message: `${statusIcon} Reservation ${statusText} at ${restaurantName}!\n📅 ${new Date(reservationData.reservation_date).toLocaleDateString()}\n🕐 ${new Date(reservationData.reservation_time).toLocaleTimeString()}\n👥 ${reservationData.guest_count} people\nID: ${reservationData.id.slice(0, 8)}`
       };
 
-      console.log('📱 Would send SMS:', smsData);
+      console.log(`📱 Would send ${type} SMS:`, smsData);
 
       // Store SMS notification in database
       await supabase.from('sms_notifications').insert({
-        customer_id: reservationData.customer_id,
-        type: 'booking_confirmation',
+        user_id: reservationData.user_id,
+        type: `booking_${type}`,
         phone_number: userPhone,
         message: smsData.message,
         status: 'pending',
@@ -66,7 +109,7 @@ export class NotificationService {
 
       return { success: true };
     } catch (error) {
-      console.error('Failed to send booking confirmation SMS:', error);
+      console.error(`Failed to send reservation ${type} SMS:`, error);
       return { success: false, error };
     }
   }
@@ -74,11 +117,40 @@ export class NotificationService {
   // Send push notification via service worker
   static async sendPushNotification(userId: string, title: string, body: string, data?: any) {
     try {
+      // Check user preferences for push
+      const { data: preferences } = await supabase
+        .from('notification_preferences')
+        .select('push_enabled, booking_confirmations, reservation_reminders, system_notifications, special_offers')
+        .eq('user_id', userId)
+        .single();
+
+      if (preferences && !preferences.push_enabled) {
+        console.log(`Push notifications disabled for user ${userId}. Skipping push.`);
+        return { success: true, message: "Push notifications disabled by user" };
+      }
+
+      // Check specific notification type preference if provided in data
+      if (preferences && data?.type) {
+        const type = data.type;
+        if ((type === 'new_booking' || type === 'reservation_confirmed' || type === 'reservation_cancelled') && !preferences.booking_confirmations) {
+          return { success: true, message: "Booking notifications disabled by user" };
+        }
+        if (type === 'reservation_reminder' && !preferences.reservation_reminders) {
+          return { success: true, message: "Reservation reminders disabled by user" };
+        }
+        if ((type === 'system_announcement' || type === 'staff_assigned') && !preferences.system_notifications) {
+          return { success: true, message: "System notifications disabled by user" };
+        }
+        if (type === 'special_offer' && !preferences.special_offers) {
+          return { success: true, message: "Special offers disabled by user" };
+        }
+      }
+
       // Get user's push subscriptions
       const { data: subscriptions, error } = await supabase
         .from('push_subscriptions')
         .select('subscription')
-        .eq('customer_id', userId);
+        .eq('user_id', userId);
 
       if (error || !subscriptions?.length) {
         console.log('No push subscriptions found for user:', userId);
@@ -111,20 +183,39 @@ export class NotificationService {
   // Send admin notification for new booking
   static async notifyAdminsOfNewBooking(reservationData: any, restaurantName: string) {
     try {
-      // Get all admin users
-      const { data: adminUsers, error } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, email')
-        .or('role.eq.system_admin,role.eq.superadmin,role.eq.restaurant_owner');
+      // Get all admin users from user_roles table joined with profiles
+      const { data: adminRoles, error } = await supabase
+        .from('user_roles')
+        .select(`
+          user_id,
+          role,
+          profiles:profiles (
+            id,
+            first_name,
+            last_name,
+            email
+          )
+        `)
+        .in('role', ['system_admin', 'superadmin', 'restaurant_owner']);
 
-      if (error || !adminUsers?.length) {
-        console.log('No admin users found');
+      if (error || !adminRoles?.length) {
+        console.log('No admin users found or error:', error);
+        return;
+      }
+
+      // Filter and map to get unique admin users with profiles
+      const adminUsers = adminRoles
+        .filter(role => role.profiles)
+        .map(role => role.profiles as any);
+
+      if (!adminUsers.length) {
+        console.log('No admin profiles found');
         return;
       }
 
       // Send notifications to all admins
       const notifications = adminUsers.map(admin => ({
-        customer_id: admin.id,
+        user_id: admin.id,
         type: 'new_booking',
         title: 'New Reservation Received',
         message: `New booking at ${restaurantName} for ${new Date(reservationData.reservation_date).toLocaleDateString()} at ${new Date(reservationData.reservation_time).toLocaleTimeString()}. Party of ${reservationData.guest_count}.`,
@@ -178,28 +269,43 @@ export class NotificationService {
       let remindersSent = 0;
 
       for (const reservation of upcomingReservations) {
+        // Check user preferences for reminders
+        const { data: preferences } = await supabase
+          .from('notification_preferences')
+          .select('reservation_reminders, email_enabled, sms_enabled, push_enabled')
+          .eq('user_id', reservation.user_id)
+          .single();
+
+        if (preferences && !preferences.reservation_reminders) {
+          console.log(`Reservation reminders disabled for user ${reservation.user_id}. Skipping reminder.`);
+          continue;
+        }
+
         // Check if reminder already sent (you'd typically have a reminder_sent flag)
         const reminderKey = `reminder_${reservation.id}`;
         const reminderSent = localStorage.getItem(reminderKey);
 
         if (!reminderSent) {
-          // Send reminder notification
+          // Send in-app notification
           await supabase.from('notifications').insert({
-            customer_id: reservation.customer_id,
+            user_id: reservation.user_id,
             type: 'reservation_reminder',
             title: 'Reservation Reminder',
             message: `Your reservation at ${reservation.restaurant?.name} is in 2 hours. Don't forget to arrive on time!`,
             data: reservation,
-            read: false
+            read: false,
+            created_at: new Date().toISOString()
           });
 
-          // Send push notification
-          await this.sendPushNotification(
-            reservation.customer_id,
-            'Reservation Reminder',
-            `Your booking at ${reservation.restaurant?.name} is coming up in 2 hours`,
-            reservation
-          );
+          // Send push notification if enabled
+          if (!preferences || preferences.push_enabled) {
+            await this.sendPushNotification(
+              reservation.user_id,
+              'Reservation Reminder',
+              `Your booking at ${reservation.restaurant?.name} is coming up in 2 hours`,
+              { ...reservation, type: 'reservation_reminder' }
+            );
+          }
 
           // Mark reminder as sent
           localStorage.setItem(reminderKey, 'sent');
@@ -221,18 +327,18 @@ export class NotificationService {
       const { data: userProfile } = await supabase
         .from('profiles')
         .select('email, phone_number')
-        .eq('id', reservationData.customer_id)
+        .eq('id', reservationData.user_id)
         .single();
 
       const results = await Promise.allSettled([
         // Send email confirmation
-        userProfile?.email ? this.sendBookingConfirmationEmail(reservationData, userProfile.email, restaurantName) : Promise.resolve({ success: false, reason: 'no_email' }),
+        userProfile?.email ? this.sendReservationEmail(reservationData, userProfile.email, restaurantName, 'confirmed') : Promise.resolve({ success: false, reason: 'no_email' }),
 
         // Send SMS confirmation
-        userProfile?.phone_number ? this.sendBookingConfirmationSMS(reservationData, userProfile.phone_number, restaurantName) : Promise.resolve({ success: false, reason: 'no_phone' }),
+        userProfile?.phone_number ? this.sendReservationSMS(reservationData, userProfile.phone_number, restaurantName, 'confirmed') : Promise.resolve({ success: false, reason: 'no_phone' }),
 
         // Send push notification
-        this.sendPushNotification(reservationData.customer_id, 'Reservation Confirmed!', `Your booking at ${restaurantName} has been confirmed.`, reservationData),
+        this.sendPushNotification(reservationData.user_id, 'Reservation Confirmed!', `Your booking at ${restaurantName} has been confirmed.`, reservationData),
 
         // Notify admins
         this.notifyAdminsOfNewBooking(reservationData, restaurantName)
@@ -250,6 +356,240 @@ export class NotificationService {
       return { success: true, summary };
     } catch (error) {
       console.error('Failed to send booking notifications:', error);
+      return { success: false, error };
+    }
+  }
+
+  // Send status update notification
+  static async notifyReservationStatusChange(reservationId: string, newStatus: string) {
+    try {
+      // Get reservation data with restaurant and user info
+      const { data: reservation, error } = await supabase
+        .from('reservations')
+        .select(`
+          *,
+          restaurant:restaurants!fk_reservations_restaurant (name),
+          user:profiles!fk_reservations_customer_profile (email, phone_number)
+        `)
+        .eq('id', reservationId)
+        .single();
+
+      if (error || !reservation) {
+        console.error('Reservation not found for status update notification:', error);
+        return { success: false, error: 'Reservation not found' };
+      }
+
+      const restaurantName = reservation.restaurant?.name || 'the restaurant';
+      let title = '';
+      let message = '';
+      let type: RealtimeNotificationType = 'system_announcement';
+
+      switch (newStatus) {
+        case 'confirmed':
+          title = 'Reservation Confirmed';
+          message = `Your reservation at ${restaurantName} has been confirmed.`;
+          type = 'reservation_confirmed';
+          break;
+        case 'cancelled':
+          title = 'Reservation Cancelled';
+          message = `Your reservation at ${restaurantName} has been cancelled.`;
+          type = 'reservation_cancelled';
+          break;
+        case 'seated':
+          title = 'Table Ready';
+          message = `Your table is ready at ${restaurantName}. Enjoy your meal!`;
+          type = 'table_ready';
+          break;
+        case 'no_show':
+          title = 'Reservation Update';
+          message = `You were marked as a no-show for your reservation at ${restaurantName}.`;
+          type = 'reservation_cancelled';
+          break;
+        default:
+          return { success: true, message: 'No notification needed for this status' };
+      }
+
+      // 1. Send in-app notification
+      await supabase.from('notifications').insert({
+        user_id: reservation.user_id,
+        type,
+        title,
+        message,
+        data: reservation,
+        read: false,
+        created_at: new Date().toISOString()
+      });
+
+      // 2. Send push notification
+      await this.sendPushNotification(reservation.user_id, title, message, { ...reservation, type });
+
+      // 3. Send email/SMS for critical updates if enabled
+      if (newStatus === 'confirmed' || newStatus === 'cancelled') {
+        const type = newStatus as 'confirmed' | 'cancelled';
+        if (reservation.user?.email) {
+          await this.sendReservationEmail(reservation, reservation.user.email, restaurantName, type);
+        }
+        if (reservation.user?.phone_number) {
+          await this.sendReservationSMS(reservation, reservation.user.phone_number, restaurantName, type);
+        }
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to send status update notification:', error);
+      return { success: false, error };
+    }
+  }
+
+  // Send special event status update notification
+  static async notifySpecialEventStatusChange(eventId: string, newStatus: string) {
+    try {
+      // Get event data with restaurant and user info
+      const { data: event, error } = await supabase
+        .from('special_events')
+        .select(`
+          *,
+          restaurant:restaurants (name)
+        `)
+        .eq('id', eventId)
+        .single();
+
+      if (error || !event) {
+        console.error('Special event not found for status update notification:', error);
+        return { success: false, error: 'Special event not found' };
+      }
+
+      const restaurantName = event.restaurant?.name || 'the restaurant';
+      let title = '';
+      let message = '';
+      let type: RealtimeNotificationType = 'system_announcement';
+
+      switch (newStatus) {
+        case 'confirmed':
+          title = 'Special Event Confirmed';
+          message = `Your special event request at ${restaurantName} has been confirmed.`;
+          type = 'reservation_confirmed';
+          break;
+        case 'cancelled':
+          title = 'Special Event Cancelled';
+          message = `Your special event request at ${restaurantName} has been cancelled.`;
+          type = 'reservation_cancelled';
+          break;
+        default:
+          return { success: true, message: 'No notification needed for this status' };
+      }
+
+      // 1. Send in-app notification (to the requester if user_id exists)
+      if (event.user_id) {
+        await supabase.from('notifications').insert({
+          user_id: event.user_id,
+          type,
+          title,
+          message,
+          data: event,
+          read: false,
+          created_at: new Date().toISOString()
+        });
+
+        // 2. Send push notification
+        await this.sendPushNotification(event.user_id, title, message, { ...event, type });
+      }
+
+      // 3. Send email for critical updates
+      if (event.contact_email && (newStatus === 'confirmed' || newStatus === 'cancelled')) {
+        console.log(`📧 Would send special event email to ${event.contact_email}:`, { title, message });
+        
+        // Store email notification in database
+        await (supabase.from('email_notifications') as any).insert({
+          user_id: event.user_id || null,
+          type: 'special_event_update',
+          recipient_email: event.contact_email,
+          subject: title,
+          email_data: { title, message, eventDate: event.event_date, restaurantName },
+          status: 'pending',
+          created_at: new Date().toISOString()
+        });
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to send special event status update notification:', error);
+      return { success: false, error };
+    }
+  }
+
+  // Send waitlist status update notification
+  static async notifyWaitlistStatusChange(entryId: string, newStatus: string) {
+    try {
+      // Get waitlist entry data with restaurant info
+      const { data: entry, error } = await supabase
+        .from('waitlist_entries')
+        .select(`
+          *,
+          restaurant:restaurants (name)
+        `)
+        .eq('id', entryId)
+        .single();
+
+      if (error || !entry) {
+        console.error('Waitlist entry not found for status update notification:', error);
+        return { success: false, error: 'Waitlist entry not found' };
+      }
+
+      const restaurantName = entry.restaurant?.name || 'the restaurant';
+      let title = '';
+      let message = '';
+      let type: RealtimeNotificationType = 'system_announcement';
+
+      switch (newStatus) {
+        case 'seated':
+          title = 'Table Ready';
+          message = `Your table is ready at ${restaurantName}. Please head to the host stand.`;
+          type = 'table_ready';
+          break;
+        case 'cancelled':
+          title = 'Waitlist Update';
+          message = `Your waitlist entry at ${restaurantName} has been cancelled.`;
+          type = 'reservation_cancelled';
+          break;
+        default:
+          return { success: true, message: 'No notification needed for this status' };
+      }
+
+      // 1. Send in-app notification (if user_id exists)
+      if (entry.user_id) {
+        await supabase.from('notifications').insert({
+          user_id: entry.user_id,
+          type,
+          title,
+          message,
+          data: entry,
+          read: false,
+          created_at: new Date().toISOString()
+        });
+
+        // 2. Send push notification
+        await this.sendPushNotification(entry.user_id, title, message, { ...entry, type });
+      }
+
+      // 3. Send SMS for waitlist updates (crucial for waitlist)
+      if (entry.phone_number) {
+        console.log(`📱 Would send waitlist SMS to ${entry.phone_number}:`, { title, message });
+        
+        // Store SMS notification in database
+        await supabase.from('sms_notifications').insert({
+          user_id: entry.user_id || null,
+          type: 'waitlist_update',
+          phone_number: entry.phone_number,
+          message: `${title}: ${message}`,
+          status: 'pending',
+          created_at: new Date().toISOString()
+        });
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to send waitlist status update notification:', error);
       return { success: false, error };
     }
   }

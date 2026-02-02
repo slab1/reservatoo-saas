@@ -142,6 +142,34 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   const [depositAmount, setDepositAmount] = useState(100);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
+  // Restore state from sessionStorage
+  useEffect(() => {
+    const savedState = sessionStorage.getItem(`special_event_state_${restaurantId}`);
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.eventDate) setEventDate(new Date(state.eventDate));
+        if (state.eventTime) setEventTime(state.eventTime);
+        if (state.eventType) setEventType(state.eventType);
+        if (state.guestCount) setGuestCount(state.guestCount);
+        if (state.locationId) setLocationId(state.locationId);
+        if (state.contactName) setContactName(state.contactName);
+        if (state.contactEmail) setContactEmail(state.contactEmail);
+        if (state.contactPhone) setContactPhone(state.contactPhone);
+        if (state.eventDetails) setEventDetails(state.eventDetails);
+        if (state.dietaryRequirements) setDietaryRequirements(state.dietaryRequirements);
+        if (state.specialServices) setSpecialServices(state.specialServices);
+        
+        // Clear if user is now logged in
+        if (user) {
+          sessionStorage.removeItem(`special_event_state_${restaurantId}`);
+        }
+      } catch (e) {
+        console.error("Error restoring special event state:", e);
+      }
+    }
+  }, [restaurantId, user]);
+
   // Scale deposit based on restaurant price level
   useEffect(() => {
     if (restaurant) {
@@ -199,8 +227,24 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     e.preventDefault();
     
     if (!user) {
+      // Save state to sessionStorage before redirecting
+      const stateToSave = {
+        eventDate: eventDate?.toISOString(),
+        eventTime,
+        eventType,
+        guestCount,
+        locationId,
+        contactName,
+        contactEmail,
+        contactPhone,
+        eventDetails,
+        dietaryRequirements,
+        specialServices,
+      };
+      sessionStorage.setItem(`special_event_state_${restaurantId}`, JSON.stringify(stateToSave));
+      
       toast.error('Please login to book a special event');
-      navigate('/login');
+      navigate('/login', { state: { from: window.location.pathname } });
       return;
     }
     

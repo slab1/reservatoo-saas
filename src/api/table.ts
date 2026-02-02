@@ -75,7 +75,7 @@ export const tableApi = {
             address,
             city,
             state,
-            phone,
+            phone_number,
             restaurant:restaurant_id (
               id,
               name,

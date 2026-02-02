@@ -8,13 +8,13 @@ export const notificationsApi = {
    */
   getUserNotifications: async (userId: string): Promise<Notification[]> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("notifications")
         .select("*")
         .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Notification[];
+      return data as unknown as Notification[];
     } catch (error) {
       handleApiError(error);
       return [];
@@ -26,7 +26,7 @@ export const notificationsApi = {
    */
   markAsRead: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("notifications")
         .update({ read: true })
         .eq("id", id);
@@ -43,7 +43,7 @@ export const notificationsApi = {
    */
   markAllAsRead: async (userId: string): Promise<boolean> => {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("notifications")
         .update({ read: true })
         .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
@@ -61,7 +61,7 @@ export const notificationsApi = {
    */
   clearAll: async (userId: string): Promise<boolean> => {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("notifications")
         .delete()
         .or(`user_id.eq.${userId},customer_id.eq.${userId}`);
@@ -78,16 +78,56 @@ export const notificationsApi = {
    */
   createNotification: async (notification: Omit<Notification, "id" | "created_at">): Promise<Notification | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("notifications")
-        .insert(notification)
+        .insert(notification as any)
         .select()
         .single();
       if (error) throw error;
-      return data as Notification;
+      return data as unknown as Notification;
     } catch (error) {
       handleApiError(error);
       return null;
     }
   },
+
+  /**
+   * Get notification preferences for a user
+   */
+  getPreferences: async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .select("*")
+        .eq("user_id", userId)
+        .single();
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  /**
+   * Update notification preferences (creates if not exists)
+   */
+  updatePreferences: async (userId: string, preferences: any) => {
+    try {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .upsert({ 
+          user_id: userId,
+          ...preferences,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      handleApiError(error);
+      return null;
+    }
+  }
 };

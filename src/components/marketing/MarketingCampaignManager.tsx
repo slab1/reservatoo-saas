@@ -107,7 +107,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
   const { data: campaigns, isLoading } = useQuery({
     queryKey: ["marketing-campaigns", restaurantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("marketing_campaigns")
         .select("*")
         .eq("restaurant_id", restaurantId)
@@ -129,7 +129,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
 
   const createCampaignMutation = useMutation({
     mutationFn: async (campaignData: CampaignFormValues) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("marketing_campaigns")
         .insert({
           ...campaignData,
@@ -157,7 +157,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
 
   const updateCampaignMutation = useMutation({
     mutationFn: async ({ id, ...campaignData }: CampaignFormValues & { id: string }) => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("marketing_campaigns")
         .update({
           ...campaignData,
@@ -184,7 +184,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
 
   const toggleStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: CampaignStatus }) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("marketing_campaigns")
         .update({ status })
         .eq("id", id);
@@ -199,7 +199,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
 
   const deleteCampaignMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("marketing_campaigns")
         .delete()
         .eq("id", id);

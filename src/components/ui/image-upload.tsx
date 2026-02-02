@@ -2,10 +2,9 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { OptimizedImage } from './optimized-image';
+import { useUpload } from '@/hooks/use-upload';
 
 interface ImageUploadProps {
   onImageUrlChange: (url: string | null) => void;
@@ -25,8 +24,17 @@ export function ImageUpload({
   aspectRatio = 'square'
 }: ImageUploadProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(initialImageUrl || null);
-  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { upload, replace, deleteFile, isUploading } = useUpload({
+    bucket: storageBucket,
+    path: storagePath,
+    compress: true,
+    onSuccess: (url) => {
+      setImageUrl(url);
+      onImageUrlChange(url);
+    }
+  });
 
   const aspectRatioClass = 
     aspectRatio === 'square' ? 'aspect-square' : 
@@ -34,45 +42,30 @@ export function ImageUpload({
     'aspect-[3/4]';
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    
+    const file = e.target.files[0];
+    
+    // Create a temporary preview
+    const objectUrl = URL.createObjectURL(file);
+    const prevImageUrl = imageUrl;
+    setImageUrl(objectUrl);
+    
     try {
-      if (!e.target.files || e.target.files.length === 0) return;
-      
-      const file = e.target.files[0];
-      setIsUploading(true);
-      
-      // Create a preview
-      const objectUrl = URL.createObjectURL(file);
-      setImageUrl(objectUrl);
-      
-      // Upload to Supabase Storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${storagePath}/${fileName}`;
-      
-      const { error: uploadError, data } = await supabase.storage
-        .from(storageBucket)
-        .upload(filePath, file);
-      
-      if (uploadError) throw uploadError;
-      
-      const { data: { publicUrl } } = supabase.storage
-        .from(storageBucket)
-        .getPublicUrl(filePath);
-      
-      setImageUrl(publicUrl);
-      onImageUrlChange(publicUrl);
-      toast.success('Image uploaded successfully');
-      
+      await replace(file, imageUrl);
     } catch (error) {
-      console.error('Error uploading image:', error);
-      toast.error('Failed to upload image');
-      setImageUrl(initialImageUrl);
-    } finally {
-      setIsUploading(false);
+      setImageUrl(prevImageUrl);
     }
   };
 
-  const handleRemoveImage = () => {
+  const handleRemoveImage = async () => {
+    if (imageUrl) {
+      // Only delete from storage if it's not the initial image 
+      // (or handle initial image deletion separately if needed)
+      if (imageUrl !== initialImageUrl && !imageUrl.startsWith('blob:')) {
+        await deleteFile(imageUrl);
+      }
+    }
     setImageUrl(null);
     onImageUrlChange(null);
     if (fileInputRef.current) {

@@ -38,8 +38,8 @@ export function LocationForm({ location, restaurants, onClose, onSubmit }: Locat
     ? (location.address as any)?.zip || '' 
     : (location as any)?.zip || '';
   const initialPhone = typeof (location as any)?.contact_info === 'object'
-    ? (location as any)?.contact_info?.phone_number || (location as any)?.contact_info?.phone || ''
-    : location?.phone_number || (location as any)?.phone || '';
+    ? (location as any)?.contact_info?.phone_number || ''
+    : location?.phone_number || '';
   const initialEmail = typeof (location as any)?.contact_info === 'object'
     ? (location as any)?.contact_info?.email || ''
     : location?.email || '';

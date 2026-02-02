@@ -11,6 +11,7 @@ import { Table, Restaurant } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
 import { tableApi } from '@/api/table';
 import { reservationApi } from '@/api/reservation';
+import { NotificationService } from '@/services/notification-service';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,22 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  const handleSignInRedirect = () => {
+    // Save current state to sessionStorage
+    const stateToSave = {
+      step,
+      date: date?.toISOString(),
+      time,
+      guests,
+      specialRequests,
+      selectedTable,
+      selectedCombinationId,
+      restaurantId
+    };
+    sessionStorage.setItem(`booking_state_${restaurantId}`, JSON.stringify(stateToSave));
+    navigate('/login', { state: { from: window.location.pathname } });
+  };
 
   // Dynamically generate available times based on restaurant operating hours
   const getAvailableTimes = useCallback(() => {
@@ -96,7 +113,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     }
   }, [availableTimes, time]);
 
-  const checkAvailability = async () => {
+  const checkAvailability = useCallback(async () => {
     if (!date) {
       toast.error('Please select a date');
       return;
@@ -191,11 +208,40 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [date, locationId, restaurant, restaurantId, time, guests]);
+
+  // Restore state from sessionStorage if it exists
+  useEffect(() => {
+    const savedState = sessionStorage.getItem(`booking_state_${restaurantId}`);
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        setStep(state.step);
+        if (state.date) setDate(new Date(state.date));
+        setTime(state.time);
+        setGuests(state.guests);
+        setSpecialRequests(state.specialRequests);
+        setSelectedTable(state.selectedTable);
+        setSelectedCombinationId(state.selectedCombinationId);
+        
+        // After restoring, we might need to re-check availability if we were on step 3 or 4
+        if (state.step >= 3 && user) {
+          checkAvailability();
+        }
+        
+        // Only clear if user is logged in (meaning they finished the auth flow)
+        if (user) {
+          sessionStorage.removeItem(`booking_state_${restaurantId}`);
+        }
+      } catch (e) {
+        console.error("Error restoring booking state:", e);
+      }
+    }
+  }, [restaurantId, user, checkAvailability]);
 
   const handleSubmit = async () => {
     if (!user) {
-      toast.error('Please sign in to make a reservation');
+      handleSignInRedirect();
       return;
     }
 
@@ -276,13 +322,16 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (result && typeof result === 'object' && 'id' in result) {
         setReservationId(String(result.id));
         
+        // Use NotificationService to handle all notifications (admin, customer email/SMS/push)
+        NotificationService.sendBookingNotifications(result, restaurantName);
+
         if (depositAmount > 0) {
           setStep(5); // Move to payment step
           toast.info('Reservation created. Please complete the deposit payment.');
         } else {
-          setStep(6); // Move to final confirmation step
-          toast.success('Reservation created successfully!');
-        }
+        setStep(6); // Move to final confirmation step
+        toast.success('Reservation created successfully!');
+      }
       } else {
         throw new Error('Failed to create reservation - invalid response');
       }
@@ -555,7 +604,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
               </Button>
             ) : (
               <Button
-                onClick={user ? handleSubmit : () => navigate('/login', { state: { from: window.location.pathname } })}
+                onClick={user ? handleSubmit : handleSignInRedirect}
                 disabled={isSubmitting || (!selectedTable && !selectedCombinationId)}
               >
                 {isSubmitting ? (

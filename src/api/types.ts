@@ -55,7 +55,7 @@ export interface LoyaltyProgram {
 // Customer Preferences types
 export interface CustomerPreferences {
   id: string;
-  customer_id: string;
+  user_id: string;
   seating_preference?: string[];
   dietary_restrictions?: string[];
   special_occasions?: Record<string, any>;
@@ -106,6 +106,21 @@ export interface RestaurantSettings {
   deposit_type?: 'flat' | 'percentage';
   cancellation_policy?: Record<string, any>;
 }
+
+export type RealtimeNotificationType = 
+  | 'reservation_confirmed' 
+  | 'reservation_cancelled' 
+  | 'table_ready' 
+  | 'special_offer' 
+  | 'review_response' 
+  | 'new_booking' 
+  | 'reservation_reminder' 
+  | 'system_announcement'
+  | 'staff_assigned'
+  | 'schedule_update'
+  | 'shift_reminder'
+  | 'staff_invitation';
+
 export interface Notification {
   id: string;
   user_id: string;
@@ -113,7 +128,7 @@ export interface Notification {
   type: string;
   title: string;
   message: string;
-  data?: Record<string, any>;
+  data?: any;
   read: boolean;
   read_at?: string;
   created_at: string;
@@ -133,7 +148,7 @@ export interface BookingAuditLog {
 // Legacy notification types (keeping for compatibility)
 export interface LegacyNotification {
   id: string;
-  customer_id: string;
+  user_id: string;
   type: 'booking_confirmation' | 'reminder' | 'cancellation' | 'waitlist_update' | 'review_request';
   title: string;
   message: string;
@@ -349,10 +364,13 @@ export interface MenuCategory {
 export interface Reservation {
   id: string;
   customer_id?: string;
+  user_id?: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
   table_id?: string;
   combination_id?: string;
+  staff_id?: string;
+  schedule_id?: string;
   reservation_date: string;
   reservation_time: string;
   guest_count: number;
@@ -360,6 +378,10 @@ export interface Reservation {
   special_requests?: string;
   contact_info?: Json;
   estimated_duration?: number;
+  confirmed_at?: string;
+  cancelled_at?: string;
+  seated_at?: string;
+  completed_at?: string;
   created_at: string;
   updated_at: string;
   user?: Profile;
@@ -367,14 +389,18 @@ export interface Reservation {
   table?: Table;
   combination?: TableCombination;
   restaurant?: Restaurant;
+  schedule?: StaffSchedule;
 }
 
 export interface ReservationInput {
   customer_id?: string;
+  user_id?: string;
   restaurant_id?: string;
   restaurant_location_id?: string;
   table_id?: string;
   combination_id?: string;
+  staff_id?: string;
+  schedule_id?: string;
   reservation_date: string;
   reservation_time: string;
   guest_count: number;
@@ -457,6 +483,7 @@ export interface WaitlistEntry {
   id: string;
   restaurant_id: string;
   customer_id?: string;
+  reservation_id?: string;
   party_size: number;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   quoted_wait_time?: number;
@@ -525,6 +552,7 @@ export interface Review {
   id: string;
   restaurant_id: string;
   customer_id: string;
+  reservation_id?: string;
   rating: number;
   title?: string;
   content?: string;
@@ -577,7 +605,10 @@ export interface StaffProfile extends Profile {
 export interface StaffSchedule {
   id: string;
   staff_id: string;
+  restaurant_id?: string;
+  restaurant_location_id?: string;
   schedule_date: string;
+  work_date?: string; // Some parts of the app use work_date
   shift_type_id?: string;
   notes?: string;
   created_at: string;
@@ -618,9 +649,21 @@ export interface PushSubscription {
 
 export interface Notification {
   id: string;
-  customer_id: string;
+  customer_id?: string;
   user_id?: string;
-  type: 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response' | 'new_booking' | 'reservation_reminder' | 'system_announcement';
+  type: 
+    | 'reservation_confirmed' 
+    | 'reservation_cancelled' 
+    | 'table_ready' 
+    | 'special_offer' 
+    | 'review_response' 
+    | 'new_booking' 
+    | 'reservation_reminder' 
+    | 'system_announcement'
+    | 'staff_assigned'
+    | 'schedule_update'
+    | 'shift_reminder'
+    | 'staff_invitation';
   title: string;
   message: string;
   data?: Record<string, any>;
@@ -665,7 +708,8 @@ export interface SMSNotification {
 
 export interface NotificationPreferences {
   id: string;
-  customer_id: string;
+  user_id: string;
+  customer_id?: string; // Legacy support
   email_enabled: boolean;
   sms_enabled: boolean;
   push_enabled: boolean;

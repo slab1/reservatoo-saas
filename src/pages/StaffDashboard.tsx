@@ -14,14 +14,28 @@ import {
   UserCheck,
   RefreshCw,
   MapPin,
-  CalendarDays
+  CalendarDays,
+  MoreVertical,
+  UserPlus,
+  ClipboardList
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/use-auth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { TableManagementDashboard } from '@/components/admin/TableManagementDashboard';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
+import { NotificationService } from '@/services/notification-service';
 
 interface StaffStats {
   totalReservations: number;
@@ -34,7 +48,7 @@ interface StaffStats {
 
 interface Reservation {
   id: string;
-  customer_id: string;
+  user_id: string;
   reservation_date: string;
   reservation_time: string;
   guest_count: number;
@@ -43,6 +57,8 @@ interface Reservation {
   customer_name?: string;
   table_id?: string;
   table_number?: string;
+  staff_id?: string;
+  staff_name?: string;
 }
 
 const DashboardSkeleton = () => (
@@ -87,6 +103,10 @@ export default function StaffDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const { subscription: partnerSubscription, loading: isSubscriptionLoading } = usePartnerSubscription();
+  const hasStaffManagement = partnerSubscription?.features?.includes('staff_management');
+
+
 
   // Fetch staff assignments and restaurant/location IDs
   const { data: staffContext, isLoading: contextLoading } = useQuery({
@@ -103,6 +123,105 @@ export default function StaffDashboard() {
     },
     enabled: !!user
   });
+
+  // Fetch all staff for assignment
+  const { data: allStaff } = useQuery({
+    queryKey: ['restaurant-staff', staffContext?.restaurant_id],
+    queryFn: async () => {
+      if (!staffContext?.restaurant_id) return [];
+      const { data, error } = await supabase
+        .from('restaurant_staff')
+        .select(`
+          id,
+          user_id,
+          role,
+          profiles:user_id (first_name, last_name)
+        `)
+        .eq('restaurant_id', staffContext.restaurant_id)
+        .eq('is_active', true);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!staffContext?.restaurant_id
+  });
+
+  // Fetch current user's schedule for today
+  const { data: mySchedule } = useQuery({
+    queryKey: ['my-schedule', user?.id, selectedDate],
+    queryFn: async () => {
+      if (!user) return null;
+      
+      // First get the staff ID for the current user
+      const { data: staffData } = await supabase
+        .from('restaurant_staff')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (!staffData) return null;
+
+      const { data, error } = await supabase
+        .from('staff_schedules')
+        .select(`
+          id,
+          work_date,
+          shift_type:shift_type_id (
+            name,
+            start_time,
+            end_time
+          )
+        `)
+        .eq('staff_id', staffData.id)
+        .eq('work_date', selectedDate)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
+
+  // Fetch all staff schedules for today
+  const { data: allSchedules } = useQuery({
+    queryKey: ['all-staff-schedules', staffContext?.restaurant_id, selectedDate],
+    queryFn: async () => {
+      if (!staffContext?.restaurant_id) return [];
+      const { data, error } = await supabase
+        .from('staff_schedules')
+        .select(`
+          staff_id,
+          shift_type:shift_type_id (
+            start_time,
+            end_time
+          )
+        `)
+        .eq('restaurant_id', staffContext.restaurant_id)
+        .eq('work_date', selectedDate);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!staffContext?.restaurant_id
+  });
+
+  // Helper to check if staff is on shift for a given time
+  const isStaffOnShift = useCallback((staffId: string, time: string) => {
+    if (!allSchedules) return false;
+    const schedule = allSchedules.find(s => s.staff_id === staffId);
+    if (!schedule || !schedule.shift_type) return false;
+
+    const { start_time, end_time } = schedule.shift_type;
+    
+    // Handle normal shifts (e.g., 09:00 - 17:00)
+    if (start_time < end_time) {
+      return time >= start_time && time <= end_time;
+    }
+    
+    // Handle overnight shifts (e.g., 22:00 - 06:00)
+    // Staff is on shift if time is AFTER start_time (same day) OR BEFORE end_time (next day)
+    return time >= start_time || time <= end_time;
+  }, [allSchedules]);
 
   // Fetch dashboard data
   const { data: dashboardData, isLoading: dataLoading, error: dataError, refetch } = useQuery({
@@ -122,7 +241,7 @@ export default function StaffDashboard() {
           reservation_time,
           guest_count,
           status,
-          customer_id,
+          user_id,
           table_id
         `)
         .eq('restaurant_id', staffContext.restaurant_id);
@@ -134,13 +253,14 @@ export default function StaffDashboard() {
         .from('reservations')
         .select(`
           id,
-          customer_id,
+          user_id,
           reservation_date,
           reservation_time,
           guest_count,
           status,
           special_requests,
           table_id,
+          staff_id,
           profiles!fk_reservations_customer_profile (first_name, last_name),
           tables!fk_reservations_table (table_number)
         `)
@@ -155,7 +275,7 @@ export default function StaffDashboard() {
         .from('reservations')
         .select(`
           id,
-          customer_id,
+          user_id,
           reservation_date,
           reservation_time,
           guest_count,
@@ -206,11 +326,15 @@ export default function StaffDashboard() {
           averagePartySize: Number(averagePartySize.toFixed(1)),
           popularTimes
         },
-        todaysReservations: (todayDetailed || []).map((res: any) => ({
-          ...res,
-          customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest',
-          table_number: res.tables?.table_number
-        })),
+        todaysReservations: (todayDetailed || []).map((res: any) => {
+          const assignedStaff = allStaff?.find((s: any) => s.user_id === res.staff_id);
+          return {
+            ...res,
+            customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest',
+            table_number: res.tables?.table_number,
+            staff_name: assignedStaff ? `${assignedStaff.profiles?.first_name} ${assignedStaff.profiles?.last_name}` : undefined
+          };
+        }),
         upcomingReservations: (upcomingRes || []).map((res: any) => ({
           ...res,
           customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest'
@@ -232,10 +356,40 @@ export default function StaffDashboard() {
     onSuccess: (_, variables) => {
       toast.success(`Reservation ${variables.newStatus}`);
       queryClient.invalidateQueries({ queryKey: ['staff-dashboard-data'] });
+      
+      // Trigger notification for status change
+      NotificationService.notifyReservationStatusChange(variables.reservationId, variables.newStatus);
     },
     onError: (error) => {
       console.error('Error updating reservation:', error);
       toast.error('Failed to update reservation');
+    }
+  });
+
+  const assignStaffMutation = useMutation({
+    mutationFn: async ({ reservationId, staffId }: { reservationId: string, staffId: string | null }) => {
+      // Note: This requires staff_id column in reservations table
+      const { error } = await supabase
+        .from('reservations')
+        .update({ 
+          staff_id: staffId, 
+          updated_at: new Date().toISOString() 
+        })
+        .eq('id', reservationId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Staff assigned successfully');
+      queryClient.invalidateQueries({ queryKey: ['staff-dashboard-data'] });
+    },
+    onError: (error: any) => {
+      console.error('Error assigning staff:', error);
+      if (error.code === '42703') { // Column does not exist
+        toast.error('Database update required: Please ask admin to add staff_id to reservations.');
+      } else {
+        toast.error('Failed to assign staff');
+      }
     }
   });
 
@@ -279,7 +433,7 @@ export default function StaffDashboard() {
     );
   }
 
-  if (contextLoading || (dataLoading && !dashboardData)) {
+  if (contextLoading || isSubscriptionLoading || (dataLoading && !dashboardData)) {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -346,7 +500,18 @@ export default function StaffDashboard() {
             <p className="text-gray-600 mt-2">Manage reservations and monitor restaurant operations</p>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => refetch()} variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/staff/schedule">
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Check Schedule
+              </Link>
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => refetch()}
+              disabled={dataLoading}
+            >
               <RefreshCw className={`h-4 w-4 mr-2 ${dataLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
@@ -406,6 +571,30 @@ export default function StaffDashboard() {
               </p>
             </CardContent>
           </Card>
+
+          <Card className="border-primary/50 bg-primary/5">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Schedule Check</CardTitle>
+              <ClipboardList className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              {mySchedule ? (
+                <>
+                  <div className="text-2xl font-bold text-primary">{mySchedule.shift_type?.name || 'On Shift'}</div>
+                  <p className="text-xs text-primary/80">
+                    {mySchedule.shift_type?.start_time?.substring(0, 5)} - {mySchedule.shift_type?.end_time?.substring(0, 5)}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-muted-foreground">Off Duty</div>
+                  <p className="text-xs text-muted-foreground">
+                    No shift scheduled today
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Main Content Tabs */}
@@ -418,6 +607,40 @@ export default function StaffDashboard() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
+            {/* Schedule Coverage Alerts */}
+            {todaysReservations.some(r => !r.staff_id || !isStaffOnShift(r.staff_id, r.reservation_time)) && (
+              <Card className="border-orange-200 bg-orange-50/50">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-orange-800 flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5" />
+                    Schedule Coverage Alerts
+                  </CardTitle>
+                  <CardDescription className="text-orange-700/80">
+                    The following reservations require attention
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {todaysReservations.filter(r => !r.staff_id).map(r => (
+                      <div key={`no-staff-${r.id}`} className="flex items-center justify-between text-sm p-2 bg-white/50 rounded border border-orange-100">
+                        <span className="font-medium">{r.reservation_time} - {r.customer_name}</span>
+                        <Badge variant="outline" className="text-orange-600 border-orange-200 bg-white">No Staff Assigned</Badge>
+                      </div>
+                    ))}
+                    {todaysReservations.filter(r => r.staff_id && !isStaffOnShift(r.staff_id, r.reservation_time)).map(r => (
+                      <div key={`off-shift-${r.id}`} className="flex items-center justify-between text-sm p-2 bg-white/50 rounded border border-orange-100">
+                        <span className="font-medium">{r.reservation_time} - {r.customer_name}</span>
+                        <div className="flex gap-2">
+                          <span className="text-xs text-muted-foreground self-center">Assigned: {r.staff_name}</span>
+                          <Badge variant="destructive" className="font-normal">Off Shift</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Popular Times */}
             {stats.popularTimes.length > 0 && (
               <Card>
@@ -507,7 +730,7 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-bold text-lg">{reservation.customer_name}</div>
-                            <div className="flex items-center gap-3 mt-1">
+                            <div className="flex flex-wrap items-center gap-3 mt-1">
                               {reservation.table_number ? (
                                 <Badge variant="secondary" className="font-normal">
                                   Table {reservation.table_number}
@@ -515,6 +738,51 @@ export default function StaffDashboard() {
                               ) : (
                                 <span className="text-xs text-muted-foreground">No table assigned</span>
                               )}
+                              
+                              {reservation.staff_id ? (
+                                <Badge 
+                                  variant={isStaffOnShift(reservation.staff_id, reservation.reservation_time) ? "outline" : "destructive"} 
+                                  className={isStaffOnShift(reservation.staff_id, reservation.reservation_time) ? "text-green-600 border-green-200 bg-green-50 font-normal" : "font-normal"}
+                                >
+                                  {isStaffOnShift(reservation.staff_id, reservation.reservation_time) ? (
+                                    <CheckCircle className="h-3 w-3 mr-1" />
+                                  ) : (
+                                    <AlertCircle className="h-3 w-3 mr-1" />
+                                  )}
+                                  Assigned: {reservation.staff_name || 'Staff'}
+                                  {!isStaffOnShift(reservation.staff_id, reservation.reservation_time) && " (Off Shift)"}
+                                </Badge>
+                              ) : (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" size="sm" className="h-6 text-[10px] border-orange-200 text-orange-600 hover:bg-orange-50">
+                                      <UserPlus className="h-3 w-3 mr-1" />
+                                      Assign Staff
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="start" className="w-48">
+                                    <DropdownMenuLabel>Available Staff</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    {allStaff && allStaff.length > 0 ? (
+                                      allStaff.map((staff: any) => (
+                                        <DropdownMenuItem 
+                                          key={staff.id} 
+                                          onClick={() => assignStaffMutation.mutate({ reservationId: reservation.id, staffId: staff.user_id })}
+                                          className="flex items-center justify-between"
+                                        >
+                                          <span>{staff.profiles?.first_name} {staff.profiles?.last_name}</span>
+                                          {isStaffOnShift(staff.user_id, reservation.reservation_time) && (
+                                            <Badge variant="outline" className="h-4 px-1 text-[8px] border-green-200 text-green-600 bg-green-50">On Shift</Badge>
+                                          )}
+                                        </DropdownMenuItem>
+                                      ))
+                                    ) : (
+                                      <DropdownMenuItem disabled>No staff found</DropdownMenuItem>
+                                    )}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
+
                               {reservation.special_requests && (
                                 <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50 font-normal">
                                   <AlertCircle className="h-3 w-3 mr-1" />
@@ -591,16 +859,85 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-semibold">{reservation.customer_name}</div>
-                            <div className="text-sm text-muted-foreground">{reservation.guest_count} guests</div>
+                            <div className="text-sm text-muted-foreground flex items-center gap-2">
+                              <span>{reservation.guest_count} guests</span>
+                              {reservation.table_number && (
+                                <>
+                                  <span className="h-1 w-1 rounded-full bg-gray-300" />
+                                  <span>Table {reservation.table_number}</span>
+                                </>
+                              )}
+                              {reservation.staff_name && (
+                                <>
+                                  <span className="h-1 w-1 rounded-full bg-gray-300" />
+                                  <Badge variant="outline" className="h-5 px-1.5 text-[10px] bg-primary/5 text-primary border-primary/20">
+                                    <UserCheck className="h-3 w-3 mr-1" />
+                                    {reservation.staff_name}
+                                  </Badge>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3">
-                          {getStatusBadge(reservation.status)}
-                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
-                            <RefreshCw className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                        </div>
+                          <div className="flex items-center gap-3">
+                            {getStatusBadge(reservation.status)}
+                            
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuLabel>Status Actions</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'confirmed' })}>
+                                  <CheckCircle className="h-4 w-4 mr-2 text-green-500" /> Confirm
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'seated' })}>
+                                  <UserCheck className="h-4 w-4 mr-2 text-blue-500" /> Seated
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'completed' })}>
+                                  <CheckCircle className="h-4 w-4 mr-2 text-gray-500" /> Completed
+                                </DropdownMenuItem>
+                                {hasStaffManagement && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuLabel>Assign Staff</DropdownMenuLabel>
+                                    {allStaff && allStaff.length > 0 ? (
+                                      allStaff.map((staff: any) => (
+                                        <DropdownMenuItem 
+                                          key={staff.id} 
+                                          onClick={() => assignStaffMutation.mutate({ reservationId: reservation.id, staffId: staff.user_id })}
+                                        >
+                                          <UserPlus className="h-4 w-4 mr-2" />
+                                          {staff.profiles?.first_name} {staff.profiles?.last_name}
+                                        </DropdownMenuItem>
+                                      ))
+                                    ) : (
+                                      <DropdownMenuItem disabled>No active staff found</DropdownMenuItem>
+                                    )}
+                                  </>
+                                )}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                  className="text-destructive"
+                                  onClick={() => updateStatusMutation.mutate({ reservationId: reservation.id, newStatus: 'cancelled' })}
+                                >
+                                  <XCircle className="h-4 w-4 mr-2" /> Cancel
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="h-8 w-8 p-0"
+                              onClick={() => refetch()}
+                            >
+                              <RefreshCw className={`h-4 w-4 text-muted-foreground ${dataLoading ? 'animate-spin' : ''}`} />
+                            </Button>
+                          </div>
                       </div>
                     ))}
                   </div>

@@ -8,13 +8,13 @@ export const availabilityRulesApi = {
    */
   getRules: async (restaurant_id: string): Promise<AvailabilityRule[]> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("availability_rules")
         .select("*")
         .eq("restaurant_id", restaurant_id)
         .order("start_date", { ascending: true });
       if (error) throw error;
-      return data as AvailabilityRule[];
+      return data as unknown as AvailabilityRule[];
     } catch (error) {
       handleApiError(error);
       return [];
@@ -26,13 +26,13 @@ export const availabilityRulesApi = {
    */
   addRule: async (rule: Omit<AvailabilityRule, "id" | "created_at">): Promise<AvailabilityRule | null> => {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("availability_rules")
-        .insert(rule)
+        .insert(rule as any)
         .select()
         .single();
       if (error) throw error;
-      return data as AvailabilityRule;
+      return data as unknown as AvailabilityRule;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -44,7 +44,7 @@ export const availabilityRulesApi = {
    */
   deleteRule: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("availability_rules")
         .delete()
         .eq("id", id);

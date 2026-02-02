@@ -54,7 +54,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
   const { data: ingredients } = useQuery({
     queryKey: ['ingredients-for-transaction', restaurantId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('ingredients')
         .select('id, name, unit')
         .eq('restaurant_id', restaurantId)
@@ -75,7 +75,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
       let stockLevelId: string;
       
       // First, get the current level
-      const { data: currentLevels, error: fetchError } = await (supabase as any)
+      const { data: currentLevels, error: fetchError } = await supabase
         .from('stock_levels')
         .select('id, current_quantity')
         .eq('ingredient_id', data.ingredient_id)
@@ -88,7 +88,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
         stockLevelId = currentLevel.id;
         const newQuantity = (currentLevel.current_quantity || 0) + quantityChange;
         
-        const { error: updateError } = await (supabase as any)
+        const { error: updateError } = await supabase
           .from('stock_levels')
           .update({ current_quantity: newQuantity })
           .eq('id', stockLevelId);
@@ -96,7 +96,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
         if (updateError) throw updateError;
       } else {
         // If no stock level entry exists, create one
-        const { data: newLevel, error: insertError } = await (supabase as any)
+        const { data: newLevel, error: insertError } = await supabase
           .from('stock_levels')
           .insert([{
             ingredient_id: data.ingredient_id,
@@ -112,7 +112,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
       }
 
       // 2. Record the transaction
-      const { error: txError } = await (supabase as any)
+      const { error: txError } = await supabase
         .from('stock_transactions')
         .insert([{
           ingredient_id: data.ingredient_id,

@@ -33,7 +33,7 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
     queryKey: ["customer-insights", restaurantId],
     queryFn: async (): Promise<CustomerInsightsData> => {
       // Fetch real reservation data
-      const { data: reservations, error: resError } = await (supabase as any)
+      const { data: reservations, error: resError } = await supabase
         .from("reservations")
         .select("id, customer_id, reservation_date, reservation_time, party_size, created_at")
         .eq("restaurant_id", restaurantId);
@@ -41,7 +41,7 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
       if (resError) console.error("Reservations error:", resError);
 
       // Fetch real reviews data - use reviews table directly
-      const { data: reviews, error: revError } = await (supabase as any)
+      const { data: reviews, error: revError } = await supabase
         .from("reviews")
         .select("id, rating, created_at")
         .eq("restaurant_id", restaurantId);
@@ -49,7 +49,7 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
       if (revError) console.error("Reviews error:", revError);
       
       // Fetch marketing subscribers
-      const { data: subscribers, error: subError } = await (supabase as any)
+      const { data: subscribers, error: subError } = await supabase
         .from("marketing_subscribers")
         .select("id, subscribed_at")
         .eq("restaurant_id", restaurantId);

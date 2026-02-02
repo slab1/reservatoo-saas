@@ -122,7 +122,7 @@ export const logSecurityEvent = async (
     }
 
     // In production, you could send to error_logs or a dedicated security_logs table
-    await (supabase as any).from('error_logs').insert({
+    await supabase.from('error_logs').insert({
       error_message: `Security Event: ${event}`,
       customer_id: userId,
       error_context: metadata

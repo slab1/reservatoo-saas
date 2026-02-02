@@ -9,7 +9,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
     const { data, error } = await supabase
       .from("reservations")
       .insert({
-        customer_id: reservation.customer_id,
+        user_id: reservation.user_id,
         restaurant_id: reservation.restaurant_id,
         restaurant_location_id: reservation.restaurant_location_id,
         table_id: reservation.table_id,
@@ -43,9 +43,20 @@ export const createReservation = async (reservation: ReservationInput): Promise<
           address,
           city,
           state,
-          zip_code
+          zip_code,
+          phone_number
         ),
-        table:tables!fk_reservations_table (*)
+        table:tables!fk_reservations_table (
+          id,
+          table_number,
+          section
+        ),
+        combination:table_combinations!fk_reservations_combination (
+          id,
+          name,
+          max_party_size,
+          table_ids
+        )
       `)
       .single();
 
@@ -69,7 +80,42 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
         guest_count: updates.guest_count,
       })
       .eq("id", id)
-      .select()
+      .select(`
+        *,
+        user:profiles!fk_reservations_customer_profile (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone_number
+        ),
+        restaurant:restaurants!fk_reservations_restaurant (
+          id,
+          name,
+          image_url,
+          description
+        ),
+        location:restaurant_locations!fk_reservations_location (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code,
+          phone_number
+        ),
+        table:tables!fk_reservations_table (
+          id,
+          table_number,
+          section
+        ),
+        combination:table_combinations!fk_reservations_combination (
+          id,
+          name,
+          max_party_size,
+          table_ids
+        )
+      `)
       .single();
 
     if (error) throw error;
@@ -89,7 +135,42 @@ export const cancelReservation = async (id: string): Promise<Reservation | ApiEr
       .from("reservations")
       .update({ status: "cancelled" })
       .eq("id", id)
-      .select("id, status, updated_at")
+      .select(`
+        *,
+        user:profiles!fk_reservations_customer_profile (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone_number
+        ),
+        restaurant:restaurants!fk_reservations_restaurant (
+          id,
+          name,
+          image_url,
+          description
+        ),
+        location:restaurant_locations!fk_reservations_location (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code,
+          phone_number
+        ),
+        table:tables!fk_reservations_table (
+          id,
+          table_number,
+          section
+        ),
+        combination:table_combinations!fk_reservations_combination (
+          id,
+          name,
+          max_party_size,
+          table_ids
+        )
+      `)
       .single();
 
     if (error) throw error;

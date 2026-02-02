@@ -80,11 +80,16 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
     
     try {
       setIsSubmitting(true);
-      
+
       const reservationData: RecurringReservationInput = {
-        ...(newReservation as RecurringReservationInput),
+        name: newReservation.name || '',
+        email: newReservation.email || '',
+        phone_number: (newReservation as any).phone || '',
+        partySize: newReservation.partySize || 2,
+        dayOfWeek: newReservation.dayOfWeek || 'Friday',
+        time: newReservation.time || '19:00',
         startDate: startDate.toISOString().split('T')[0],
-        endDate: endDate ? endDate.toISOString().split('T')[0] : null,
+        endDate: endDate ? endDate.toISOString().split('T')[0] : undefined,
         restaurantId,
         userId: user.id
       };

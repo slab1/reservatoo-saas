@@ -30,7 +30,7 @@ const partnerFormSchema = z.object({
   email: z.string().email({
     message: "Please enter a valid email address.",
   }),
-  phone: z.string().min(10, {
+  phone_number: z.string().min(10, {
     message: "Please enter a valid phone number.",
   }),
   description: z.string().min(10, {
@@ -49,7 +49,7 @@ export default function Partner() {
     defaultValues: {
       businessName: "",
       email: user?.email || "",
-      phone: "",
+      phone_number: "",
       description: "",
     },
   });
@@ -271,18 +271,18 @@ export default function Partner() {
                 )}
               />
               <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Business Phone</FormLabel>
-                    <FormControl>
-                      <Input placeholder="(123) 456-7890" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  control={form.control}
+                  name="phone_number"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Business Phone</FormLabel>
+                      <FormControl>
+                        <Input placeholder="(555) 123-4567" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               <FormField
                 control={form.control}
                 name="description"

@@ -108,7 +108,7 @@ export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
     queryFn: async () => {
       if (!selectedRestaurantId) return null;
 
-      const { data: stockData, error: stockError } = await (supabase as any)
+      const { data: stockData, error: stockError } = await supabase
         .from('stock_levels')
         .select(`
           *,

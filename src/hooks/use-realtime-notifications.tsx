@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { notificationsApi } from '@/api/notifications';
-import { Notification as DbNotification } from '@/api/types';
+import { Notification as DbNotification, RealtimeNotificationType } from '@/api/types';
 
 // PWA Push Notification Setup
 const setupPushNotifications = async (userId: string) => {
@@ -59,8 +59,6 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
-export type RealtimeNotificationType = 'reservation_confirmed' | 'reservation_cancelled' | 'table_ready' | 'special_offer' | 'review_response' | 'new_booking' | 'reservation_reminder' | 'system_announcement';
-
 export interface RealtimeNotification {
   id: string;
   type: RealtimeNotificationType;
@@ -71,10 +69,22 @@ export interface RealtimeNotification {
   read: boolean;
 }
 
+export interface NotificationPreferences {
+  email_enabled: boolean;
+  sms_enabled: boolean;
+  push_enabled: boolean;
+  booking_confirmations: boolean;
+  reservation_reminders: boolean;
+  special_offers: boolean;
+  system_notifications: boolean;
+  marketing_emails: boolean;
+}
+
 export function useRealtimeNotifications() {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<RealtimeNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const isInitialFetchDone = useRef(false);
 
   // Convert DB notification to UI notification
@@ -88,20 +98,52 @@ export function useRealtimeNotifications() {
     read: n.read
   }), []);
 
-  // Fetch initial notifications
-  const fetchNotifications = useCallback(async () => {
+  // Fetch initial notifications and preferences
+  const fetchInitialData = useCallback(async () => {
     if (!user) return;
     
-    const dbNotifications = await notificationsApi.getUserNotifications(user.id);
+    const [dbNotifications, dbPreferences] = await Promise.all([
+      notificationsApi.getUserNotifications(user.id),
+      notificationsApi.getPreferences(user.id)
+    ]);
+
     const mapped = dbNotifications.map(mapDbToRealtime);
     
     setNotifications(mapped);
     setUnreadCount(mapped.filter(n => !n.read).length);
+    setPreferences(dbPreferences as any);
     isInitialFetchDone.current = true;
   }, [user, mapDbToRealtime]);
 
   const addNotification = useCallback(async (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist = true) => {
     if (!user) return;
+
+    // Check preferences before proceeding
+    const isPushAllowed = preferences?.push_enabled !== false;
+    const isTypeAllowed = (() => {
+      if (!preferences) return true;
+      switch (notification.type) {
+        case 'reservation_confirmed':
+        case 'reservation_cancelled':
+        case 'new_booking':
+          return preferences.booking_confirmations;
+        case 'reservation_reminder':
+        case 'shift_reminder':
+          return preferences.reservation_reminders;
+        case 'staff_assigned':
+        case 'schedule_update':
+        case 'staff_invitation':
+          return preferences.system_notifications;
+        case 'special_offer':
+          return preferences.special_offers;
+        case 'system_announcement':
+          return preferences.system_notifications;
+        default:
+          return true;
+      }
+    })();
+
+    if (!isTypeAllowed) return;
 
     let id = Date.now().toString();
     let timestamp = new Date();
@@ -139,21 +181,23 @@ export function useRealtimeNotifications() {
     
     setUnreadCount(prev => prev + 1);
 
-    // Show toast notification
-    toast.success(notification.title, {
-      description: notification.message,
-      duration: 5000
-    });
-
-    // Browser notification if permission granted and page is hidden
-    if (Notification.permission === 'granted' && document.hidden) {
-      new Notification(notification.title, {
-        body: notification.message,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico'
+    // Show toast notification if enabled
+    if (isPushAllowed) {
+      toast.success(notification.title, {
+        description: notification.message,
+        duration: 5000
       });
+
+      // Browser notification if permission granted and page is hidden
+      if (Notification.permission === 'granted' && document.hidden) {
+        new Notification(notification.title, {
+          body: notification.message,
+          icon: '/favicon.ico',
+          badge: '/favicon.ico'
+        });
+      }
     }
-  }, [user]);
+  }, [user, preferences]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     setNotifications(prev => 
@@ -197,7 +241,7 @@ export function useRealtimeNotifications() {
     if (!user) return;
 
     if (!isInitialFetchDone.current) {
-      fetchNotifications();
+      fetchInitialData();
       setupPushNotifications(user.id);
     }
 
@@ -216,6 +260,33 @@ export function useRealtimeNotifications() {
         },
         (payload) => {
           const newDbNotif = payload.new as DbNotification;
+          
+          // Check preferences for incoming realtime notifications
+          const isTypeAllowed = (() => {
+            if (!preferences) return true;
+            switch (newDbNotif.type) {
+              case 'reservation_confirmed':
+              case 'reservation_cancelled':
+              case 'new_booking':
+                return preferences.booking_confirmations;
+              case 'reservation_reminder':
+              case 'shift_reminder':
+                return preferences.reservation_reminders;
+              case 'staff_assigned':
+              case 'schedule_update':
+              case 'staff_invitation':
+                return preferences.system_notifications;
+              case 'special_offer':
+                return preferences.special_offers;
+              case 'system_announcement':
+                return preferences.system_notifications;
+              default:
+                return true;
+            }
+          })();
+
+          if (!isTypeAllowed) return;
+
           const mapped = mapDbToRealtime(newDbNotif);
           
           setNotifications(prev => {
@@ -224,11 +295,13 @@ export function useRealtimeNotifications() {
           });
           setUnreadCount(prev => prev + 1);
           
-          // Show toast for background-created notifications
-          toast.info(mapped.title, {
-            description: mapped.message,
-            duration: 5000
-          });
+          // Show toast for background-created notifications if enabled
+          if (preferences?.push_enabled !== false) {
+            toast.info(mapped.title, {
+              description: mapped.message,
+              duration: 5000
+            });
+          }
         }
       )
       .subscribe();
@@ -321,22 +394,65 @@ export function useRealtimeNotifications() {
       )
       .subscribe();
 
+    // Subscribe to staff schedule updates
+    const staffScheduleChannel = supabase
+      .channel('staff_schedule_updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'staff_schedules'
+        },
+        async (payload) => {
+          // We need to check if this schedule belongs to the current user
+          // Since payload doesn't have nested staff info, we might need a quick check
+          const { new: newRecord, eventType } = payload;
+          
+          if (eventType === 'INSERT' || eventType === 'UPDATE') {
+            const { data: staff } = await supabase
+              .from('restaurant_staff')
+              .select('user_id')
+              .eq('id', newRecord.staff_id)
+              .single();
+
+            if (staff?.user_id === user.id) {
+              addNotification({
+                type: eventType === 'INSERT' ? 'staff_assigned' : 'schedule_update',
+                title: eventType === 'INSERT' ? 'New Shift Assigned' : 'Shift Updated',
+                message: `You have a ${eventType === 'INSERT' ? 'new' : 'updated'} shift on ${new Date(newRecord.work_date).toLocaleDateString()}.`,
+                data: newRecord
+              });
+            }
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(notificationsChannel);
       supabase.removeChannel(reservationChannel);
       supabase.removeChannel(waitlistChannel);
       supabase.removeChannel(reviewChannel);
+      supabase.removeChannel(staffScheduleChannel);
     };
-  }, [user, addNotification, requestNotificationPermission, fetchNotifications, mapDbToRealtime]);
+  }, [user, addNotification, requestNotificationPermission, fetchInitialData, mapDbToRealtime, preferences]);
 
   return {
     notifications,
     unreadCount,
+    preferences,
     addNotification,
     markAsRead,
     markAllAsRead,
     clearAll,
     requestNotificationPermission,
-    refreshNotifications: fetchNotifications
+    refreshNotifications: fetchInitialData,
+    updatePreferences: (newPrefs: Partial<NotificationPreferences>) => {
+      if (!user) return;
+      notificationsApi.updatePreferences(user.id, newPrefs).then(updated => {
+        if (updated) setPreferences(updated as any);
+      });
+    }
   };
 }

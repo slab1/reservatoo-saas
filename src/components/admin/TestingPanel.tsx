@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { useToast, toast as toastFn } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ShieldCheck, RefreshCw, CreditCard, CheckCircle2, AlertTriangle, UserPlus, Trash2, History } from "lucide-react";
@@ -116,7 +116,7 @@ export const TestingPanel = () => {
       if (planError) throw planError;
       setPlans(planData || []);
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Error fetching data",
         description: error.message,
         variant: "destructive",
@@ -124,7 +124,7 @@ export const TestingPanel = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     fetchData();
@@ -161,7 +161,7 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Partner Updated",
         description: "The subscription details have been updated successfully.",
       });
@@ -169,7 +169,7 @@ export const TestingPanel = () => {
       setIsEditDialogOpen(false);
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Update Failed",
         description: error.message,
         variant: "destructive",
@@ -183,7 +183,7 @@ export const TestingPanel = () => {
     try {
       setUpdating(true);
       if (!newBusinessName || !newEmail || !newPlanId) {
-        toast({
+        toastFn({
           title: "Missing fields",
           description: "Please fill in all required fields for the test partner.",
           variant: "destructive",
@@ -208,7 +208,7 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Test Partner Created",
         description: `Successfully created test partner: ${newBusinessName}`,
       });
@@ -219,7 +219,7 @@ export const TestingPanel = () => {
       setNewPlanId("");
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Creation Failed",
         description: error.message,
         variant: "destructive",
@@ -250,7 +250,7 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: success ? "Payment Simulated" : "Payment Failed Simulated",
         description: success 
           ? "Subscription set to active for 1 month." 
@@ -259,7 +259,7 @@ export const TestingPanel = () => {
       });
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Simulation Failed",
         description: error.message,
         variant: "destructive",
@@ -285,14 +285,14 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Trial Expiry Simulated",
         description: "Trial period set to expired (yesterday).",
         variant: "destructive",
       });
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Simulation Failed",
         description: error.message,
         variant: "destructive",
@@ -316,13 +316,13 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Account Activated",
         description: "Partner is now active and onboarding is complete.",
       });
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Activation Failed",
         description: error.message,
         variant: "destructive",
@@ -344,13 +344,13 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Partner Deleted",
         description: "The partner account has been removed.",
       });
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Delete Failed",
         description: error.message,
         variant: "destructive",
@@ -373,13 +373,13 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
-      toast({
+      toastFn({
         title: "Onboarding Reset",
         description: "Partner onboarding state has been reset to incomplete.",
       });
       fetchData();
     } catch (error: any) {
-      toast({
+      toastFn({
         title: "Reset Failed",
         description: error.message,
         variant: "destructive",

@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,6 +23,7 @@ type SignUpValues = z.infer<typeof signUpSchema>;
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signup } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -102,7 +103,11 @@ export default function SignUp() {
             </Button>
             <div className="text-sm text-center text-muted-foreground">
               Already verified?{" "}
-              <Link to="/login" className="text-primary font-medium hover:underline">
+              <Link 
+                to="/login" 
+                state={{ from: location.state?.from }}
+                className="text-primary font-medium hover:underline"
+              >
                 Log in
               </Link>
             </div>
@@ -223,7 +228,11 @@ export default function SignUp() {
         <CardFooter className="flex flex-col space-y-4">
           <div className="text-sm text-center text-muted-foreground">
             Already have an account?{" "}
-            <Link to="/login" className="text-primary font-medium hover:underline">
+            <Link 
+              to="/login" 
+              state={{ from: location.state?.from }}
+              className="text-primary font-medium hover:underline"
+            >
               Log in
             </Link>
           </div>

@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { SystemStatusIndicator } from "@/components/common/SystemStatusIndicator";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { CalendarDays, Clock, TrendingUp, Users, AlertTriangle, UserCheck } from "lucide-react";
+import { CalendarDays, Clock, TrendingUp, Users, AlertTriangle, UserCheck, AlertCircle } from "lucide-react";
+import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Define a type for the data directly returned from the Supabase 'profiles' table
 type ProfileFromSupabase = Omit<StaffProfile, 'address' | 'reservations'> & {
@@ -41,8 +43,8 @@ async function fetchStaffMetrics(page: number, search: string, roleFilter: Staff
 }> {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
-  // Cast supabase to any to prevent "Type instantiation is excessively deep" which occurs with complex partial selections
-  let query = (supabase as any)
+  // Use direct supabase call with cast to any for table name if needed to prevent "Type instantiation is excessively deep" 
+  let query = supabase
     .from("profiles")
     .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role", { count: 'exact' });
 
@@ -73,10 +75,32 @@ async function fetchStaffMetrics(page: number, search: string, roleFilter: Staff
     .sort((a, b) => new Date(b.hire_date || "").getTime() - new Date(a.hire_date || "").getTime())
     .slice(0, 5);
 
+  // Fetch upcoming schedules
+  const { data: schedulesData } = await supabase
+    .from("staff_schedules")
+    .select(`
+      id,
+      work_date,
+      shift_type:shift_type_id (name, start_time, end_time),
+      staff:staff_id (profiles:user_id (first_name, last_name))
+    `)
+    .gte("work_date", new Date().toISOString().split('T')[0])
+    .order("work_date", { ascending: true })
+    .limit(5);
+
+  const upcomingSchedules = (schedulesData || []).map(schedule => ({
+    id: schedule.id,
+    workDate: schedule.work_date,
+    shiftName: (schedule.shift_type as any)?.name,
+    startTime: (schedule.shift_type as any)?.start_time,
+    endTime: (schedule.shift_type as any)?.end_time,
+    staffName: `${(schedule.staff as any)?.profiles?.first_name || ''} ${(schedule.staff as any)?.profiles?.last_name || ''}`.trim() || 'Unknown Staff'
+  }));
+
   return {
     staff: staff,
     recentHires: recentHires,
-    upcomingSchedules: [],
+    upcomingSchedules: upcomingSchedules,
     performanceMetrics: {
       totalStaff: count || 0, // Use count from Supabase for total staff
       activeStaff: staff.filter(s => s.employment_status === 'active').length || 0,
@@ -145,6 +169,8 @@ export default function StaffDashboard() {
   const [page, setPage] = React.useState(1);
   const [search, setSearch] = React.useState("");
   const [roleFilter, setRoleFilter] = React.useState<StaffRole | "all">("all");
+  const { subscription: partnerSubscription, loading: isSubscriptionLoading } = usePartnerSubscription();
+  
   const {
     data,
     isLoading,
@@ -155,7 +181,7 @@ export default function StaffDashboard() {
     queryFn: () => fetchStaffMetrics(page, search, roleFilter),
   });
 
-  if (isLoading) {
+  if (isLoading || isSubscriptionLoading) {
     return (
       <div className="container mx-auto p-6" aria-busy="true" aria-live="polite">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -188,7 +214,31 @@ export default function StaffDashboard() {
   }
 
 
-  const { staff, recentHires, performanceMetrics, totalCount } = data!;
+  const { staff, recentHires, upcomingSchedules, performanceMetrics, totalCount } = data!;
+
+  const maxStaff = partnerSubscription?.maxStaff;
+  const isLimitReached = maxStaff !== null && performanceMetrics.totalStaff >= (maxStaff || 0);
+  const hasStaffManagement = partnerSubscription?.features?.includes('staff_management');
+
+  if (!hasStaffManagement && !isSubscriptionLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Feature not available</AlertTitle>
+          <AlertDescription>
+            Staff management is a Premium feature. Your current plan ({partnerSubscription?.planName}) does not include this feature. 
+            Please upgrade to access staff scheduling, performance metrics, and advanced management tools.
+          </AlertDescription>
+        </Alert>
+        <div className="mt-6 flex justify-center">
+          <Button asChild>
+            <Link to="/pricing">Upgrade Plan</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const statusCounts = {
     active: staff.filter(s => s.employment_status === 'active').length,
@@ -205,6 +255,20 @@ export default function StaffDashboard() {
           <p className="text-muted-foreground">Monitor staff performance, schedules, and analytics</p>
         </div>
         <div className="flex gap-2 items-center">
+          {maxStaff !== undefined && (
+            <Card className="px-4 py-2 flex flex-col gap-1 min-w-[150px] mr-2">
+              <div className="flex justify-between text-xs font-medium">
+                <span className="text-muted-foreground">Plan Limit</span>
+                <span className={isLimitReached ? "text-destructive" : "text-primary"}>
+                  {performanceMetrics.totalStaff} / {maxStaff || "∞"}
+                </span>
+              </div>
+              <Progress 
+                value={maxStaff ? (performanceMetrics.totalStaff / maxStaff) * 100 : 0} 
+                className={`h-1.5 ${isLimitReached ? "bg-destructive/20" : ""}`}
+              />
+            </Card>
+          )}
           <SystemStatusIndicator />
           <Button asChild variant="outline" aria-label="Go to staff management">
             <Link to="/staff">
@@ -212,7 +276,7 @@ export default function StaffDashboard() {
               Manage Staff
             </Link>
           </Button>
-          <Button asChild aria-label="View staff schedule">
+          <Button asChild aria-label="View staff schedule" disabled={isLimitReached}>
             <Link to="/staff/schedule">
               <CalendarDays className="h-4 w-4 mr-2" />
               View Schedule
@@ -220,6 +284,17 @@ export default function StaffDashboard() {
           </Button>
         </div>
       </div>
+
+      {isLimitReached && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Staff limit reached</AlertTitle>
+          <AlertDescription>
+            Your current plan ({partnerSubscription?.planName}) allows up to {partnerSubscription?.maxStaff} staff members. 
+            You cannot add or schedule more staff until you upgrade your plan.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Search and Filter */}
 
@@ -325,6 +400,40 @@ export default function StaffDashboard() {
             </p>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold tracking-tight">Upcoming Schedules</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {(upcomingSchedules as any[]).map((schedule) => (
+            <Card key={schedule.id}>
+              <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg">{schedule.staffName}</CardTitle>
+                    <Badge variant="outline" className="mt-1">
+                      {schedule.shiftName}
+                    </Badge>
+                  </div>
+                  <Badge variant="secondary">
+                    {new Date(schedule.workDate).toLocaleDateString()}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground mt-2">
+                  <Clock className="h-3 w-3 inline mr-1" />
+                  {schedule.startTime} - {schedule.endTime}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+          {upcomingSchedules.length === 0 && (
+            <div className="col-span-full text-center text-muted-foreground py-8 border rounded-lg border-dashed">
+              No upcoming schedules found for the next few days.
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4">

@@ -57,9 +57,6 @@ export function DatabaseManager() {
     if (health) {
       if (!health.connection || !health.exec_sql || !health.tables) {
         setActiveTab('setup');
-      } else if (activeTab === 'setup') {
-        // If everything is fine and we were on setup, maybe stay there or move to schema
-        // Let's stay there for now so they see the "Success" state
       }
     }
   }, [health]);

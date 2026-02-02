@@ -79,13 +79,13 @@ export const validateLocationData = (location: RestaurantLocation): ValidationRe
   }
 
   // Phone validation
-  if (location.phone) {
+  if (location.phone_number) {
     const phoneRegex = /^\+?[\d\s-()]{10,}$/;
-    if (!phoneRegex.test(location.phone)) {
-      issues.push({ field: 'phone', message: 'Invalid phone number format', severity: 'warning', type: 'format' });
+    if (!phoneRegex.test(location.phone_number)) {
+      issues.push({ field: 'phone_number', message: 'Invalid phone number format', severity: 'warning', type: 'format' });
     }
   } else {
-    issues.push({ field: 'phone', message: 'Contact phone is missing', severity: 'warning', type: 'missing' });
+    issues.push({ field: 'phone_number', message: 'Contact phone is missing', severity: 'warning', type: 'missing' });
   }
 
   // Email validation

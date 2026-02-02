@@ -57,15 +57,37 @@ export const getReservationsByRestaurantId = async (restaurantId: string): Promi
       .from("reservations")
       .select(`
         *,
+        user:profiles!fk_reservations_customer_profile (
+          id,
+          first_name,
+          last_name,
+          email,
+          phone_number
+        ),
         restaurant:restaurants!fk_reservations_restaurant (
           id,
           name,
           image_url
         ),
+        location:restaurant_locations!fk_reservations_location (
+          id,
+          location_name,
+          address,
+          city,
+          state,
+          zip_code,
+          phone_number
+        ),
         table:tables!fk_reservations_table (
           id,
           table_number,
           section
+        ),
+        combination:table_combinations!fk_reservations_combination (
+          id,
+          name,
+          max_party_size,
+          table_ids
         )
       `)
       .eq("restaurant_id", restaurantId)
@@ -164,7 +186,8 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
           address,
           city,
           state,
-          zip_code
+          zip_code,
+          phone_number
         ),
         table:tables!fk_reservations_table (*)
       `)

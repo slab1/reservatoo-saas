@@ -176,7 +176,7 @@ export function LocationsTable() {
                     <TableCell>{displayAddress}</TableCell>
                     <TableCell className="hidden sm:table-cell">{displayCity}</TableCell>
                     <TableCell className="hidden lg:table-cell">{displayState}</TableCell>
-                    <TableCell className="hidden md:table-cell">{location.phone}</TableCell>
+                    <TableCell className="hidden md:table-cell">{location.phone_number}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(location)}>
