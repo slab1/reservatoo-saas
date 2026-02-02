@@ -25,7 +25,8 @@
     "docker:supabase:stop": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli stop",
     "docker:supabase:db:reset": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli db reset",
     "docker:supabase:db:push": "docker run --rm -v ${PWD}:/workspace -w /workspace supabase/cli db push",
-    "seed": "npx tsx scripts/seed-cli.ts"
+    "seed": "npx tsx scripts/seed-cli.ts",
+    "scripts:cleanup": "node scripts/final_cleanup.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

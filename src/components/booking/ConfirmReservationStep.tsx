@@ -2,15 +2,16 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
-import { Table } from '@/api/table';
+import { Table } from '@/api/types';
 import { Calendar, Clock, Users, Utensils, MessageSquare, CreditCard, MapPin } from 'lucide-react';
+import { GroupedCombination } from './MultistepBookingForm.types';
 
 interface ConfirmReservationStepProps {
   date: Date | undefined;
   time: string;
   guests: string;
   availableTables: Table[];
-  availableCombinations?: any[];
+  availableCombinations?: GroupedCombination[];
   selectedTable: string | null;
   selectedCombinationId?: string | null;
   specialRequests: string;

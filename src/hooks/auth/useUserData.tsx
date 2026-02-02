@@ -3,6 +3,7 @@ import { profileApi } from '@/api/profile';
 import { userRoleApi } from '@/api/userRole';
 import { UserType } from './types';
 import { UserRole } from '@/api/types';
+import { User } from '@supabase/supabase-js';
 
 // Map database role values to standardized UserRole types
 const mapRoleToUserRole = (dbRole: string | null | undefined): UserRole => {
@@ -39,7 +40,7 @@ export const useUserData = () => {
   const isMounted = useRef(true);
 
   // Helper to determine if we should be loading user data based on session
-  const shouldLoadData = (authUser: any) => {
+  const shouldLoadData = (authUser: User | null) => {
     return !!authUser && !user;
   };
 
@@ -50,7 +51,7 @@ export const useUserData = () => {
     };
   }, [isUserDataLoading, user]);
 
-  const setupUserData = useCallback(async (authUser: any) => {
+  const setupUserData = useCallback(async (authUser: User | null) => {
     if (!authUser) {
       console.log('useUserData: No auth user, clearing data');
       if (isMounted.current) {
@@ -94,9 +95,10 @@ export const useUserData = () => {
         roleSource = 'api_success';
         if (typeof roleData.value === 'string') {
           rawRole = roleData.value;
-        } else if (typeof roleData.value === 'object') {
+        } else if (typeof roleData.value === 'object' && roleData.value !== null) {
           // Some APIs return the whole object, some just the role string
-          rawRole = (roleData.value as any).role || (roleData.value as any).role_id || 'customer';
+          const roleValue = roleData.value as { role?: string; role_id?: string };
+          rawRole = roleValue.role || roleValue.role_id || 'customer';
           console.log('useUserData: Extracted role from object:', rawRole, roleData.value);
         }
       } else if (roleData.status === 'rejected') {

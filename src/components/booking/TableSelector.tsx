@@ -12,9 +12,12 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
+import { Table } from '@/api/types';
+import { GroupedCombination } from './MultistepBookingForm.types';
+
 interface TableSelectorProps {
-  availableTables: any[];
-  availableCombinations?: any[];
+  availableTables: Table[];
+  availableCombinations?: GroupedCombination[];
   selectedTable: string | null;
   selectedCombinationId?: string | null;
   setSelectedTable: (tableId: string | null) => void;

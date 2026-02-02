@@ -125,10 +125,10 @@ export interface Notification {
   id: string;
   user_id: string;
   customer_id?: string;
-  type: string;
+  type: RealtimeNotificationType;
   title: string;
   message: string;
-  data?: any;
+  data?: Record<string, any>;
   read: boolean;
   read_at?: string;
   created_at: string;

@@ -8,10 +8,11 @@ import { TableSelector } from './TableSelector';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GroupedCombination } from './MultistepBookingForm.types';
 
 interface TableSelectionStepProps {
   availableTables: Table[];
-  availableCombinations?: any[];
+  availableCombinations?: GroupedCombination[];
   selectedTable: string | null;
   selectedCombinationId?: string | null;
   setSelectedTable: (tableId: string | null) => void;

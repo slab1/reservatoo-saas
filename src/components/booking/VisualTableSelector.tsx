@@ -3,12 +3,10 @@ import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-interface Table {
-  id: string;
-  table_number: string;
-  capacity: number;
-  section?: string;
-  is_available: boolean;
+import { Table } from '@/api/types';
+import { GroupedCombination } from './MultistepBookingForm.types';
+
+interface VisualTable extends Table {
   x?: number;
   y?: number;
 }
@@ -38,7 +36,7 @@ const SECTIONS = {
 
 interface VisualTableSelectorProps {
   availableTables: Table[];
-  availableCombinations?: any[];
+  availableCombinations?: GroupedCombination[];
   selectedTable: string | null;
   selectedCombinationId?: string | null;
   onSelectTable: (tableId: string) => void;
@@ -55,16 +53,18 @@ export function VisualTableSelector({
   onSelectCombination,
   className
 }: VisualTableSelectorProps) {
+  const [activeSection, setActiveSection] = useState<string>('all');
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
 
-  // Assign positions to tables
-  const tables = useMemo(() => {
+  // Enrich tables with positions and sections
+  const enrichedTables = useMemo(() => {
     return (availableTables || [])
       .filter(table => table && table.id)
       .map(table => {
+        const visualTable = table as VisualTable;
         // Ensure tableId is a string and handle potential missing values
-        const tableId = String(table.id || '');
-        const tableNum = String(table.table_number || '0');
+        const tableId = String(visualTable.id || '');
+        const tableNum = String(visualTable.table_number || '0');
         
         // Use predefined positions or default to semi-random positions within bounds
         // Use a seed-based approach to avoid re-randomizing on every render
@@ -82,14 +82,13 @@ export function VisualTableSelector({
           position = { x, y };
         }
 
-        return {
-          ...table,
-          table_number: tableNum,
-          x: position.x,
-          y: position.y
-        };
+        visualTable.x = position.x;
+        visualTable.y = position.y;
+        return visualTable;
       });
   }, [availableTables]);
+
+  const tables = enrichedTables;
 
   // Set initial section if we have tables
   useEffect(() => {

@@ -1,11 +1,12 @@
 import { createContext, ReactNode } from 'react';
 import { UserType } from '../hooks/auth/types';
+import { Session } from '@supabase/supabase-js';
 
 export interface AuthContextType {
   user: UserType | null;
   setUser: (user: UserType | null) => void;
-  session: any;
-  setSession: (session: any) => void;
+  session: Session | null;
+  setSession: (session: Session | null) => void;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;

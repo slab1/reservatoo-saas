@@ -7,7 +7,7 @@ import { DateTimeStep } from './DateTimeStep';
 import { PartyDetailsStep } from './PartyDetailsStep';
 import { TableSelectionStep } from './TableSelectionStep';
 import { ConfirmReservationStep } from './ConfirmReservationStep';
-import { Table, Restaurant } from '@/api/types';
+import { Table, Restaurant, TableCombination } from '@/api/types';
 import { useAuth } from '@/hooks/use-auth';
 import { tableApi } from '@/api/table';
 import { reservationApi } from '@/api/reservation';
@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StripePaymentForm } from '../payment/StripePaymentForm';
+import { BookingState, GroupedCombination, AvailableTableResponse } from './MultistepBookingForm.types';
 
 interface MultistepBookingFormProps {
   locationId: string;
@@ -25,6 +26,32 @@ interface MultistepBookingFormProps {
   className?: string;
 }
 
+const processTablesAndCombinations = (tables: AvailableTableResponse[]) => {
+  const processedTables = tables.filter(t => !t.combination_id);
+  const combinations = tables.filter(t => t.combination_id);
+  
+  const groupedCombinations = combinations.reduce((acc, curr) => {
+    if (curr.combination_id) {
+      if (!acc[curr.combination_id]) {
+        acc[curr.combination_id] = {
+          id: curr.combination_id,
+          capacity: curr.capacity,
+          is_combination: true,
+          table_ids: [],
+          is_preferred: curr.is_preferred
+        };
+      }
+      acc[curr.combination_id].table_ids.push(curr.id);
+    }
+    return acc;
+  }, {} as Record<string, GroupedCombination>);
+  
+  return {
+    processedTables,
+    finalCombinations: Object.values(groupedCombinations)
+  };
+};
+
 const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restaurant, className }: MultistepBookingFormProps) => {
   const [step, setStep] = useState(1);
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -32,8 +59,8 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   const [guests, setGuests] = useState<string>('2');
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [availableTables, setAvailableTables] = useState<any[]>([]);
-  const [availableCombinations, setAvailableCombinations] = useState<any[]>([]);
+  const [availableTables, setAvailableTables] = useState<Table[]>([]);
+  const [availableCombinations, setAvailableCombinations] = useState<GroupedCombination[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [selectedCombinationId, setSelectedCombinationId] = useState<string | null>(null);
   const [reservationId, setReservationId] = useState<string | null>(null);
@@ -43,7 +70,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
 
   const handleSignInRedirect = () => {
     // Save current state to sessionStorage
-    const stateToSave = {
+    const stateToSave: BookingState = {
       step,
       date: date?.toISOString(),
       time,
@@ -146,32 +173,13 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         return;
       }
       
-      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount);
+      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount) as AvailableTableResponse[];
       
       if (!Array.isArray(tables)) {
         throw new Error('Invalid response from server');
       }
       
-      // Process tables and combinations
-      const processedTables = tables.filter(t => !t.combination_id);
-      const combinations = tables.filter(t => t.combination_id);
-      
-      // Group combinations by ID
-      const groupedCombinations = combinations.reduce((acc, curr) => {
-        if (!acc[curr.combination_id]) {
-          acc[curr.combination_id] = {
-            id: curr.combination_id,
-            capacity: curr.capacity,
-            is_combination: true,
-            table_ids: [],
-            is_preferred: curr.is_preferred
-          };
-        }
-        acc[curr.combination_id].table_ids.push(curr.id);
-        return acc;
-      }, {} as Record<string, any>);
-      
-      const finalCombinations = Object.values(groupedCombinations);
+      const { processedTables, finalCombinations } = processTablesAndCombinations(tables);
       
       setAvailableTables(processedTables);
       setAvailableCombinations(finalCombinations);
@@ -215,7 +223,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     const savedState = sessionStorage.getItem(`booking_state_${restaurantId}`);
     if (savedState) {
       try {
-        const state = JSON.parse(savedState);
+        const state: BookingState = JSON.parse(savedState);
         setStep(state.step);
         if (state.date) setDate(new Date(state.date));
         setTime(state.time);
@@ -262,7 +270,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       // 1. Re-verify availability one last time before creating reservation
       const formattedDate = format(date, 'yyyy-MM-dd');
       const guestCount = parseInt(guests);
-      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount);
+      const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount) as AvailableTableResponse[];
       
       if (!Array.isArray(tables)) {
         throw new Error('Failed to verify availability');
@@ -278,24 +286,10 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (!isStillAvailable) {
         toast.error('The selected table is no longer available. Please choose another table or time.');
         // Refresh available tables/combinations
-        const processedTables = tables.filter(t => !t.combination_id);
-        const combinations = tables.filter(t => t.combination_id);
-        const groupedCombinations = combinations.reduce((acc, curr) => {
-          if (!acc[curr.combination_id]) {
-            acc[curr.combination_id] = {
-              id: curr.combination_id,
-              capacity: curr.capacity,
-              is_combination: true,
-              table_ids: [],
-              is_preferred: curr.is_preferred
-            };
-          }
-          acc[curr.combination_id].table_ids.push(curr.id);
-          return acc;
-        }, {} as Record<string, any>);
+        const { processedTables, finalCombinations } = processTablesAndCombinations(tables);
         
         setAvailableTables(processedTables);
-        setAvailableCombinations(Object.values(groupedCombinations));
+        setAvailableCombinations(finalCombinations);
         setStep(3);
         return;
       }

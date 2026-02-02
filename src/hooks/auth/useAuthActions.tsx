@@ -29,7 +29,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       }
 
       console.log('Login successful for user:', data.user?.id);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Login process error:', error);
       throw error;
     }
@@ -68,7 +68,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       if (data.user && !data.session) {
         console.log('User created, verification email sent to:', email);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Signup process error:', error);
       throw error;
     }
@@ -86,7 +86,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       console.log('Logout successful');
       setUser(null);
       toast.success('Logged out successfully');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Logout process error:', error);
       toast.error('Error logging out. Please try again.');
     }
@@ -117,9 +117,10 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       }
       
       console.log('Password reset email sent successfully to:', email);
-    } catch (error: any) {
+      toast.success('Password reset email sent. Please check your inbox.');
+    } catch (error) {
       console.error('Password reset process error:', error);
-      throw error;
+      toast.error('Error sending reset email. Please try again.');
     }
   }, []);
 
@@ -150,7 +151,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     }
   }, [user?.id]);
 
-  const updateUserProfile = useCallback(async (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => {
+  const updateProfile = useCallback(async (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => {
     try {
       if (!user) {
         throw new Error('No user logged in');
@@ -186,7 +187,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         avatar_url: profile.avatar_url || '',
         created_at: '',
         updated_at: ''
-      });
+      } as any);
 
       setUser({
         ...user,
@@ -196,10 +197,9 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
 
       console.log('Profile updated successfully for user:', user.id);
       toast.success('Profile updated successfully!');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Profile update process error:', error);
       toast.error('Error updating profile. Please try again.');
-      throw error;
     }
   }, [user, setUser]);
 
@@ -209,6 +209,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     logout,
     resetPassword,
     updatePassword,
-    updateUserProfile
+    updateProfile
   };
 };

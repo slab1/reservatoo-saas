@@ -326,18 +326,18 @@ export default function StaffDashboard() {
           averagePartySize: Number(averagePartySize.toFixed(1)),
           popularTimes
         },
-        todaysReservations: (todayDetailed || []).map((res: any) => {
-          const assignedStaff = allStaff?.find((s: any) => s.user_id === res.staff_id);
+        todaysReservations: (todayDetailed || []).map((res) => {
+          const assignedStaff = allStaff?.find((s) => s.user_id === res.staff_id);
           return {
             ...res,
-            customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest',
-            table_number: res.tables?.table_number,
-            staff_name: assignedStaff ? `${assignedStaff.profiles?.first_name} ${assignedStaff.profiles?.last_name}` : undefined
+            customer_name: res.profiles ? `${(res.profiles as any).first_name || ''} ${(res.profiles as any).last_name || ''}`.trim() || 'Guest' : 'Guest',
+            table_number: (res.tables as any)?.table_number,
+            staff_name: assignedStaff ? `${(assignedStaff.profiles as any)?.first_name} ${(assignedStaff.profiles as any)?.last_name}` : undefined
           };
         }),
-        upcomingReservations: (upcomingRes || []).map((res: any) => ({
+        upcomingReservations: (upcomingRes || []).map((res) => ({
           ...res,
-          customer_name: res.profiles ? `${res.profiles.first_name || ''} ${res.profiles.last_name || ''}`.trim() || 'Guest' : 'Guest'
+          customer_name: res.profiles ? `${(res.profiles as any).first_name || ''} ${(res.profiles as any).last_name || ''}`.trim() || 'Guest' : 'Guest'
         }))
       };
     },

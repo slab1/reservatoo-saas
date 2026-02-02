@@ -1,11 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
-import { RealtimeNotificationType } from '@/api/types';
+import { RealtimeNotificationType, Reservation } from '@/api/types';
 
 // Email/SMS notification service
 export class NotificationService {
 
   // Send reservation related email (confirmation, cancellation, etc.)
-  static async sendReservationEmail(reservationData: any, userEmail: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
+  static async sendReservationEmail(reservationData: Reservation, userEmail: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
     try {
       // Check user preferences for email
       const { data: preferences } = await supabase
@@ -67,7 +67,7 @@ export class NotificationService {
   }
 
   // Send reservation related SMS
-  static async sendReservationSMS(reservationData: any, userPhone: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
+  static async sendReservationSMS(reservationData: Reservation, userPhone: string, restaurantName: string, type: 'confirmed' | 'cancelled' | 'updated' = 'confirmed') {
     try {
       // Check user preferences for SMS
       const { data: preferences } = await supabase
@@ -114,8 +114,8 @@ export class NotificationService {
     }
   }
 
-  // Send push notification via service worker
-  static async sendPushNotification(userId: string, title: string, body: string, data?: any) {
+  // Send push notification via Supabase Realtime/Edge Function
+  static async sendPushNotification(userId: string, title: string, body: string, data?: Record<string, any>) {
     try {
       // Check user preferences for push
       const { data: preferences } = await supabase
@@ -181,7 +181,7 @@ export class NotificationService {
   }
 
   // Send admin notification for new booking
-  static async notifyAdminsOfNewBooking(reservationData: any, restaurantName: string) {
+  static async notifyAdminsOfNewBooking(reservationData: Reservation, restaurantName: string) {
     try {
       // Get all admin users from user_roles table joined with profiles
       const { data: adminRoles, error } = await supabase
@@ -320,8 +320,8 @@ export class NotificationService {
     }
   }
 
-  // Comprehensive notification dispatch for new bookings
-  static async sendBookingNotifications(reservationData: any, restaurantName: string) {
+  // Send booking notifications to customer and admins
+  static async sendBookingNotifications(reservationData: Reservation, restaurantName: string) {
     try {
       // Get user profile for contact info
       const { data: userProfile } = await supabase
