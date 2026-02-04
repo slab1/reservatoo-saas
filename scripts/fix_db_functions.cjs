@@ -115,7 +115,7 @@ async function fixFunctions() {
                 IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename = 'notifications') THEN
                     INSERT INTO public.notifications (user_id, type, title, message, data)
                     VALUES (
-                        NEW.customer_id,
+                        NEW.user_id,
                         'booking_confirmation',
                         'Booking Confirmed',
                         'Your booking has been automatically confirmed',

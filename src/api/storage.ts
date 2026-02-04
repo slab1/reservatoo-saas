@@ -12,18 +12,35 @@ export const storageApi = {
     options: { upsert?: boolean } = { upsert: true }
   ) => {
     try {
+      // Ensure path is unique by adding a timestamp if it's a general path
+      const uniquePath = path.includes('.') ? path : `${path}/${Date.now()}`;
+      
       const { data, error } = await supabase.storage
         .from(bucket)
-        .upload(path, file, options);
+        .upload(uniquePath, file, options);
 
       if (error) {
+        // If it's a "Duplicate" error and we're not using upsert, or even if we are
+        if (error.message?.includes('Duplicate')) {
+          const { data: retryData, error: retryError } = await supabase.storage
+            .from(bucket)
+            .upload(`${uniquePath}-${Date.now()}`, file, options);
+          
+          if (retryError) throw retryError;
+          
+          const { data: { publicUrl } } = supabase.storage
+            .from(bucket)
+            .getPublicUrl(`${uniquePath}-${Date.now()}`);
+            
+          return { data: retryData, publicUrl };
+        }
         handleApiError(error, { showToast: false });
         throw error;
       }
 
       const { data: { publicUrl } } = supabase.storage
         .from(bucket)
-        .getPublicUrl(path);
+        .getPublicUrl(uniquePath);
 
       return { data, publicUrl };
     } catch (error) {

@@ -52,9 +52,9 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
         status: "waiting" as const
       };
       
-      // Only add customer_id if user is authenticated
+      // Only add user_id if user is authenticated
       if (user) {
-        waitlistEntry.customer_id = user.id;
+        waitlistEntry.user_id = user.id;
       }
       
       const result = await waitlistApi.create(waitlistEntry);

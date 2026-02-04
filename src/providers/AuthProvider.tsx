@@ -39,7 +39,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser,
         session,
         setSession,
-        ...authActions,
+        login: authActions.login,
+        signup: authActions.signup,
+        logout: authActions.logout,
+        resetPassword: authActions.resetPassword,
+        updatePassword: authActions.updatePassword,
+        updateUserProfile: authActions.updateUserProfile,
         isLoading,
         isUserDataLoading
       }}

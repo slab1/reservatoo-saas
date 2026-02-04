@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { BarChart3, TrendingUp, Calendar, DollarSign, Users, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMemoryOptimizer } from "@/utils/memory-optimizer";
 
 interface EnhancedAnalyticsProps {
   restaurantId?: string;
@@ -53,6 +54,17 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 export function EnhancedAnalytics({ restaurantId }: EnhancedAnalyticsProps) {
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
   const [chartView, setChartView] = useState<'revenue' | 'reservations' | 'combined'>('combined');
+  const { scheduleCleanup } = useMemoryOptimizer();
+
+  useEffect(() => {
+    // Schedule cleanup when component mounts to ensure a clean state
+    scheduleCleanup();
+
+    // Schedule cleanup on unmount
+    return () => {
+      scheduleCleanup();
+    };
+  }, [scheduleCleanup]);
   
   return (
     <Card className="w-full">

@@ -128,7 +128,6 @@ export function AppearanceSettingsForm({ restaurantId }: AppearanceSettingsFormP
               <div className="flex gap-2">
                 <Input
                   id="accentColor"
-                  type="color"
                   className="w-12 h-10 p-1"
                   value={theme.accentColor}
                   onChange={(e) => setTheme({ ...theme, accentColor: e.target.value })}

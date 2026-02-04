@@ -3,6 +3,7 @@ import { handleApiError } from "./utils";
 import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
 import { toast } from "sonner";
 import { errorTracker } from "@/utils/error-tracking";
+import { NotificationService } from "@/services/notification-service";
 
 // Export these types for use in components - using export type for isolation mode
 export type { LoyaltyReward, LoyaltyTransaction }; 
@@ -48,6 +49,7 @@ export const loyaltyApi = {
         .insert({
           user_id: userId,
           points: 0,
+          lifetime_points: 0,
           tier: "Bronze"
         })
         .select()
@@ -112,11 +114,12 @@ export const loyaltyApi = {
         throw new Error("User points not found");
       }
       
-      // Start a transaction
+      // Update points and lifetime points
       const { error: pointsError } = await supabase
         .from('loyalty_points')
         .update({
           points: currentPoints.points + points,
+          lifetime_points: (currentPoints.lifetime_points || 0) + points,
           updated_at: new Date().toISOString()
         })
         .eq("user_id", userId);
@@ -140,6 +143,9 @@ export const loyaltyApi = {
       // Check if user should be upgraded to a new tier
       await loyaltyApi.checkAndUpdateTier(userId);
       
+      // Trigger notification for points earned
+      await NotificationService.notifyLoyaltyPointsEarned(userId, points, reason);
+      
       toast.success(`Added ${points} loyalty points!`);
       return true;
     } catch (error) {
@@ -158,13 +164,14 @@ export const loyaltyApi = {
       if (!points) return false;
       
       let newTier = points.tier;
+      const tierBasis = points.lifetime_points || points.points;
       
-      // Update tier based on points
-      if (points.points >= 1000) {
+      // Update tier based on lifetime points
+      if (tierBasis >= 1000) {
         newTier = "Platinum";
-      } else if (points.points >= 500) {
+      } else if (tierBasis >= 500) {
         newTier = "Gold";
-      } else if (points.points >= 200) {
+      } else if (tierBasis >= 200) {
         newTier = "Silver";
       } else {
         newTier = "Bronze";
@@ -181,6 +188,9 @@ export const loyaltyApi = {
           .eq("user_id", userId);
         
         if (error) throw error;
+        
+        // Trigger notification for tier upgrade
+        await NotificationService.notifyLoyaltyTierUpgraded(userId, newTier);
         
         if (newTier !== "Bronze") {
           toast.success(`Congratulations! You've been upgraded to ${newTier} tier!`);
@@ -221,80 +231,37 @@ export const loyaltyApi = {
   },
 
   /**
-   * Redeem a reward
+   * Redeem a loyalty reward
    */
   redeemReward: async (userId: string, rewardId: string): Promise<{ success: boolean; newPointsBalance?: number }> => {
     try {
-      // Get the reward details first
-      const { data: reward, error: rewardError } = await supabase
-        .from('loyalty_rewards')
-        .select("*")
-        .eq("id", rewardId)
-        .single();
+      // Use the atomic RPC function for reward redemption
+      const { data, error } = await supabase.rpc('redeem_loyalty_reward', {
+        p_user_id: userId,
+        p_reward_id: rewardId
+      });
       
-      if (rewardError) throw rewardError;
+      if (error) throw error;
       
-      // Get the user's current points
-      const userPoints = await loyaltyApi.getUserPoints(userId);
+      const result = data as { success: boolean; message: string; new_points_balance?: number };
       
-      if (!userPoints) {
-        throw new Error("User points not found");
-      }
-      
-      const typedReward = reward as LoyaltyReward;
-      
-      // Check if user has enough points
-      if (userPoints.points < typedReward.points_required) {
-        toast.error("You don't have enough points for this reward");
+      if (!result.success) {
+        toast.error(result.message);
         return { success: false };
       }
       
-      // Start a transaction to deduct points
-      const newPointsBalance = userPoints.points - typedReward.points_required;
-      const { error: pointsError } = await supabase
-        .from('loyalty_points')
-        .update({
-          points: newPointsBalance,
-          updated_at: new Date().toISOString()
-        })
-        .eq("user_id", userId);
-      
-      if (pointsError) throw pointsError;
-      
-      // Record the redemption
-      const { error: redemptionError } = await supabase
-        .from('loyalty_redemptions')
-        .insert({
-          user_id: userId,
-          reward_id: rewardId,
-          points_used: typedReward.points_required
-        });
-      
-      if (redemptionError) throw redemptionError;
-      
-      // Log the transaction
-      const { error: transactionError } = await supabase
-        .from('loyalty_points_transactions')
-        .insert({
-          user_id: userId,
-          points: -typedReward.points_required,
-          description: `Redeemed reward: ${typedReward.name}`,
-          restaurant_id: null,
-          program_id: null,
-          transaction_type: 'debit'
-        });
-      
-      if (transactionError) throw transactionError;
-      
-      toast.success(`You've redeemed ${typedReward.name}!`);
-      return { success: true, newPointsBalance };
+      toast.success(result.message);
+      return { 
+        success: true, 
+        newPointsBalance: result.new_points_balance 
+      };
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'redeem_reward',
         userId,
         rewardId
       });
-      toast.error("Failed to redeem reward");
+      handleApiError(error);
       return { success: false };
     }
   },

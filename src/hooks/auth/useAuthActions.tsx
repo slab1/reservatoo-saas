@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { profileApi } from '@/api/profile';
-import { UserType } from './types';
+import { UserType, BaseUser } from './types';
 
 export const useAuthActions = (user: UserType, setUser: (user: UserType) => void) => {
   const login = useCallback(async (email: string, password: string) => {
@@ -151,7 +151,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     }
   }, [user?.id]);
 
-  const updateProfile = useCallback(async (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => {
+  const updateUserProfile = useCallback(async (profile: Partial<BaseUser>) => {
     try {
       if (!user) {
         throw new Error('No user logged in');
@@ -209,6 +209,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     logout,
     resetPassword,
     updatePassword,
-    updateProfile
+    updateUserProfile
   };
 };

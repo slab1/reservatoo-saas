@@ -10,27 +10,28 @@ interface LoyaltyPointsDisplayProps {
 
 export function LoyaltyPointsDisplay({ loyaltyData }: LoyaltyPointsDisplayProps) {
   const points = loyaltyData?.points || 0;
+  const lifetimePoints = loyaltyData?.lifetime_points || points;
   
-  // Determine next tier and progress
+  // Determine next tier and progress based on lifetime points
   let nextTier = "";
   let nextTierPoints = 0;
   let progress = 0;
   
-  if (points < 200) {
+  if (lifetimePoints < 200) {
     nextTier = "Silver";
     nextTierPoints = 200;
-    progress = (points / 200) * 100;
-  } else if (points < 500) {
+    progress = (lifetimePoints / 200) * 100;
+  } else if (lifetimePoints < 500) {
     nextTier = "Gold";
     nextTierPoints = 500;
-    progress = ((points - 200) / 300) * 100;
-  } else if (points < 1000) {
+    progress = ((lifetimePoints - 200) / 300) * 100;
+  } else if (lifetimePoints < 1000) {
     nextTier = "Platinum";
     nextTierPoints = 1000;
-    progress = ((points - 500) / 500) * 100;
+    progress = ((lifetimePoints - 500) / 500) * 100;
   } else {
     nextTier = "Platinum";
-    nextTierPoints = points;
+    nextTierPoints = lifetimePoints;
     progress = 100;
   }
   
@@ -53,6 +54,11 @@ export function LoyaltyPointsDisplay({ loyaltyData }: LoyaltyPointsDisplayProps)
               <p className="text-sm text-muted-foreground">
                 Current tier: {loyaltyData?.tier || "Bronze"}
               </p>
+              {lifetimePoints > points && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Total earned: {lifetimePoints} pts
+                </p>
+              )}
             </div>
             <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
               <Award className="h-8 w-8 text-primary" />
@@ -63,9 +69,12 @@ export function LoyaltyPointsDisplay({ loyaltyData }: LoyaltyPointsDisplayProps)
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Progress to {nextTier}</span>
-                <span>{points} / {nextTierPoints} points</span>
+                <span>{lifetimePoints} / {nextTierPoints} pts</span>
               </div>
               <Progress value={progress} />
+              <p className="text-[10px] text-muted-foreground text-right italic">
+                Based on total points earned
+              </p>
             </div>
           )}
           

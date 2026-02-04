@@ -35,7 +35,7 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
       // Fetch real reservation data
       const { data: reservations, error: resError } = await supabase
         .from("reservations")
-        .select("id, customer_id, reservation_date, reservation_time, party_size, created_at")
+        .select("id, user_id, reservation_date, reservation_time, guest_count, created_at")
         .eq("restaurant_id", restaurantId);
 
       if (resError) console.error("Reservations error:", resError);
@@ -61,14 +61,14 @@ export function CustomerInsights({ restaurantId }: { restaurantId: string }) {
       const subscriberData = (subscribers || []) as any[];
 
       // Calculate unique customers
-      const uniqueCustomerIds = new Set(reservationData.map((r: any) => r.customer_id).filter(Boolean));
+      const uniqueCustomerIds = new Set(reservationData.map((r: any) => r.user_id).filter(Boolean));
       const totalCustomers = uniqueCustomerIds.size;
 
       // Calculate new vs returning customers
       const customerReservationCount: Record<string, number> = {};
       reservationData.forEach((r: any) => {
-        if (r.customer_id) {
-          customerReservationCount[r.customer_id] = (customerReservationCount[r.customer_id] || 0) + 1;
+        if (r.user_id) {
+          customerReservationCount[r.user_id] = (customerReservationCount[r.user_id] || 0) + 1;
         }
       });
       

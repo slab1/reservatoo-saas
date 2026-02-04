@@ -299,7 +299,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
 
       const reservationData = {
-        customer_id: user.id,
+        user_id: user.id,
         restaurant_id: restaurantId,
         restaurant_location_id: finalLocationId,
         table_id: selectedTable || undefined,

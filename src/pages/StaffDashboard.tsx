@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { reservationApi } from "@/api/reservation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Calendar, 
@@ -346,12 +347,11 @@ export default function StaffDashboard() {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ reservationId, newStatus }: { reservationId: string, newStatus: string }) => {
-      const { error } = await supabase
-        .from('reservations')
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .eq('id', reservationId);
-
-      if (error) throw error;
+      const result = await reservationApi.updateStatus(reservationId, newStatus);
+      if (!result || (result as any).error) {
+        throw new Error((result as any)?.error || 'Failed to update status');
+      }
+      return result;
     },
     onSuccess: (_, variables) => {
       toast.success(`Reservation ${variables.newStatus}`);

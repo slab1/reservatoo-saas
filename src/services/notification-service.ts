@@ -593,4 +593,60 @@ export class NotificationService {
       return { success: false, error };
     }
   }
+
+  // Send loyalty points notification
+  static async notifyLoyaltyPointsEarned(userId: string, points: number, reason: string) {
+    try {
+      const title = 'Loyalty Points Earned';
+      const message = `You've earned ${points} loyalty points for: ${reason}`;
+      const type: RealtimeNotificationType = 'loyalty_points_earned';
+
+      // 1. Send in-app notification
+      await supabase.from('notifications').insert({
+        user_id: userId,
+        type,
+        title,
+        message,
+        data: { points, reason },
+        read: false,
+        created_at: new Date().toISOString()
+      });
+
+      // 2. Send push notification
+      await this.sendPushNotification(userId, title, message, { points, reason, type });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to send loyalty points notification:', error);
+      return { success: false, error };
+    }
+  }
+
+  // Send tier upgrade notification
+  static async notifyLoyaltyTierUpgraded(userId: string, newTier: string) {
+    try {
+      const title = 'Tier Upgraded!';
+      const message = `Congratulations! You've been upgraded to the ${newTier} tier. Enjoy your new benefits!`;
+      const type: RealtimeNotificationType = 'loyalty_tier_upgraded';
+
+      // 1. Send in-app notification
+      await supabase.from('notifications').insert({
+        user_id: userId,
+        type,
+        title,
+        message,
+        data: { newTier },
+        read: false,
+        created_at: new Date().toISOString()
+      });
+
+      // 2. Send push notification
+      await this.sendPushNotification(userId, title, message, { newTier, type });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to send tier upgrade notification:', error);
+      return { success: false, error };
+    }
+  }
 }

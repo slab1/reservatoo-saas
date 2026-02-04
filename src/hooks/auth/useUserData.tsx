@@ -132,7 +132,7 @@ export const useUserData = () => {
         phone_number: profile?.phone_number || authUser.user_metadata?.phone_number || authUser.user_metadata?.phone || '',
         address: profile?.address || authUser.user_metadata?.address || '',
         createdAt: authUser.created_at,
-        is_admin: userRole === 'superadmin' || userRole === 'system_admin'
+        is_owner: userRole === 'superadmin' || userRole === 'system_admin' || userRole === 'restaurant_owner'
       };
 
       console.log('Setting user data:', userData);
@@ -152,7 +152,7 @@ export const useUserData = () => {
         role: 'customer',
         phone_number: authUser.user_metadata?.phone_number || authUser.user_metadata?.phone || '',
         address: authUser.user_metadata?.address || '',
-        is_admin: false
+        is_owner: false
       };
       setUser(basicUser);
     } finally {

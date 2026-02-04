@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Reservation, ReservationInput, ApiErrorResponse } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
+import { loyaltyApi } from "../loyalty";
 
 export const createReservation = async (reservation: ReservationInput): Promise<Reservation | ApiErrorResponse | null> => {
   try {
@@ -61,6 +62,12 @@ export const createReservation = async (reservation: ReservationInput): Promise<
       .single();
 
     if (error) throw error;
+
+    // Award loyalty points if reservation is completed
+    if (status === 'completed' && data && (data as any).user_id) {
+      await loyaltyApi.addPoints((data as any).user_id, 10, "Completed reservation");
+    }
+
     return data as unknown as Reservation;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {
@@ -119,6 +126,12 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
       .single();
 
     if (error) throw error;
+
+    // Award loyalty points if status is updated to completed
+    if (updates.status === 'completed' && data && (data as any).user_id) {
+      await loyaltyApi.addPoints((data as any).user_id, 10, "Completed reservation");
+    }
+
     return data as unknown as Reservation | null;
   } catch (error) {
     errorTracker.captureError(error as Error, 'error', {

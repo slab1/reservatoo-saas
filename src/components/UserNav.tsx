@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSecurity } from '@/hooks/use-security';
 import { toast } from 'sonner';
 
@@ -79,9 +80,12 @@ export function UserNav() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="relative rounded-full ring-2 ring-primary/10 hover:ring-primary/30 transition-all">
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground">
-              <User className="h-4 w-4" />
-            </div>
+            <Avatar className="h-8 w-8">
+              <AvatarImage src={user.avatar_url || ''} alt={user.name || ''} />
+              <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                {user.firstName?.charAt(0) || user.name?.charAt(0) || user.email?.charAt(0) || <User className="h-4 w-4" />}
+              </AvatarFallback>
+            </Avatar>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

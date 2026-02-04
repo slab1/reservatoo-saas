@@ -5454,7 +5454,7 @@ export type Database = {
         Returns: number
       }
       can_access_restaurant: {
-        Args: { _customer_id: string; _restaurant_id: string }
+        Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
       }
       can_access_restaurant_wrapper: {
@@ -5462,7 +5462,7 @@ export type Database = {
         Returns: boolean
       }
       can_manage_restaurant: {
-        Args: { _customer_id: string; _restaurant_id: string }
+        Args: { _user_id: string; _restaurant_id: string }
         Returns: boolean
       }
       can_manage_restaurant_wrapper: {
@@ -5965,11 +5965,11 @@ export type Database = {
       }
       has_menu_category_permission: { Args: never; Returns: boolean }
       has_role: {
-        Args: { _customer_id: string; _role: string }
+        Args: { _user_id: string; _role: string }
         Returns: boolean
       }
       has_role_group: {
-        Args: { _customer_id: string; _group_name: string }
+        Args: { _user_id: string; _group_name: string }
         Returns: boolean
       }
       has_role_group_wrapper: {
@@ -5977,7 +5977,7 @@ export type Database = {
         Returns: boolean
       }
       has_role_level: {
-        Args: { _customer_id: string; _min_level: number }
+        Args: { _user_id: string; _min_level: number }
         Returns: boolean
       }
       has_role_wrapper: {
@@ -5992,8 +5992,8 @@ export type Database = {
         Args: { p_restaurant_id: string }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_admin_user: { Args: never; Returns: boolean }
+      is_owner: { Args: never; Returns: boolean }
+      is_owner_user: { Args: never; Returns: boolean }
       is_reservation_fully_paid: {
         Args: { reservation_uuid: string }
         Returns: boolean

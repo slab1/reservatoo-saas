@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { User, Mail, Calendar, LogOut, Loader2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -233,39 +234,61 @@ export default function Profile() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Account Summary</CardTitle>
+                <CardDescription>Your account status and membership</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col space-y-4">
                   <div className="flex items-center space-x-4">
-                    {user.avatar_url ? (
-                      <OptimizedImage 
-                        src={user.avatar_url} 
-                        alt="Profile avatar" 
-                        className="h-12 w-12 rounded-full object-cover"
-                        aspectRatio="1/1"
-                      />
-                    ) : (
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="h-6 w-6 text-primary" />
+                    <div className="relative">
+                      {user.avatar_url ? (
+                        <OptimizedImage 
+                          src={user.avatar_url} 
+                          alt="Profile avatar" 
+                          className="h-16 w-16 rounded-full object-cover border-2 border-primary/20"
+                          aspectRatio="1/1"
+                        />
+                      ) : (
+                        <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center border-2 border-primary/20">
+                          <User className="h-8 w-8 text-primary" />
+                        </div>
+                      )}
+                      <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-green-500 border-2 border-background" title="Active Account" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-lg">{user.name || user.email}</p>
+                      <Badge variant={user.is_owner ? "default" : "secondary"} className="capitalize">
+                        {user.role?.replace('_', ' ') || 'User'}
+                      </Badge>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2 pt-2 border-t">
+                    <div className="flex items-center text-sm">
+                      <Mail className="mr-3 h-4 w-4 text-muted-foreground" />
+                      <span className="truncate">{user.email}</span>
+                    </div>
+                    
+                    {user.phone_number && (
+                      <div className="flex items-center text-sm">
+                        <User className="mr-3 h-4 w-4 text-muted-foreground" />
+                        <span>{user.phone_number}</span>
                       </div>
                     )}
-                    <div>
-                      <p className="font-medium">{user.name || user.email}</p>
-                      <p className="text-sm text-muted-foreground capitalize">{user.role?.replace('_', ' ') || 'User'}</p>
+                    
+                    {user.createdAt && (
+                      <div className="flex items-center text-sm">
+                        <Calendar className="mr-3 h-4 w-4 text-muted-foreground" />
+                        <span>Joined {new Date(user.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2">
+                    <div className="bg-muted/50 rounded-lg p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase mb-1">Account Security</p>
+                      <p className="text-xs text-muted-foreground">Verified Email Account</p>
                     </div>
                   </div>
-                  
-                  <div className="flex items-center pt-4">
-                    <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{user.email}</span>
-                  </div>
-                  
-                  {user.createdAt && (
-                    <div className="flex items-center">
-                      <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Member since {new Date(user.createdAt).toLocaleDateString()}</span>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>

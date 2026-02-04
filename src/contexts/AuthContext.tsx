@@ -1,5 +1,5 @@
 import { createContext, ReactNode } from 'react';
-import { UserType } from '../hooks/auth/types';
+import { UserType, BaseUser } from '../hooks/auth/types';
 import { Session } from '@supabase/supabase-js';
 
 export interface AuthContextType {
@@ -12,7 +12,7 @@ export interface AuthContextType {
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
-  updateUserProfile: (profile: Partial<UserType> & { firstName?: string; lastName?: string }) => Promise<void>;
+  updateUserProfile: (profile: Partial<BaseUser>) => Promise<void>;
   isLoading: boolean;
   isUserDataLoading: boolean;
 }

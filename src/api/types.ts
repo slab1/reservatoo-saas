@@ -143,7 +143,9 @@ export type RealtimeNotificationType =
   | 'staff_assigned'
   | 'schedule_update'
   | 'shift_reminder'
-  | 'staff_invitation';
+  | 'staff_invitation'
+  | 'loyalty_points_earned'
+  | 'loyalty_tier_upgraded';
 
 export interface Notification {
   id: string;
@@ -386,7 +388,6 @@ export interface MenuCategory {
 
 export interface Reservation {
   id: string;
-  customer_id?: string;
   user_id?: string;
   restaurant_location_id?: string;
   restaurant_id?: string;
@@ -416,7 +417,6 @@ export interface Reservation {
 }
 
 export interface ReservationInput {
-  customer_id?: string;
   user_id?: string;
   restaurant_id?: string;
   restaurant_location_id?: string;
@@ -461,10 +461,27 @@ export interface PartnershipPlan {
 }
 
 // Loyalty related types
+export interface LoyaltyProgram {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description?: string;
+  points_per_visit: number;
+  points_per_spend: number;
+  reward_tiers: any;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  restaurant?: {
+    name: string;
+  };
+}
+
 export interface LoyaltyPoints {
   id: string;
-  customer_id: string;
+  user_id: string;
   points: number;
+  lifetime_points: number;
   tier: string;
   created_at: string;
   updated_at: string;
@@ -483,7 +500,7 @@ export interface LoyaltyReward {
 
 export interface LoyaltyRedemption {
   id: string;
-  customer_id: string;
+  user_id: string;
   reward_id: string;
   points_used: number;
   created_at: string;
@@ -492,7 +509,7 @@ export interface LoyaltyRedemption {
 
 export interface LoyaltyTransaction {
   id: string;
-  customer_id: string;
+  user_id: string;
   points: number;
   description?: string;
   transaction_type: string;
@@ -505,7 +522,7 @@ export interface LoyaltyTransaction {
 export interface WaitlistEntry {
   id: string;
   restaurant_id: string;
-  customer_id?: string;
+  user_id?: string;
   reservation_id?: string;
   party_size: number;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
@@ -567,14 +584,14 @@ export interface Chef {
   languages: string[] | null;
   created_at: string;
   updated_at: string;
-  customer_id: string;
+  user_id: string;
 }
 
 // Review types - aligned with database schema
 export interface Review {
   id: string;
   restaurant_id: string;
-  customer_id: string;
+  user_id: string;
   reservation_id?: string;
   rating: number;
   title?: string;
@@ -662,7 +679,7 @@ export interface StaffTimeOffRequest {
 // Notification types - Enhanced notification system
 export interface PushSubscription {
   id: string;
-  customer_id: string;
+  user_id: string;
   subscription: Record<string, any>; // Web Push API subscription object
   user_agent?: string;
   endpoint: string;
@@ -672,8 +689,7 @@ export interface PushSubscription {
 
 export interface Notification {
   id: string;
-  customer_id?: string;
-  user_id?: string;
+  user_id: string;
   type: 
     | 'reservation_confirmed' 
     | 'reservation_cancelled' 
@@ -698,7 +714,6 @@ export interface Notification {
 
 export interface EmailNotification {
   id: string;
-  customer_id: string;
   recipient_email: string;
   type: 'booking_confirmation' | 'reservation_reminder' | 'booking_cancellation' | 'special_offer' | 'newsletter' | 'system_notification';
   subject: string;
@@ -715,7 +730,7 @@ export interface EmailNotification {
 
 export interface SMSNotification {
   id: string;
-  customer_id: string;
+  user_id: string;
   phone_number: string;
   type: 'booking_confirmation' | 'reservation_reminder' | 'booking_cancellation' | 'table_ready' | 'system_alert';
   message: string;
@@ -732,7 +747,6 @@ export interface SMSNotification {
 export interface NotificationPreferences {
   id: string;
   user_id: string;
-  customer_id?: string; // Legacy support
   email_enabled: boolean;
   sms_enabled: boolean;
   push_enabled: boolean;
@@ -748,7 +762,7 @@ export interface NotificationPreferences {
 // Payment types - Complete payment system
 export interface PaymentMethod {
   id: string;
-  customer_id: string;
+  user_id: string;
   type: 'card' | 'bank_account' | 'digital_wallet';
   provider: string;
   provider_payment_method_id: string;
@@ -765,7 +779,7 @@ export interface PaymentMethod {
 export interface Payment {
   id: string;
   reservation_id: string;
-  customer_id: string;
+  user_id: string;
   restaurant_id: string;
   amount: number;
   currency: string;

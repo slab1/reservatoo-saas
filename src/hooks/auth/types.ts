@@ -1,6 +1,6 @@
 import { UserRole } from '@/api/types';
 
-export type UserType = {
+export type BaseUser = {
   id: string;
   email: string;
   name: string;
@@ -12,7 +12,9 @@ export type UserType = {
   address?: string;
   reservations?: any[];
   createdAt?: string;
-  is_admin?: boolean;
-} | null;
+  is_owner?: boolean;
+};
+
+export type UserType = BaseUser | null;
 
 export type UserDetailsType = UserType;

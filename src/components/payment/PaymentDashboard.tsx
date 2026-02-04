@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { RevenueMetrics } from "./RevenueMetrics";
 import { TransactionHistory } from "./TransactionHistory";
-import { CreditCard, TrendingUp, FileText, Settings } from "lucide-react";
+import { TaxConfiguration } from "../admin/settings/TaxConfiguration";
+import { CreditCard, TrendingUp, FileText, Settings, Percent } from "lucide-react";
 
 interface PaymentDashboardProps {
   restaurantId: string;
@@ -30,7 +31,7 @@ export function PaymentDashboard({ restaurantId }: PaymentDashboardProps) {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4" />
             Overview
@@ -42,6 +43,10 @@ export function PaymentDashboard({ restaurantId }: PaymentDashboardProps) {
           <TabsTrigger value="reports" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
             Reports
+          </TabsTrigger>
+          <TabsTrigger value="taxes" className="flex items-center gap-2">
+            <Percent className="h-4 w-4" />
+            Taxes
           </TabsTrigger>
         </TabsList>
 
@@ -89,6 +94,10 @@ export function PaymentDashboard({ restaurantId }: PaymentDashboardProps) {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="taxes" className="space-y-6">
+          <TaxConfiguration />
         </TabsContent>
       </Tabs>
     </div>

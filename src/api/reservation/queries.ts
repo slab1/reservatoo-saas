@@ -36,7 +36,7 @@ export const getReservationsByUserId = async (userId: string): Promise<Reservati
           table_ids
         )
       `)
-      .eq("customer_id", userId)
+      .eq("user_id", userId)
       .order("reservation_date", { ascending: false });
 
     if (error) throw error;

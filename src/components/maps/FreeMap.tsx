@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { Restaurant, RestaurantLocation, RestaurantLocationAddress } from '@/api/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useMemoryOptimizer } from '@/utils/memory-optimizer';
 
 // Fix Leaflet icon issue
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -64,6 +65,7 @@ export function FreeMap({
 }: FreeMapProps) {
   const [coords, setCoords] = useState<{[key: string]: [number, number]}>({});
   const [loading, setLoading] = useState(true);
+  const { scheduleCleanup } = useMemoryOptimizer();
 
   useEffect(() => {
     const geocodeAll = async () => {
@@ -108,9 +110,6 @@ export function FreeMap({
       // Geocode each address using Nominatim (with a delay to respect rate limits)
       for (const item of itemsToGeocode) {
         try {
-          // Check if we already have coordinates in the location object
-          // (Implementation detail: if the backend starts providing lat/lng)
-          
           const response = await fetch(
             `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(item.address)}&limit=1`,
             {
@@ -132,10 +131,19 @@ export function FreeMap({
 
       setCoords(newCoords);
       setLoading(false);
+      
+      // Schedule memory cleanup after geocoding heavy operations
+      scheduleCleanup();
     };
 
     geocodeAll();
-  }, [locations, restaurants]);
+    
+    // Cleanup coordinates on unmount to free memory
+    return () => {
+      setCoords({});
+      scheduleCleanup();
+    };
+  }, [locations, restaurants, scheduleCleanup]);
 
   // Determine initial center based on user location, then first geocoded result, then default center
   const mapCenter = userLocation || (Object.values(coords).length > 0 ? Object.values(coords)[0] : center);

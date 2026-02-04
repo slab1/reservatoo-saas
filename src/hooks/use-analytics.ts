@@ -89,12 +89,12 @@ export function useAnalytics(dateRange: string = '30d') {
       }).filter(h => h.bookings > 0);
 
       const customerSegments = [
-        { name: 'Premium', value: profiles.filter(p => reservations.filter(r => r.customer_id === p.id).length >= 10).length, color: '#8884d8' },
+        { name: 'Premium', value: profiles.filter(p => reservations.filter(r => r.user_id === p.id).length >= 10).length, color: '#8884d8' },
         { name: 'Regular', value: profiles.filter(p => {
-            const count = reservations.filter(r => r.customer_id === p.id).length;
+            const count = reservations.filter(r => r.user_id === p.id).length;
             return count >= 3 && count < 10;
           }).length, color: '#82ca9d' },
-        { name: 'New', value: profiles.filter(p => reservations.filter(r => r.customer_id === p.id).length < 3).length, color: '#ffc658' }
+        { name: 'New', value: profiles.filter(p => reservations.filter(r => r.user_id === p.id).length < 3).length, color: '#ffc658' }
       ];
 
       const monthlyRevenue = [
@@ -107,7 +107,7 @@ export function useAnalytics(dateRange: string = '30d') {
       ];
 
       const avgReservationsPerCustomer = totalReservations / Math.max(totalCustomers, 1);
-      const repeatCustomerRate = (profiles.filter(p => reservations.filter(r => r.customer_id === p.id).length > 1).length / Math.max(totalCustomers, 1)) * 100;
+      const repeatCustomerRate = (profiles.filter(p => reservations.filter(r => r.user_id === p.id).length > 1).length / Math.max(totalCustomers, 1)) * 100;
       const cancelledReservations = reservations.filter(r => r.status === 'cancelled').length;
       const cancellationRate = (cancelledReservations / Math.max(totalReservations, 1)) * 100;
 
@@ -134,7 +134,7 @@ export function useAnalytics(dateRange: string = '30d') {
           topCustomers: profiles.slice(0, 5).map(p => ({
             id: p.id,
             name: `${p.first_name || ''} ${p.last_name || ''}`.trim() || 'Unknown Customer',
-            reservations: reservations.filter(r => r.customer_id === p.id).length,
+            reservations: reservations.filter(r => r.user_id === p.id).length,
             totalSpent: 0
           }))
         },

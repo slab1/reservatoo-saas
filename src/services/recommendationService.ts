@@ -24,7 +24,7 @@ export const recommendationService = {
       const { data: reservations } = await supabase
         .from('reservations')
         .select('restaurant_location_id, created_at, party_size')
-        .eq('customer_id', userId)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false });
       
       // Get user's chef booking history

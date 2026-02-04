@@ -110,13 +110,13 @@ export const profileApi = {
         .eq("id", userId)
         .select(
           "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
-        )
-        .single();
+        );
 
       if (error) throw error;
+      if (!data || data.length === 0) return null;
 
       // Handle both old (full_name) and new (first_name/last_name) schemas
-      const profile = data as any;
+      const profile = data[0] as any;
       return mapProfileData({
         ...profile,
         first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,

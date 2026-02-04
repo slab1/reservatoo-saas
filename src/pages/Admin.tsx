@@ -27,6 +27,7 @@ import { TestingPanel } from '@/components/admin/TestingPanel';
 import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
 import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
 import { DeveloperSettings } from '@/components/admin/DeveloperSettings';
+import { LoyaltyManagement } from '@/components/admin/LoyaltyManagement';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -148,6 +149,10 @@ export default function Admin() {
             <MarketingHub />
           </Suspense>
         );
+
+      case 'loyalty':
+        return <LoyaltyManagement />;
+
       case 'locations':
         return <LocationsTable />;
 

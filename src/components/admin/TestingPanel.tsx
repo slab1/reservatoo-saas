@@ -35,6 +35,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast, toast as toastFn } from "@/hooks/use-toast";
+import { notificationsApi } from "@/api/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ShieldCheck, RefreshCw, CreditCard, CheckCircle2, AlertTriangle, UserPlus, Trash2, History } from "lucide-react";
@@ -77,8 +78,8 @@ export const TestingPanel = () => {
   const [statusFilter, setStatusFilter] = useState("all");
 
   // Edit Form states
-  const [editPlanId, setEditPlanId] = useState("");
-  const [editStatus, setEditStatus] = useState("");
+  const [editPlanId, setEditPlanId] = useState("none");
+  const [editStatus, setEditStatus] = useState("none");
   const [editOnboarding, setEditOnboarding] = useState(false);
   const [editTrialEnd, setEditTrialEnd] = useState("");
   const [editSubEnd, setEditSubEnd] = useState("");
@@ -87,7 +88,7 @@ export const TestingPanel = () => {
   // Create Form states
   const [newBusinessName, setNewBusinessName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  const [newPlanId, setNewPlanId] = useState("");
+  const [newPlanId, setNewPlanId] = useState("none");
   
   const [updating, setUpdating] = useState(false);
 
@@ -132,8 +133,8 @@ export const TestingPanel = () => {
 
   const handleEditClick = (partner: Partner) => {
     setSelectedPartner(partner);
-    setEditPlanId(partner.subscription_plan_id || "");
-    setEditStatus(partner.subscription_status || "");
+    setEditPlanId(partner.subscription_plan_id || "none");
+    setEditStatus(partner.subscription_status || "none");
     setEditOnboarding(!!partner.onboarding_completed);
     setEditTrialEnd(partner.trial_end_date ? partner.trial_end_date.split('T')[0] : "");
     setEditSubEnd(partner.subscription_end_date ? partner.subscription_end_date.split('T')[0] : "");
@@ -149,8 +150,8 @@ export const TestingPanel = () => {
       const { error } = await supabase
         .from('restaurant_partners')
         .update({
-          subscription_plan_id: editPlanId || null,
-          subscription_status: editStatus || null,
+          subscription_plan_id: editPlanId === "none" ? null : editPlanId,
+          subscription_status: editStatus === "none" ? null : editStatus,
           onboarding_completed: editOnboarding,
           trial_end_date: editTrialEnd || null,
           subscription_end_date: editSubEnd || null,
@@ -182,7 +183,7 @@ export const TestingPanel = () => {
   const handleCreateTestPartner = async () => {
     try {
       setUpdating(true);
-      if (!newBusinessName || !newEmail || !newPlanId) {
+      if (!newBusinessName || !newEmail || newPlanId === "none") {
         toastFn({
           title: "Missing fields",
           description: "Please fill in all required fields for the test partner.",
@@ -216,7 +217,7 @@ export const TestingPanel = () => {
       setIsCreateDialogOpen(false);
       setNewBusinessName("");
       setNewEmail("");
-      setNewPlanId("");
+      setNewPlanId("none");
       fetchData();
     } catch (error: any) {
       toastFn({
@@ -250,11 +251,25 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
+      // Also create a notification for the partner user if linked
+      if (partner.user_id) {
+        await notificationsApi.createNotification({
+          user_id: partner.user_id,
+          type: success ? 'success' : 'warning',
+          title: success ? 'Subscription Activated' : 'Payment Failed',
+          message: success 
+            ? `Your subscription for ${partner.business_name} is now active until ${nextMonth.toLocaleDateString()}.`
+            : `We couldn't process the payment for ${partner.business_name}. Your subscription is now expired.`,
+          read: false,
+          data: { partner_id: partner.id }
+        });
+      }
+
       toastFn({
         title: success ? "Payment Simulated" : "Payment Failed Simulated",
         description: success 
-          ? "Subscription set to active for 1 month." 
-          : "Subscription set to expired.",
+          ? `Subscription set to active. ${partner.user_id ? 'Notification sent to user.' : 'No user linked to notify.'}` 
+          : `Subscription set to expired. ${partner.user_id ? 'Notification sent to user.' : 'No user linked to notify.'}`,
         variant: success ? "default" : "destructive",
       });
       fetchData();
@@ -285,9 +300,21 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
+      // Also create a notification for the partner user if linked
+      if (partner.user_id) {
+        await notificationsApi.createNotification({
+          user_id: partner.user_id,
+          type: 'warning',
+          title: 'Trial Period Expired',
+          message: `Your trial period for ${partner.business_name} has expired. Please upgrade to continue using our services.`,
+          read: false,
+          data: { partner_id: partner.id }
+        });
+      }
+
       toastFn({
         title: "Trial Expiry Simulated",
-        description: "Trial period set to expired (yesterday).",
+        description: `Trial period set to expired. ${partner.user_id ? 'Notification sent to user.' : 'No user linked to notify.'}`,
         variant: "destructive",
       });
       fetchData();
@@ -316,9 +343,21 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
+      // Also create a notification for the partner user if linked
+      if (partner.user_id) {
+        await notificationsApi.createNotification({
+          user_id: partner.user_id,
+          type: 'success',
+          title: 'Account Activated',
+          message: `Congratulations! Your account for ${partner.business_name} has been activated and onboarding is complete.`,
+          read: false,
+          data: { partner_id: partner.id }
+        });
+      }
+
       toastFn({
         title: "Account Activated",
-        description: "Partner is now active and onboarding is complete.",
+        description: `Partner is now active and onboarding is complete. ${partner.user_id ? 'Notification sent to user.' : 'No user linked to notify.'}`,
       });
       fetchData();
     } catch (error: any) {
@@ -373,9 +412,21 @@ export const TestingPanel = () => {
 
       if (error) throw error;
 
+      // Also create a notification for the partner user if linked
+      if (partner.user_id) {
+        await notificationsApi.createNotification({
+          user_id: partner.user_id,
+          type: 'info',
+          title: 'Onboarding Reset',
+          message: `Your onboarding process for ${partner.business_name} has been reset. Please complete the setup to activate your account.`,
+          read: false,
+          data: { partner_id: partner.id }
+        });
+      }
+
       toastFn({
         title: "Onboarding Reset",
-        description: "Partner onboarding state has been reset to incomplete.",
+        description: `Partner onboarding state has been reset. ${partner.user_id ? 'Notification sent to user.' : 'No user linked to notify.'}`,
       });
       fetchData();
     } catch (error: any) {
@@ -675,6 +726,7 @@ export const TestingPanel = () => {
                   <SelectValue placeholder="Select a plan" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">Select a plan</SelectItem>
                   {plans.map((plan) => (
                     <SelectItem key={plan.id} value={plan.id}>
                       {plan.name}
@@ -723,7 +775,7 @@ export const TestingPanel = () => {
                   <SelectValue placeholder="Select a plan" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No Plan</SelectItem>
+                  <SelectItem value="none">No Plan</SelectItem>
                   {plans.map((plan) => (
                     <SelectItem key={plan.id} value={plan.id}>
                       {plan.name}
@@ -747,6 +799,7 @@ export const TestingPanel = () => {
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">Select Status</SelectItem>
                   <SelectItem value="trial">Trial</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="expired">Expired</SelectItem>

@@ -3,6 +3,7 @@
 import { ChefBooking, ChefBookingInput, ApiErrorResponse } from './types';
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
+import { loyaltyApi } from './loyalty';
 
 // Create a new booking
 const createBooking = async (bookingData: ChefBookingInput & { total_amount: number }): Promise<ChefBooking | ApiErrorResponse> => {
@@ -128,6 +129,11 @@ const updateStatus = async (id: string, status: string): Promise<ChefBooking | A
       .single();
 
     if (error) throw error;
+
+    // Award loyalty points if booking is completed
+    if (status === 'completed' && data && (data as any).user_id) {
+      await loyaltyApi.addPoints((data as any).user_id, 100, "Completed private chef booking");
+    }
 
     return data as ChefBooking;
   } catch (error) {

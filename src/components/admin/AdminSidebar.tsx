@@ -47,6 +47,7 @@ interface AdminSidebarProps {
     email: string;
     name?: string;
     role: string;
+    avatar_url?: string;
     phone?: string;
     address?: string;
   };
@@ -199,6 +200,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           show: user.role === 'system_admin' || user.role === 'superadmin'
         },
         {
+          id: 'loyalty',
+          label: 'Loyalty',
+          icon: Target,
+          show: user.role === 'system_admin' || user.role === 'superadmin'
+        },
+        {
           id: 'demo-payments',
           label: 'Demo Payments',
           icon: CreditCard,
@@ -267,8 +274,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     <Sidebar className="border-r">
       <SidebarHeader className="flex flex-col items-center justify-center pt-6 space-y-4">
         <div className="flex flex-col items-center space-y-2 px-4 py-2">
-          <Avatar className="h-12 w-12">
-            <AvatarImage src="" />
+          <Avatar className="h-12 w-12 border-2 border-primary/20">
+            <AvatarImage src={user.avatar_url || ''} />
             <AvatarFallback className="bg-primary text-primary-foreground">
               {getInitials()}
             </AvatarFallback>

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { SpecialEvent } from "./types";
+import { loyaltyApi } from "./loyalty";
 
 export const specialEventApi = {
   getByUserId: async (userId: string) => {
@@ -97,6 +98,11 @@ export const specialEventApi = {
     if (error) {
       handleApiError(error, { showToast: false });
       throw error;
+    }
+    
+    // Award loyalty points if status is updated to completed
+    if (status === 'completed' && data && (data as any).user_id) {
+      await loyaltyApi.addPoints((data as any).user_id, 50, "Completed special event");
     }
     
     return data;

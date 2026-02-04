@@ -37,7 +37,7 @@ export const ReservationActions: React.FC<ReservationActionsProps> = ({
   };
 
   const handleViewDetails = () => {
-    navigate(`/reservations/${reservationId}`);
+    navigate(`/reservation/${reservationId}`);
   };
 
   const handleDelete = async () => {

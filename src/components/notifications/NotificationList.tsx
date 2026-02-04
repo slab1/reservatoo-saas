@@ -33,7 +33,7 @@ const NotificationList: React.FC = () => {
       case 'table_ready':
       case 'new_booking':
         if (data.id) {
-          navigate(`/reservations/${data.id}`);
+          navigate(`/reservation/${data.id}`);
         } else {
           navigate('/profile?tab=reservations');
         }

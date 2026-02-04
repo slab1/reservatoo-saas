@@ -5812,7 +5812,7 @@ FOR SELECT TO public USING (true);
 
 CREATE POLICY "restaurants_admin_manage" ON public.restaurants
 FOR ALL TO authenticated USING (
-  admin_id = auth.uid() OR public.is_admin_user()
+  admin_id = auth.uid() OR public.is_owner_user()
 );
 
 -- Phase 3: Fix restaurant_locations table policies
@@ -5827,7 +5827,7 @@ FOR SELECT TO public USING (true);
 
 CREATE POLICY "restaurant_locations_admin_manage" ON public.restaurant_locations
 FOR ALL TO authenticated USING (
-  public.is_admin_user() OR 
+  public.is_owner_user() OR 
   EXISTS (
     SELECT 1 FROM public.restaurants r 
     WHERE r.id = restaurant_id AND r.admin_id = auth.uid()
@@ -7224,7 +7224,7 @@ $$;
 -- Source: 20260112000000_strict_admin_and_auditing.sql
 
 -- 1. Helper function to check if a user is an admin
-CREATE OR REPLACE FUNCTION public.is_admin()
+CREATE OR REPLACE FUNCTION public.is_owner()
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
@@ -7311,9 +7311,9 @@ BEGIN
         EXECUTE format('DROP POLICY IF EXISTS "Admins can delete %I" ON public.%I', t, t);
         
         -- Add Admin-only write policies
-        EXECUTE format('CREATE POLICY "Admins can insert %I" ON public.%I FOR INSERT WITH CHECK (public.is_admin())', t, t);
-        EXECUTE format('CREATE POLICY "Admins can update %I" ON public.%I FOR UPDATE USING (public.is_admin())', t, t);
-        EXECUTE format('CREATE POLICY "Admins can delete %I" ON public.%I FOR DELETE USING (public.is_admin())', t, t);
+        EXECUTE format('CREATE POLICY "Admins can insert %I" ON public.%I FOR INSERT WITH CHECK (public.is_owner())', t, t);
+        EXECUTE format('CREATE POLICY "Admins can update %I" ON public.%I FOR UPDATE USING (public.is_owner())', t, t);
+        EXECUTE format('CREATE POLICY "Admins can delete %I" ON public.%I FOR DELETE USING (public.is_owner())', t, t);
 
         -- Add Audit Trigger
         EXECUTE format('DROP TRIGGER IF EXISTS audit_trigger_%I ON public.%I', t, t);
@@ -7329,8 +7329,8 @@ CREATE POLICY "Public can view tables" ON public.tables FOR SELECT USING (true);
 CREATE POLICY "Public can view chefs" ON public.chefs FOR SELECT USING (true);
 
 -- 5. User-specific policies (non-admins can still view their own data)
-CREATE POLICY "Users can view their own reservations" ON public.reservations FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
-CREATE POLICY "Users can view their own profile" ON public.profiles FOR SELECT USING (auth.uid() = id OR public.is_admin());
+CREATE POLICY "Users can view their own reservations" ON public.reservations FOR SELECT USING (auth.uid() = user_id OR public.is_owner());
+CREATE POLICY "Users can view their own profile" ON public.profiles FOR SELECT USING (auth.uid() = id OR public.is_owner());
 
 
 -- Source: 20260117000000_fix_auth_and_user_roles.sql
@@ -7360,9 +7360,9 @@ ALTER TABLE public.role_change_audit ENABLE ROW LEVEL SECURITY;
 -- Drop existing audit policies to recreate (if present)
 DROP POLICY IF EXISTS "Admins can view role audit logs" ON public.role_change_audit;
 
--- Create/replace handle_new_user trigger function
+-- Create/replace handle_new_customer trigger function
 -- Helper functions for admin checks
-CREATE OR REPLACE FUNCTION public.is_admin()
+CREATE OR REPLACE FUNCTION public.is_owner()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -7377,14 +7377,14 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_admin_user()
+CREATE OR REPLACE FUNCTION public.is_owner_user()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  RETURN public.is_admin();
+  RETURN public.is_owner();
 END;
 $$;
 
@@ -7642,7 +7642,7 @@ CREATE POLICY "Admins can view role audit logs"
 ON public.role_change_audit
 FOR SELECT
 TO authenticated
-USING (public.is_admin());
+USING (public.is_owner());
 
 COMMIT;
 
@@ -7777,7 +7777,7 @@ CREATE OR REPLACE FUNCTION public.can_view_all_roles()
 RETURNS boolean AS $$
 BEGIN
   -- Admins and internal staff can view roles
-  RETURN public.is_admin() OR public.get_user_role() IN ('restaurant_owner', 'restaurant_manager', 'restaurant_staff');
+  RETURN public.is_owner() OR public.get_user_role() IN ('restaurant_owner', 'restaurant_manager', 'restaurant_staff');
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
@@ -8401,12 +8401,12 @@ CREATE POLICY "Staff can delete restaurant images" ON storage.objects
 -- Source: 20260118120000_fix_restaurant_rls_and_admin_access.sql
 
 -- Migration to fix restaurant editing and RLS issues
--- 1. Update is_admin function to include restaurant owners and managers
+-- 1. Update is_owner function to include restaurant owners and managers
 -- 2. Fix RLS policies for restaurants to allow owners to edit their own data
 -- 3. Fix RLS policies for related tables
 
--- Update is_admin function
-CREATE OR REPLACE FUNCTION public.is_admin()
+-- Update is_owner function
+CREATE OR REPLACE FUNCTION public.is_owner()
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
@@ -8439,14 +8439,14 @@ DROP POLICY IF EXISTS "Anyone can view active restaurants" ON public.restaurants
 CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
-  OR public.is_admin() 
+  OR public.is_owner() 
   OR admin_id = auth.uid()
 );
 
 -- UPDATE: Admins or the specific owner
 CREATE POLICY "Update restaurants" ON public.restaurants
 FOR UPDATE USING (
-  public.is_admin() 
+  public.is_owner() 
   OR admin_id = auth.uid()
 );
 
@@ -8483,7 +8483,7 @@ DROP POLICY IF EXISTS "Admins can update restaurant_locations" ON public.restaur
 
 CREATE POLICY "Manage restaurant_locations" ON public.restaurant_locations
 FOR ALL USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -8494,7 +8494,7 @@ DROP POLICY IF EXISTS "Admins can update tables" ON public.tables;
 
 CREATE POLICY "Manage tables" ON public.tables
 FOR ALL USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -8504,7 +8504,7 @@ DROP POLICY IF EXISTS "Admins can manage menu_categories" ON public.menu_categor
 
 CREATE POLICY "Manage menu_categories" ON public.menu_categories
 FOR ALL USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -8514,14 +8514,14 @@ DROP POLICY IF EXISTS "Admins can manage menu_items" ON public.menu_items;
 
 CREATE POLICY "Manage menu_items" ON public.menu_items
 FOR ALL USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
 
 -- Source: 20260120000001_fix_reservation_constraints_standardization.sql
 -- Fix reservation constraints and triggers to use correct column names
--- customer_id instead of user_id
+-- user_id instead of user_id
 -- guest_count instead of party_size
 
 -- 1. Drop old constraints if they exist
@@ -8994,11 +8994,11 @@ CREATE POLICY "Manage menu_categories"
 ON public.menu_categories FOR ALL
 TO authenticated
 USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 )
 WITH CHECK (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -9015,11 +9015,11 @@ CREATE POLICY "Manage menu_items"
 ON public.menu_items FOR ALL
 TO authenticated
 USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 )
 WITH CHECK (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -9031,7 +9031,7 @@ CREATE INDEX IF NOT EXISTS idx_menu_items_category ON public.menu_items(category
 
 -- Source: 20260123000000_fix_user_roles_customer_id_column.sql
 
--- Fix broken RLS policy on user_roles that references non-existent customer_id column
+-- Fix broken RLS policy on user_roles that references non-existent user_id column
 -- The column should be user_id instead.
 
 DO $$ 
@@ -9548,7 +9548,7 @@ CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
   OR status = 'approved'
-  OR public.is_admin() 
+  OR public.is_owner() 
   OR admin_id = auth.uid()
 );
 
@@ -9556,11 +9556,11 @@ FOR SELECT USING (
 DROP POLICY IF EXISTS "Manage restaurant_locations" ON public.restaurant_locations;
 CREATE POLICY "Manage restaurant_locations" ON public.restaurant_locations
 FOR ALL USING (
-  public.is_admin() 
+  public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 )
 WITH CHECK (
-  public.is_admin()
+  public.is_owner()
   OR EXISTS (
     SELECT 1 FROM public.restaurants
     WHERE id = restaurant_id
@@ -10019,7 +10019,7 @@ BEGIN
     END IF;
 END $$;
 
--- Fix RLS policies for reviews (replacing customer_id with user_id)
+-- Fix RLS policies for reviews (replacing user_id with user_id)
 DROP POLICY IF EXISTS "Users can update their own reviews" ON public.reviews;
 DROP POLICY IF EXISTS "Users can delete their own reviews" ON public.reviews;
 
@@ -10183,7 +10183,7 @@ END $$;
 
 
 -- Source: 20260124000005_fix_customer_id_to_user_id.sql
--- Migration to fix all occurrences of 'customer_id' being incorrectly used instead of 'user_id' in functions and RLS policies
+-- Migration to fix all occurrences of 'user_id' being incorrectly used instead of 'user_id' in functions and RLS policies
 -- (Standardized to use user_id throughout the schema)
 -- This specifically targets the 'user_roles' table references.
 -- We use DROP ... CASCADE to ensure we can change parameter names to _user_id for frontend compatibility.
@@ -10196,8 +10196,8 @@ DROP FUNCTION IF EXISTS public.get_user_highest_role(uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.can_access_restaurant(uuid, uuid) CASCADE;
 DROP FUNCTION IF EXISTS public.can_manage_restaurant(uuid, uuid) CASCADE;
 
--- 1. Redefine is_admin() function
-CREATE OR REPLACE FUNCTION public.is_admin()
+-- 1. Redefine is_owner() function
+CREATE OR REPLACE FUNCTION public.is_owner()
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
@@ -10382,7 +10382,7 @@ CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
   OR status = 'approved'
-  OR public.is_admin() 
+  OR public.is_owner() 
   OR admin_id = auth.uid()
 );
 
@@ -10395,7 +10395,7 @@ USING (user_id = auth.uid());
 DROP POLICY IF EXISTS "Admins can manage user_roles" ON public.user_roles;
 CREATE POLICY "Admins can manage user_roles" ON public.user_roles
 FOR ALL TO authenticated
-USING (public.is_admin());
+USING (public.is_owner());
 
 DROP POLICY IF EXISTS "Users can view their own roles" ON public.user_roles;
 CREATE POLICY "Users can view their own roles" ON public.user_roles
@@ -10403,7 +10403,7 @@ FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Admins can do everything on user_roles" ON public.user_roles;
 CREATE POLICY "Admins can do everything on user_roles" ON public.user_roles
-FOR ALL USING (public.is_admin());
+FOR ALL USING (public.is_owner());
 
 -- Permissions table policies (if exists)
 DO $$ 
@@ -10425,7 +10425,7 @@ DROP POLICY IF EXISTS "View restaurants" ON public.restaurants;
 CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   status = 'approved'
-  OR public.is_admin() 
+  OR public.is_owner() 
   OR admin_id = auth.uid()
 );
 
@@ -10439,7 +10439,7 @@ FOR SELECT USING (
     WHERE restaurants.id = restaurant_locations.restaurant_id
     AND restaurants.status = 'approved'
   )
-  OR public.is_admin() 
+  OR public.is_owner() 
   OR public.is_restaurant_owner(restaurant_id)
 );
 
@@ -10827,8 +10827,8 @@ BEGIN
     -- Convert NEW record to JSONB for safe field access
     v_new_json := to_jsonb(NEW);
     
-    -- Extract user_id safely (supporting both user_id and customer_id columns if they exist in JSON)
-    v_user_id := COALESCE((v_new_json->>'user_id')::UUID, (v_new_json->>'customer_id')::UUID);
+    -- Extract user_id safely
+    v_user_id := (v_new_json->>'user_id')::UUID;
 
     -- If we still don't have a user_id, we can't send a notification
     IF v_user_id IS NULL THEN
@@ -10891,8 +10891,8 @@ BEGIN
     -- Convert NEW record to JSONB for safe field access
     v_new_json := to_jsonb(NEW);
     
-    -- Extract user_id safely (supporting both user_id and customer_id columns if they exist in JSON)
-    v_user_id := COALESCE((v_new_json->>'user_id')::UUID, (v_new_json->>'customer_id')::UUID);
+    -- Extract user_id safely
+    v_user_id := (v_new_json->>'user_id')::UUID;
 
     -- If we still don't have a user_id, we can't send a notification
     IF v_user_id IS NULL THEN
@@ -10959,7 +10959,7 @@ BEGIN
     v_new_json := to_jsonb(NEW);
     
     -- Extract IDs safely
-    v_user_id := COALESCE((v_new_json->>'user_id')::UUID, (v_new_json->>'customer_id')::UUID);
+    v_user_id := (v_new_json->>'user_id')::UUID;
     v_restaurant_id := (v_new_json->>'restaurant_id')::UUID;
 
     -- 1. Notify the Customer (Recipient)
@@ -11527,8 +11527,8 @@ BEGIN
     END IF;
 
     -- Sync existing data
-    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'notifications' AND column_name = 'customer_id') THEN
-        UPDATE public.notifications SET user_id = customer_id WHERE user_id IS NULL AND customer_id IS NOT NULL;
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'notifications' AND column_name = 'user_id') THEN
+        UPDATE public.notifications SET user_id = user_id WHERE user_id IS NULL AND user_id IS NOT NULL;
     END IF;
 
     -- 2. Consolidate notification types in the check constraint
@@ -11598,7 +11598,7 @@ BEGIN
     NULL;
 END $$;
 
--- Triggers for syncing user_id and customer_id are removed to favor standard user_id
+-- Triggers for syncing user_id and user_id are removed to favor standard user_id
 DROP TRIGGER IF EXISTS trg_sync_reservation_user_ids ON public.reservations;
 DROP FUNCTION IF EXISTS public.sync_reservation_user_ids();
 
@@ -11609,7 +11609,7 @@ DROP POLICY IF EXISTS "Users can view their own reservations" ON public.reservat
 CREATE POLICY "Users can view their own reservations" ON public.reservations
     FOR SELECT USING (
         auth.uid() = user_id 
-        OR public.is_admin()
+        OR public.is_owner()
     );
 
 DROP POLICY IF EXISTS "Users can insert their own reservations" ON public.reservations;
@@ -11622,7 +11622,7 @@ DROP POLICY IF EXISTS "Users can update their own reservations" ON public.reserv
 CREATE POLICY "Users can update their own reservations" ON public.reservations
     FOR UPDATE USING (
         auth.uid() = user_id 
-        OR public.is_admin()
+        OR public.is_owner()
     );
 
 -- 6. Ensure profiles are viewable for joins
@@ -11811,12 +11811,12 @@ END $$;
 
 -- Source: 20260127000001_restore_staff_access.sql
 
--- Restore staff access to reservations and improve is_admin function
+-- Restore staff access to reservations and improve is_owner function
 -- This ensures staff (including servers and inventory managers) can see reservations for their restaurant
 
--- 1. Update is_admin to include more roles if needed, or keep it for high-level admins
--- The current is_admin is already quite broad, but let's make sure it's correct
-CREATE OR REPLACE FUNCTION public.is_admin()
+-- 1. Update is_owner to include more roles if needed, or keep it for high-level admins
+-- The current is_owner is already quite broad, but let's make sure it's correct
+CREATE OR REPLACE FUNCTION public.is_owner()
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
@@ -11861,7 +11861,7 @@ CREATE POLICY "Staff can view customer profiles" ON public.profiles
             AND r.user_id = public.profiles.id
         )
         OR auth.uid() = id -- Can always view own profile
-        OR public.is_admin() -- Admins can view all profiles
+        OR public.is_owner() -- Admins can view all profiles
     );
 
 -- Note: We already have "Public profiles are viewable by everyone" but explicit is better for security if that changes

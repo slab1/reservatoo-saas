@@ -5,6 +5,7 @@ import { SchemaBrowser } from './SchemaBrowser';
 import { DataExplorer } from './DataExplorer';
 import { SqlEditor } from './SqlEditor';
 import { VisualRelationship } from './VisualRelationship';
+import { BackupStrategy } from './BackupStrategy';
 import { AuditLogsTable } from '../AuditLogsTable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -94,7 +95,7 @@ export function DatabaseManager() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 bg-transparent h-auto p-0">
+        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 bg-transparent h-auto p-0">
           <TabsTrigger value="setup" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <Settings className="h-4 w-4 mr-2" />
             Setup
@@ -118,6 +119,10 @@ export function DatabaseManager() {
           <TabsTrigger value="audit" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <History className="h-4 w-4 mr-2" />
             Audit
+          </TabsTrigger>
+          <TabsTrigger value="backup" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Shield className="h-4 w-4 mr-2" />
+            Backup
           </TabsTrigger>
         </TabsList>
 
@@ -147,6 +152,10 @@ export function DatabaseManager() {
               <AuditLogsTable />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="backup" className="space-y-4">
+          <BackupStrategy />
         </TabsContent>
 
         <TabsContent value="setup" className="space-y-4">

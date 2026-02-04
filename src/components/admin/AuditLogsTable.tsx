@@ -35,7 +35,7 @@ export function AuditLogsTable() {
       const { data, error } = await supabase
         .from("audit_logs")
         .select("*")
-        .order("created_at", { ascending: false })
+        .order("timestamp", { ascending: false })
         .limit(100);
       
       if (error) throw error;
@@ -45,12 +45,12 @@ export function AuditLogsTable() {
 
   const filteredLogs = logs?.filter(log => 
     log.table_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    log.operation.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.record_id?.includes(searchTerm)
   ) || [];
 
   const getActionColor = (action: string) => {
-    switch (action.toUpperCase()) {
+    switch (action?.toUpperCase()) {
       case 'INSERT': return 'bg-green-500/10 text-green-500 border-green-500/20';
       case 'UPDATE': return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
       case 'DELETE': return 'bg-red-500/10 text-red-500 border-red-500/20';
@@ -115,7 +115,7 @@ export function AuditLogsTable() {
                 filteredLogs.map((log) => (
                   <TableRow key={log.id}>
                     <TableCell className="text-xs font-mono">
-                      {format(new Date(log.created_at), "MMM d, yyyy HH:mm:ss")}
+                      {format(new Date(log.timestamp), "MMM d, yyyy HH:mm:ss")}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-[10px]">
@@ -123,8 +123,8 @@ export function AuditLogsTable() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge className={`text-[10px] ${getActionColor(log.action)}`}>
-                        {log.action}
+                      <Badge className={`text-[10px] ${getActionColor(log.operation)}`}>
+                        {log.operation}
                       </Badge>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-xs font-mono">
@@ -144,7 +144,7 @@ export function AuditLogsTable() {
                           <DialogHeader>
                             <DialogTitle>Audit Log Details</DialogTitle>
                             <DialogDescription>
-                              Full record of the {log.action.toLowerCase()} action on {log.table_name}
+                              Full record of the {log.operation.toLowerCase()} action on {log.table_name}
                             </DialogDescription>
                           </DialogHeader>
                           <div className="mt-4 space-y-4">
