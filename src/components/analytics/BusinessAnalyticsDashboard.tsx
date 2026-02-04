@@ -158,7 +158,7 @@ export const BusinessAnalyticsDashboard: React.FC = () => {
             {['7d', '30d', '90d', '12m'].map((range) => (
               <Button
                 key={range}
-                variant={dateRange === range ? "background" : "ghost"}
+                variant={dateRange === range ? "secondary" : "ghost"}
                 size="sm"
                 className="h-8 text-xs"
                 onClick={() => setDateRange(range)}

@@ -1,12 +1,49 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { LoyaltyPoints, LoyaltyReward, LoyaltyRedemption, LoyaltyTransaction } from "./types";
 import { toast } from "sonner";
 import { errorTracker } from "@/utils/error-tracking";
 import { NotificationService } from "@/services/notification-service";
 
-// Export these types for use in components - using export type for isolation mode
-export type { LoyaltyReward, LoyaltyTransaction }; 
+// Export types for use in components
+export interface LoyaltyPoints {
+  id: string;
+  user_id: string;
+  points: number;
+  lifetime_points: number;
+  tier: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoyaltyTransaction {
+  id: string;
+  user_id: string;
+  points: number;
+  description: string | null;
+  transaction_type: string;
+  restaurant_id: string | null;
+  program_id: string | null;
+  created_at: string;
+}
+
+export interface LoyaltyRedemption {
+  id: string;
+  user_id: string;
+  reward_id: string | null;
+  points_used: number;
+  created_at: string;
+  reward?: LoyaltyReward;
+}
+
+export interface LoyaltyReward {
+  id: string;
+  name: string;
+  description: string | null;
+  points_required: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
 
 export const loyaltyApi = {
   /**
@@ -22,13 +59,20 @@ export const loyaltyApi = {
       
       if (error) {
         if (error.code === "PGRST116") { // No rows found
-          // Create a new loyalty points record for the user
           return loyaltyApi.createUserPoints(userId);
         }
         throw error;
       }
       
-      return data as LoyaltyPoints;
+      return {
+        id: data.id,
+        user_id: data.user_id,
+        points: data.points,
+        lifetime_points: data.lifetime_points ?? 0,
+        tier: data.tier,
+        created_at: data.created_at,
+        updated_at: data.updated_at
+      };
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_user_points',
@@ -46,18 +90,26 @@ export const loyaltyApi = {
     try {
       const { data, error } = await supabase
         .from('loyalty_points')
-        .insert({
+        .insert([{
           user_id: userId,
           points: 0,
           lifetime_points: 0,
           tier: "Bronze"
-        })
+        }])
         .select()
         .single();
       
       if (error) throw error;
       
-      return data as LoyaltyPoints;
+      return {
+        id: data.id,
+        user_id: data.user_id,
+        points: data.points,
+        lifetime_points: data.lifetime_points ?? 0,
+        tier: data.tier,
+        created_at: data.created_at,
+        updated_at: data.updated_at
+      };
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'create_user_points',
@@ -73,12 +125,10 @@ export const loyaltyApi = {
    */
   getUserPointsWithHistory: async (userId: string): Promise<LoyaltyPoints & { transaction_history: LoyaltyTransaction[] } | null> => {
     try {
-      // Get the user's points
       const pointsData = await loyaltyApi.getUserPoints(userId);
       
       if (!pointsData) return null;
       
-      // Get the transaction history
       const { data: transactions, error: transactionError } = await supabase
         .from('loyalty_points_transactions')
         .select("*")
@@ -87,10 +137,18 @@ export const loyaltyApi = {
       
       if (transactionError) throw transactionError;
       
-      // Combine the data
       return {
         ...pointsData,
-        transaction_history: (transactions || []) as LoyaltyTransaction[]
+        transaction_history: (transactions || []).map(t => ({
+          id: t.id,
+          user_id: t.user_id,
+          points: t.points,
+          description: t.description,
+          transaction_type: t.transaction_type,
+          restaurant_id: t.restaurant_id,
+          program_id: t.program_id,
+          created_at: t.created_at
+        }))
       };
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
@@ -107,14 +165,12 @@ export const loyaltyApi = {
    */
   addPoints: async (userId: string, points: number, reason: string): Promise<boolean> => {
     try {
-      // First, get the current points
       const currentPoints = await loyaltyApi.getUserPoints(userId);
       
       if (!currentPoints) {
         throw new Error("User points not found");
       }
       
-      // Update points and lifetime points
       const { error: pointsError } = await supabase
         .from('loyalty_points')
         .update({
@@ -126,24 +182,20 @@ export const loyaltyApi = {
       
       if (pointsError) throw pointsError;
       
-      // Log the transaction
       const { error: transactionError } = await supabase
         .from('loyalty_points_transactions')
-        .insert({
+        .insert([{
           user_id: userId,
           points,
           description: reason,
           restaurant_id: null,
           program_id: null,
           transaction_type: 'credit'
-        });
+        }]);
       
       if (transactionError) throw transactionError;
       
-      // Check if user should be upgraded to a new tier
       await loyaltyApi.checkAndUpdateTier(userId);
-      
-      // Trigger notification for points earned
       await NotificationService.notifyLoyaltyPointsEarned(userId, points, reason);
       
       toast.success(`Added ${points} loyalty points!`);
@@ -166,7 +218,6 @@ export const loyaltyApi = {
       let newTier = points.tier;
       const tierBasis = points.lifetime_points || points.points;
       
-      // Update tier based on lifetime points
       if (tierBasis >= 1000) {
         newTier = "Platinum";
       } else if (tierBasis >= 500) {
@@ -177,7 +228,6 @@ export const loyaltyApi = {
         newTier = "Bronze";
       }
       
-      // Only update if tier changed
       if (newTier !== points.tier) {
         const { error } = await supabase
           .from('loyalty_points')
@@ -189,7 +239,6 @@ export const loyaltyApi = {
         
         if (error) throw error;
         
-        // Trigger notification for tier upgrade
         await NotificationService.notifyLoyaltyTierUpgraded(userId, newTier);
         
         if (newTier !== "Bronze") {
@@ -235,8 +284,8 @@ export const loyaltyApi = {
    */
   redeemReward: async (userId: string, rewardId: string): Promise<{ success: boolean; newPointsBalance?: number }> => {
     try {
-      // Use the atomic RPC function for reward redemption
-      const { data, error } = await supabase.rpc('redeem_loyalty_reward', {
+      // Use RPC function with type assertion for custom function
+      const { data, error } = await (supabase.rpc as any)('redeem_loyalty_reward', {
         p_user_id: userId,
         p_reward_id: rewardId
       });
@@ -279,7 +328,14 @@ export const loyaltyApi = {
       
       if (error) throw error;
       
-      return (data || []) as unknown as LoyaltyRedemption[];
+      return (data || []).map((row: any) => ({
+        id: row.id,
+        user_id: row.user_id,
+        reward_id: row.reward_id,
+        points_used: row.points_used,
+        created_at: row.created_at,
+        reward: row.reward,
+      })) as LoyaltyRedemption[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_user_redemption_history',

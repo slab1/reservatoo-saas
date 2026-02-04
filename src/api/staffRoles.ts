@@ -1,4 +1,5 @@
-import { StaffRole } from './types';
+// Staff role types for restaurant staff management
+export type StaffRole = 'restaurant_manager' | 'inventory_manager' | 'restaurant_staff' | 'chef' | 'waiter' | 'host' | 'bartender' | 'cleaner' | 'other';
 
 export const STAFF_ROLES: { value: StaffRole; label: string }[] = [
   { value: 'restaurant_manager', label: 'Restaurant Manager' },
