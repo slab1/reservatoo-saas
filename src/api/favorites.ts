@@ -32,10 +32,10 @@ export const favoritesApi = {
 
       const { error } = await supabase
         .from('user_favorites')
-        .insert({
+        .insert([{
           user_id: user.id,
           restaurant_id: restaurantId
-        });
+        }]);
 
       if (error) throw error;
       return true;
@@ -115,11 +115,14 @@ export const favoritesApi = {
       const { data, error } = await supabase
         .from('user_favorites')
         .select(`
-          *,
+          id,
+          user_id,
+          restaurant_id,
+          created_at,
           restaurant:restaurant_id (
             id,
             name,
-            cuisine,
+            cuisine_type,
             price_range,
             rating,
             image_url,
@@ -135,7 +138,18 @@ export const favoritesApi = {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as Favorite[];
+      
+      // Map the response to our Favorite type
+      return (data || []).map((item: any) => ({
+        id: item.id,
+        user_id: item.user_id,
+        restaurant_id: item.restaurant_id,
+        created_at: item.created_at,
+        restaurant: item.restaurant ? {
+          ...item.restaurant,
+          cuisine: item.restaurant.cuisine_type, // Map cuisine_type to cuisine
+        } : undefined
+      })) as Favorite[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_user_favorites'
@@ -193,7 +207,6 @@ export const favoritesApi = {
   // Get popular restaurants by favorites
   getPopularByFavorites: async (limit: number = 10): Promise<Restaurant[]> => {
     try {
-      // Get restaurants ordered by favorite count - use fallback since RPC may not exist
       const { data: fallbackData, error: fallbackError } = await supabase
         .from('restaurants')
         .select(`
@@ -230,7 +243,7 @@ export const favoritesApi = {
         .from('user_favorites')
         .select(`
           restaurant:restaurant_id (
-            cuisine
+            cuisine_type
           )
         `)
         .eq('user_id', user.id);
@@ -239,8 +252,8 @@ export const favoritesApi = {
 
       // Count cuisines and return most popular
       const cuisineCount: Record<string, number> = {};
-      data?.forEach((fav: { restaurant: { cuisine: string } | null }) => {
-        const cuisine = fav.restaurant?.cuisine;
+      data?.forEach((fav: any) => {
+        const cuisine = fav.restaurant?.cuisine_type;
         if (cuisine) {
           cuisineCount[cuisine] = (cuisineCount[cuisine] || 0) + 1;
         }

@@ -283,7 +283,7 @@ export function SubscriptionPlansTable() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={plan.is_active ? "success" : "destructive"}>
+                  <Badge variant={plan.is_active ? "secondary" : "destructive"}>
                     {plan.is_active ? "Active" : "Inactive"}
                   </Badge>
                 </TableCell>

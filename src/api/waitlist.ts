@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { WaitlistEntry as WaitlistEntryType } from '@/api/types';
+import { getDynamicTableQuery } from "@/utils/supabase-helpers";
 
 // Export the WaitlistEntry type for use in other files
 export type WaitlistEntry = WaitlistEntryType;
@@ -9,7 +10,7 @@ export const waitlistApi = {
   // Get all waitlist entries
   getAll: async (): Promise<WaitlistEntry[]> => {
     try {
-      const { data, error } = await supabase.from("waitlist_entries").select("*");
+      const { data, error } = await getDynamicTableQuery("waitlist_entries");
 
       if (error) throw error;
       return (data || []).map((item: any) => ({
@@ -28,9 +29,7 @@ export const waitlistApi = {
   // Get waitlist entries for a specific restaurant
   getByRestaurantId: async (restaurantId: string): Promise<WaitlistEntry[]> => {
     try {
-      const { data, error } = await supabase
-        .from("waitlist_entries")
-        .select("*")
+      const { data, error } = await getDynamicTableQuery("waitlist_entries")
         .eq("restaurant_id", restaurantId)
         .order("created_at", { ascending: true });
 
@@ -51,9 +50,7 @@ export const waitlistApi = {
   // Get waitlist entry by ID
   getById: async (id: string): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
-        .from("waitlist_entries")
-        .select("*")
+      const { data, error } = await getDynamicTableQuery("waitlist_entries")
         .eq("id", id)
         .single();
 
@@ -74,16 +71,16 @@ export const waitlistApi = {
   // Create a new waitlist entry
   create: async (entry: Partial<WaitlistEntry> & { restaurant_id: string; party_size: number; status: WaitlistEntry['status'] }): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist_entries")
-        .insert({ 
+        .insert([{ 
           restaurant_id: entry.restaurant_id,
           party_size: entry.party_size,
           phone_number: entry.phone_number,
           estimated_wait_time: entry.quoted_wait_time,
           user_id: entry.user_id,
           status: entry.status || "waiting"
-        })
+        }])
         .select()
         .single();
 
@@ -103,10 +100,10 @@ export const waitlistApi = {
     }
   },
 
-  // Update a waitlist entry status (seat, cancel, etc.)
+  // Update a waitlist entry status
   updateStatus: async (id: string, status: WaitlistEntry["status"]): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist_entries")
         .update({ status, seated_time: status === 'seated' ? new Date().toISOString() : undefined })
         .eq("id", id)
@@ -114,13 +111,7 @@ export const waitlistApi = {
         .single();
 
       if (error) throw error;
-      return data ? {
-        ...data,
-        status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone_number,
-        quoted_wait_time: data.estimated_wait_time,
-        join_time: data.created_at
-      } : null;
+      return data ? { ...data, status: data.status, phone_number: data.phone_number, quoted_wait_time: data.estimated_wait_time } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -130,24 +121,15 @@ export const waitlistApi = {
   // Update estimated wait time
   updateWaitTime: async (id: string, quotedWaitTime: number): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist_entries")
-        .update({ 
-          estimated_wait_time: quotedWaitTime,
-          updated_at: new Date().toISOString() 
-        })
+        .update({ estimated_wait_time: quotedWaitTime, updated_at: new Date().toISOString() })
         .eq("id", id)
         .select()
         .single();
 
       if (error) throw error;
-      return data ? {
-        ...data,
-        status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone_number,
-        quoted_wait_time: data.estimated_wait_time,
-        join_time: data.created_at
-      } : null;
+      return data ? { ...data, status: data.status, phone_number: data.phone_number, quoted_wait_time: data.estimated_wait_time } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -157,24 +139,15 @@ export const waitlistApi = {
   // Mark notification as sent
   markNotificationSent: async (id: string): Promise<WaitlistEntry | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("waitlist_entries")
-        .update({ 
-          notification_sent: true,
-          updated_at: new Date().toISOString() 
-        })
+        .update({ notification_sent: true, updated_at: new Date().toISOString() })
         .eq("id", id)
         .select()
         .single();
 
       if (error) throw error;
-      return data ? {
-        ...data,
-        status: data.status as WaitlistEntry['status'],
-        phone_number: data.phone_number,
-        quoted_wait_time: data.estimated_wait_time,
-        join_time: data.created_at
-      } : null;
+      return data ? { ...data, status: data.status, phone_number: data.phone_number, quoted_wait_time: data.estimated_wait_time } : null;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -184,11 +157,7 @@ export const waitlistApi = {
   // Delete a waitlist entry
   delete: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from("waitlist_entries")
-        .delete()
-        .eq("id", id);
-
+      const { error } = await (supabase as any).from("waitlist_entries").delete().eq("id", id);
       if (error) throw error;
       return true;
     } catch (error) {

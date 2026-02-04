@@ -1,6 +1,6 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
+import { getDynamicTableQuery } from "@/utils/supabase-helpers";
 
 export interface ReservationOrderItem {
   id: string;
@@ -19,26 +19,20 @@ export interface ReservationOrderItem {
 
 export const reservationOrderApi = {
   getByReservationId: async (reservationId: string): Promise<ReservationOrderItem[]> => {
-    const { data, error } = await supabase
-      .from("reservation_order_items")
-      .select(`
-        *,
-        menu_item:menu_item_id (
-          name,
-          price
-        )
-      `)
-      .eq("reservation_id", reservationId);
+    const { data, error } = await getDynamicTableQuery(
+      "reservation_order_items",
+      `*, menu_item:menu_item_id (name, price)`
+    ).eq("reservation_id", reservationId);
 
     if (error) {
       handleApiError(error, { showToast: false });
       throw error;
     }
-    return data || [];
+    return (data || []) as ReservationOrderItem[];
   },
 
   addItems: async (items: Omit<ReservationOrderItem, 'id' | 'created_at' | 'updated_at'>[]) => {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("reservation_order_items")
       .insert(items)
       .select();
@@ -51,7 +45,7 @@ export const reservationOrderApi = {
   },
 
   removeItem: async (id: string) => {
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from("reservation_order_items")
       .delete()
       .eq("id", id);

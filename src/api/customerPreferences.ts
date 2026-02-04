@@ -1,6 +1,18 @@
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { CustomerPreferences } from "./types";
+import { getDynamicTableQuery } from "@/utils/supabase-helpers";
+
+// CustomerPreferences type definition
+export interface CustomerPreferences {
+  id: string;
+  user_id: string;
+  dietary_restrictions: string[] | null;
+  seating_preferences: string | null;
+  communication_preferences: Record<string, unknown> | null;
+  favorite_cuisines: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
 
 export const customerPreferencesApi = {
   /**
@@ -8,13 +20,11 @@ export const customerPreferencesApi = {
    */
   getPreferences: async (user_id: string): Promise<CustomerPreferences | null> => {
     try {
-      const { data, error } = await (supabase as any)
-        .from("customer_preferences")
-        .select("*")
+      const { data, error } = await getDynamicTableQuery('customer_preferences')
         .eq("user_id", user_id)
         .single();
       if (error) throw error;
-      return data as unknown as CustomerPreferences;
+      return data as CustomerPreferences;
     } catch (error) {
       handleApiError(error);
       return null;
@@ -28,12 +38,12 @@ export const customerPreferencesApi = {
     try {
       const { data, error } = await (supabase as any)
         .from("customer_preferences")
-        .update(updates as any)
+        .update(updates)
         .eq("user_id", user_id)
         .select()
         .single();
       if (error) throw error;
-      return data as unknown as CustomerPreferences;
+      return data as CustomerPreferences;
     } catch (error) {
       handleApiError(error);
       return null;

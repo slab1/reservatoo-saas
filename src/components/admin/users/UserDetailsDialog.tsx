@@ -175,7 +175,7 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
               </div>
               <div className="space-y-1">
                 <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</h4>
-                <Badge variant={user.is_active !== false ? "success" : "destructive"}>
+                <Badge variant={user.is_active !== false ? "secondary" : "destructive"}>
                   {user.is_active !== false ? "Active" : "Deactivated"}
                 </Badge>
               </div>
@@ -258,7 +258,7 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
                         <h4 className="text-sm font-semibold text-slate-900">Current Subscription</h4>
                         <p className="text-xs text-slate-500">Plan: {partnerData.subscription_plans?.name || "No Plan"}</p>
                       </div>
-                      <Badge variant={partnerData.subscription_status === 'active' ? "success" : "warning"}>
+                      <Badge variant={partnerData.subscription_status === 'active' ? "secondary" : "outline"}>
                         {partnerData.subscription_status || 'Unknown'}
                       </Badge>
                     </div>
@@ -329,7 +329,7 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
                       // Logic to create partner record if needed
                       const { error } = await supabase
                         .from('restaurant_partners')
-                        .insert({ user_id: user.user_id, subscription_status: 'trialing' });
+                        .insert([{ user_id: user.user_id, subscription_status: 'trialing' }]);
                       
                       if (error) toast.error("Failed to create partner record");
                       else queryClient.invalidateQueries({ queryKey: ["partner-subscription", user.user_id] });

@@ -4,9 +4,10 @@ import { handleApiError } from "./utils";
 import { UserRole, RoleGroup } from "./types";
 
 // Role hierarchy aligned with restaurant booking system
-const ROLE_HIERARCHY: Record<UserRole, number> = {
+const ROLE_HIERARCHY: Record<string, number> = {
   superadmin: 100,
   system_admin: 90,
+  admin: 90,
   restaurant_owner: 80,
   restaurant_manager: 70,
   inventory_manager: 60,
@@ -14,9 +15,10 @@ const ROLE_HIERARCHY: Record<UserRole, number> = {
   customer: 10,
 };
 
-const ROLE_GROUPS: Record<UserRole, RoleGroup> = {
+const ROLE_GROUPS: Record<string, RoleGroup> = {
   superadmin: 'admin',
   system_admin: 'admin',
+  admin: 'admin',
   restaurant_owner: 'partners',
   restaurant_manager: 'partners',
   inventory_manager: 'restaurant_staff',
@@ -25,7 +27,7 @@ const ROLE_GROUPS: Record<UserRole, RoleGroup> = {
 };
 
 export const roleApi = {
-  getRoleStats: async (): Promise<Record<UserRole, number>> => {
+  getRoleStats: async (): Promise<Record<string, number>> => {
     try {
       const { data, error } = await supabase
         .from("user_roles")
@@ -33,7 +35,7 @@ export const roleApi = {
 
       if (error) throw error;
 
-      const stats: Record<UserRole, number> = {
+      const stats: Record<string, number> = {
         customer: 0,
         restaurant_staff: 0,
         inventory_manager: 0,
@@ -41,11 +43,12 @@ export const roleApi = {
         restaurant_owner: 0,
         system_admin: 0,
         superadmin: 0,
+        admin: 0,
       };
 
       data?.forEach((item) => {
         if (item.role in stats) {
-          stats[item.role as UserRole]++;
+          stats[item.role as string]++;
         }
       });
 
@@ -60,6 +63,7 @@ export const roleApi = {
         restaurant_owner: 0,
         system_admin: 0,
         superadmin: 0,
+        admin: 0,
       };
     }
   },
