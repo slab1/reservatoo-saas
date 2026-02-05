@@ -45,12 +45,16 @@ export interface LoyaltyProgram {
   restaurant_id: string;
   name: string;
   description?: string;
-  points_per_visit: number;
-  points_per_spend: number;
-  reward_tiers: Record<string, any>;
+  points_per_visit?: number;
+  points_per_spend?: number;
+  points_per_dollar?: number;
+  reward_tiers?: Record<string, any>;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  restaurant?: {
+    name: string;
+  };
 }
 // Customer Preferences types
 export interface CustomerPreferences {
@@ -460,22 +464,7 @@ export interface PartnershipPlan {
   is_popular?: boolean;
 }
 
-// Loyalty related types
-export interface LoyaltyProgram {
-  id: string;
-  restaurant_id: string;
-  name: string;
-  description?: string;
-  points_per_visit: number;
-  points_per_spend: number;
-  reward_tiers: any;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  restaurant?: {
-    name: string;
-  };
-}
+// Loyalty related types - SINGLE DEFINITION (removed duplicate from lines 42-54)
 
 export interface LoyaltyPoints {
   id: string;
@@ -677,7 +666,7 @@ export interface StaffTimeOffRequest {
 }
 
 // Notification types - Enhanced notification system
-export interface PushSubscription {
+export interface PushSubscriptionRecord {
   id: string;
   user_id: string;
   subscription: Record<string, any>; // Web Push API subscription object
@@ -687,30 +676,7 @@ export interface PushSubscription {
   updated_at: string;
 }
 
-export interface Notification {
-  id: string;
-  user_id: string;
-  type: 
-    | 'reservation_confirmed' 
-    | 'reservation_cancelled' 
-    | 'table_ready' 
-    | 'special_offer' 
-    | 'review_response' 
-    | 'new_booking' 
-    | 'reservation_reminder' 
-    | 'system_announcement'
-    | 'staff_assigned'
-    | 'schedule_update'
-    | 'shift_reminder'
-    | 'staff_invitation';
-  title: string;
-  message: string;
-  data?: Record<string, any>;
-  read: boolean;
-  read_at?: string;
-  created_at: string;
-  expires_at?: string;
-}
+// Notification interface is already defined at line 150, this extends with additional types
 
 export interface EmailNotification {
   id: string;

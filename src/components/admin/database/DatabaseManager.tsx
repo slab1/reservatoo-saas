@@ -188,7 +188,7 @@ export function DatabaseManager() {
               </div>
 
               {!health?.exec_sql && (
-                <Alert variant="warning" className="bg-yellow-500/5 border-yellow-500/20">
+                <Alert variant="destructive" className="bg-yellow-500/5 border-yellow-500/20">
                   <Shield className="h-4 w-4 text-yellow-500" />
                   <AlertTitle className="text-yellow-700">Missing exec_sql Function</AlertTitle>
                   <AlertDescription className="text-yellow-600/80">

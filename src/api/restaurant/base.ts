@@ -62,9 +62,23 @@ export const restaurantBaseApi = {
 
   create: async (restaurantData: Record<string, unknown>) => {
     try {
+      // Build a clean insert object with only known fields - use 'as any' for insert to bypass type checking
+      const insertData: Record<string, unknown> = {
+        name: restaurantData.name as string,
+        slug: restaurantData.slug as string || `${(restaurantData.name as string || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+        cuisine_type: restaurantData.cuisine_type || restaurantData.cuisine,
+        description: restaurantData.description,
+        price_range: restaurantData.price_range || restaurantData.price,
+        image_url: restaurantData.image_url,
+        rating: restaurantData.rating,
+        opening_hours: restaurantData.opening_hours,
+        is_active: restaurantData.is_active ?? true,
+        status: restaurantData.status || 'pending',
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData])
+        .insert([insertData] as any)
         .select();
 
       if (error) {

@@ -163,6 +163,7 @@ export const checkUserHasRoleOrHigher = async (userId: string, requiredRole: Use
     const ROLE_LEVELS: Record<UserRole, number> = {
       superadmin: 100,
       system_admin: 90,
+      admin: 85,
       restaurant_owner: 80,
       restaurant_manager: 70,
       inventory_manager: 60,
@@ -201,6 +202,7 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
       inventory_manager: 0,
       restaurant_manager: 0,
       restaurant_owner: 0,
+      admin: 0,
       system_admin: 0,
       superadmin: 0,
     };
@@ -222,6 +224,7 @@ export const getUserRoleStats = async (): Promise<Record<UserRole, number>> => {
       inventory_manager: 0,
       restaurant_manager: 0,
       restaurant_owner: 0,
+      admin: 0,
       system_admin: 0,
       superadmin: 0,
     };
