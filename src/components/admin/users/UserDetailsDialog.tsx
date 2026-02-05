@@ -329,7 +329,12 @@ export function UserDetailsDialog({ user, onViewDetails, getRoleBadgeStyles }: U
                       // Logic to create partner record if needed
                       const { error } = await supabase
                         .from('restaurant_partners')
-                        .insert([{ user_id: user.user_id, subscription_status: 'trialing' }]);
+                        .insert([{ 
+                          user_id: user.user_id, 
+                          subscription_status: 'trialing',
+                          business_name: `${user.profiles?.first_name || 'New'} ${user.profiles?.last_name || 'Partner'} Business`,
+                          business_email: user.profiles?.email || ''
+                        }] as any);
                       
                       if (error) toast.error("Failed to create partner record");
                       else queryClient.invalidateQueries({ queryKey: ["partner-subscription", user.user_id] });

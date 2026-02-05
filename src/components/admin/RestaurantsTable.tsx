@@ -44,7 +44,7 @@ export function RestaurantsTable() {
   const [currentRestaurant, setCurrentRestaurant] = useState<Restaurant | null>(null);
   const { user } = useAuth();
 
-  const { upload, replace, uploading } = useUpload({
+  const { upload, replace, isUploading: uploading } = useUpload({
     bucket: 'restaurant-images',
     compress: true
   });

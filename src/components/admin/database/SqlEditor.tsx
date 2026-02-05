@@ -95,7 +95,7 @@ export function SqlEditor() {
         throw error;
       }
 
-      setResults(data);
+      setResults(Array.isArray(data) ? data : (data ? [data] : []));
       setHistory(prev => [sql, ...prev].slice(0, 10));
       toast.success('Query executed successfully');
     } catch (err: any) {
@@ -256,53 +256,36 @@ $$;`}
             {results ? (
               <div className="rounded-md border overflow-hidden">
                 <div className="overflow-x-auto max-h-[400px]">
-                  {Array.isArray(results) ? (
-                    <Table>
-                      <TableHeader className="bg-muted/50 sticky top-0">
-                        <TableRow>
-                          {results.length > 0 && Object.keys(results[0]).map(key => (
-                            <TableHead key={key} className="font-mono text-xs font-bold whitespace-nowrap">
-                              {key}
-                            </TableHead>
+                  <Table>
+                    <TableHeader className="bg-muted/50 sticky top-0">
+                      <TableRow>
+                        {results.length > 0 && Object.keys(results[0]).map(key => (
+                          <TableHead key={key} className="font-mono text-xs font-bold whitespace-nowrap">
+                            {key}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {results.map((row, i) => (
+                        <TableRow key={i} className="hover:bg-accent/50 transition-colors">
+                          {Object.values(row).map((val: any, j) => (
+                            <TableCell key={j} className="font-mono text-xs whitespace-nowrap truncate max-w-[200px]">
+                              {val === null ? <span className="text-muted-foreground italic">null</span> : 
+                               typeof val === 'object' ? JSON.stringify(val) : String(val)}
+                            </TableCell>
                           ))}
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {results.map((row, i) => (
-                          <TableRow key={i} className="hover:bg-accent/50 transition-colors">
-                            {Object.values(row).map((val: any, j) => (
-                              <TableCell key={j} className="font-mono text-xs whitespace-nowrap truncate max-w-[200px]">
-                                {val === null ? <span className="text-muted-foreground italic">null</span> : 
-                                 typeof val === 'object' ? JSON.stringify(val) : String(val)}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                        {results.length === 0 && (
-                          <TableRow>
-                            <TableCell className="h-24 text-center" colSpan={100}>
-                              <p className="text-muted-foreground italic">Query returned no rows.</p>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <div className="p-8 text-center space-y-4">
-                      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 text-green-600 mb-2">
-                        <CheckCircle2 className="h-6 w-6" />
-                      </div>
-                      <h3 className="text-lg font-medium">Command Executed Successfully</h3>
-                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        {results.message || 'The SQL command was executed without returning any data rows.'}
-                      </p>
-                      {results.status && (
-                        <Badge variant="outline" className="mt-2">
-                          Status: {results.status}
-                        </Badge>
+                      ))}
+                      {results.length === 0 && (
+                        <TableRow>
+                          <TableCell className="h-24 text-center" colSpan={100}>
+                            <p className="text-muted-foreground italic">Query returned no rows.</p>
+                          </TableCell>
+                        </TableRow>
                       )}
-                    </div>
-                  )}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             ) : (

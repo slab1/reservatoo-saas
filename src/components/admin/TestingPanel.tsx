@@ -255,7 +255,7 @@ export const TestingPanel = () => {
       if (partner.user_id) {
         await notificationsApi.createNotification({
           user_id: partner.user_id,
-          type: success ? 'success' : 'warning',
+          type: success ? 'system_announcement' : 'reservation_cancelled',
           title: success ? 'Subscription Activated' : 'Payment Failed',
           message: success 
             ? `Your subscription for ${partner.business_name} is now active until ${nextMonth.toLocaleDateString()}.`
@@ -304,7 +304,7 @@ export const TestingPanel = () => {
       if (partner.user_id) {
         await notificationsApi.createNotification({
           user_id: partner.user_id,
-          type: 'warning',
+          type: 'reservation_cancelled',
           title: 'Trial Period Expired',
           message: `Your trial period for ${partner.business_name} has expired. Please upgrade to continue using our services.`,
           read: false,
@@ -347,7 +347,7 @@ export const TestingPanel = () => {
       if (partner.user_id) {
         await notificationsApi.createNotification({
           user_id: partner.user_id,
-          type: 'success',
+          type: 'system_announcement',
           title: 'Account Activated',
           message: `Congratulations! Your account for ${partner.business_name} has been activated and onboarding is complete.`,
           read: false,
@@ -416,7 +416,7 @@ export const TestingPanel = () => {
       if (partner.user_id) {
         await notificationsApi.createNotification({
           user_id: partner.user_id,
-          type: 'info',
+          type: 'system_announcement',
           title: 'Onboarding Reset',
           message: `Your onboarding process for ${partner.business_name} has been reset. Please complete the setup to activate your account.`,
           read: false,

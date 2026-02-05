@@ -34,7 +34,7 @@ interface ApiKey {
   request_count: number;
   monthly_quota: number;
   expires_at: string | null;
-  allowed_ips: string[] | null;
+  scopes?: string[] | null;
 }
 
 import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
@@ -171,7 +171,7 @@ export const DeveloperSettings: React.FC = () => {
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Upgrade Required</AlertTitle>
                 <AlertDescription className="flex flex-col gap-2">
-                  <p>Your current plan ({subscription.planName || 'Free'}) does not include API access.</p>
+                  <p>Your current plan ({partnerSubscription.planName || 'Free'}) does not include API access.</p>
                   <Button variant="outline" size="sm" className="w-fit" asChild>
                     <Link to="/partnership">View Upgrade Options</Link>
                   </Button>

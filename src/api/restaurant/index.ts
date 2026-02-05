@@ -124,22 +124,23 @@ export const restaurantApi = {
       const slug = restaurant.slug || 
         `${restaurant.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Math.random().toString(36).substring(2, 7)}`;
 
-      const restaurantData = {
+      // Build clean insert object
+      const restaurantData: Record<string, unknown> = {
         name: restaurant.name,
-        cuisine: restaurant.cuisine,
+        slug,
+        cuisine_type: restaurant.cuisine,
         description: restaurant.description,
-        price: restaurant.price,
+        price_range: restaurant.price,
         image_url: restaurant.image_url,
         rating: restaurant.rating,
-        features: restaurant.features,
         opening_hours: restaurant.opening_hours,
-        admin_id: restaurant.admin_id,
-        slug
+        is_active: restaurant.is_active ?? true,
+        status: restaurant.status || 'pending',
       };
 
       const { data, error } = await supabase
         .from("restaurants")
-        .insert(restaurantData)
+        .insert([restaurantData] as any)
         .select()
         .single();
 

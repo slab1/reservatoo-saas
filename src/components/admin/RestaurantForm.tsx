@@ -99,10 +99,14 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
     try {
       const adminId = restaurant?.admin_id || (user?.id || "");
 
-      const restaurantData = {
-        ...values,
-        rating: parseFloat(values.rating) || 4.0,
+      // Build a type-safe object for the API
+      const restaurantData: Record<string, unknown> = {
         name: values.name.trim(),
+        cuisine: values.cuisine,
+        price: values.price,
+        status: values.status,
+        is_active: values.is_active,
+        rating: parseFloat(values.rating) || 4.0,
         description: values.description?.trim() || "Great dining experience awaits you",
         image_url: values.image_url || "/placeholder.svg",
         admin_id: adminId,
@@ -111,10 +115,10 @@ export function RestaurantForm({ restaurant, onClose, onSubmit }: RestaurantForm
       };
 
       if (restaurant) {
-        await restaurantApi.update(restaurant.id, restaurantData);
+        await restaurantApi.update(restaurant.id, restaurantData as any);
         toast.success("Restaurant updated successfully");
       } else {
-        await restaurantApi.create(restaurantData);
+        await restaurantApi.create(restaurantData as any);
         toast.success("Restaurant created successfully");
       }
       onSubmit();

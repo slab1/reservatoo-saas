@@ -34,6 +34,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   inventory_manager: "Inventory Manager",
   restaurant_manager: "Restaurant Manager",
   restaurant_owner: "Restaurant Owner",
+  admin: "Admin",
   system_admin: "System Admin",
   superadmin: "Super Admin",
 };

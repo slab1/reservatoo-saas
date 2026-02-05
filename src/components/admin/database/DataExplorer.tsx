@@ -74,51 +74,51 @@ export function DataExplorer() {
 
   const tables = discoveredTables || ['restaurants', 'menu_items', 'menu_categories', 'users', 'reservations', 'audit_logs'];
 
-  // Fetch data from the selected table
+  // Fetch data from the selected table - use type assertion for dynamic table names
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['table-data', selectedTable, page, pageSize],
     queryFn: async () => {
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      const { data, count, error } = await supabase
-        .from(selectedTable)
+      const { data, count, error } = await (supabase
+        .from(selectedTable as any)
         .select('*', { count: 'exact' })
         .range(from, to)
-        .order('id', { ascending: false });
+        .order('id', { ascending: false }) as any);
 
       if (error) throw error;
       return { rows: data || [], count: count || 0 };
     }
   });
 
-  // Delete record mutation
+  // Delete record mutation - use type assertion for dynamic table names
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData?.user?.id;
 
       // Get old data for logging
-      const { data: oldData } = await supabase
-        .from(selectedTable)
+      const { data: oldData } = await (supabase
+        .from(selectedTable as any)
         .select('*')
         .eq('id', id)
-        .single();
+        .single() as any);
 
-      const { error } = await supabase
-        .from(selectedTable)
+      const { error } = await (supabase
+        .from(selectedTable as any)
         .delete()
-        .eq('id', id);
+        .eq('id', id) as any);
       
       if (error) throw error;
 
-      await supabase.from('audit_logs').insert({
+      await supabase.from('audit_logs').insert([{
         table_name: selectedTable,
         action: 'DELETE',
         record_id: id,
         old_data: oldData,
         user_id: userId
-      });
+      }]);
     },
     onSuccess: () => {
       toast.success('Record deleted successfully');
@@ -129,7 +129,7 @@ export function DataExplorer() {
     }
   });
 
-  // Save record mutation
+  // Save record mutation - use type assertion for dynamic table names
   const saveMutation = useMutation({
     mutationFn: async (formData: any) => {
       const { data: userData } = await supabase.auth.getUser();
@@ -137,39 +137,39 @@ export function DataExplorer() {
 
       if (editingRecord) {
         // Update
-        const { error } = await supabase
-          .from(selectedTable)
+        const { error } = await (supabase
+          .from(selectedTable as any)
           .update(formData)
-          .eq('id', editingRecord.id);
+          .eq('id', editingRecord.id) as any);
         
         if (error) throw error;
 
         // Log action manually since RLS/Triggers might not be setup for all tables
-        await supabase.from('audit_logs').insert({
+        await supabase.from('audit_logs').insert([{
           table_name: selectedTable,
           action: 'UPDATE',
           record_id: editingRecord.id,
           old_data: editingRecord,
           new_data: formData,
           user_id: userId
-        });
+        }]);
       } else {
         // Insert
-        const { data, error } = await supabase
-          .from(selectedTable)
+        const { data, error } = await (supabase
+          .from(selectedTable as any)
           .insert(formData)
           .select()
-          .single();
+          .single() as any);
         
         if (error) throw error;
 
-        await supabase.from('audit_logs').insert({
+        await supabase.from('audit_logs').insert([{
           table_name: selectedTable,
           action: 'INSERT',
           record_id: data?.id,
           new_data: data,
           user_id: userId
-        });
+        }]);
       }
     },
     onSuccess: () => {
