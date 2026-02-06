@@ -242,9 +242,9 @@ export function StripePaymentForm({
       // 1. Record the payment
       const { error: paymentError } = await supabase
         .from('payments')
-        .insert({
+        .insert([{
           reservation_id: reservationId,
-          user_id: user.id,
+          customer_id: user.id,
           restaurant_id: restaurantId,
           amount: amount,
           currency: currency,
@@ -254,7 +254,7 @@ export function StripePaymentForm({
           provider_charge_id: paymentIntent.charges?.data?.[0]?.id,
           description: description,
           completed_at: new Date().toISOString()
-        });
+        }]);
 
       if (paymentError) throw paymentError;
 

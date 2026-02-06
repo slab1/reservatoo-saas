@@ -34,7 +34,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
   const { data: waitlistEntries = [], isLoading } = useQuery({
     queryKey: ['waitlist_entries', restaurantId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('waitlist_entries')
         .select('*')
         .eq('restaurant_id', restaurantId)
@@ -49,9 +49,9 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
 
   const addToWaitlistMutation = useMutation({
     mutationFn: async (entry: typeof newEntry) => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('waitlist_entries')
-        .insert({
+        .insert([{
           restaurant_id: restaurantId,
           name: entry.name,
           phone_number: entry.phoneNumber,
@@ -59,7 +59,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
           estimated_wait_time: entry.estimated_wait_time,
           special_requests: entry.special_requests,
           status: 'waiting'
-        })
+        }])
         .select()
         .single();
 
@@ -85,7 +85,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: WaitlistEntry['status'] }) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('waitlist_entries')
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id);

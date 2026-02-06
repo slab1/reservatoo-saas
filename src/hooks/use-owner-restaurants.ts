@@ -11,19 +11,20 @@ export function useOwnerRestaurants(userId: string | undefined) {
       const { data, error } = await supabase
         .from('restaurants')
         .select('*, locations:restaurant_locations(*)')
-        .eq('admin_id', userId);
+        .eq('admin_id', userId) as { data: any[] | null; error: any };
       
       if (error) throw error;
       
       // Transform data to match Restaurant type
-      return (data || []).map((r) => {
-        const locations = (r as any).locations?.map((loc: any) => ({
+      return (data || []).map((r: any) => {
+        const locations = r.locations?.map((loc: any) => ({
           ...loc,
           address: loc.address as string | RestaurantLocationAddress
         }));
 
         return {
           ...r,
+          admin_id: r.admin_id || userId, // Ensure admin_id is present
           locations
         };
       }) as Restaurant[];

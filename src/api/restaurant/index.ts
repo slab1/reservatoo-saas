@@ -181,7 +181,7 @@ export const restaurantApi = {
         .single();
 
       if (error) throw error;
-      return data as Restaurant;
+      return data as unknown as Restaurant;
     } catch (error) {
       handleApiError(error);
       return null;
