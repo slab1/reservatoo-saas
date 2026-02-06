@@ -186,7 +186,7 @@ export function TableSelector({
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Table details: {table.attributes || 'Standard table'}</p>
+                              <p>Table details: {(table as any).attributes || (table as any).shape || 'Standard table'}</p>
                             </TooltipContent>
                           </Tooltip>
                           {selectedTable === table.id && (

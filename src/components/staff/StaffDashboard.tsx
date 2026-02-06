@@ -135,6 +135,9 @@ function calculateDepartmentDistribution(staff: StaffProfile[]): Record<StaffRol
     bartender: 0,
     cleaner: 0,
     other: 0,
+    inventory_manager: 0,
+    owner: 0,
+    server: 0,
   };
 
   staff.forEach((member) => {

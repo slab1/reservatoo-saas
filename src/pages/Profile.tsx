@@ -79,11 +79,20 @@ export default function Profile() {
     },
   });
 
-  const { data: reservations = [], isLoading: reservationsLoading } = useQuery({
+  const { data: reservationsData = [], isLoading: reservationsLoading } = useQuery({
     queryKey: ['user-reservations', user?.id],
-    queryFn: () => user?.id ? reservationApi.getByUserId(user.id) : Promise.resolve([]),
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const result = await reservationApi.getByUserId(user.id);
+      // Handle potential API error response
+      if (result && 'error' in result) return [];
+      return result;
+    },
     enabled: !!user?.id,
   });
+
+  // Ensure reservations is always an array
+  const reservations = Array.isArray(reservationsData) ? reservationsData : [];
 
   const cancelMutation = useMutation({
     mutationFn: (id: string) => reservationApi.cancel(id),

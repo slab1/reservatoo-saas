@@ -131,13 +131,16 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
     mutationFn: async (campaignData: CampaignFormValues) => {
       const { data, error } = await supabase
         .from("marketing_campaigns")
-        .insert({
-          ...campaignData,
+        .insert([{
+          name: campaignData.title,
+          description: campaignData.description,
+          campaign_type: campaignData.campaign_type,
+          target_audience: { segment: campaignData.target_audience } as any,
           restaurant_id: restaurantId,
           status: "draft",
           start_date: campaignData.start_date.toISOString(),
           end_date: campaignData.end_date.toISOString(),
-        })
+        }])
         .select()
         .single();
 

@@ -20,7 +20,8 @@ import {
   MoreHorizontal,
   Eye,
   Sparkles,
-  DollarSign
+  DollarSign,
+  ShoppingCart
 } from "lucide-react";
 import {
   DropdownMenu,

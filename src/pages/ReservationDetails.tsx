@@ -109,7 +109,8 @@ export default function ReservationDetailsPage() {
     );
   }
 
-  if (!reservation) {
+  // Handle API error response or missing reservation
+  if (!reservation || isApiError(reservation)) {
     return (
       <Container>
         <div className="text-center py-12">
@@ -126,6 +127,9 @@ export default function ReservationDetailsPage() {
     );
   }
 
+  // Now reservation is properly typed as Reservation
+  const res = reservation;
+
   return (
     <Container>
       <div className="space-y-6">
@@ -138,7 +142,7 @@ export default function ReservationDetailsPage() {
 
         <PageHeader 
           title="Reservation Details" 
-          description={`Reservation ID: ${reservation.id.slice(0, 8)}...`}
+          description={`Reservation ID: ${res.id?.slice(0, 8) || ''}...`}
         />
 
         <Card>
@@ -146,11 +150,11 @@ export default function ReservationDetailsPage() {
             <div className="flex justify-between items-start">
               <div>
                 <CardTitle className="text-2xl">
-                  {reservation.restaurant?.name || "Restaurant"}
+                  {res.restaurant?.name || "Restaurant"}
                 </CardTitle>
                 <CardDescription>
                   {(() => {
-                    const loc = reservation.location;
+                    const loc = res.location;
                     if (!loc) return 'Location details unavailable';
                     
                     const city = (loc as any).city || '';
@@ -171,7 +175,7 @@ export default function ReservationDetailsPage() {
                   })()}
                 </CardDescription>
               </div>
-              <ReservationStatus status={reservation.status} />
+              <ReservationStatus status={res.status} />
             </div>
           </CardHeader>
           <CardContent>
@@ -185,7 +189,7 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Date</p>
                       <p className="text-sm text-muted-foreground">
-                        {format(new Date(reservation.reservation_date), "EEEE, MMMM d, yyyy")}
+                        {format(new Date(res.reservation_date), "EEEE, MMMM d, yyyy")}
                       </p>
                     </div>
                   </div>
@@ -195,7 +199,7 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Time</p>
                       <p className="text-sm text-muted-foreground">
-                        {reservation.reservation_time}
+                        {res.reservation_time}
                       </p>
                     </div>
                   </div>
@@ -205,19 +209,19 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Party Size</p>
                       <p className="text-sm text-muted-foreground">
-                        {reservation.guest_count} {reservation.guest_count === 1 ? "guest" : "guests"}
+                        {res.guest_count} {res.guest_count === 1 ? "guest" : "guests"}
                       </p>
                     </div>
                   </div>
 
-                  {reservation.table && (
+                  {res.table && (
                     <div className="flex items-center gap-3">
                       <MapPin className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium">Table</p>
                         <p className="text-sm text-muted-foreground">
-                          Table {reservation.table.table_number}
-                          {reservation.table.section && ` (${reservation.table.section})`}
+                          Table {res.table.table_number}
+                          {res.table.section && ` (${res.table.section})`}
                         </p>
                       </div>
                     </div>
@@ -229,13 +233,13 @@ export default function ReservationDetailsPage() {
                 <h3 className="text-lg font-medium">Restaurant Contact</h3>
                 
                 <div className="space-y-3">
-                  {(reservation.location as any)?.phone_number && (
+                  {(res.location as any)?.phone_number && (
                     <div className="flex items-center gap-3">
                       <Phone className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium">Phone</p>
                         <p className="text-sm text-muted-foreground">
-                          {(reservation.location as any).phone_number}
+                          {(res.location as any).phone_number}
                         </p>
                       </div>
                     </div>
@@ -247,7 +251,7 @@ export default function ReservationDetailsPage() {
                       <p className="font-medium">Address</p>
                       <p className="text-sm text-muted-foreground">
                         {(() => {
-                          const loc = reservation.location;
+                          const loc = res.location;
                           if (!loc) return 'Address unavailable';
                           
                           const city = (loc as any).city || '';
@@ -277,29 +281,29 @@ export default function ReservationDetailsPage() {
               </div>
             </div>
 
-            {reservation.special_requests && (
+            {res.special_requests && (
               <div className="mt-6 pt-6 border-t">
                 <h3 className="text-lg font-medium mb-2">Special Requests</h3>
                 <p className="text-muted-foreground">
-                  {reservation.special_requests}
+                  {res.special_requests}
                 </p>
               </div>
             )}
 
             <div className="mt-6 pt-6 border-t flex justify-between items-center">
               <p className="text-sm text-muted-foreground">
-                Created: {format(new Date(reservation.created_at), "MMM d, yyyy 'at' h:mm a")}
+                Created: {format(new Date(res.created_at), "MMM d, yyyy 'at' h:mm a")}
               </p>
               
               <div className="flex gap-2">
-                {reservation.status === "pending" && (
+                {res.status === "pending" && (
                   <Button variant="destructive" onClick={handleCancel}>
                     Cancel Reservation
                   </Button>
                 )}
                 
                 <Button variant="outline" onClick={() => {
-                  const identifier = (reservation.restaurant as any)?.slug || reservation.restaurant?.id;
+                  const identifier = (res.restaurant as any)?.slug || res.restaurant?.id;
                   if (identifier) {
                     navigate(`/restaurants/${identifier}`);
                   } else {

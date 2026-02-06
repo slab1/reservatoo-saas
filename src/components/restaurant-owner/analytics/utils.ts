@@ -112,8 +112,9 @@ export const processDataByHour = (reservationsData: Reservation[]): { hour: numb
           // Extract hour from time string like "14:30:00" or "14:30"
           const timeParts = reservation.reservation_time.split(':');
           hour = parseInt(timeParts[0], 10);
-        } else if (reservation.reservation_time instanceof Date) {
-          hour = reservation.reservation_time.getHours();
+        } else if (typeof reservation.reservation_time === 'object' && reservation.reservation_time !== null) {
+          // Handle Date object
+          hour = (reservation.reservation_time as Date).getHours();
         } else {
           // Skip invalid time format
           return;

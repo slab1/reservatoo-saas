@@ -16,6 +16,7 @@ import { StockTransactionForm } from './StockTransactionForm';
 import { InventoryReports } from './InventoryReports';
 import { useAuth } from '@/hooks/use-auth';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
 
 interface StockLevelItem {
   id: string;
@@ -71,10 +72,10 @@ export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
       const { data: ownedData } = await supabase
         .from('restaurants')
         .select('id, name')
-        .eq('admin_id', user.id);
+        .eq('admin_id', user.id) as { data: { id: string; name: string }[] | null; error: any };
       
       // 2. Try as staff
-      const { data: staffData } = await supabase
+      const { data: staffData } = await (supabase as any)
         .from('restaurant_staff')
         .select('restaurant_id, restaurants(name)')
         .eq('user_id', user.id);

@@ -253,6 +253,7 @@ export interface Profile {
   address: string;
   avatar_url?: string;
   staff_role?: string;
+  role?: string;
   employment_status?: 'active' | 'inactive' | 'terminated';
   hire_date?: string;
   termination_date?: string;
@@ -513,12 +514,15 @@ export interface WaitlistEntry {
   restaurant_id: string;
   user_id?: string;
   reservation_id?: string;
+  name?: string;
   party_size: number;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   quoted_wait_time?: number;
+  estimated_wait_time?: number;
   join_time?: string;
   seated_time?: string;
   notes?: string;
+  special_requests?: string;
   phone_number?: string;
   notification_sent?: boolean;
 }
