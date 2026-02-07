@@ -511,10 +511,10 @@ export function RestaurantRegistrationForm({
 
       // Upgrade user role to restaurant_owner if they are currently a customer
       try {
-        const { user: authUser } = await supabase.auth.getUser();
-        if (authUser) {
+        const { data: authData } = await supabase.auth.getUser();
+        if (authData?.user) {
           // Get current role to avoid downgrading admins
-          const currentRole = await userRoleApi.getByUserId(authUser.id);
+          const currentRole = await userRoleApi.getByUserId(authData.user.id);
           
           // Only upgrade if they are a customer or have no role (which defaults to customer)
           // We don't want to downgrade superadmins or system_admins who might be registering a test restaurant
@@ -522,7 +522,7 @@ export function RestaurantRegistrationForm({
           
           if (!roleValue || roleValue === 'customer') {
             console.log("Upgrading user to restaurant_owner role...");
-            await userRoleApi.updateRole(authUser.id, 'restaurant_owner', 'Upgraded after restaurant registration');
+            await userRoleApi.updateRole(authData.user.id, 'restaurant_owner', 'Upgraded after restaurant registration');
           }
         }
       } catch (roleError) {
@@ -831,7 +831,7 @@ export function RestaurantRegistrationForm({
                         city: "",
                         state: "",
                         postalCode: "",
-                        phone: "",
+                        phone_number: "",
                         email: "",
                         website: "",
                         operatingHours: DEFAULT_OPERATING_HOURS,

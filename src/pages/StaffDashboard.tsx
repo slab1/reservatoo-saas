@@ -861,18 +861,18 @@ export default function StaffDashboard() {
                             <div className="font-semibold">{reservation.customer_name}</div>
                             <div className="text-sm text-muted-foreground flex items-center gap-2">
                               <span>{reservation.guest_count} guests</span>
-                              {reservation.table_number && (
+                              {(reservation as any).table_number && (
                                 <>
                                   <span className="h-1 w-1 rounded-full bg-gray-300" />
-                                  <span>Table {reservation.table_number}</span>
+                                  <span>Table {(reservation as any).table_number}</span>
                                 </>
                               )}
-                              {reservation.staff_name && (
+                              {(reservation as any).staff_name && (
                                 <>
                                   <span className="h-1 w-1 rounded-full bg-gray-300" />
                                   <Badge variant="outline" className="h-5 px-1.5 text-[10px] bg-primary/5 text-primary border-primary/20">
                                     <UserCheck className="h-3 w-3 mr-1" />
-                                    {reservation.staff_name}
+                                    {(reservation as any).staff_name}
                                   </Badge>
                                 </>
                               )}

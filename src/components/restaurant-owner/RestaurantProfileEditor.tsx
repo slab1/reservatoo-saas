@@ -90,7 +90,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
         price: data.price,
         image_url: data.image_url || null,
         features: data.features.join(','),
-        opening_hours: data.opening_hours,
+        opening_hours: data.opening_hours as any,
       });
 
       // Log the modification
@@ -355,7 +355,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                                     ? [...current, feature]
                                     : current.filter((value) => value !== feature);
                                   field.onChange(next);
-                                  handleAutoSave("features", next.join(','));
+                                  handleAutoSave("features", next);
                                 }}
                               />
                             </FormControl>
@@ -380,8 +380,8 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <OperatingHoursEditor 
-                            value={field.value} 
+                        <OperatingHoursEditor 
+                            value={field.value as any} 
                             onChange={(val) => {
                               field.onChange(val);
                               handleAutoSave("opening_hours", val);

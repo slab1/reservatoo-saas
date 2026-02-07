@@ -44,7 +44,7 @@ async function fetchStaffMetrics(page: number, search: string, roleFilter: Staff
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   // Use direct supabase call with cast to any for table name if needed to prevent "Type instantiation is excessively deep" 
-  let query = supabase
+  let query = (supabase as any)
     .from("profiles")
     .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role", { count: 'exact' });
 

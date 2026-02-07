@@ -76,7 +76,10 @@ export function DigitalMenu({ categories, restaurantName }: DigitalMenuProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {(category.menu_items || category.items || []).map((item) => (
+              {(category.menu_items || category.items || []).map((item) => {
+                const menuItem = item as any;
+                const dietaryInfo = menuItem.dietary_info || menuItem.dietary_tags || [];
+                return (
                 <Card key={item.id} className="overflow-hidden border-none shadow-none group bg-transparent">
                   <div className="flex gap-4">
                     {item.image_url && (
@@ -86,7 +89,7 @@ export function DigitalMenu({ categories, restaurantName }: DigitalMenuProps) {
                           alt={item.name}
                           className="w-full h-full object-cover transition-transform group-hover:scale-110"
                         />
-                        {item.is_seasonal && (
+                        {menuItem.is_seasonal && (
                           <div className="absolute top-0 left-0 p-1 bg-primary text-[8px] text-white font-bold uppercase tracking-wider">
                             Seasonal
                           </div>
@@ -109,10 +112,10 @@ export function DigitalMenu({ categories, restaurantName }: DigitalMenuProps) {
                         </p>
                       )}
 
-                      {item.dietary_info && item.dietary_info.length > 0 && (
+                      {dietaryInfo.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-2">
                           <TooltipProvider>
-                            {item.dietary_info.map(info => {
+                            {dietaryInfo.map((info: string) => {
                               const config = dietaryIcons[info.toLowerCase()] || { icon: <Info className="h-3 w-3" />, label: info, color: 'text-muted-foreground bg-muted' };
                               return (
                                 <Tooltip key={info}>
@@ -134,7 +137,7 @@ export function DigitalMenu({ categories, restaurantName }: DigitalMenuProps) {
                     </div>
                   </div>
                 </Card>
-              ))}
+              );})}
             </div>
           </TabsContent>
         ))}
