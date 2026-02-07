@@ -119,7 +119,11 @@ export default function RestaurantOwnerDashboard() {
   if (restaurants.length === 0) {
     return (
       <Container className="py-8">
-        <NoRestaurantsState />
+        <NoRestaurantsState 
+          subscription={partnerSubscription}
+          onUpgrade={handleUpgradeSubscription}
+          onManage={handleManageSubscription}
+        />
       </Container>
     );
   }
@@ -242,7 +246,6 @@ export default function RestaurantOwnerDashboard() {
               <div className="space-y-6">
                 <SubscriptionStatusCard 
                   subscription={partnerSubscription} 
-                  loading={subscriptionLoading}
                   onUpgrade={handleUpgradeSubscription}
                   onManage={handleManageSubscription}
                 />

@@ -198,7 +198,7 @@ export function StaffForm({ open, onOpenChange, staffMember, restaurantId, onSuc
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Staff limit reached</AlertTitle>
               <AlertDescription>
-                Your current plan ({subscription?.planName}) allows up to {subscription?.maxStaff} staff members. 
+                Your current plan ({partnerSubscription?.planName}) allows up to {partnerSubscription?.maxStaff} staff members. 
                 Please upgrade your plan to add more staff.
               </AlertDescription>
             </Alert>

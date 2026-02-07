@@ -40,7 +40,7 @@ export function useDashboardData(user: User | null) {
       
       setIsLoading(true);
       
-      const { data: restaurantData, error: restaurantError } = await supabase
+      const { data: restaurantData, error: restaurantError } = await (supabase as any)
         .from("restaurants")
         .select(`
           id,

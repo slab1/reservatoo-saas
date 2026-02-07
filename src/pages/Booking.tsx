@@ -631,7 +631,7 @@ export default function Booking() {
                   <div className="pt-4 flex justify-center gap-3">
                     <Button 
                       variant="outline"
-                      onClick={() => window.location.href = `tel:${restaurant.locations?.[0]?.phone || '555-123-4567'}`}
+                      onClick={() => window.location.href = `tel:${restaurant.locations?.[0]?.phone_number || '555-123-4567'}`}
                     >
                       Call Restaurant
                     </Button>

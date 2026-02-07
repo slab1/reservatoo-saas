@@ -69,10 +69,10 @@ export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
       if (!user) return [];
       
       // 1. Try as owner
-      const { data: ownedData } = await supabase
+      const { data: ownedData } = await (supabase as any)
         .from('restaurants')
         .select('id, name')
-        .eq('admin_id', user.id) as { data: { id: string; name: string }[] | null; error: any };
+        .eq('admin_id', user.id);
       
       // 2. Try as staff
       const { data: staffData } = await (supabase as any)

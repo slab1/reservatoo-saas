@@ -8,10 +8,10 @@ export function useOwnerRestaurants(userId: string | undefined) {
     queryFn: async () => {
       if (!userId) return [];
       
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('restaurants')
         .select('*, locations:restaurant_locations(*)')
-        .eq('admin_id', userId) as { data: any[] | null; error: any };
+        .eq('admin_id', userId);
       
       if (error) throw error;
       

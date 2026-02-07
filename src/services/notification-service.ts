@@ -224,7 +224,7 @@ export class NotificationService {
         created_at: new Date().toISOString()
       }));
 
-      await supabase.from('notifications').insert(notifications);
+      await (supabase.from('notifications') as any).insert(notifications);
 
       // Send push notifications to admins
       for (const admin of adminUsers) {
@@ -287,15 +287,15 @@ export class NotificationService {
 
         if (!reminderSent) {
           // Send in-app notification
-          await supabase.from('notifications').insert({
+          await (supabase.from('notifications') as any).insert([{
             user_id: reservation.user_id,
             type: 'reservation_reminder',
             title: 'Reservation Reminder',
             message: `Your reservation at ${reservation.restaurant?.name} is in 2 hours. Don't forget to arrive on time!`,
-            data: reservation,
+            data: reservation as any,
             read: false,
             created_at: new Date().toISOString()
-          });
+          }]);
 
           // Send push notification if enabled
           if (!preferences || preferences.push_enabled) {
@@ -410,27 +410,27 @@ export class NotificationService {
       }
 
       // 1. Send in-app notification
-      await supabase.from('notifications').insert({
+      await (supabase.from('notifications') as any).insert([{
         user_id: reservation.user_id,
         type,
         title,
         message,
-        data: reservation,
+        data: reservation as any,
         read: false,
         created_at: new Date().toISOString()
-      });
+      }]);
 
       // 2. Send push notification
-      await this.sendPushNotification(reservation.user_id, title, message, { ...reservation, type });
+      await this.sendPushNotification(reservation.user_id, title, message, { ...(reservation as any), type });
 
       // 3. Send email/SMS for critical updates if enabled
       if (newStatus === 'confirmed' || newStatus === 'cancelled') {
-        const type = newStatus as 'confirmed' | 'cancelled';
+        const emailType = newStatus as 'confirmed' | 'cancelled';
         if (reservation.user?.email) {
-          await this.sendReservationEmail(reservation, reservation.user.email, restaurantName, type);
+          await this.sendReservationEmail(reservation as any, reservation.user.email, restaurantName, emailType);
         }
         if (reservation.user?.phone_number) {
-          await this.sendReservationSMS(reservation, reservation.user.phone_number, restaurantName, type);
+          await this.sendReservationSMS(reservation as any, reservation.user.phone_number, restaurantName, emailType);
         }
       }
 
@@ -481,34 +481,35 @@ export class NotificationService {
 
       // 1. Send in-app notification (to the requester if user_id exists)
       if (event.user_id) {
-        await supabase.from('notifications').insert({
+        await (supabase.from('notifications') as any).insert([{
           user_id: event.user_id,
           type,
           title,
           message,
-          data: event,
+          data: event as any,
           read: false,
           created_at: new Date().toISOString()
-        });
+        }]);
 
         // 2. Send push notification
-        await this.sendPushNotification(event.user_id, title, message, { ...event, type });
+        await this.sendPushNotification(event.user_id, title, message, { ...(event as any), type });
       }
 
       // 3. Send email for critical updates
-      if (event.contact_email && (newStatus === 'confirmed' || newStatus === 'cancelled')) {
-        console.log(`📧 Would send special event email to ${event.contact_email}:`, { title, message });
+      const eventContactEmail = (event as any).contact_email;
+      if (eventContactEmail && (newStatus === 'confirmed' || newStatus === 'cancelled')) {
+        console.log(`📧 Would send special event email to ${eventContactEmail}:`, { title, message });
         
         // Store email notification in database
-        await (supabase.from('email_notifications') as any).insert({
+        await (supabase.from('email_notifications') as any).insert([{
           user_id: event.user_id || null,
           type: 'special_event_update',
-          recipient_email: event.contact_email,
+          recipient_email: eventContactEmail,
           subject: title,
           email_data: { title, message, eventDate: event.event_date, restaurantName },
           status: 'pending',
           created_at: new Date().toISOString()
-        });
+        }]);
       }
 
       return { success: true };
@@ -522,7 +523,7 @@ export class NotificationService {
   static async notifyWaitlistStatusChange(entryId: string, newStatus: string) {
     try {
       // Get waitlist entry data with restaurant info
-      const { data: entry, error } = await supabase
+      const { data: entry, error } = await (supabase as any)
         .from('waitlist_entries')
         .select(`
           *,
@@ -558,15 +559,15 @@ export class NotificationService {
 
       // 1. Send in-app notification (if user_id exists)
       if (entry.user_id) {
-        await supabase.from('notifications').insert({
+        await (supabase.from('notifications') as any).insert([{
           user_id: entry.user_id,
           type,
           title,
           message,
-          data: entry,
+          data: entry as any,
           read: false,
           created_at: new Date().toISOString()
-        });
+        }]);
 
         // 2. Send push notification
         await this.sendPushNotification(entry.user_id, title, message, { ...entry, type });
