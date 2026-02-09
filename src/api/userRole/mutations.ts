@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { UserRole, ApiErrorResponse } from "../types";
 import { UserRoleResponse } from "./types";
-import { errorTracker } from "@/utils/error-tracking";
 
 export const updateUserRole = async (
   userId: string, 
@@ -82,12 +81,10 @@ export const updateUserRole = async (
       role: data?.role as UserRole
     };
   } catch (error) {
-    errorTracker.captureError(error as Error, 'error', {
+    return handleApiError(error, {
       context: 'update_user_role',
-      userId,
-      role
+      additionalInfo: { userId, role }
     });
-    return handleApiError(error);
   }
 };
 
@@ -107,12 +104,10 @@ export const toggleUserStatus = async (userId: string, isActive: boolean): Promi
 
     return true;
   } catch (error) {
-    errorTracker.captureError(error as Error, 'error', {
+    return handleApiError(error, {
       context: 'toggle_user_status',
-      userId,
-      isActive
+      additionalInfo: { userId, isActive }
     });
-    return handleApiError(error);
   }
 };
 
@@ -141,11 +136,9 @@ export const createUserRole = async (userId: string, role: UserRole): Promise<Us
       role: data?.role as UserRole
     };
   } catch (error) {
-    errorTracker.captureError(error as Error, 'error', {
+    return handleApiError(error, { 
       context: 'create_user_role',
-      userId,
-      role
+      additionalInfo: { userId, role }
     });
-    return handleApiError(error);
   }
 };

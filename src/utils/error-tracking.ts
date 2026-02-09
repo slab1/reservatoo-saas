@@ -1,10 +1,11 @@
 // Centralized error tracking utility
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface ErrorContext {
   userId?: string;
   action?: string;
   timestamp?: string;
+  showToast?: boolean;
   [key: string]: any;
 }
 
@@ -17,7 +18,7 @@ class ErrorTracker {
 
   captureError(error: Error | string, contextOrMessage?: ErrorContext | string, additionalInfo?: any): void {
     const err = typeof error === 'string' ? new Error(error) : error;
-    const context = typeof contextOrMessage === 'string' 
+    const context: ErrorContext = typeof contextOrMessage === 'string' 
       ? { message: contextOrMessage, ...additionalInfo }
       : { ...contextOrMessage, ...additionalInfo };
     
@@ -42,12 +43,10 @@ class ErrorTracker {
       });
     }
 
-    // Show user-friendly toast
-    toast({
-      title: 'An error occurred',
-      description: err.message || 'Something went wrong. Please try again.',
-      variant: 'destructive',
-    });
+    // Show user-friendly toast if not disabled
+    if (context.showToast !== false) {
+      toast.error(err.message || 'Something went wrong. Please try again.');
+    }
 
     // In production, send to external service
     if (!import.meta.env.DEV) {

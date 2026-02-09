@@ -2,37 +2,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { profileApi } from '@/api/profile';
 import { userRoleApi } from '@/api/userRole';
 import { UserType } from './types';
-import { UserRole } from '@/api/types';
+import { UserRole, mapDbRoleToUserRole } from '@/api/types';
 import { User } from '@supabase/supabase-js';
-
-// Map database role values to standardized UserRole types
-const mapRoleToUserRole = (dbRole: string | null | undefined): UserRole => {
-  if (!dbRole) return 'customer';
-  
-  const normalizedRole = dbRole.toLowerCase().trim();
-  
-  const roleMap: Record<string, UserRole> = {
-    // Standardized values
-    'superadmin': 'superadmin',
-    'admin': 'superadmin',
-    'administrator': 'superadmin',
-    'system_admin': 'system_admin',
-    'system admin': 'system_admin',
-    'restaurant_owner': 'restaurant_owner',
-    'restaurant owner': 'restaurant_owner',
-    'partner': 'restaurant_owner',
-    'restaurant_manager': 'restaurant_manager',
-    'restaurant manager': 'restaurant_manager',
-    'inventory_manager': 'inventory_manager',
-    'inventory manager': 'inventory_manager',
-    'restaurant_staff': 'restaurant_staff',
-    'restaurant staff': 'restaurant_staff',
-    'staff': 'restaurant_staff',
-    'customer': 'customer',
-  };
-  
-  return roleMap[normalizedRole] || 'customer';
-};
 
 export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
@@ -114,7 +85,7 @@ export const useUserData = () => {
       }
 
       // Map to standardized role
-      const userRole = mapRoleToUserRole(rawRole);
+      const userRole = mapDbRoleToUserRole(rawRole);
       console.log(`useUserData: Role detection - Raw: "${rawRole}", Mapped: "${userRole}", Source: ${roleSource}`);
       console.log('Mapped role:', rawRole, '->', userRole);
 

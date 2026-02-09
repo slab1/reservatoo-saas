@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -6265,7 +6265,7 @@ export type Database = {
             Returns: boolean
           }
       can_manage_target_role: {
-        Args: { new_role: string; target_customer_id: string }
+        Args: { new_role: string; target_user_id: string }
         Returns: boolean
       }
       can_manage_target_role_impl: {

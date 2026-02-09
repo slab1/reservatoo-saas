@@ -7,29 +7,15 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { UserRole } from '@/api/types';
-
-/**
- * Role hierarchy levels (for UI comparisons only)
- * Backend uses has_role_level() security definer function
- */
-export const ROLE_LEVELS = {
-  superadmin: 100,
-  system_admin: 90,
-  restaurant_owner: 80,
-  restaurant_manager: 70,
-  inventory_manager: 60,
-  restaurant_staff: 50,
-  customer: 10,
-} as const;
+import { UserRole, ROLE_HIERARCHY, getRoleLevel } from '@/api/types';
 
 /**
  * Check if user has minimum role level (UI only)
  * Backend verification happens via has_role_level() RPC
  */
 export const hasMinimumRoleLevel = (userRole: UserRole, minimumRole: UserRole): boolean => {
-  const userLevel = ROLE_LEVELS[userRole] || 0;
-  const minLevel = ROLE_LEVELS[minimumRole] || 0;
+  const userLevel = getRoleLevel(userRole);
+  const minLevel = getRoleLevel(minimumRole);
   return userLevel >= minLevel;
 };
 

@@ -1,30 +1,9 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { UserRole, RoleGroup } from "./types";
+import { UserRole, RoleGroup, ROLE_HIERARCHY, getRoleLevel } from "./types";
 
-// Role hierarchy aligned with restaurant booking system
-const ROLE_HIERARCHY: Record<string, number> = {
-  superadmin: 100,
-  system_admin: 90,
-  admin: 90,
-  restaurant_owner: 80,
-  restaurant_manager: 70,
-  inventory_manager: 60,
-  restaurant_staff: 50,
-  customer: 10,
-};
-
-const ROLE_GROUPS: Record<string, RoleGroup> = {
-  superadmin: 'admin',
-  system_admin: 'admin',
-  admin: 'admin',
-  restaurant_owner: 'partners',
-  restaurant_manager: 'partners',
-  inventory_manager: 'restaurant_staff',
-  restaurant_staff: 'restaurant_staff',
-  customer: 'customer',
-};
+// Removed local ROLE_HIERARCHY and ROLE_GROUPS as they are now in types.ts
 
 export const roleApi = {
   getRoleStats: async (): Promise<Record<string, number>> => {
@@ -73,7 +52,7 @@ export const roleApi = {
       // Use security definer function for role level check
       const { data, error } = await supabase.rpc("has_role_level", {
         _user_id: userId,
-        _min_level: ROLE_HIERARCHY[requiredRole]
+        _min_level: getRoleLevel(requiredRole)
       });
 
       if (error) return false;
@@ -85,21 +64,20 @@ export const roleApi = {
 
   canManageRole: async (managerRole: UserRole, targetRole: UserRole): Promise<boolean> => {
     if (managerRole === 'superadmin') return true;
-    return ROLE_HIERARCHY[managerRole] > ROLE_HIERARCHY[targetRole];
+    return getRoleLevel(managerRole) > getRoleLevel(targetRole);
   },
 
   getManageableRoles: (userRole: UserRole): UserRole[] => {
     if (userRole === 'superadmin') {
       return Object.keys(ROLE_HIERARCHY) as UserRole[];
     }
-    const userLevel = ROLE_HIERARCHY[userRole];
-    return Object.entries(ROLE_HIERARCHY)
-      .filter(([_, level]) => level < userLevel)
-      .map(([role, _]) => role as UserRole);
+    const userLevel = getRoleLevel(userRole);
+    return (Object.keys(ROLE_HIERARCHY) as UserRole[])
+      .filter((role) => getRoleLevel(role) < userLevel);
   },
 
   getRoleGroup: (role: UserRole): RoleGroup => {
-    return ROLE_GROUPS[role];
+    return ROLE_HIERARCHY[role]?.group || 'customer';
   },
 
   hasRoleGroup: async (userId: string, group: RoleGroup): Promise<boolean> => {

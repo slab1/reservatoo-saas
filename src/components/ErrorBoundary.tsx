@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { errorTracker } from "@/utils/error-tracking";
 
 interface Props {
   children: ReactNode;
@@ -28,8 +29,11 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     this.setState({ errorInfo });
 
-    // TODO: Optionally log to external service
-    console.error("Unhandled error:", error, errorInfo);
+    // Log to external service via centralized tracker
+    errorTracker.captureError(error, {
+      componentStack: errorInfo.componentStack,
+      context: 'ErrorBoundary'
+    });
   }
 
   componentDidUpdate(prevProps: Props) {

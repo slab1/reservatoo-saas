@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { HandleApiErrorReturnType, ApiErrorResponse } from './types';
 import { Json } from './types';
+import { errorTracker } from "@/utils/error-tracking";
 
 export const convertToJson = (input: unknown): Json => {
   try {
@@ -17,9 +18,14 @@ export const convertToJson = (input: unknown): Json => {
 };
 
 // Enhanced error handling helper with detailed logging
-export const handleApiError = (error: unknown, options: { customMessage?: string; showToast?: boolean } = {}): ApiErrorResponse => {
-  const { customMessage, showToast = true } = options;
-  console.error("API Error:", error);
+export const handleApiError = (error: unknown, options: { customMessage?: string; showToast?: boolean; context?: string; additionalInfo?: any } = {}): ApiErrorResponse => {
+  const { customMessage, showToast = true, context = 'API', additionalInfo = {} } = options;
+  
+  // Log to centralized error tracker
+  errorTracker.trackError(
+    error instanceof Error ? error : new Error(typeof error === 'string' ? error : JSON.stringify(error)),
+    { context, ...additionalInfo, showToast: false }
+  );
   
   let errorMessage = customMessage || "An error occurred while connecting to the server.";
   

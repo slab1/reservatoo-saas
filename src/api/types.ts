@@ -219,14 +219,52 @@ export const ROLE_GROUP_DISPLAY: Record<RoleGroup, string> = {
 
 // Role hierarchy definitions aligned with Supabase role groupings
 export const ROLE_HIERARCHY: Record<UserRole, { group: RoleGroup; level: number; description: string }> = {
-  'superadmin': { group: 'admin', level: 10, description: 'Full system administrator with all permissions' },
-  'system_admin': { group: 'admin', level: 9, description: 'System administrator with elevated permissions' },
-  'admin': { group: 'admin', level: 8.5, description: 'Administrator with general management permissions' },
-  'restaurant_owner': { group: 'partners', level: 8, description: 'Restaurant owner with management capabilities' },
-  'restaurant_manager': { group: 'restaurant_staff', level: 7, description: 'Restaurant manager with staff oversight' },
-  'inventory_manager': { group: 'restaurant_staff', level: 6, description: 'Inventory and supply chain management' },
-  'restaurant_staff': { group: 'restaurant_staff', level: 5, description: 'General restaurant staff member' },
-  'customer': { group: 'customer', level: 1, description: 'Regular customer with basic access' }
+  'superadmin': { group: 'admin', level: 100, description: 'Full system administrator with all permissions' },
+  'system_admin': { group: 'admin', level: 90, description: 'System administrator with elevated permissions' },
+  'admin': { group: 'admin', level: 85, description: 'Administrator with general management permissions' },
+  'restaurant_owner': { group: 'partners', level: 80, description: 'Restaurant owner with management capabilities' },
+  'restaurant_manager': { group: 'restaurant_staff', level: 70, description: 'Restaurant manager with staff oversight' },
+  'inventory_manager': { group: 'restaurant_staff', level: 60, description: 'Inventory and supply chain management' },
+  'restaurant_staff': { group: 'restaurant_staff', level: 50, description: 'General restaurant staff member' },
+  'customer': { group: 'customer', level: 10, description: 'Regular customer with basic access' }
+};
+
+/**
+ * Get the numeric level for a given role
+ */
+export const getRoleLevel = (role: UserRole): number => {
+  return ROLE_HIERARCHY[role]?.level || 0;
+};
+
+/**
+ * Map database role values to standardized UserRole types
+ */
+export const mapDbRoleToUserRole = (dbRole: string | null | undefined, fallback: UserRole = 'customer'): UserRole => {
+  if (!dbRole) return fallback;
+  
+  const normalizedValue = dbRole.toLowerCase().trim();
+  
+  const roleMap: Record<string, UserRole> = {
+    // Standardized values
+    'superadmin': 'superadmin',
+    'admin': 'superadmin',
+    'administrator': 'superadmin',
+    'system_admin': 'system_admin',
+    'system admin': 'system_admin',
+    'restaurant_owner': 'restaurant_owner',
+    'restaurant owner': 'restaurant_owner',
+    'partner': 'restaurant_owner',
+    'restaurant_manager': 'restaurant_manager',
+    'restaurant manager': 'restaurant_manager',
+    'inventory_manager': 'inventory_manager',
+    'inventory manager': 'inventory_manager',
+    'restaurant_staff': 'restaurant_staff',
+    'restaurant staff': 'restaurant_staff',
+    'staff': 'restaurant_staff',
+    'customer': 'customer',
+  };
+  
+  return roleMap[normalizedValue] || fallback;
 };
 
 export interface RoleHierarchy {
