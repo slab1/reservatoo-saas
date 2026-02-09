@@ -1,6 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
-import { getDynamicTableQuery } from '@/utils/supabase-helpers';
 
 // Event type definition
 export interface Event {
@@ -20,8 +19,9 @@ export interface Event {
 export const eventsApi = {
   async getAll(): Promise<Event[]> {
     try {
-      // Use dynamic table query since events may not be in generated types
-      const { data, error } = await getDynamicTableQuery('events');
+      const { data, error } = await supabase
+        .from('events')
+        .select('*');
       if (error) throw error;
       return (data || []) as Event[];
     } catch (error) {
@@ -32,7 +32,9 @@ export const eventsApi = {
 
   async getById(id: string): Promise<Event | null> {
     try {
-      const { data, error } = await getDynamicTableQuery('events')
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
         .eq('id', id)
         .single();
       if (error) throw error;
@@ -45,7 +47,7 @@ export const eventsApi = {
 
   async create(event: Omit<Event, 'id' | 'created_at' | 'updated_at'>): Promise<Event | null> {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('events')
         .insert([event])
         .select()
@@ -60,7 +62,7 @@ export const eventsApi = {
 
   async update(id: string, updates: Partial<Event>): Promise<Event | null> {
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('events')
         .update(updates)
         .eq('id', id)
@@ -76,7 +78,7 @@ export const eventsApi = {
 
   async delete(id: string): Promise<boolean> {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('events')
         .delete()
         .eq('id', id);

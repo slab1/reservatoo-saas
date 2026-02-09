@@ -784,6 +784,39 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_preferences: {
+        Row: {
+          communication_preferences: Json | null
+          created_at: string | null
+          dietary_restrictions: string[] | null
+          favorite_cuisines: string[] | null
+          id: string
+          seating_preferences: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          communication_preferences?: Json | null
+          created_at?: string | null
+          dietary_restrictions?: string[] | null
+          favorite_cuisines?: string[] | null
+          id?: string
+          seating_preferences?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          communication_preferences?: Json | null
+          created_at?: string | null
+          dietary_restrictions?: string[] | null
+          favorite_cuisines?: string[] | null
+          id?: string
+          seating_preferences?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_notifications: {
         Row: {
           created_at: string | null
@@ -865,6 +898,48 @@ export type Database = {
           severity?: string | null
           stack_trace?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          capacity: number
+          created_at: string | null
+          date: string
+          description: string | null
+          end_time: string
+          id: string
+          is_active: boolean | null
+          location: string
+          name: string
+          start_time: string
+          updated_at: string | null
+        }
+        Insert: {
+          capacity: number
+          created_at?: string | null
+          date: string
+          description?: string | null
+          end_time: string
+          id?: string
+          is_active?: boolean | null
+          location: string
+          name: string
+          start_time: string
+          updated_at?: string | null
+        }
+        Update: {
+          capacity?: number
+          created_at?: string | null
+          date?: string
+          description?: string | null
+          end_time?: string
+          id?: string
+          is_active?: boolean | null
+          location?: string
+          name?: string
+          start_time?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -6210,6 +6285,7 @@ export type Database = {
         Returns: undefined
       }
       check_can_manage_user_roles:
+        | { Args: { _target_user_id: string }; Returns: boolean }
         | {
             Args: {
               caller_uuid: string
@@ -6304,14 +6380,31 @@ export type Database = {
             }
             Returns: Json
           }
-      create_api_key: {
-        Args: { expiry_date?: string; key_name: string; quota_limit?: number }
-        Returns: {
-          id: string
-          prefix: string
-          secret: string
-        }[]
-      }
+      create_api_key:
+        | {
+            Args: {
+              expiry_date?: string
+              key_name: string
+              quota_limit?: number
+            }
+            Returns: {
+              id: string
+              prefix: string
+              secret: string
+            }[]
+          }
+        | {
+            Args: {
+              p_expires_at?: string
+              p_monthly_quota?: number
+              p_name: string
+              p_scopes?: string[]
+            }
+            Returns: {
+              api_key: string
+              key_id: string
+            }[]
+          }
       create_default_customization_settings: {
         Args: { new_restaurant_id: string }
         Returns: boolean
@@ -6325,6 +6418,15 @@ export type Database = {
         Returns: boolean
       }
       create_order_and_consume_stock:
+        | {
+            Args: {
+              p_customer_id: string
+              p_items: Json
+              p_restaurant_id: string
+              p_total_amount: number
+            }
+            Returns: string
+          }
         | {
             Args: {
               p_currency: string
@@ -6706,9 +6808,13 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
-      is_admin_user: { Args: never; Returns: boolean }
+      is_admin_user:
+        | { Args: never; Returns: boolean }
+        | { Args: { _user_id: string }; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
-      is_owner_user: { Args: never; Returns: boolean }
+      is_owner_user:
+        | { Args: never; Returns: boolean }
+        | { Args: { _user_id: string }; Returns: boolean }
       is_reservation_fully_paid: {
         Args: { reservation_uuid: string }
         Returns: boolean
@@ -6828,16 +6934,21 @@ export type Database = {
       }
       sync_user_role_data: { Args: never; Returns: undefined }
       sync_user_roles: { Args: { p_user_id: string }; Returns: undefined }
-      update_notification_status: {
-        Args: {
-          p_error_message?: string
-          p_notification_id: string
-          p_provider_message_id?: string
-          p_status: string
-          p_type: string
-        }
-        Returns: boolean
-      }
+      update_notification_status:
+        | {
+            Args: { new_status: string; notification_id: string }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_error_message?: string
+              p_notification_id: string
+              p_provider_message_id?: string
+              p_status: string
+              p_type: string
+            }
+            Returns: boolean
+          }
       update_regional_pricing_secure:
         | {
             Args: {

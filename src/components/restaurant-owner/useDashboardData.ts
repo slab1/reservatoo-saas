@@ -26,6 +26,18 @@ interface Reservation {
   restaurant_location_id: string;
 }
 
+// Define explicit result types to avoid TypeScript recursion
+interface RestaurantQueryResult {
+  id: string;
+  name: string;
+  locations: Array<{
+    id: string;
+    restaurant_id: string;
+    address: Json;
+    contact_info: Json;
+  }> | null;
+}
+
 export function useDashboardData(user: User | null) {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -40,6 +52,7 @@ export function useDashboardData(user: User | null) {
       
       setIsLoading(true);
       
+      // Use (supabase as any) to avoid TypeScript type depth issues with complex joins
       const { data: restaurantData, error: restaurantError } = await (supabase as any)
         .from("restaurants")
         .select(`
@@ -58,14 +71,16 @@ export function useDashboardData(user: User | null) {
         throw restaurantError;
       }
       
-      setRestaurants((restaurantData as unknown as Restaurant[]) || []);
+      // Cast to our explicit result type
+      const typedRestaurantData = restaurantData as unknown as RestaurantQueryResult[];
+      setRestaurants(typedRestaurantData || []);
       
       // Calculate locations and reservations
       let locationCount = 0;
       let allReservations: Reservation[] = [];
       let pendingCount = 0;
       
-      for (const restaurant of restaurantData || []) {
+      for (const restaurant of typedRestaurantData || []) {
         const locations = Array.isArray(restaurant.locations) ? restaurant.locations : [];
         locationCount += locations.length;
         
