@@ -10958,7 +10958,7 @@ BEGIN
     -- Convert NEW record to JSONB for safe field access
     v_new_json := to_jsonb(NEW);
     
-    -- Extract IDs safely
+ord    -- Extract IDs safely
     v_user_id := (v_new_json->>'user_id')::UUID;
     v_restaurant_id := (v_new_json->>'restaurant_id')::UUID;
 
