@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { MenuItem, MenuItemIngredient } from "./types";
@@ -17,10 +16,10 @@ export const menuItemApi = {
     return data || [];
   },
 
-  create: async (menuItem: Omit<MenuItem, "id" | "created_at" | "updated_at">): Promise<MenuItem | null> => {
+  create: async (menuItem: { name: string; restaurant_id: string; price: number; description?: string; category_id?: string; is_available?: boolean; image_url?: string; allergens?: string[]; dietary_tags?: string[]; preparation_time?: number; sort_order?: number; currency_code?: string }): Promise<MenuItem | null> => {
     const { data, error } = await supabase
       .from("menu_items")
-      .insert(menuItem)
+      .insert([menuItem])
       .select()
       .single();
 

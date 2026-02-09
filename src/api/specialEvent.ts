@@ -29,7 +29,7 @@ export const specialEventApi = {
       throw error;
     }
     
-    return (data || []) as SpecialEvent[];
+    return (data || []) as unknown as SpecialEvent[];
   },
 
   getByRestaurantId: async (restaurantId: string) => {
@@ -57,7 +57,7 @@ export const specialEventApi = {
       throw error;
     }
     
-    return (data || []) as SpecialEvent[];
+    return (data || []) as unknown as SpecialEvent[];
   },
 
   getById: async (id: string) => {
@@ -85,7 +85,7 @@ export const specialEventApi = {
       throw error;
     }
     
-    return data as SpecialEvent;
+    return data as unknown as SpecialEvent;
   },
 
   updateStatus: async (id: string, status: string) => {

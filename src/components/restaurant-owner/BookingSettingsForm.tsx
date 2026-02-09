@@ -38,7 +38,7 @@ export function BookingSettingsForm({ restaurantId }: BookingSettingsFormProps) 
         .maybeSingle();
 
       if (error) throw error;
-      return data;
+      return data as unknown as RestaurantSettings | null;
     },
     enabled: !!restaurantId,
   });
@@ -70,16 +70,16 @@ export function BookingSettingsForm({ restaurantId }: BookingSettingsFormProps) 
       if (existing) {
         const { error } = await supabase
           .from('restaurant_settings')
-          .update(updatedSettings)
+          .update(updatedSettings as any)
           .eq('restaurant_id', restaurantId);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('restaurant_settings')
-          .insert({
+          .insert([{
             ...updatedSettings,
             restaurant_id: restaurantId,
-          });
+          }] as any);
         if (error) throw error;
       }
     },

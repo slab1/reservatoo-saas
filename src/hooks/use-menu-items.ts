@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { menuItemApi } from "@/api/menuItem";
+import { MenuItem } from "@/api/types";
 
 export function useMenuItems(restaurantId: string) {
   return useQuery({

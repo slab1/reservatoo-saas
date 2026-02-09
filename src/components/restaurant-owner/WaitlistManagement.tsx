@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,24 +24,37 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
     name: '',
     phoneNumber: '',
     party_size: 2,
-    estimated_wait_time: 30,
+    quoted_wait_time: 30,
     special_requests: ''
   });
 
   const queryClient = useQueryClient();
 
   const { data: waitlistEntries = [], isLoading } = useQuery({
-    queryKey: ['waitlist_entries', restaurantId],
+    queryKey: ['waitlist', restaurantId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('waitlist_entries')
+        .from('waitlist')
         .select('*')
         .eq('restaurant_id', restaurantId)
         .eq('status', 'waiting')
-        .order('created_at', { ascending: true });
+        .order('join_time', { ascending: true });
 
       if (error) throw error;
-      return data as WaitlistEntry[];
+      // Map DB columns to API types
+      return (data || []).map(row => ({
+        id: row.id,
+        restaurant_id: row.restaurant_id,
+        user_id: row.customer_id,
+        party_size: row.party_size,
+        status: row.status as WaitlistEntry['status'],
+        quoted_wait_time: row.quoted_wait_time,
+        phone_number: row.phone_number,
+        name: row.notes?.split('|')[0] || 'Guest', // Use notes field for name if needed
+        special_requests: row.notes,
+        join_time: row.join_time,
+        estimated_wait_time: row.quoted_wait_time,
+      })) as WaitlistEntry[];
     },
     enabled: !!restaurantId
   });
@@ -50,16 +62,15 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
   const addToWaitlistMutation = useMutation({
     mutationFn: async (entry: typeof newEntry) => {
       const { data, error } = await supabase
-        .from('waitlist_entries')
-        .insert({
+        .from('waitlist')
+        .insert([{
           restaurant_id: restaurantId,
-          name: entry.name,
+          notes: `${entry.name}|${entry.special_requests}`, // Store name and requests in notes
           phone_number: entry.phoneNumber,
           party_size: entry.party_size,
-          estimated_wait_time: entry.estimated_wait_time,
-          special_requests: entry.special_requests,
+          quoted_wait_time: entry.quoted_wait_time,
           status: 'waiting'
-        })
+        }])
         .select()
         .single();
 
@@ -67,13 +78,13 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist_entries', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
       setIsAddDialogOpen(false);
       setNewEntry({
         name: '',
         phoneNumber: '',
         party_size: 2,
-        estimated_wait_time: 30,
+        quoted_wait_time: 30,
         special_requests: ''
       });
       toast.success('Added to waitlist successfully');
@@ -85,15 +96,20 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: WaitlistEntry['status'] }) => {
+      const updateData: Record<string, unknown> = { status };
+      if (status === 'seated') {
+        updateData.seated_time = new Date().toISOString();
+      }
+
       const { error } = await supabase
-        .from('waitlist_entries')
-        .update({ status, updated_at: new Date().toISOString() })
+        .from('waitlist')
+        .update(updateData)
         .eq('id', id);
 
       if (error) throw error;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist_entries', restaurantId] });
+      queryClient.invalidateQueries({ queryKey: ['waitlist', restaurantId] });
       
       // Trigger notification for status change
       NotificationService.notifyWaitlistStatusChange(variables.id, variables.status);
@@ -188,8 +204,8 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                     type="number"
                     min="5"
                     max="180"
-                    value={newEntry.estimated_wait_time}
-                    onChange={(e) => setNewEntry(prev => ({ ...prev, estimated_wait_time: parseInt(e.target.value) }))}
+                    value={newEntry.quoted_wait_time}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, quoted_wait_time: parseInt(e.target.value) }))}
                   />
                 </div>
                 <div>
@@ -214,7 +230,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
           </Dialog>
         </CardTitle>
         <CardDescription>
-          Manage customer waitlist_entries and seating
+          Manage customer waitlist and seating
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -236,7 +252,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         ) : waitlistEntries.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Clock className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
-            <p>No customers on waitlist_entries</p>
+            <p>No customers on waitlist</p>
             <p className="text-sm">Add customers as they arrive</p>
           </div>
         ) : (
@@ -259,10 +275,10 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                       <Users className="h-3 w-3" />
                       {entry.party_size} people
                     </span>
-                    {entry.estimated_wait_time && (
+                    {entry.quoted_wait_time && (
                       <span className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        ~{entry.estimated_wait_time} min
+                        ~{entry.quoted_wait_time} min
                       </span>
                     )}
                   </div>

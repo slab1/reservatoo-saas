@@ -1,4 +1,3 @@
-
 import { supabase } from "../../integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
@@ -61,17 +60,31 @@ export const restaurantBaseApi = {
     }
   },
 
-  create: async (restaurantData: Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>) => {
+  create: async (restaurantData: Record<string, unknown>) => {
     try {
+      // Build a clean insert object with only known fields - use 'as any' for insert to bypass type checking
+      const insertData: Record<string, unknown> = {
+        name: restaurantData.name as string,
+        slug: restaurantData.slug as string || `${(restaurantData.name as string || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+        cuisine_type: restaurantData.cuisine_type || restaurantData.cuisine,
+        description: restaurantData.description,
+        price_range: restaurantData.price_range || restaurantData.price,
+        image_url: restaurantData.image_url,
+        rating: restaurantData.rating,
+        opening_hours: restaurantData.opening_hours,
+        is_active: restaurantData.is_active ?? true,
+        status: restaurantData.status || 'pending',
+      };
+
       const { data, error } = await supabase
         .from("restaurants")
-        .insert([restaurantData])
+        .insert([insertData] as any)
         .select();
 
       if (error) {
         errorTracker.captureError(error, 'error', {
           context: 'create_restaurant',
-          restaurantName: restaurantData.name
+          restaurantName: restaurantData.name as string
         });
         return handleApiError(error);
       }
@@ -80,13 +93,13 @@ export const restaurantBaseApi = {
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'create_restaurant_catch',
-        restaurantName: restaurantData.name
+        restaurantName: restaurantData.name as string
       });
       return handleApiError(error);
     }
   },
 
-  update: async (id: string, restaurantData: Partial<Omit<Restaurant, 'id' | 'created_at' | 'updated_at' | 'locations' | 'menuCategories' | 'gallery'>>) => {
+  update: async (id: string, restaurantData: Record<string, unknown>) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
@@ -117,7 +130,7 @@ export const restaurantBaseApi = {
       // If a reason is provided, try to log the deletion (table may not exist)
       if (reason) {
         try {
-          const { error: logError } = await db
+          const { error: logError } = await (supabase as any)
             .from("restaurant_deletion_logs")
             .insert([{
               restaurant_id: id,

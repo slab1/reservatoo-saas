@@ -55,9 +55,10 @@ export function StaffDetails({ open, onOpenChange, staffMember }: StaffDetailsPr
 
   useEffect(() => {
     const fetchPrefs = async () => {
-      if (staffMember?.user_id) {
+      const userId = (staffMember as any)?.user_id || staffMember?.id;
+      if (userId) {
         setLoadingPrefs(true);
-        const data = await notificationsApi.getPreferences(staffMember.user_id);
+        const data = await notificationsApi.getPreferences(userId);
         setPrefs(data);
         setLoadingPrefs(false);
       }

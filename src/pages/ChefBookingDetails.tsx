@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OptimizedImage } from '@/components/ui/optimized-image';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
 import { ChefBooking } from '@/api/types';

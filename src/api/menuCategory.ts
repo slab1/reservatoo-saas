@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
 import { MenuCategory } from "./types";
@@ -34,11 +33,11 @@ export const menuCategoryApi = {
     }
   },
   
-  create: async (category: Omit<MenuCategory, "id" | "created_at" | "updated_at" | "items" | "menu_items">) => {
+  create: async (category: { name: string; restaurant_id: string; description?: string; is_active?: boolean; sort_order?: number }) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .insert(category)
+        .insert([category])
         .select()
         .single();
       

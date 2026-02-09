@@ -93,7 +93,7 @@ export function RestaurantSelectorDialog({
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-md overflow-hidden flex-shrink-0">
                         <OptimizedImage
-                          src={restaurant.image_url || restaurant.image || '/placeholder.svg'}
+                          src={restaurant.image_url || (restaurant as any).image || '/placeholder.svg'}
                           alt={restaurant.name}
                           className="w-full h-full object-cover"
                         />

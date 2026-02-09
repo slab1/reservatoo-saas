@@ -74,7 +74,9 @@ export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormP
         contact_name: data.contact.name,
         contact_email: data.contact.email,
         contact_phone: data.contact.phone_number,
-        status: "pending",
+        status: "pending" as const,
+        deposit_amount: 0,
+        payment_status: "unpaid" as const,
         special_services: {
           privateSpace: true,
           customMenu: false,

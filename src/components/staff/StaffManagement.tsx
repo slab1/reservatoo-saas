@@ -298,9 +298,8 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
                           onClick={async () => {
                             const profile = await staffApi.getById(member.id);
                             // Cast to StaffProfile, filling in required fields
-                            const staffProfile: StaffProfile = {
+                            const staffProfile = {
                               id: member.id,
-                              user_id: member.user_id,
                               restaurant_id: member.restaurant_id,
                               staff_role: member.role || 'other',
                               employment_status: member.is_active ? 'active' : 'inactive',
@@ -309,10 +308,11 @@ export default function StaffManagement({ restaurantId }: StaffManagementProps) 
                               last_name: member.profiles?.last_name || '',
                               email: member.profiles?.email || '',
                               phone: (profile as any)?.phone || '',
+                              address: '',
                               is_active: member.is_active,
                               created_at: member.created_at,
                               updated_at: member.updated_at,
-                            };
+                            } as StaffProfile;
                             setSelectedStaff(staffProfile);
                           }}
                         >

@@ -97,7 +97,7 @@ export const restaurantPaymentApi = {
           completed_at,
           status,
           description,
-          user_id
+          customer_id
         `)
         .eq('restaurant_id', restaurantId)
         .order('completed_at', { ascending: false });
@@ -111,14 +111,13 @@ export const restaurantPaymentApi = {
       if (error) throw error;
 
       // In a real app, you'd join with profiles to get customer names
-      // For now, we'll use a placeholder or the customer_id
-      return (payments || []).map(p => ({
+      return (payments || []).map((p: any) => ({
         id: p.id,
         amount: Number(p.amount),
         date: p.completed_at || new Date().toISOString(),
         status: p.status === 'succeeded' ? 'completed' : (p.status === 'failed' ? 'failed' : 'pending'),
         type: 'reservation',
-        customer: `Customer ${p.user_id.slice(0, 5)}`
+        customer: `Customer ${(p.customer_id || '').slice(0, 5)}`
       }));
     } catch (error) {
       handleApiError(error);

@@ -86,7 +86,8 @@ export function TaxConfiguration() {
             is_inclusive: rate.is_inclusive,
             country_code: rate.country_code,
             region: rate.region,
-            applies_to: rate.applies_to
+            applies_to: rate.applies_to,
+            effective_date: new Date().toISOString().split('T')[0]
           }))
         );
 

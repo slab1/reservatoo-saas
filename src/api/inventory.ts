@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { handleApiError } from './utils';
+import { getDynamicTableQuery } from '@/utils/supabase-helpers';
 
 // Types for inventory
 export interface InventoryItem {
@@ -18,12 +19,50 @@ export interface InventoryItem {
   restaurant_id?: string;
 }
 
+// Type for ingredient with stock_levels from query
+interface IngredientWithStock {
+  id: string;
+  name: string;
+  category?: string | null;
+  unit: string;
+  unit_size?: number | null;
+  reorder_threshold?: number | null;
+  is_active?: boolean | null;
+  restaurant_id?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  stock_levels?: Array<{
+    current_quantity: number;
+    location_id?: string | null;
+    unit_cost?: number | null;
+  }> | null;
+}
+
+function mapIngredientToInventoryItem(item: IngredientWithStock): InventoryItem {
+  const stock = item.stock_levels?.[0] || { current_quantity: 0, unit_cost: 0 };
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category || 'Uncategorized',
+    quantity: stock.current_quantity || 0,
+    unit: item.unit,
+    min_stock: item.reorder_threshold || 0,
+    max_stock: 0,
+    unit_cost: stock.unit_cost || 0,
+    is_active: item.is_active !== false,
+    created_at: item.created_at || '',
+    updated_at: item.updated_at || '',
+    location_id: stock.location_id || undefined,
+    restaurant_id: item.restaurant_id || undefined
+  };
+}
+
 export const inventoryApi = {
   async getAll(restaurantId?: string): Promise<InventoryItem[]> {
     let query = supabase
       .from('ingredients')
       .select(`
-        *,
+        id, name, category, unit, unit_size, reorder_threshold, is_active, restaurant_id, created_at, updated_at,
         stock_levels (
           current_quantity,
           location_id,
@@ -42,31 +81,14 @@ export const inventoryApi = {
       throw error;
     }
 
-    return (data || []).map((item) => {
-      const stock = item.stock_levels?.[0] || { current_quantity: 0, unit_cost: 0 };
-      return {
-        id: item.id,
-        name: item.name,
-        category: item.category || 'Uncategorized',
-        quantity: stock.current_quantity,
-        unit: item.unit,
-        min_stock: item.reorder_threshold || 0,
-        max_stock: item.max_stock || 0,
-        unit_cost: stock.unit_cost,
-        is_active: item.is_active !== false,
-        created_at: item.created_at || '',
-        updated_at: item.updated_at || '',
-        location_id: stock.location_id,
-        restaurant_id: item.restaurant_id
-      } as InventoryItem;
-    });
+    return (data || []).map((item: any) => mapIngredientToInventoryItem(item));
   },
 
   async getById(id: string): Promise<InventoryItem | null> {
     const { data, error } = await supabase
       .from('ingredients')
       .select(`
-        *,
+        id, name, category, unit, unit_size, reorder_threshold, is_active, restaurant_id, created_at, updated_at,
         stock_levels (
           current_quantity,
           location_id,
@@ -81,22 +103,7 @@ export const inventoryApi = {
       throw error;
     }
 
-    const stock = data.stock_levels?.[0] || { current_quantity: 0, unit_cost: 0 };
-    return {
-      id: data.id,
-      name: data.name,
-      category: data.category || 'Uncategorized',
-      quantity: stock.current_quantity,
-      unit: data.unit,
-      min_stock: data.reorder_threshold || 0,
-      max_stock: data.max_stock || 0,
-      unit_cost: stock.unit_cost,
-      is_active: data.is_active !== false,
-      created_at: data.created_at || '',
-      updated_at: data.updated_at || '',
-      location_id: stock.location_id,
-      restaurant_id: data.restaurant_id
-    } as InventoryItem;
+    return mapIngredientToInventoryItem(data as any);
   },
 
   async updateStock(id: string, newQuantity: number, locationId?: string): Promise<boolean> {
@@ -107,7 +114,7 @@ export const inventoryApi = {
         current_quantity: newQuantity,
         location_id: locationId,
         last_updated: new Date().toISOString()
-      }, { onConflict: 'ingredient_id, location_id' });
+      }, { onConflict: 'ingredient_id,location_id' });
     
     if (error) {
       handleApiError(error, { showToast: false });
@@ -122,7 +129,6 @@ export const inventoryApi = {
         throw new Error('restaurant_id is required for creating an ingredient');
       }
 
-      // 1. Insert into ingredients
       const { data: ingredient, error: ingError } = await supabase
         .from('ingredients')
         .insert([{
@@ -138,7 +144,6 @@ export const inventoryApi = {
 
       if (ingError) throw ingError;
 
-      // 2. Initialize stock_levels
       const { data: stock, error: stockError } = await supabase
         .from('stock_levels')
         .insert([{
@@ -171,8 +176,7 @@ export const inventoryApi = {
 
   async update(id: string, updates: Partial<InventoryItem>): Promise<InventoryItem | null> {
     try {
-      // Update ingredients table
-      const ingredientUpdates: any = {};
+      const ingredientUpdates: Record<string, unknown> = {};
       if (updates.name) ingredientUpdates.name = updates.name;
       if (updates.category) ingredientUpdates.category = updates.category;
       if (updates.unit) ingredientUpdates.unit = updates.unit;
@@ -188,8 +192,7 @@ export const inventoryApi = {
         if (ingError) throw ingError;
       }
 
-      // Update stock_levels table if quantity or unit_cost is provided
-      const stockUpdates: any = {};
+      const stockUpdates: Record<string, unknown> = {};
       if (updates.quantity !== undefined) stockUpdates.current_quantity = updates.quantity;
       if (updates.unit_cost !== undefined) stockUpdates.unit_cost = updates.unit_cost;
       if (updates.location_id !== undefined) stockUpdates.location_id = updates.location_id;
@@ -212,7 +215,6 @@ export const inventoryApi = {
 
   async delete(id: string): Promise<boolean> {
     try {
-      // Due to cascade delete, deleting from ingredients should be enough
       const { error } = await supabase.from('ingredients').delete().eq('id', id);
       if (error) throw error;
       return true;
@@ -224,37 +226,25 @@ export const inventoryApi = {
 
   async depleteFromReservation(reservationId: string): Promise<boolean> {
     try {
-      // 1. Get all order items for the reservation
-      const { data: orderItems, error: orderError } = await supabase
-        .from('reservation_order_items')
-        .select(`
-          menu_item_id,
-          quantity,
-          menu_item:menu_items (
-            name,
-            menu_item_ingredients (
-              ingredient_id,
-              quantity_required
-            )
-          )
-        `)
-        .eq('reservation_id', reservationId);
+      // Use dynamic table query for non-standard tables
+      const { data: orderItems, error: orderError } = await getDynamicTableQuery(
+        'reservation_order_items',
+        `menu_item_id, quantity, menu_item:menu_items (name, menu_item_ingredients (ingredient_id, quantity_required))`
+      ).eq('reservation_id', reservationId);
 
       if (orderError) throw orderError;
       if (!orderItems || orderItems.length === 0) return true;
 
-      // 2. Aggregate all ingredients needed
       const ingredientConsumption: Record<string, number> = {};
       
       orderItems.forEach((item: any) => {
-        const ingredients = (item.menu_item as any)?.menu_item_ingredients || [];
+        const ingredients = item.menu_item?.menu_item_ingredients || [];
         ingredients.forEach((ing: any) => {
           const totalNeeded = ing.quantity_required * item.quantity;
           ingredientConsumption[ing.ingredient_id] = (ingredientConsumption[ing.ingredient_id] || 0) + totalNeeded;
         });
       });
 
-      // 3. Update stock levels for each ingredient
       for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
         const { data: currentStock, error: stockFetchError } = await supabase
           .from('stock_levels')
@@ -272,14 +262,13 @@ export const inventoryApi = {
           .eq('ingredient_id', ingredientId);
 
         if (!updateError) {
-          // 4. Record transaction
-          await supabase.from('stock_transactions').insert({
+          await supabase.from('stock_transactions').insert([{
             ingredient_id: ingredientId,
             restaurant_id: currentStock.restaurant_id,
             transaction_type: 'usage',
-            quantity: -amount,
+            quantity_change: -amount,
             notes: `Auto-depleted from reservation ${reservationId}`
-          });
+          }]);
         }
       }
 
@@ -292,37 +281,24 @@ export const inventoryApi = {
 
   async depleteFromSpecialEvent(eventId: string): Promise<boolean> {
     try {
-      // 1. Get all order items for the special event
-      const { data: orderItems, error: orderError } = await supabase
-        .from('special_event_order_items')
-        .select(`
-          menu_item_id,
-          quantity,
-          menu_item:menu_items (
-            name,
-            menu_item_ingredients (
-              ingredient_id,
-              quantity_required
-            )
-          )
-        `)
-        .eq('special_event_id', eventId);
+      const { data: orderItems, error: orderError } = await getDynamicTableQuery(
+        'special_event_order_items',
+        `menu_item_id, quantity, menu_item:menu_items (name, menu_item_ingredients (ingredient_id, quantity_required))`
+      ).eq('special_event_id', eventId);
 
       if (orderError) throw orderError;
       if (!orderItems || orderItems.length === 0) return true;
 
-      // 2. Aggregate all ingredients needed
       const ingredientConsumption: Record<string, number> = {};
       
       orderItems.forEach((item: any) => {
-        const ingredients = (item.menu_item as any)?.menu_item_ingredients || [];
+        const ingredients = item.menu_item?.menu_item_ingredients || [];
         ingredients.forEach((ing: any) => {
           const totalNeeded = ing.quantity_required * item.quantity;
           ingredientConsumption[ing.ingredient_id] = (ingredientConsumption[ing.ingredient_id] || 0) + totalNeeded;
         });
       });
 
-      // 3. Update stock levels for each ingredient
       for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
         const { data: currentStock, error: stockFetchError } = await supabase
           .from('stock_levels')
@@ -340,14 +316,13 @@ export const inventoryApi = {
           .eq('ingredient_id', ingredientId);
 
         if (!updateError) {
-          // 4. Record transaction
-          await supabase.from('stock_transactions').insert({
+          await supabase.from('stock_transactions').insert([{
             ingredient_id: ingredientId,
             restaurant_id: currentStock.restaurant_id,
             transaction_type: 'usage',
-            quantity: -amount,
+            quantity_change: -amount,
             notes: `Auto-depleted from special event ${eventId}`
-          });
+          }]);
         }
       }
 

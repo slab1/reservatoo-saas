@@ -192,7 +192,7 @@ export function OptimizedImage({
             "w-full h-full object-cover transition-all duration-500",
             isLoading && blur ? "scale-105 blur-lg" : "scale-100 blur-0",
             hasError ? "opacity-0" : "opacity-100",
-            props.className
+            className
           )}
           {...props}
         />

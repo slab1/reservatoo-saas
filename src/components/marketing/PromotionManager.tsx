@@ -93,7 +93,17 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as Promotion[];
+      // Map DB fields to Promotion interface
+      return (data || []).map((item: any) => ({
+        ...item,
+        title: item.code || item.description?.substring(0, 50) || 'Promotion',
+        promo_code: item.code,
+        min_order_value: item.min_spend || 0,
+        max_discount_amount: item.discount_value,
+        usage_limit: item.max_uses,
+        usage_count: item.current_uses,
+        status: item.is_active ? 'active' : 'inactive',
+      })) as Promotion[];
     },
   });
 
@@ -101,20 +111,19 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     mutationFn: async (promotionData: typeof formData) => {
       const { data, error } = await supabase
         .from("promotions")
-        .insert({
+        .insert([{
           restaurant_id: restaurantId,
-          title: promotionData.title,
+          name: promotionData.title,
+          code: promotionData.promo_code,
           description: promotionData.description,
           discount_type: promotionData.discount_type,
           discount_value: promotionData.discount_value,
-          promo_code: promotionData.promo_code,
-          min_order_value: promotionData.min_order_value,
-          usage_limit: promotionData.usage_limit,
-          usage_count: 0,
+          max_uses: promotionData.usage_limit,
+          current_uses: 0,
           start_date: promotionData.start_date.toISOString(),
           end_date: promotionData.end_date.toISOString(),
-          status: "active",
-        })
+          is_active: true,
+        }])
         .select()
         .single();
 

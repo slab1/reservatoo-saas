@@ -3,7 +3,8 @@ import { reservationApi } from "@/api/reservation";
 import { menuItemApi } from "@/api/menuItem";
 import { restaurantPaymentApi } from "@/api/restaurant/payment";
 import { reviewsApi } from "@/api/reviews";
-import { Restaurant } from "@/api/types";
+import { Restaurant, Reservation } from "@/api/types";
+import { isApiError } from "@/api/utils";
 
 export function useRestaurantOverview(restaurant: Restaurant | null) {
   return useQuery({
@@ -11,12 +12,15 @@ export function useRestaurantOverview(restaurant: Restaurant | null) {
     queryFn: async () => {
       if (!restaurant) return null;
 
-      const [reservations, menuItems, revenueMetrics, reviews] = await Promise.all([
+      const [reservationsResult, menuItems, revenueMetrics, reviews] = await Promise.all([
         reservationApi.getByRestaurantId(restaurant.id),
         menuItemApi.getByRestaurantId(restaurant.id),
         restaurantPaymentApi.getRevenueAnalytics(restaurant.id, "all"),
         reviewsApi.getByRestaurantId(restaurant.id)
       ]);
+
+      // Handle potential API error response
+      const reservations: Reservation[] = isApiError(reservationsResult) ? [] : reservationsResult;
 
       return {
         reservations,

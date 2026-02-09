@@ -180,7 +180,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       await profileApi.update(user.id, {
         first_name: profile.firstName || (profile.name?.split(' ')[0] ?? ''),
         last_name: profile.lastName || (profile.name?.split(' ').slice(1).join(' ') ?? ''),
-        phone_number: profile.phone_number || profile.phone || '',
+        phone_number: profile.phone_number || (profile as any).phone || '',
         email: user.email,
         id: user.id,
         address: profile.address || '',

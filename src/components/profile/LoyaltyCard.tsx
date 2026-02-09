@@ -50,7 +50,7 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
         const pointsData = await loyaltyApi.getUserPointsWithHistory(user.id);
         const rewards = await loyaltyApi.getAvailableRewards();
         
-        setLoyaltyData(pointsData || { id: '', user_id: user.id, points: 0, tier: 'Bronze', created_at: '', updated_at: '' });
+        setLoyaltyData(pointsData || { id: '', user_id: user.id, points: 0, lifetime_points: 0, tier: 'Bronze', created_at: '', updated_at: '' });
         setAvailableRewards(rewards);
       } catch (error) {
         console.error("Error loading loyalty data:", error);
