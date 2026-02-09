@@ -522,9 +522,9 @@ export class NotificationService {
   // Send waitlist status update notification
   static async notifyWaitlistStatusChange(entryId: string, newStatus: string) {
     try {
-      // Get waitlist entry data with restaurant info
-      const { data: entry, error } = await (supabase as any)
-        .from('waitlist_entries')
+      // Get waitlist entry data with restaurant info (using correct table name)
+      const { data: entry, error } = await supabase
+        .from('waitlist')
         .select(`
           *,
           restaurant:restaurants (name)
@@ -557,10 +557,11 @@ export class NotificationService {
           return { success: true, message: 'No notification needed for this status' };
       }
 
-      // 1. Send in-app notification (if user_id exists)
-      if (entry.user_id) {
-        await (supabase.from('notifications') as any).insert([{
-          user_id: entry.user_id,
+      // 1. Send in-app notification (if customer_id exists)
+      const entryUserId = entry.customer_id;
+      if (entryUserId) {
+        await supabase.from('notifications').insert([{
+          user_id: entryUserId,
           type,
           title,
           message,
@@ -570,7 +571,7 @@ export class NotificationService {
         }]);
 
         // 2. Send push notification
-        await this.sendPushNotification(entry.user_id, title, message, { ...entry, type });
+        await this.sendPushNotification(entryUserId, title, message, { ...entry, type });
       }
 
       // 3. Send SMS for waitlist updates (crucial for waitlist)
@@ -579,7 +580,7 @@ export class NotificationService {
         
         // Store SMS notification in database
         await supabase.from('sms_notifications').insert({
-          user_id: entry.user_id || null,
+          user_id: entryUserId || null,
           type: 'waitlist_update',
           phone_number: entry.phone_number,
           message: `${title}: ${message}`,

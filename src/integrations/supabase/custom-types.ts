@@ -90,6 +90,73 @@ export interface CustomerPreferencesUpdate {
 }
 
 // ============================================
+// Waitlist Table Types (maps customer_id -> user_id in API)
+// ============================================
+
+export interface WaitlistRow {
+  id: string;
+  restaurant_id: string | null;
+  customer_id: string | null;
+  party_size: number;
+  status: string;
+  quoted_wait_time: number | null;
+  join_time: string | null;
+  seated_time: string | null;
+  notes: string | null;
+  phone_number: string | null;
+  notification_sent: boolean | null;
+  reservation_id: string | null;
+}
+
+export interface WaitlistInsert {
+  id?: string;
+  restaurant_id?: string | null;
+  customer_id?: string | null;
+  party_size: number;
+  status?: string;
+  quoted_wait_time?: number | null;
+  join_time?: string | null;
+  seated_time?: string | null;
+  notes?: string | null;
+  phone_number?: string | null;
+  notification_sent?: boolean | null;
+  reservation_id?: string | null;
+}
+
+export interface WaitlistUpdate {
+  id?: string;
+  restaurant_id?: string | null;
+  customer_id?: string | null;
+  party_size?: number;
+  status?: string;
+  quoted_wait_time?: number | null;
+  join_time?: string | null;
+  seated_time?: string | null;
+  notes?: string | null;
+  phone_number?: string | null;
+  notification_sent?: boolean | null;
+  reservation_id?: string | null;
+}
+
+// API-friendly waitlist type (maps customer_id -> user_id)
+export interface WaitlistEntryApi {
+  id: string;
+  restaurant_id: string;
+  user_id?: string; // Maps from customer_id
+  party_size: number;
+  status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
+  quoted_wait_time?: number;
+  estimated_wait_time?: number; // Alias for quoted_wait_time
+  join_time?: string;
+  seated_time?: string;
+  notes?: string;
+  phone_number?: string;
+  notification_sent?: boolean;
+  name?: string; // Derived from notes
+  special_requests?: string; // Derived from notes
+}
+
+// ============================================
 // Extended RPC Function Definitions
 // ============================================
 

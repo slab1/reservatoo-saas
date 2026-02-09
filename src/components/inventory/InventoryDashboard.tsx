@@ -62,13 +62,12 @@ export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
     }
   }, [restaurantId]);
 
-  // Fetch managed restaurants
   const { data: managedRestaurants, isLoading: loadingRestaurants } = useQuery({
     queryKey: ['managed-restaurants', user?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<{ id: string; name: string }[]> => {
       if (!user) return [];
       
-      // 1. Try as owner
+      // 1. Try as owner - cast supabase to any to avoid type depth issues
       const { data: ownedData } = await (supabase as any)
         .from('restaurants')
         .select('id, name')
@@ -77,15 +76,23 @@ export function InventoryDashboard({ restaurantId }: InventoryDashboardProps) {
       // 2. Try as staff
       const { data: staffData } = await (supabase as any)
         .from('restaurant_staff')
-        .select('restaurant_id, restaurants(name)')
+        .select('restaurant_id')
         .eq('user_id', user.id);
+      
+      // Fetch restaurant names for staff restaurants
+      let staffRestaurants: { id: string; name: string }[] = [];
+      if (staffData && staffData.length > 0) {
+        const restaurantIds = staffData.map(s => s.restaurant_id);
+        const { data: restaurantNames } = await (supabase as any)
+          .from('restaurants')
+          .select('id, name')
+          .in('id', restaurantIds);
+        staffRestaurants = (restaurantNames || []).map(r => ({ id: r.id, name: r.name }));
+      }
       
       const restaurants = [
         ...(ownedData || []),
-        ...(staffData?.map(s => ({ 
-          id: s.restaurant_id, 
-          name: s.restaurants ? (s.restaurants as any).name : 'Unknown Restaurant' 
-        })) || [])
+        ...staffRestaurants
       ];
       
       // Deduplicate by ID

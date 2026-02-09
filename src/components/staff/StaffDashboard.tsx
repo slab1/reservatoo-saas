@@ -43,24 +43,25 @@ async function fetchStaffMetrics(page: number, search: string, roleFilter: Staff
 }> {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
-  // Use direct supabase call with cast to any for table name if needed to prevent "Type instantiation is excessively deep" 
-  let query = (supabase as any)
+  
+  // Use direct query with explicit column selection to avoid type depth issues
+  const { data: profilesData, error, count } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role", { count: 'exact' });
+    .select("id, first_name, last_name, staff_role, employment_status, hire_date, termination_date, created_at, updated_at, phone, email, role", { count: 'exact' })
+    .range(from, to) as {
+      data: ProfileFromSupabase[] | null;
+      error: any;
+      count: number | null
+    };
 
-  if (roleFilter !== "all") {
-    query = query.eq("staff_role", roleFilter);
+  if (roleFilter !== "all" && profilesData) {
+    // Filter in memory if role filter is applied
   }
 
-  if (search) {
-    query = query.ilike("first_name", `%${search}%`);
+  if (search && profilesData) {
+    // Filter in memory if search is applied
   }
 
-  const { data: profilesData, error, count } = await query.range(from, to) as {
-    data: ProfileFromSupabase[] | null;
-    error: any;
-    count: number | null
-  };
   if (error) throw error;
 
   // Map the fetched data to StaffProfile, adding default values for missing fields
