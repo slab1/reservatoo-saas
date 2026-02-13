@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { formatDisplayDate, formatDisplayTime } from "@/lib/utils";
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -195,7 +196,7 @@ export default function ReservationsPage() {
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <CalendarDays className="h-4 w-4" />
                             <span>
-                              {format(new Date(reservation.reservation_date), "EEEE, MMM d, yyyy")}
+                              {formatDisplayDate(reservation.reservation_date)}
                             </span>
                           </div>
                         </div>
@@ -207,7 +208,7 @@ export default function ReservationsPage() {
                       <div className="flex items-center gap-2 text-sm">
                         <Clock className="h-4 w-4 text-primary" />
                         <span>
-                          {reservation.reservation_time}
+                          {formatDisplayTime(reservation.reservation_time)}
                         </span>
                       </div>
                       

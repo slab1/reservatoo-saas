@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Check, X } from "lucide-react";
 import { Reservation, Profile } from "@/api/types";
-import { format } from "date-fns";
+import { formatDisplayDate, formatDisplayTime } from "@/lib/utils";
 
 interface ReservationTableRowProps {
   reservation: Reservation;
@@ -49,9 +49,9 @@ export function ReservationTableRow({
       </TableCell>
       <TableCell>
         <div className="font-medium">
-          {format(new Date(reservation.reservation_date), "MMM d, yyyy")}
+          {formatDisplayDate(reservation.reservation_date)}
         </div>
-        <div className="text-sm text-muted-foreground">{reservation.reservation_time}</div>
+        <div className="text-sm text-muted-foreground">{formatDisplayTime(reservation.reservation_time)}</div>
       </TableCell>
       <TableCell>{reservation.guest_count}</TableCell>
       <TableCell>

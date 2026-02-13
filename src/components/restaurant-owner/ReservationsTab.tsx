@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Calendar, Clock, Users, User, MapPin, AlertCircle, ShoppingCart, Loader2 } from "lucide-react";
-import { format } from "date-fns";
+import { formatDisplayDate, formatDisplayTime } from "@/lib/utils";
 import { ReservationOrderDialog } from "./ReservationOrderDialog";
 import { toast } from "sonner";
 
@@ -224,13 +224,13 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
-                          <span>{res.reservation_date}</span>
+                          <span>{formatDisplayDate(res.reservation_date)}</span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-muted-foreground" />
-                          <span>{res.reservation_time}</span>
+                          <span>{formatDisplayTime(res.reservation_time)}</span>
                         </div>
                       </TableCell>
                       <TableCell>

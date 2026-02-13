@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
 import { userRoleApi } from "@/api/userRole";
+import { handleApiError } from "@/api/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Upload, MapPin, Clock, Users, Star, Info, Plus, AlertCircle } from "lucide-react";
 import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
@@ -327,6 +328,9 @@ export function RestaurantRegistrationForm({
   const [currentLocationsCount, setCurrentLocationsCount] = useState(0);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
 
+  // Storage key for draft persistence
+  const DRAFT_STORAGE_KEY = `restaurant_reg_draft_${user?.id || 'guest'}`;
+
   useEffect(() => {
     const fetchCurrentLocations = async () => {
       if (!user) return;
@@ -397,6 +401,36 @@ export function RestaurantRegistrationForm({
       ],
     },
   });
+
+  // Load draft from localStorage on mount
+  useEffect(() => {
+    const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (savedDraft) {
+      try {
+        const parsedDraft = JSON.parse(savedDraft);
+        // We only restore if it's within a reasonable timeframe (e.g., 24 hours) or just always restore
+        form.reset(parsedDraft.data);
+        if (parsedDraft.step) {
+          setCurrentStepLocal(parsedDraft.step);
+          setCurrentStep(parsedDraft.step);
+        }
+      } catch (e) {
+        console.warn("Failed to restore registration draft:", e);
+      }
+    }
+  }, [user, form, setCurrentStep, DRAFT_STORAGE_KEY]);
+
+  // Save draft on change
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+        data: value,
+        step: currentStep,
+        updatedAt: new Date().toISOString()
+      }));
+    });
+    return () => subscription.unsubscribe();
+  }, [form, currentStep, DRAFT_STORAGE_KEY]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -516,19 +550,24 @@ export function RestaurantRegistrationForm({
           // Get current role to avoid downgrading admins
           const currentRole = await userRoleApi.getByUserId(authData.user.id);
           
-          // Only upgrade if they are a customer or have no role (which defaults to customer)
-          // We don't want to downgrade superadmins or system_admins who might be registering a test restaurant
+          // Map to UserRole type safely
           const roleValue = typeof currentRole === 'string' ? currentRole : (currentRole as any)?.role;
           
+          // Only upgrade if they are a customer or have no role
           if (!roleValue || roleValue === 'customer') {
             console.log("Upgrading user to restaurant_owner role...");
+            // Use the updateRole function which is more robust
             await userRoleApi.updateRole(authData.user.id, 'restaurant_owner', 'Upgraded after restaurant registration');
           }
         }
       } catch (roleError) {
         console.warn("Failed to update user role, but restaurant was created:", roleError);
-        // We don't throw here to avoid rolling back a successful restaurant creation
-        // The admin can manually fix roles if needed, or the user can try again
+        // Track the warning but don't stop the success flow
+        handleApiError(roleError, {
+          context: 'restaurant_registration_role_upgrade',
+          showToast: false,
+          additionalInfo: { userId: user.id, restaurantId: restaurant.id }
+        });
       }
 
       // Add to marketing if opted in
@@ -552,16 +591,22 @@ export function RestaurantRegistrationForm({
         description: "Your restaurant application has been submitted for review.",
       });
       
+      // Clear draft on success
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      
       form.reset();
       setCurrentStepLocal(1);
       setCurrentStep(1);
       onSuccess?.();
     } catch (error: any) {
-      console.error("Registration process error:", error);
-      toast({
-        title: "Registration Failed",
-        description: error.message || "There was an error submitting your registration. Please try again.",
-        variant: "destructive",
+      handleApiError(error, {
+        context: 'restaurant_registration',
+        customMessage: "There was an error submitting your registration. Please try again.",
+        additionalInfo: { 
+          userId: user.id,
+          restaurantName: data.restaurantName,
+          step: currentStep
+        }
       });
     } finally {
       setIsSubmitting(false);

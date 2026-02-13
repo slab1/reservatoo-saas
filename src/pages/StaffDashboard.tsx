@@ -37,6 +37,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
 import { NotificationService } from '@/services/notification-service';
+import { formatDisplayDate, formatDisplayTime } from '@/lib/utils';
+import { format } from 'date-fns';
 
 interface StaffStats {
   totalReservations: number;
@@ -316,7 +318,7 @@ export default function StaffDashboard() {
       const popularTimes = Object.entries(timeSlots)
         .sort(([,a], [,b]) => b - a)
         .slice(0, 3)
-        .map(([hour]) => `${hour}:00`);
+        .map(([hour]) => formatDisplayTime(`${hour}:00`));
 
       return {
         stats: {
@@ -582,7 +584,7 @@ export default function StaffDashboard() {
                 <>
                   <div className="text-2xl font-bold text-primary">{mySchedule.shift_type?.name || 'On Shift'}</div>
                   <p className="text-xs text-primary/80">
-                    {mySchedule.shift_type?.start_time?.substring(0, 5)} - {mySchedule.shift_type?.end_time?.substring(0, 5)}
+                    {formatDisplayTime(mySchedule.shift_type?.start_time || '')} - {formatDisplayTime(mySchedule.shift_type?.end_time || '')}
                   </p>
                 </>
               ) : (
@@ -623,13 +625,13 @@ export default function StaffDashboard() {
                   <div className="space-y-2">
                     {todaysReservations.filter(r => !r.staff_id).map(r => (
                       <div key={`no-staff-${r.id}`} className="flex items-center justify-between text-sm p-2 bg-white/50 rounded border border-orange-100">
-                        <span className="font-medium">{r.reservation_time} - {r.customer_name}</span>
+                        <span className="font-medium">{formatDisplayTime(r.reservation_time)} - {r.customer_name}</span>
                         <Badge variant="outline" className="text-orange-600 border-orange-200 bg-white">No Staff Assigned</Badge>
                       </div>
                     ))}
                     {todaysReservations.filter(r => r.staff_id && !isStaffOnShift(r.staff_id, r.reservation_time)).map(r => (
                       <div key={`off-shift-${r.id}`} className="flex items-center justify-between text-sm p-2 bg-white/50 rounded border border-orange-100">
-                        <span className="font-medium">{r.reservation_time} - {r.customer_name}</span>
+                        <span className="font-medium">{formatDisplayTime(r.reservation_time)} - {r.customer_name}</span>
                         <div className="flex gap-2">
                           <span className="text-xs text-muted-foreground self-center">Assigned: {r.staff_name}</span>
                           <Badge variant="destructive" className="font-normal">Off Shift</Badge>
@@ -699,7 +701,7 @@ export default function StaffDashboard() {
               <CardHeader>
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <CardTitle>Schedule for {selectedDate === new Date().toISOString().split('T')[0] ? 'Today' : selectedDate}</CardTitle>
+                    <CardTitle>Schedule for {selectedDate === new Date().toISOString().split('T')[0] ? 'Today' : formatDisplayDate(selectedDate)}</CardTitle>
                     <CardDescription>{todaysReservations.length} reservations scheduled</CardDescription>
                   </div>
                   <div className="flex gap-2">
@@ -725,7 +727,7 @@ export default function StaffDashboard() {
                       <div key={reservation.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 border rounded-xl hover:shadow-md transition-shadow bg-white gap-4">
                         <div className="flex items-center gap-5">
                           <div className="bg-primary/5 p-3 rounded-lg text-center min-w-[80px]">
-                            <div className="text-xl font-bold text-primary">{reservation.reservation_time}</div>
+                            <div className="text-xl font-bold text-primary">{formatDisplayTime(reservation.reservation_time)}</div>
                             <div className="text-[10px] uppercase tracking-wider font-semibold text-primary/60">{reservation.guest_count} guests</div>
                           </div>
                           <div>

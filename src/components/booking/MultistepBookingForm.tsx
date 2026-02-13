@@ -17,6 +17,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StripePaymentForm } from '../payment/StripePaymentForm';
 import { BookingState, GroupedCombination, AvailableTableResponse } from './MultistepBookingForm.types';
+import { combineDateTime } from '@/lib/utils';
 
 interface MultistepBookingFormProps {
   locationId: string;
@@ -114,9 +115,29 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     const times = [];
     let current = hours.open || '09:00';
     const end = hours.close || '22:00';
+    
+    const isToday = date ? format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') : false;
+    const now = new Date();
 
     while (current <= end) {
-      times.push(current);
+      // If it's today, only add times that are in the future
+      if (isToday) {
+        const [h, m] = current.split(':').map(Number);
+        // Add a buffer (e.g., 30 minutes) to current time for same-day bookings
+        const bookingBufferMinutes = restaurant?.settings?.min_advance_booking_hours ? 
+          restaurant.settings.min_advance_booking_hours * 60 : 30;
+          
+        const timeToCheck = combineDateTime(date!, current);
+        
+        const earliestAllowed = new Date(now.getTime() + bookingBufferMinutes * 60000);
+        
+        if (timeToCheck >= earliestAllowed) {
+          times.push(current);
+        }
+      } else {
+        times.push(current);
+      }
+      
       const [h, m] = current.split(':').map(Number);
       const nextM = m + 30;
       const nextH = h + Math.floor(nextM / 60);
@@ -350,9 +371,13 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
           return false;
         }
         // Check if selected date/time is in the past
-        const selectedDateTime = new Date(`${format(date, 'yyyy-MM-dd')}T${time}`);
+        const selectedDateTime = combineDateTime(date, time);
+        
         const now = new Date();
-        if (selectedDateTime <= now) {
+        // Add a small buffer (5 minutes) for the validation check to account for processing time
+        const nowWithBuffer = new Date(now.getTime() - 5 * 60000);
+        
+        if (selectedDateTime <= nowWithBuffer) {
           toast.error('Please select a future date and time');
           return false;
         }

@@ -2,8 +2,49 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
+import { format, parse, isValid } from "date-fns"
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+/**
+ * Format a date string or object consistently
+ */
+export function formatDisplayDate(date: string | Date): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (!isValid(d)) return 'Invalid Date';
+  return format(d, 'EEEE, MMM d, yyyy');
+}
+
+/**
+ * Format a time string (HH:mm) for display
+ */
+export function formatDisplayTime(time: string): string {
+  if (!time) return '';
+  try {
+    // Check if it's already in a readable format or needs parsing
+    if (time.includes(':')) {
+      const [hours, minutes] = time.split(':');
+      const date = new Date();
+      date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+      return format(date, 'h:mm a');
+    }
+    return time;
+  } catch (e) {
+    return time;
+  }
+}
+
+/**
+ * Combine date and time into a single Date object
+ */
+export function combineDateTime(date: string | Date, time: string): Date {
+  const baseDate = typeof date === 'string' ? new Date(date) : date;
+  const [hours, minutes] = time.split(':').map(Number);
+  const combined = new Date(baseDate);
+  combined.setHours(hours, minutes, 0, 0);
+  return combined;
 }
 
 /**

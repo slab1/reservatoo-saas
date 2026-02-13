@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { ReservationStatus } from "@/components/ReservationStatus";
+import { formatDisplayDate, formatDisplayTime } from "@/lib/utils";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Users, MapPin, ArrowLeft, Phone, Mail } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -189,7 +190,7 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Date</p>
                       <p className="text-sm text-muted-foreground">
-                        {format(new Date(res.reservation_date), "EEEE, MMMM d, yyyy")}
+                        {formatDisplayDate(res.reservation_date)}
                       </p>
                     </div>
                   </div>
@@ -199,7 +200,7 @@ export default function ReservationDetailsPage() {
                     <div>
                       <p className="font-medium">Time</p>
                       <p className="text-sm text-muted-foreground">
-                        {res.reservation_time}
+                        {formatDisplayTime(res.reservation_time)}
                       </p>
                     </div>
                   </div>
