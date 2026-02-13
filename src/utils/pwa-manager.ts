@@ -135,7 +135,7 @@ export class PWAManager {
   async subscribeToPushNotifications(): Promise<PushSubscription | null> {
     if (this.registration) {
       try {
-        const subscription = await this.registration.pushManager.subscribe({
+        const subscription = await (this.registration as any).pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: this.urlBase64ToUint8Array(
             'your-vapid-public-key' // Replace with actual VAPID key

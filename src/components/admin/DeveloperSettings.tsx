@@ -89,12 +89,13 @@ export const DeveloperSettings: React.FC = () => {
       }
 
       const { data, error } = await supabase.rpc('create_api_key', { 
-        key_name: name,
-        quota_limit: quota,
-        expiry_date: expires_at
+        p_name: name,
+        p_monthly_quota: quota,
+        p_expires_at: expires_at || undefined
       });
       if (error) throw error;
-      return data[0] as { id: string, prefix: string, secret: string };
+      const result = data[0] as unknown as { api_key: string; key_id: string };
+      return { id: result.key_id, prefix: result.key_id.substring(0, 8), secret: result.api_key };
     },
     onSuccess: (data) => {
       setGeneratedKey({ prefix: data.prefix, secret: data.secret });

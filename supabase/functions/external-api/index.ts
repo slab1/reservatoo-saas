@@ -151,6 +151,14 @@ const getRestaurantsRoute = createRoute({
       },
       description: "Unauthorized access",
     },
+    500: {
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+      description: "Internal server error",
+    },
   },
 });
 
