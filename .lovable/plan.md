@@ -1,91 +1,85 @@
 
 
-# Fix All Remaining Build Errors and Pain Points
+# Fix Date Selection and Other Booking Pain Points
 
-## 3 Build Errors to Fix
+## Issue 1: Calendar Popover Doesn't Auto-Close After Date Selection (Primary Bug)
 
-### Error 1: Edge Function `external-api/index.ts` - OpenAPI Route Type Mismatch
+**Root Cause:** The `DateSelector` component uses a `Popover` with a `Calendar` inside, but there is no mechanism to close the popover after a date is selected. The user clicks a date, it updates the state, but the calendar stays open -- making it appear as though "the date was not selected."
 
-The route definition declares responses for `200` and `401`, but the handler returns `500` for errors. OpenAPI strict typing requires all returned status codes to be declared in the route definition.
+**Fix:** Add `open`/`onOpenChange` state to the `Popover` in `DateSelector.tsx`, and close it when a date is selected via the `onSelect` handler.
 
-**Fix:** Add a `500` response to the route definition so the handler's `c.json({ error: ... }, 500)` is valid.
+```text
+File: src/components/booking/DateSelector.tsx
 
-```typescript
-// In getRestaurantsRoute, add 500 response:
-responses: {
-  200: { ... },
-  401: { ... },
-  500: {
-    content: { "application/json": { schema: ErrorSchema } },
-    description: "Internal server error",
-  },
-},
+- Add useState for popover open/close
+- On date selection, close the popover
+- Wire open/onOpenChange to Popover
 ```
 
-Same pattern for `getRestaurantByIdRoute` -- it returns `404` which is declared, so it's fine.
+## Issue 2: Default Date Initializes to Today But May Show Yesterday
 
-### Error 2 & 3: `pushManager` Not on `ServiceWorkerRegistration`
+**Root Cause:** In `MultistepBookingForm.tsx`, the initial state is `useState<Date | undefined>(new Date())`. The `new Date()` call captures the moment the component first renders. Due to timezone differences between the server and client, this can show yesterday's date.
 
-`src/providers/NotificationProvider.tsx` (line 52) and `src/utils/pwa-manager.ts` (line 138) use `registration.pushManager` which TypeScript doesn't recognize because the `lib` configuration doesn't include `WebWorker` types.
+**Fix:** No code change needed for the initialization itself -- `new Date()` is correct. However, the `disabled` check in `DateSelector` uses `date < startOfDay(new Date())` which correctly disables past dates. The real fix is ensuring the calendar auto-closes (Issue 1) so the user sees the date update.
 
-**Fix:** Add a type assertion on the registration object:
+## Issue 3: Past Date (Feb 18) Appears Visually Selectable
 
-```typescript
-// Cast to access pushManager
-const subscription = await (registration as any).pushManager.subscribe({...});
-```
+**Root Cause:** The disabled styling for past dates uses `opacity-50` which is subtle. The date "18" (yesterday) appeared highlighted with a blue circle because it was the `selected` date, even though it was in the past. When the initial `new Date()` is called in a timezone that makes it "yesterday," it creates confusion.
 
-Or add a minimal type declaration for `pushManager` at the top of each file:
+**Fix:** Update the initial date in `MultistepBookingForm.tsx` to always use `startOfDay(new Date())` so the initial date is clean. Also ensure the `disabled` check properly prevents past date selection.
 
-```typescript
-declare global {
-  interface ServiceWorkerRegistration {
-    pushManager: any;
-  }
-}
-```
+## Issue 4: Calendar Missing `pointer-events-auto` in Base Component
 
-The cleanest approach is a single global type declaration file.
+**Root Cause:** The `Calendar` base component in `src/components/ui/calendar.tsx` does not include `pointer-events-auto` in its default className. While `DateSelector` manually adds it, other usages of `Calendar` (like `date-picker.tsx`) might have click issues inside popovers/dialogs.
+
+**Fix:** Add `pointer-events-auto` to the Calendar base component's default className so it works everywhere.
 
 ---
 
-## Files to Modify
+## Other Pain Points Identified
 
-| File | Change |
-|------|--------|
-| `supabase/functions/external-api/index.ts` | Add `500` response to `getRestaurantsRoute` definition |
-| `src/providers/NotificationProvider.tsx` | Cast `registration` to access `pushManager` |
-| `src/utils/pwa-manager.ts` | Cast `registration` to access `pushManager` |
+### Pain Point A: Time Shows "17:00" Even When Restaurant Is Closed
+
+When a restaurant is closed on the selected day, `availableTimes` returns an empty array, but the time dropdown still shows "17:00" from initial state. The `useEffect` sets time to `''` when no times are available, but the UI doesn't clearly communicate "closed on this day."
+
+**Fix:** Show a "Restaurant is closed on this day" message in `DateTimeStep` when `availableTimes` is empty.
+
+### Pain Point B: No Loading Indicator When Navigating to /booking Without a Restaurant
+
+The `/booking` route without a restaurant ID shows an infinite loading spinner because `paramId` is undefined and `fetchRestaurant` never resolves with data.
+
+**Fix:** Add a check in `Booking.tsx` -- if there's no `paramId`, skip loading and show the "Restaurant Not Found" / search UI immediately.
 
 ---
 
 ## Technical Details
 
-### Edge Function Fix (lines 132-155)
-Add `500` to the `responses` object in `getRestaurantsRoute`:
-```typescript
-500: {
-  content: {
-    "application/json": {
-      schema: ErrorSchema,
-    },
-  },
-  description: "Internal server error",
-},
-```
+### File: `src/components/booking/DateSelector.tsx`
+- Import `useState` from React
+- Add `const [open, setOpen] = useState(false)` 
+- Pass `open` and `onOpenChange={setOpen}` to `<Popover>`
+- Wrap `setDate` callback to also call `setOpen(false)` after selection
 
-### Push Manager Type Fix
-Create `src/types/service-worker.d.ts`:
-```typescript
-interface PushManager {
-  subscribe(options?: PushSubscriptionOptionsInit): Promise<PushSubscription>;
-  getSubscription(): Promise<PushSubscription | null>;
-}
+### File: `src/components/ui/calendar.tsx`
+- Change line 19 from `className={cn("p-3", className)}` to `className={cn("p-3 pointer-events-auto", className)}`
 
-interface ServiceWorkerRegistration {
-  pushManager: PushManager;
-}
-```
+### File: `src/components/booking/DateTimeStep.tsx`
+- Add conditional message when `availableTimes.length === 0` to show "Restaurant is closed on this day"
 
-This adds the missing `pushManager` property globally so both files work without `as any` casts.
+### File: `src/pages/Booking.tsx`
+- Add early return when `!paramId` to skip the loading state and show restaurant search UI directly
+
+### File: `src/components/booking/MultistepBookingForm.tsx`
+- No changes needed (initial date `new Date()` is correct)
+
+---
+
+## Summary of Changes
+
+| File | Change | Impact |
+|------|--------|--------|
+| `src/components/booking/DateSelector.tsx` | Auto-close popover on date selection | Fixes the primary "date not selected" bug |
+| `src/components/ui/calendar.tsx` | Add `pointer-events-auto` to default class | Prevents click issues in all Calendar usages |
+| `src/components/booking/DateTimeStep.tsx` | Show "closed" message when no times available | Better UX for closed days |
+| `src/pages/Booking.tsx` | Handle missing `paramId` gracefully | Fixes infinite loading on `/booking` |
 
