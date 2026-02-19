@@ -22,7 +22,7 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 export default function Booking() {
   const { restaurantId: paramId } = useParams<{ restaurantId: string }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(!!paramId);
   const [activeTab, setActiveTab] = useState<string>("regular");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);

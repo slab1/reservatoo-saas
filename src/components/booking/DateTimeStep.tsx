@@ -28,7 +28,11 @@ export const DateTimeStep: React.FC<DateTimeStepProps> = ({ date, setDate, time,
         Select Date and Time
       </h3>
       <DateSelector date={date} setDate={handleDateChange} />
-      <TimeSelector time={time} setTime={handleTimeChange} availableTimes={availableTimes} />
+      {date && availableTimes.length === 0 ? (
+        <p className="text-sm text-destructive font-medium">Restaurant is closed on this day. Please select another date.</p>
+      ) : (
+        <TimeSelector time={time} setTime={handleTimeChange} availableTimes={availableTimes} />
+      )}
     </div>
   );
 };
