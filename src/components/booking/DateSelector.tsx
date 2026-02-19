@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { format, startOfDay } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -17,9 +17,18 @@ interface DateSelectorProps {
 }
 
 export const DateSelector = ({ date, setDate }: DateSelectorProps) => {
+  const [open, setOpen] = useState(false);
+
+  const handleSelect = (newDate: Date | undefined) => {
+    setDate(newDate);
+    if (newDate) {
+      setOpen(false);
+    }
+  };
+
   return (
     <BookingFormField label="Date">
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -36,10 +45,9 @@ export const DateSelector = ({ date, setDate }: DateSelectorProps) => {
           <Calendar
             mode="single"
             selected={date}
-            onSelect={setDate}
+            onSelect={handleSelect}
             initialFocus
             disabled={(date) => date < startOfDay(new Date())}
-            className="pointer-events-auto"
           />
         </PopoverContent>
       </Popover>
