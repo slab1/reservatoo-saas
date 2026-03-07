@@ -21,7 +21,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
         special_requests: reservation.special_requests,
         status: reservation.status || 'pending',
         contact_info: reservation.contact_info,
-        estimated_duration: reservation.estimated_duration
+        estimated_duration: reservation.estimated_duration ? String(reservation.estimated_duration) : undefined
       })
       .select(`
         *,
@@ -85,6 +85,7 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
       .update({
         ...updates,
         guest_count: updates.guest_count,
+        estimated_duration: updates.estimated_duration ? String(updates.estimated_duration) : undefined,
       })
       .eq("id", id)
       .select(`
