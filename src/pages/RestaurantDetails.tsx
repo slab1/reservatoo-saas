@@ -164,10 +164,37 @@ export default function RestaurantDetails() {
     <main className="container mx-auto py-6 px-4">
       <Helmet>
         <title>{`${name} | ${cuisine || 'Restaurant'} | Reservatoo`}</title>
-        <meta name="description" content={description || `Book a table at ${name}. ${cuisine} cuisine.`} />
-        <meta property="og:title" content={`${name} - Reserve Now`} />
-        <meta property="og:description" content={description} />
+        <meta name="description" content={description || `Book a table at ${name}. ${cuisine ? cuisine + ' cuisine.' : ''} Reserve online with Reservatoo.`} />
+        <meta property="og:title" content={`${name} — Book a Table | Reservatoo`} />
+        <meta property="og:description" content={description || `Discover ${name} and reserve your table online.`} />
+        <meta property="og:type" content="restaurant.restaurant" />
         {image_url && <meta property="og:image" content={image_url} />}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${name} | Reservatoo`} />
+        <meta name="twitter:description" content={description || `Book a table at ${name}.`} />
+        {image_url && <meta name="twitter:image" content={image_url} />}
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            name,
+            description,
+            image: image_url,
+            servesCuisine: cuisine,
+            ...(rating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating, bestRating: 5 } } : {}),
+            ...(price ? { priceRange: price } : {}),
+            ...(locations?.[0] ? {
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: locations[0].address,
+                addressLocality: locations[0].city,
+                addressRegion: locations[0].state,
+                postalCode: locations[0].zip_code,
+              },
+              telephone: locations[0].phone_number,
+            } : {}),
+          })}
+        </script>
       </Helmet>
       {/* Hero section */}
       <div className="relative h-[400px] md:h-[500px] w-full rounded-2xl overflow-hidden mb-8 shadow-xl">
