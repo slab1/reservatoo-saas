@@ -3026,7 +3026,7 @@ export type Database = {
           contact_info: Json | null
           created_at: string | null
           customer_id: string | null
-          estimated_duration: unknown
+          estimated_duration: string | null
           guest_count: number
           id: string
           party_size: number | null
@@ -3053,7 +3053,7 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: unknown
+          estimated_duration?: string | null
           guest_count: number
           id?: string
           party_size?: number | null
@@ -3080,7 +3080,7 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           customer_id?: string | null
-          estimated_duration?: unknown
+          estimated_duration?: string | null
           guest_count?: number
           id?: string
           party_size?: number | null
@@ -3711,7 +3711,7 @@ export type Database = {
           amenities: string[] | null
           auto_confirm_bookings: boolean | null
           available_tables: number | null
-          average_meal_duration: unknown
+          average_meal_duration: string | null
           booking_settings: Json | null
           cancellation_policy: Json | null
           capacity: number | null
@@ -3767,7 +3767,7 @@ export type Database = {
           amenities?: string[] | null
           auto_confirm_bookings?: boolean | null
           available_tables?: number | null
-          average_meal_duration?: unknown
+          average_meal_duration?: string | null
           booking_settings?: Json | null
           cancellation_policy?: Json | null
           capacity?: number | null
@@ -3823,7 +3823,7 @@ export type Database = {
           amenities?: string[] | null
           auto_confirm_bookings?: boolean | null
           available_tables?: number | null
-          average_meal_duration?: unknown
+          average_meal_duration?: string | null
           booking_settings?: Json | null
           cancellation_policy?: Json | null
           capacity?: number | null
@@ -6054,7 +6054,7 @@ export type Database = {
           amenities: string[] | null
           auto_confirm_bookings: boolean | null
           available_tables: number | null
-          average_meal_duration: unknown
+          average_meal_duration: string | null
           booking_settings: Json | null
           cancellation_policy: Json | null
           capacity: number | null
@@ -6128,7 +6128,7 @@ export type Database = {
           amenities: string[] | null
           auto_confirm_bookings: boolean | null
           available_tables: number | null
-          average_meal_duration: unknown
+          average_meal_duration: string | null
           booking_settings: Json | null
           cancellation_policy: Json | null
           capacity: number | null
@@ -6276,7 +6276,7 @@ export type Database = {
       can_view_all_roles: { Args: never; Returns: boolean }
       cancel_overlapping_reservations: {
         Args: {
-          b_estimated_duration: unknown
+          b_estimated_duration: string
           b_reservation_date: string
           b_reservation_time: string
           p_booking_id: string
@@ -6310,7 +6310,7 @@ export type Database = {
       check_table_availability:
         | {
             Args: {
-              p_duration: unknown
+              p_duration: string
               p_reservation_date: string
               p_reservation_time: string
               p_restaurant_id: string
@@ -6320,7 +6320,7 @@ export type Database = {
           }
         | {
             Args: {
-              duration?: unknown
+              duration?: string
               party_size: number
               reservation_date: string
               reservation_time: string
