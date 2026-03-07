@@ -189,7 +189,6 @@ export default function RestaurantDetails() {
                 streetAddress: locations[0].address,
                 addressLocality: locations[0].city,
                 addressRegion: locations[0].state,
-                postalCode: locations[0].zip_code,
               },
               telephone: locations[0].phone_number,
             } : {}),
