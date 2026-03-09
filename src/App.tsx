@@ -13,6 +13,7 @@ import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
 import { initGA, logPageView } from "@/utils/analytics";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { ThemeProvider } from "next-themes";
 
 // Critical pages - eagerly loaded for fast initial render
 import Index from "@/pages/Index";

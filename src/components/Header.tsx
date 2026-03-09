@@ -56,8 +56,9 @@ export function Header({ notificationCenter }: HeaderProps) {
             <RestaurantSearch onSearch={handleSearch} />
           </div>
 
-          {/* Right Side - Notifications and User */}
-          <div className="flex items-center space-x-4">
+          {/* Right Side - Theme, Notifications and User */}
+          <div className="flex items-center space-x-2">
+            <ThemeToggle />
             {notificationCenter}
             
             {isLoading ? (
