@@ -1717,6 +1717,7 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string | null
+          customer_id: string | null
           data: Json | null
           expires_at: string | null
           id: string
@@ -1729,6 +1730,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1741,6 +1743,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -3708,6 +3711,7 @@ export type Database = {
         Row: {
           address: Json | null
           address_json: Json | null
+          admin_id: string | null
           amenities: string[] | null
           auto_confirm_bookings: boolean | null
           available_tables: number | null
@@ -3764,6 +3768,7 @@ export type Database = {
         Insert: {
           address?: Json | null
           address_json?: Json | null
+          admin_id?: string | null
           amenities?: string[] | null
           auto_confirm_bookings?: boolean | null
           available_tables?: number | null
@@ -3820,6 +3825,7 @@ export type Database = {
         Update: {
           address?: Json | null
           address_json?: Json | null
+          admin_id?: string | null
           amenities?: string[] | null
           auto_confirm_bookings?: boolean | null
           available_tables?: number | null
