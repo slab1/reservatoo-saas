@@ -199,19 +199,21 @@ function AppContent() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <NotificationProvider>
-          <PaymentProvider>
-            <Router>
-              <AppContent />
-              <Toaster />
-              <SonnerToaster />
-            </Router>
-          </PaymentProvider>
-        </NotificationProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <NotificationProvider>
+            <PaymentProvider>
+              <Router>
+                <AppContent />
+                <Toaster />
+                <SonnerToaster />
+              </Router>
+            </PaymentProvider>
+          </NotificationProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 
