@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { UserNav } from "./UserNav";
 import { useAuth } from "@/hooks/use-auth";
 import { RestaurantSearch } from "./RestaurantSearch";
+import { ThemeToggle } from "./ThemeToggle";
 import { ReactNode } from "react";
 
 interface HeaderProps {
