@@ -334,8 +334,8 @@ export function RestaurantRegistrationForm({
   useEffect(() => {
     const fetchCurrentLocations = async () => {
       if (!user) return;
-      const { count, error } = await supabase
-        .from('restaurant_locations')
+      const { count, error } = await (supabase
+        .from('restaurant_locations') as any)
         .select('*', { count: 'exact', head: true })
         .eq('admin_id', user.id);
       
