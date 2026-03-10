@@ -489,7 +489,7 @@ export function RestaurantRegistrationForm({
           country_code: primaryLoc.country,
           address: primaryLoc.address,
           plan_id: partnerInfo?.subscription_plan_id || null,
-          subscription_plan: partnerInfo?.subscription_plans?.name || null,
+          subscription_plan: partnerInfo?.subscription_plan_id || null,
           plan_features: partnerInfo?.subscription_plans?.features || null,
         })
         .select()
