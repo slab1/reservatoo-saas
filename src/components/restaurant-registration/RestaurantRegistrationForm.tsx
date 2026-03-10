@@ -483,7 +483,7 @@ export function RestaurantRegistrationForm({
           slug: slug,
           is_active: false,
           status: 'pending',
-          phone_number: primaryLoc.phone_number,
+          phone: primaryLoc.phone_number,
           email: primaryLoc.email,
           website: primaryLoc.website,
           country_code: primaryLoc.country,
