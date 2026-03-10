@@ -3331,7 +3331,6 @@ export type Database = {
       restaurant_locations: {
         Row: {
           address: Json
-          admin_id: string | null
           booking_settings: Json | null
           city: string | null
           contact_info: Json | null
@@ -3350,6 +3349,7 @@ export type Database = {
           manager_id: string | null
           opening_hours: Json | null
           operating_hours: Json | null
+          owner_id: string | null
           phone: string | null
           phone_number: string | null
           restaurant_id: string | null
@@ -3361,7 +3361,6 @@ export type Database = {
         }
         Insert: {
           address: Json
-          admin_id?: string | null
           booking_settings?: Json | null
           city?: string | null
           contact_info?: Json | null
@@ -3380,6 +3379,7 @@ export type Database = {
           manager_id?: string | null
           opening_hours?: Json | null
           operating_hours?: Json | null
+          owner_id?: string | null
           phone?: string | null
           phone_number?: string | null
           restaurant_id?: string | null
@@ -3391,7 +3391,6 @@ export type Database = {
         }
         Update: {
           address?: Json
-          admin_id?: string | null
           booking_settings?: Json | null
           city?: string | null
           contact_info?: Json | null
@@ -3410,6 +3409,7 @@ export type Database = {
           manager_id?: string | null
           opening_hours?: Json | null
           operating_hours?: Json | null
+          owner_id?: string | null
           phone?: string | null
           phone_number?: string | null
           restaurant_id?: string | null
@@ -6011,12 +6011,12 @@ export type Database = {
       v_restaurant_locations: {
         Row: {
           address: Json | null
-          admin_id: string | null
           contact_info: Json | null
           coordinates: unknown
           created_at: string | null
           id: string | null
           is_primary: boolean | null
+          owner_id: string | null
           restaurant: Json | null
           restaurant_id: string | null
           timezone: string | null
