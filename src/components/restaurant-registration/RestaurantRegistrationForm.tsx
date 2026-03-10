@@ -337,7 +337,7 @@ export function RestaurantRegistrationForm({
       const { count, error } = await (supabase
         .from('restaurant_locations') as any)
         .select('*', { count: 'exact', head: true })
-        .eq('admin_id', user.id);
+        .eq('owner_id', user.id);
       
       if (!error && count !== null) {
         setCurrentLocationsCount(count);
@@ -521,7 +521,7 @@ export function RestaurantRegistrationForm({
         operating_hours: loc.operatingHours as any,
         is_main_location: index === 0,
         is_primary: index === 0,
-        admin_id: user.id,
+        owner_id: user.id,
       }));
 
       const { error: locationsError } = await supabase
