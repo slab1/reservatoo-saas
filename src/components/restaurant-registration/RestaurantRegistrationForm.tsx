@@ -521,7 +521,7 @@ export function RestaurantRegistrationForm({
         operating_hours: loc.operatingHours as any,
         is_main_location: index === 0,
         is_primary: index === 0,
-        admin_id: user.id,
+        owner_id: user.id,
       }));
 
       const { error: locationsError } = await supabase
