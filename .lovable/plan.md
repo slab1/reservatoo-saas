@@ -1,85 +1,60 @@
 
 
-# Fix Date Selection and Other Booking Pain Points
+# Fix Unmatched Column References
 
-## Issue 1: Calendar Popover Doesn't Auto-Close After Date Selection (Primary Bug)
+## Problem Summary
 
-**Root Cause:** The `DateSelector` component uses a `Popover` with a `Calendar` inside, but there is no mechanism to close the popover after a date is selected. The user clicks a date, it updates the state, but the calendar stays open -- making it appear as though "the date was not selected."
+The codebase uses `admin_id` extensively, but the actual database columns are different:
 
-**Fix:** Add `open`/`onOpenChange` state to the `Popover` in `DateSelector.tsx`, and close it when a date is selected via the `onSelect` handler.
+| Table | Code uses | DB actually has |
+|-------|-----------|-----------------|
+| `restaurants` | `admin_id` | `admin_id` AND `owner_id` (RLS policies use `owner_id`) |
+| `restaurant_locations` | `admin_id` | NO `admin_id` column (has `owner_id`) |
 
-```text
-File: src/components/booking/DateSelector.tsx
+Additionally, RLS policies on `restaurants` use `owner_id` for ownership checks, while the code writes to `admin_id`. This means ownership-based RLS policies silently fail -- owners can't manage their own restaurants because the policies check `owner_id` but the code sets `admin_id`.
 
-- Add useState for popover open/close
-- On date selection, close the popover
-- Wire open/onOpenChange to Popover
-```
+## Fix Strategy
 
-## Issue 2: Default Date Initializes to Today But May Show Yesterday
+**Standardize on `admin_id`** for the `restaurants` table (it already exists and the code is built around it). Update RLS policies and DB functions to also check `admin_id`.
 
-**Root Cause:** In `MultistepBookingForm.tsx`, the initial state is `useState<Date | undefined>(new Date())`. The `new Date()` call captures the moment the component first renders. Due to timezone differences between the server and client, this can show yesterday's date.
+For `restaurant_locations`, the code incorrectly uses `admin_id` which doesn't exist -- fix code to use `owner_id`.
 
-**Fix:** No code change needed for the initialization itself -- `new Date()` is correct. However, the `disabled` check in `DateSelector` uses `date < startOfDay(new Date())` which correctly disables past dates. The real fix is ensuring the calendar auto-closes (Issue 1) so the user sees the date update.
+### 1. SQL Migration
 
-## Issue 3: Past Date (Feb 18) Appears Visually Selectable
+- Update RLS policies on `restaurants` to check BOTH `admin_id` and `owner_id` (for backward compat with existing data):
+  - `restaurants_admin_manage`: `(admin_id = auth.uid() OR owner_id = auth.uid() OR is_admin_user())`
+  - `Owners can manage their own restaurants`: `(admin_id = auth.uid() OR owner_id = auth.uid())`
+  - Same for `View restaurants`, `Update restaurants`
+- Update `is_restaurant_owner()` function to check both columns
+- Update `notify_restaurant_owner()` to check both columns
+- Add a trigger to keep `admin_id` and `owner_id` in sync on `restaurants` (when one is set, copy to the other)
 
-**Root Cause:** The disabled styling for past dates uses `opacity-50` which is subtle. The date "18" (yesterday) appeared highlighted with a blue circle because it was the `selected` date, even though it was in the past. When the initial `new Date()` is called in a timezone that makes it "yesterday," it creates confusion.
+### 2. Code Fixes (6 files)
 
-**Fix:** Update the initial date in `MultistepBookingForm.tsx` to always use `startOfDay(new Date())` so the initial date is clean. Also ensure the `disabled` check properly prevents past date selection.
+**`src/components/restaurant-registration/RestaurantRegistrationForm.tsx`**
+- Line 340: `.eq('admin_id', user.id)` on `restaurant_locations` -- change to `.eq('owner_id', user.id)`
+- Line 524: `admin_id: user.id` in location insert -- change to `owner_id: user.id`
 
-## Issue 4: Calendar Missing `pointer-events-auto` in Base Component
+**`src/hooks/use-owner-restaurants.ts`**
+- Line 29: `.eq('admin_id', userId)` -- keep as-is (restaurants table has admin_id)
 
-**Root Cause:** The `Calendar` base component in `src/components/ui/calendar.tsx` does not include `pointer-events-auto` in its default className. While `DateSelector` manually adds it, other usages of `Calendar` (like `date-picker.tsx`) might have click issues inside popovers/dialogs.
+**`src/components/inventory/InventoryDashboard.tsx`**
+- Line 74: `.eq('admin_id', user.id)` -- keep as-is (restaurants table)
 
-**Fix:** Add `pointer-events-auto` to the Calendar base component's default className so it works everywhere.
+**`src/components/restaurant-owner/useDashboardData.ts`**
+- Line 68: `.eq("admin_id", user.id)` -- keep as-is (restaurants table)
 
----
+**`src/api/restaurant/optimized.ts`**
+- Line 25: `admin_id: item.admin_id || ''` -- keep as-is (restaurants table has admin_id)
 
-## Other Pain Points Identified
+**`src/components/admin/RestaurantForm.tsx`**
+- Line 112: `admin_id: adminId` -- keep as-is (restaurants table)
 
-### Pain Point A: Time Shows "17:00" Even When Restaurant Is Closed
+### 3. Summary of Changes
 
-When a restaurant is closed on the selected day, `availableTimes` returns an empty array, but the time dropdown still shows "17:00" from initial state. The `useEffect` sets time to `''` when no times are available, but the UI doesn't clearly communicate "closed on this day."
-
-**Fix:** Show a "Restaurant is closed on this day" message in `DateTimeStep` when `availableTimes` is empty.
-
-### Pain Point B: No Loading Indicator When Navigating to /booking Without a Restaurant
-
-The `/booking` route without a restaurant ID shows an infinite loading spinner because `paramId` is undefined and `fetchRestaurant` never resolves with data.
-
-**Fix:** Add a check in `Booking.tsx` -- if there's no `paramId`, skip loading and show the "Restaurant Not Found" / search UI immediately.
-
----
-
-## Technical Details
-
-### File: `src/components/booking/DateSelector.tsx`
-- Import `useState` from React
-- Add `const [open, setOpen] = useState(false)` 
-- Pass `open` and `onOpenChange={setOpen}` to `<Popover>`
-- Wrap `setDate` callback to also call `setOpen(false)` after selection
-
-### File: `src/components/ui/calendar.tsx`
-- Change line 19 from `className={cn("p-3", className)}` to `className={cn("p-3 pointer-events-auto", className)}`
-
-### File: `src/components/booking/DateTimeStep.tsx`
-- Add conditional message when `availableTimes.length === 0` to show "Restaurant is closed on this day"
-
-### File: `src/pages/Booking.tsx`
-- Add early return when `!paramId` to skip the loading state and show restaurant search UI directly
-
-### File: `src/components/booking/MultistepBookingForm.tsx`
-- No changes needed (initial date `new Date()` is correct)
-
----
-
-## Summary of Changes
-
-| File | Change | Impact |
-|------|--------|--------|
-| `src/components/booking/DateSelector.tsx` | Auto-close popover on date selection | Fixes the primary "date not selected" bug |
-| `src/components/ui/calendar.tsx` | Add `pointer-events-auto` to default class | Prevents click issues in all Calendar usages |
-| `src/components/booking/DateTimeStep.tsx` | Show "closed" message when no times available | Better UX for closed days |
-| `src/pages/Booking.tsx` | Handle missing `paramId` gracefully | Fixes infinite loading on `/booking` |
+| Scope | What changes |
+|-------|-------------|
+| **SQL Migration** | Update 5 RLS policies + 2 functions to check both `admin_id` and `owner_id`; add sync trigger |
+| **RestaurantRegistrationForm.tsx** | Fix 2 references from `admin_id` to `owner_id` for `restaurant_locations` table |
+| No other code files need changes | `restaurants` table queries correctly use `admin_id` which exists |
 
