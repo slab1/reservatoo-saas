@@ -6835,10 +6835,12 @@ export type Database = {
       is_restaurant_admin:
         | { Args: { p_restaurant: string; p_user: string }; Returns: boolean }
         | { Args: { restaurant_id: string }; Returns: boolean }
-      is_restaurant_owner: {
-        Args: { target_restaurant_id: string }
-        Returns: boolean
-      }
+      is_restaurant_owner:
+        | {
+            Args: { _restaurant_id: string; _user_id: string }
+            Returns: boolean
+          }
+        | { Args: { target_restaurant_id: string }; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       join_waitlist: {
         Args: {
