@@ -337,7 +337,7 @@ export function RestaurantRegistrationForm({
       const { count, error } = await (supabase
         .from('restaurant_locations') as any)
         .select('*', { count: 'exact', head: true })
-        .eq('admin_id', user.id);
+        .eq('owner_id', user.id);
       
       if (!error && count !== null) {
         setCurrentLocationsCount(count);
