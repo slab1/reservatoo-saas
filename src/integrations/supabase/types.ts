@@ -3028,7 +3028,6 @@ export type Database = {
           confirmed_at: string | null
           contact_info: Json | null
           created_at: string | null
-          customer_id: string | null
           estimated_duration: string | null
           guest_count: number
           id: string
@@ -3055,7 +3054,6 @@ export type Database = {
           confirmed_at?: string | null
           contact_info?: Json | null
           created_at?: string | null
-          customer_id?: string | null
           estimated_duration?: string | null
           guest_count: number
           id?: string
@@ -3082,7 +3080,6 @@ export type Database = {
           confirmed_at?: string | null
           contact_info?: Json | null
           created_at?: string | null
-          customer_id?: string | null
           estimated_duration?: string | null
           guest_count?: number
           id?: string
@@ -3108,13 +3105,6 @@ export type Database = {
             columns: ["combination_id"]
             isOneToOne: false
             referencedRelation: "table_combinations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_reservations_customer_profile"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -5691,7 +5681,6 @@ export type Database = {
       }
       waitlist: {
         Row: {
-          customer_id: string | null
           id: string
           join_time: string | null
           notes: string | null
@@ -5703,9 +5692,9 @@ export type Database = {
           restaurant_id: string | null
           seated_time: string | null
           status: string
+          user_id: string | null
         }
         Insert: {
-          customer_id?: string | null
           id?: string
           join_time?: string | null
           notes?: string | null
@@ -5717,9 +5706,9 @@ export type Database = {
           restaurant_id?: string | null
           seated_time?: string | null
           status: string
+          user_id?: string | null
         }
         Update: {
-          customer_id?: string | null
           id?: string
           join_time?: string | null
           notes?: string | null
@@ -5731,15 +5720,9 @@ export type Database = {
           restaurant_id?: string | null
           seated_time?: string | null
           status?: string
+          user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "waitlist_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "waitlist_reservation_id_fkey"
             columns: ["reservation_id"]
@@ -5773,6 +5756,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
