@@ -264,7 +264,7 @@ export default function StaffDashboard() {
           special_requests,
           table_id,
           staff_id,
-          profiles!fk_reservations_customer_profile (first_name, last_name),
+          profiles!fk_reservations_user_profile (first_name, last_name),
           tables!fk_reservations_table (table_number)
         `)
         .eq('restaurant_id', staffContext.restaurant_id)
