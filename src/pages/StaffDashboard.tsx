@@ -264,7 +264,7 @@ export default function StaffDashboard() {
           special_requests,
           table_id,
           staff_id,
-          profiles!fk_reservations_customer_profile (first_name, last_name),
+          profiles!fk_reservations_user_profile (first_name, last_name),
           tables!fk_reservations_table (table_number)
         `)
         .eq('restaurant_id', staffContext.restaurant_id)
@@ -283,7 +283,7 @@ export default function StaffDashboard() {
           reservation_time,
           guest_count,
           status,
-          profiles!fk_reservations_customer_profile (first_name, last_name)
+          profiles!fk_reservations_user_profile (first_name, last_name)
         `)
         .eq('restaurant_id', staffContext.restaurant_id)
         .gte('reservation_date', today)

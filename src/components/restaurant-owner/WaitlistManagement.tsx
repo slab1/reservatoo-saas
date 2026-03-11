@@ -45,7 +45,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
       return (data || []).map(row => ({
         id: row.id,
         restaurant_id: row.restaurant_id,
-        user_id: row.customer_id,
+        user_id: row.user_id,
         party_size: row.party_size,
         status: row.status as WaitlistEntry['status'],
         quoted_wait_time: row.quoted_wait_time,

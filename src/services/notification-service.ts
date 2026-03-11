@@ -255,7 +255,7 @@ export class NotificationService {
         .select(`
           *,
           restaurant:restaurants!fk_reservations_restaurant (name),
-          user:profiles!fk_reservations_customer_profile (email, phone_number)
+          user:profiles!fk_reservations_user_profile (email, phone_number)
         `)
         .eq('status', 'confirmed')
         .gte('reservation_date', now.toISOString().split('T')[0])
@@ -369,7 +369,7 @@ export class NotificationService {
         .select(`
           *,
           restaurant:restaurants!fk_reservations_restaurant (name),
-          user:profiles!fk_reservations_customer_profile (email, phone_number)
+          user:profiles!fk_reservations_user_profile (email, phone_number)
         `)
         .eq('id', reservationId)
         .single();
@@ -557,8 +557,8 @@ export class NotificationService {
           return { success: true, message: 'No notification needed for this status' };
       }
 
-      // 1. Send in-app notification (if customer_id exists)
-      const entryUserId = entry.customer_id;
+      // 1. Send in-app notification (if user_id exists)
+      const entryUserId = entry.user_id;
       if (entryUserId) {
         await supabase.from('notifications').insert([{
           user_id: entryUserId,

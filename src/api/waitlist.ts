@@ -9,7 +9,7 @@ export type WaitlistEntry = WaitlistEntryType;
 interface WaitlistDbRow {
   id: string;
   restaurant_id: string | null;
-  customer_id: string | null;
+  user_id: string | null;
   party_size: number;
   status: string;
   quoted_wait_time: number | null;
@@ -27,7 +27,7 @@ interface WaitlistDbRow {
 const mapFromDb = (row: WaitlistDbRow): WaitlistEntry => ({
   id: row.id,
   restaurant_id: row.restaurant_id || '',
-  user_id: row.customer_id || undefined,
+  user_id: row.user_id || undefined,
   party_size: row.party_size,
   status: row.status as WaitlistEntry['status'],
   quoted_wait_time: row.quoted_wait_time ?? undefined,
@@ -44,7 +44,7 @@ const mapFromDb = (row: WaitlistDbRow): WaitlistEntry => ({
 // Map API type to DB insert/update
 const mapToDb = (entry: Partial<WaitlistEntry>) => ({
   restaurant_id: entry.restaurant_id,
-  customer_id: entry.user_id, // Map user_id -> customer_id
+  user_id: entry.user_id,
   party_size: entry.party_size,
   status: entry.status,
   quoted_wait_time: entry.quoted_wait_time ?? entry.estimated_wait_time,

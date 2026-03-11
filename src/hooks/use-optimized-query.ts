@@ -166,7 +166,7 @@ export function useReservationsQuery(userId?: string, options?: Partial<Optimize
         .order('reservation_date', { ascending: false });
 
       if (userId) {
-        query = (query as any).eq('customer_id', userId);
+        query = (query as any).eq('user_id', userId);
       }
 
       const { data, error } = await query;
