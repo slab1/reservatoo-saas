@@ -255,7 +255,7 @@ export class NotificationService {
         .select(`
           *,
           restaurant:restaurants!fk_reservations_restaurant (name),
-          user:profiles!fk_reservations_customer_profile (email, phone_number)
+          user:profiles!fk_reservations_user_profile (email, phone_number)
         `)
         .eq('status', 'confirmed')
         .gte('reservation_date', now.toISOString().split('T')[0])
