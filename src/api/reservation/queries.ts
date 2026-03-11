@@ -167,7 +167,7 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
       .from("reservations")
       .select(`
         *,
-        user:profiles!fk_reservations_customer_profile (
+        user:profiles!fk_reservations_user_profile (
           id,
           first_name,
           last_name,

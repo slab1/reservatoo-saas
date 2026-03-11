@@ -557,8 +557,8 @@ export class NotificationService {
           return { success: true, message: 'No notification needed for this status' };
       }
 
-      // 1. Send in-app notification (if customer_id exists)
-      const entryUserId = entry.customer_id;
+      // 1. Send in-app notification (if user_id exists)
+      const entryUserId = entry.user_id;
       if (entryUserId) {
         await supabase.from('notifications').insert([{
           user_id: entryUserId,

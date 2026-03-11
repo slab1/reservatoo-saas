@@ -79,7 +79,7 @@ serve(async (req: Request) => {
       .from('reservations')
       .select('id, status, restaurant_id, guest_count, special_requests')
       .eq('id', reservation_id)
-      .eq('customer_id', user.id)
+      .eq('user_id', user.id)
       .single()
 
     if (reservationError || !reservation) {

@@ -44,7 +44,7 @@ const mapFromDb = (row: WaitlistDbRow): WaitlistEntry => ({
 // Map API type to DB insert/update
 const mapToDb = (entry: Partial<WaitlistEntry>) => ({
   restaurant_id: entry.restaurant_id,
-  customer_id: entry.user_id, // Map user_id -> customer_id
+  user_id: entry.user_id,
   party_size: entry.party_size,
   status: entry.status,
   quoted_wait_time: entry.quoted_wait_time ?? entry.estimated_wait_time,
