@@ -3157,34 +3157,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "fk_reservations_restaurant_id"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "capacity_status_view"
-            referencedColumns: ["restaurant_id"]
-          },
-          {
-            foreignKeyName: "fk_reservations_restaurant_id"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "restaurants"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_reservations_restaurant_id"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "v_restaurants"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_reservations_restaurant_id"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "v_restaurants_with_location"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "fk_reservations_table"
             columns: ["table_id"]
             isOneToOne: false
@@ -5673,7 +5645,7 @@ export type Database = {
           {
             foreignKeyName: "user_roles_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -5913,7 +5885,7 @@ export type Database = {
           {
             foreignKeyName: "user_roles_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -5992,7 +5964,7 @@ export type Database = {
           {
             foreignKeyName: "user_roles_user_id_fkey"
             columns: ["customer_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
