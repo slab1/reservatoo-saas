@@ -244,7 +244,7 @@ export function StripePaymentForm({
         .from('payments')
         .insert([{
           reservation_id: reservationId,
-          customer_id: user.id,
+          user_id: user.id,
           restaurant_id: restaurantId,
           amount: amount,
           currency: currency,
