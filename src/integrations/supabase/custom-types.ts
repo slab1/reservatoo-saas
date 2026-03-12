@@ -90,7 +90,7 @@ export interface CustomerPreferencesUpdate {
 }
 
 // ============================================
-// Waitlist Table Types (maps customer_id -> user_id in API)
+// Waitlist Table Types
 // ============================================
 
 export interface WaitlistRow {
