@@ -97,7 +97,7 @@ export const restaurantPaymentApi = {
           completed_at,
           status,
           description,
-          customer_id
+          user_id
         `)
         .eq('restaurant_id', restaurantId)
         .order('completed_at', { ascending: false });
