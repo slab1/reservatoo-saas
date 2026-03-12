@@ -1717,7 +1717,6 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string | null
-          customer_id: string | null
           data: Json | null
           expires_at: string | null
           id: string
@@ -1730,7 +1729,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
-          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1743,7 +1741,6 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1843,7 +1840,6 @@ export type Database = {
         Row: {
           created_at: string | null
           currency: string
-          customer_id: string | null
           id: string
           metadata: Json | null
           reservation_id: string | null
@@ -1851,11 +1847,11 @@ export type Database = {
           status: string
           total_amount: number
           updated_at: string | null
+          user_id: string | null
         }
         Insert: {
           created_at?: string | null
           currency?: string
-          customer_id?: string | null
           id?: string
           metadata?: Json | null
           reservation_id?: string | null
@@ -1863,11 +1859,11 @@ export type Database = {
           status?: string
           total_amount?: number
           updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
           created_at?: string | null
           currency?: string
-          customer_id?: string | null
           id?: string
           metadata?: Json | null
           reservation_id?: string | null
@@ -1875,6 +1871,7 @@ export type Database = {
           status?: string
           total_amount?: number
           updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -2086,7 +2083,6 @@ export type Database = {
           completed_at: string | null
           created_at: string | null
           currency: string
-          customer_id: string
           description: string | null
           failure_reason: string | null
           id: string
@@ -2100,13 +2096,13 @@ export type Database = {
           restaurant_id: string | null
           status: string
           updated_at: string | null
+          user_id: string
         }
         Insert: {
           amount: number
           completed_at?: string | null
           created_at?: string | null
           currency?: string
-          customer_id: string
           description?: string | null
           failure_reason?: string | null
           id?: string
@@ -2120,13 +2116,13 @@ export type Database = {
           restaurant_id?: string | null
           status?: string
           updated_at?: string | null
+          user_id: string
         }
         Update: {
           amount?: number
           completed_at?: string | null
           created_at?: string | null
           currency?: string
-          customer_id?: string
           description?: string | null
           failure_reason?: string | null
           id?: string
@@ -2140,6 +2136,7 @@ export type Database = {
           restaurant_id?: string | null
           status?: string
           updated_at?: string | null
+          user_id?: string
         }
         Relationships: [
           {
@@ -4071,32 +4068,32 @@ export type Database = {
         Row: {
           country_code: string | null
           created_at: string | null
-          customer_id: string | null
           event_data: Json | null
           event_type: string
           id: string
           restaurant_id: string | null
           severity: string | null
+          user_id: string | null
         }
         Insert: {
           country_code?: string | null
           created_at?: string | null
-          customer_id?: string | null
           event_data?: Json | null
           event_type: string
           id?: string
           restaurant_id?: string | null
           severity?: string | null
+          user_id?: string | null
         }
         Update: {
           country_code?: string | null
           created_at?: string | null
-          customer_id?: string | null
           event_data?: Json | null
           event_type?: string
           id?: string
           restaurant_id?: string | null
           severity?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -5893,37 +5890,15 @@ export type Database = {
       }
       user_roles_with_customer: {
         Row: {
-          assigned_at: string | null
           assigned_by: string | null
+          avatar_url: string | null
           created_at: string | null
-          customer_id: string | null
+          email: string | null
+          full_name: string | null
           id: string | null
           restaurant_id: string | null
           role: string | null
-          role_id: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          assigned_at?: string | null
-          assigned_by?: string | null
-          created_at?: string | null
-          customer_id?: string | null
-          id?: string | null
-          restaurant_id?: string | null
-          role?: string | null
-          role_id?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          assigned_at?: string | null
-          assigned_by?: string | null
-          created_at?: string | null
-          customer_id?: string | null
-          id?: string | null
-          restaurant_id?: string | null
-          role?: string | null
-          role_id?: string | null
-          updated_at?: string | null
+          user_id: string | null
         }
         Relationships: [
           {
@@ -5955,15 +5930,8 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "user_roles_role_id_fkey"
-            columns: ["role_id"]
-            isOneToOne: false
-            referencedRelation: "roles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "user_roles_user_id_fkey"
-            columns: ["customer_id"]
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

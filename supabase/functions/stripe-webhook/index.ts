@@ -72,7 +72,7 @@ serve(async (req) => {
               provider_payment_intent_id: paymentIntent.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
-              customer_id: metadata.customer_id || null,
+              user_id: metadata.customer_id || null,
               amount: amount / 100, // Convert from cents to dollars
               currency,
               status: "succeeded",
@@ -109,7 +109,7 @@ serve(async (req) => {
               provider_payment_intent_id: failedPayment.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
-              customer_id: metadata.customer_id || null,
+              user_id: metadata.customer_id || null,
               amount: failedPayment.amount / 100,
               currency: failedPayment.currency,
               status: "failed",

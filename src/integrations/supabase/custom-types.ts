@@ -90,13 +90,13 @@ export interface CustomerPreferencesUpdate {
 }
 
 // ============================================
-// Waitlist Table Types (maps customer_id -> user_id in API)
+// Waitlist Table Types
 // ============================================
 
 export interface WaitlistRow {
   id: string;
   restaurant_id: string | null;
-  customer_id: string | null;
+  user_id: string | null;
   party_size: number;
   status: string;
   quoted_wait_time: number | null;
@@ -111,7 +111,7 @@ export interface WaitlistRow {
 export interface WaitlistInsert {
   id?: string;
   restaurant_id?: string | null;
-  customer_id?: string | null;
+  user_id?: string | null;
   party_size: number;
   status?: string;
   quoted_wait_time?: number | null;
@@ -126,7 +126,7 @@ export interface WaitlistInsert {
 export interface WaitlistUpdate {
   id?: string;
   restaurant_id?: string | null;
-  customer_id?: string | null;
+  user_id?: string | null;
   party_size?: number;
   status?: string;
   quoted_wait_time?: number | null;
@@ -138,11 +138,11 @@ export interface WaitlistUpdate {
   reservation_id?: string | null;
 }
 
-// API-friendly waitlist type (maps customer_id -> user_id)
+// API-friendly waitlist type
 export interface WaitlistEntryApi {
   id: string;
   restaurant_id: string;
-  user_id?: string; // Maps from customer_id
+  user_id?: string;
   party_size: number;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   quoted_wait_time?: number;
@@ -199,10 +199,10 @@ export interface ExtendedDatabase extends OriginalDatabase {
 // API-Friendly Type Aliases
 // ============================================
 
-// Loyalty types that map DB column names (customer_id) to API names (user_id)
+// Loyalty types
 export interface LoyaltyPointsApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   points: number;
   lifetime_points: number;
   tier: string;
@@ -212,7 +212,7 @@ export interface LoyaltyPointsApi {
 
 export interface LoyaltyTransactionApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   points: number;
   description: string | null;
   transaction_type: string;
@@ -223,7 +223,7 @@ export interface LoyaltyTransactionApi {
 
 export interface LoyaltyRedemptionApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   reward_id: string | null;
   points_used: number;
   created_at: string;

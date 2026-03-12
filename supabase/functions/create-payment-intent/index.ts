@@ -172,7 +172,7 @@ serve(async (req: Request) => {
       metadata: {
         reservation_id: reservation_id,
         restaurant_id: restaurant_id,
-        customer_id: user.id,
+        customer_id: user.id, // kept as metadata key for Stripe, mapped to user_id on DB insert
         is_deposit: isDeposit.toString(),
         full_amount: calculatedAmount.toString(),
         guest_count: guestCount.toString()
