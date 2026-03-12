@@ -199,10 +199,10 @@ export interface ExtendedDatabase extends OriginalDatabase {
 // API-Friendly Type Aliases
 // ============================================
 
-// Loyalty types that map DB column names (customer_id) to API names (user_id)
+// Loyalty types
 export interface LoyaltyPointsApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   points: number;
   lifetime_points: number;
   tier: string;
@@ -212,7 +212,7 @@ export interface LoyaltyPointsApi {
 
 export interface LoyaltyTransactionApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   points: number;
   description: string | null;
   transaction_type: string;
@@ -223,7 +223,7 @@ export interface LoyaltyTransactionApi {
 
 export interface LoyaltyRedemptionApi {
   id: string;
-  user_id: string; // Maps to customer_id in DB
+  user_id: string;
   reward_id: string | null;
   points_used: number;
   created_at: string;

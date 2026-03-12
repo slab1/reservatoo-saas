@@ -117,7 +117,7 @@ export const restaurantPaymentApi = {
         date: p.completed_at || new Date().toISOString(),
         status: p.status === 'succeeded' ? 'completed' : (p.status === 'failed' ? 'failed' : 'pending'),
         type: 'reservation',
-        customer: `Customer ${(p.customer_id || '').slice(0, 5)}`
+        customer: `Customer ${(p.user_id || '').slice(0, 5)}`
       }));
     } catch (error) {
       handleApiError(error);
