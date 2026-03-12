@@ -126,7 +126,7 @@ export interface WaitlistInsert {
 export interface WaitlistUpdate {
   id?: string;
   restaurant_id?: string | null;
-  customer_id?: string | null;
+  user_id?: string | null;
   party_size?: number;
   status?: string;
   quoted_wait_time?: number | null;
