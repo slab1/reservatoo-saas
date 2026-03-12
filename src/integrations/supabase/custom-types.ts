@@ -138,11 +138,11 @@ export interface WaitlistUpdate {
   reservation_id?: string | null;
 }
 
-// API-friendly waitlist type (maps customer_id -> user_id)
+// API-friendly waitlist type
 export interface WaitlistEntryApi {
   id: string;
   restaurant_id: string;
-  user_id?: string; // Maps from customer_id
+  user_id?: string;
   party_size: number;
   status: 'waiting' | 'seated' | 'cancelled' | 'no_show';
   quoted_wait_time?: number;
