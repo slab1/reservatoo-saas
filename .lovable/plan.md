@@ -1,85 +1,56 @@
 
 
-# Fix Date Selection and Other Booking Pain Points
+# Correct Project Document to Match Actual Tech Stack
 
-## Issue 1: Calendar Popover Doesn't Auto-Close After Date Selection (Primary Bug)
+## Summary of Mismatches
 
-**Root Cause:** The `DateSelector` component uses a `Popover` with a `Calendar` inside, but there is no mechanism to close the popover after a date is selected. The user clicks a date, it updates the state, but the calendar stays open -- making it appear as though "the date was not selected."
+The document references technologies and architecture that don't match the actual project. Here are all corrections needed:
 
-**Fix:** Add `open`/`onOpenChange` state to the `Popover` in `DateSelector.tsx`, and close it when a date is selected via the `onSelect` handler.
+### Technology Stack Corrections (throughout entire document)
 
-```text
-File: src/components/booking/DateSelector.tsx
+| Document Says | Should Say |
+|---|---|
+| Node.js with Express.js (backend) | Supabase (BaaS with Edge Functions) |
+| MySQL database | PostgreSQL (via Supabase) |
+| Python / Flask | No Python — Supabase Edge Functions (TypeScript/Deno) |
+| jQuery | No jQuery — shadcn/ui component library |
+| HTML, CSS, JavaScript | React 18, TypeScript, TailwindCSS |
+| MVC pattern | Component-based SPA with Supabase BaaS |
+| RESTful APIs / microservices architecture | Supabase client SDK with real-time subscriptions |
+| bcrypt password hashing | Supabase Auth (handles hashing internally) |
+| Apache/Nginx web server | Vite dev server / Lovable hosting |
+| MySQL Workbench / PhpMyAdmin | Supabase Dashboard |
+| OAuth 2.0 (custom) | Supabase Auth with Row Level Security |
+| SSL/TLS (custom config) | Supabase handles TLS automatically |
 
-- Add useState for popover open/close
-- On date selection, close the popover
-- Wire open/onOpenChange to Popover
-```
+### Specific Sections to Correct
 
-## Issue 2: Default Date Initializes to Today But May Show Yesterday
+1. **Abstract (p6-7)**: Replace "React.js for the front-end, Node.js with Express.js for the back-end, and MySQL" with actual stack. Remove "microservices architecture" — it's a monolithic SPA with BaaS. Remove "MVC pattern and RESTful APIs".
 
-**Root Cause:** In `MultistepBookingForm.tsx`, the initial state is `useState<Date | undefined>(new Date())`. The `new Date()` call captures the moment the component first renders. Due to timezone differences between the server and client, this can show yesterday's date.
+2. **Chapter 3 — System Architecture (p27)**: Replace three-tier description. Actual architecture is:
+   - Presentation: React 18 + TypeScript + TailwindCSS + shadcn/ui
+   - Backend: Supabase (Auth, Database, Storage, Edge Functions)
+   - Database: PostgreSQL with Row Level Security
 
-**Fix:** No code change needed for the initialization itself -- `new Date()` is correct. However, the `disabled` check in `DateSelector` uses `date < startOfDay(new Date())` which correctly disables past dates. The real fix is ensuring the calendar auto-closes (Issue 1) so the user sees the date update.
+3. **Chapter 3 — Database Design (p28, p35-36)**: Update schema to match actual tables: `profiles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `payments`, `user_roles`, `loyalty_points`, `notifications`, `reviews`, `waitlist`, `orders`, `menu_categories`, `menu_items`. Replace "Customer ID" with `user_id` throughout.
 
-## Issue 3: Past Date (Feb 18) Appears Visually Selectable
+4. **Chapter 3 — Security (p28)**: Replace bcrypt with Supabase Auth. Add Row Level Security policies. Mention `security definer` functions for role checks.
 
-**Root Cause:** The disabled styling for past dates uses `opacity-50` which is subtle. The date "18" (yesterday) appeared highlighted with a blue circle because it was the `selected` date, even though it was in the past. When the initial `new Date()` is called in a timezone that makes it "yesterday," it creates confusion.
+5. **Chapter 4 — Software Requirements (p44)**: Replace Python/Flask/MySQL/jQuery with actual stack. Add Tanstack React Query, React Router, Lucide React icons.
 
-**Fix:** Update the initial date in `MultistepBookingForm.tsx` to always use `startOfDay(new Date())` so the initial date is clean. Also ensure the `disabled` check properly prevents past date selection.
+6. **Chapter 4 — Hardware Requirements (p43)**: Simplify — Supabase handles server infrastructure. Client only needs a modern web browser.
 
-## Issue 4: Calendar Missing `pointer-events-auto` in Base Component
+7. **Chapter 4 — Installation (p44)**: Replace with: clone repo, `npm install`, `npm run dev`, configure Supabase env vars.
 
-**Root Cause:** The `Calendar` base component in `src/components/ui/calendar.tsx` does not include `pointer-events-auto` in its default className. While `DateSelector` manually adds it, other usages of `Calendar` (like `date-picker.tsx`) might have click issues inside popovers/dialogs.
+8. **Features not mentioned**: Add Chefs Warehouse (chef booking), loyalty points system, waitlist management, reviews, recurring reservations, admin portal, staff dashboard, subscription management.
 
-**Fix:** Add `pointer-events-auto` to the Calendar base component's default className so it works everywhere.
+9. **References (p50)**: Add Supabase docs, TailwindCSS docs, shadcn/ui docs, Tanstack Query docs. Remove Express.js and React Native references (not used).
 
----
+### Implementation Approach
 
-## Other Pain Points Identified
+Generate a corrected DOCX file using the `docx` npm library, preserving the document's structure (chapters, headings, declarations) but updating all technical content to reflect the actual project. Personal/academic sections (declaration, dedication, acknowledgement, literature review theory) remain unchanged.
 
-### Pain Point A: Time Shows "17:00" Even When Restaurant Is Closed
+### Files Produced
 
-When a restaurant is closed on the selected day, `availableTimes` returns an empty array, but the time dropdown still shows "17:00" from initial state. The `useEffect` sets time to `''` when no times are available, but the UI doesn't clearly communicate "closed on this day."
-
-**Fix:** Show a "Restaurant is closed on this day" message in `DateTimeStep` when `availableTimes` is empty.
-
-### Pain Point B: No Loading Indicator When Navigating to /booking Without a Restaurant
-
-The `/booking` route without a restaurant ID shows an infinite loading spinner because `paramId` is undefined and `fetchRestaurant` never resolves with data.
-
-**Fix:** Add a check in `Booking.tsx` -- if there's no `paramId`, skip loading and show the "Restaurant Not Found" / search UI immediately.
-
----
-
-## Technical Details
-
-### File: `src/components/booking/DateSelector.tsx`
-- Import `useState` from React
-- Add `const [open, setOpen] = useState(false)` 
-- Pass `open` and `onOpenChange={setOpen}` to `<Popover>`
-- Wrap `setDate` callback to also call `setOpen(false)` after selection
-
-### File: `src/components/ui/calendar.tsx`
-- Change line 19 from `className={cn("p-3", className)}` to `className={cn("p-3 pointer-events-auto", className)}`
-
-### File: `src/components/booking/DateTimeStep.tsx`
-- Add conditional message when `availableTimes.length === 0` to show "Restaurant is closed on this day"
-
-### File: `src/pages/Booking.tsx`
-- Add early return when `!paramId` to skip the loading state and show restaurant search UI directly
-
-### File: `src/components/booking/MultistepBookingForm.tsx`
-- No changes needed (initial date `new Date()` is correct)
-
----
-
-## Summary of Changes
-
-| File | Change | Impact |
-|------|--------|--------|
-| `src/components/booking/DateSelector.tsx` | Auto-close popover on date selection | Fixes the primary "date not selected" bug |
-| `src/components/ui/calendar.tsx` | Add `pointer-events-auto` to default class | Prevents click issues in all Calendar usages |
-| `src/components/booking/DateTimeStep.tsx` | Show "closed" message when no times available | Better UX for closed days |
-| `src/pages/Booking.tsx` | Handle missing `paramId` gracefully | Fixes infinite loading on `/booking` |
+- `/mnt/documents/Project_NOU201000950_corrected.docx` — the corrected document
 
