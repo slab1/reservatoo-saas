@@ -25,7 +25,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
 import { EventStepIndicator } from './EventStepIndicator';
 import { EventPackageCard, defaultPackages, EventPackage } from './EventPackageCard';
-import { motion, AnimatePresence } from 'framer-motion';
+
 
 interface SpecialEventBookingProps {
   restaurantId: string;
