@@ -1,56 +1,108 @@
 
 
-# Correct Project Document to Match Actual Tech Stack
+# Fix 6 Security Errors + Signup Flow
 
-## Summary of Mismatches
+## Security Errors (single SQL migration)
 
-The document references technologies and architecture that don't match the actual project. Here are all corrections needed:
+### Error 1: Waitlist self-join bug
+Four policies (`waitlist_select_owner_staff_admin`, `waitlist_insert_owner_staff_service`, `waitlist_update_owner_staff_admin`, `waitlist_delete_staff_admin_only`) contain `rs.restaurant_id = rs.restaurant_id` (always true). Fix: change to `rs.restaurant_id = waitlist.restaurant_id`. Also drop the older duplicate policies (`waitlist_select`, `waitlist_insert`, `waitlist_update`, `waitlist_delete`) that overlap.
 
-### Technology Stack Corrections (throughout entire document)
+### Error 2: Views exposing user data
+`user_roles_unified` and `user_roles_with_customer` both have `security_invoker=on` already, but the underlying `user_roles` SELECT policy uses `can_view_all_roles()` which returns true for any restaurant staff. Fix: update `can_view_all_roles()` to only return true for admin roles (superadmin, system_admin), not restaurant_owner/manager/staff. Staff should only see their own role.
 
-| Document Says | Should Say |
-|---|---|
-| Node.js with Express.js (backend) | Supabase (BaaS with Edge Functions) |
-| MySQL database | PostgreSQL (via Supabase) |
-| Python / Flask | No Python — Supabase Edge Functions (TypeScript/Deno) |
-| jQuery | No jQuery — shadcn/ui component library |
-| HTML, CSS, JavaScript | React 18, TypeScript, TailwindCSS |
-| MVC pattern | Component-based SPA with Supabase BaaS |
-| RESTful APIs / microservices architecture | Supabase client SDK with real-time subscriptions |
-| bcrypt password hashing | Supabase Auth (handles hashing internally) |
-| Apache/Nginx web server | Vite dev server / Lovable hosting |
-| MySQL Workbench / PhpMyAdmin | Supabase Dashboard |
-| OAuth 2.0 (custom) | Supabase Auth with Row Level Security |
-| SSL/TLS (custom config) | Supabase handles TLS automatically |
+### Error 3: compliance_documents overly permissive
+`compliance_documents_read` uses `USING (true)`. Fix: replace with restaurant-scoped access (owner or staff of that restaurant, or admin).
 
-### Specific Sections to Correct
+### Error 4: usage_analytics duplicate permissive policies
+Two SELECT policies both use `USING (true)`. Fix: drop both, create one scoped to restaurant owner or admin.
 
-1. **Abstract (p6-7)**: Replace "React.js for the front-end, Node.js with Express.js for the back-end, and MySQL" with actual stack. Remove "microservices architecture" — it's a monolithic SPA with BaaS. Remove "MVC pattern and RESTful APIs".
+### Error 5: special_events privilege escalation
+INSERT policy allows setting `user_is_admin = true`. Fix: add `WITH CHECK` that enforces `user_is_admin = false` unless user is admin.
 
-2. **Chapter 3 — System Architecture (p27)**: Replace three-tier description. Actual architecture is:
-   - Presentation: React 18 + TypeScript + TailwindCSS + shadcn/ui
-   - Backend: Supabase (Auth, Database, Storage, Edge Functions)
-   - Database: PostgreSQL with Row Level Security
+## Signup Flow Fix
 
-3. **Chapter 3 — Database Design (p28, p35-36)**: Update schema to match actual tables: `profiles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `payments`, `user_roles`, `loyalty_points`, `notifications`, `reviews`, `waitlist`, `orders`, `menu_categories`, `menu_items`. Replace "Customer ID" with `user_id` throughout.
+The `handle_new_user()` function inserts `first_name` and `last_name` into profiles but never sets `full_name`. The signup form sends `full_name` in user metadata. Fix: also populate `full_name` in the INSERT.
 
-4. **Chapter 3 — Security (p28)**: Replace bcrypt with Supabase Auth. Add Row Level Security policies. Mention `security definer` functions for role checks.
+## Implementation
 
-5. **Chapter 4 — Software Requirements (p44)**: Replace Python/Flask/MySQL/jQuery with actual stack. Add Tanstack React Query, React Router, Lucide React icons.
+**1 SQL migration** containing:
 
-6. **Chapter 4 — Hardware Requirements (p43)**: Simplify — Supabase handles server infrastructure. Client only needs a modern web browser.
+```sql
+-- 1. Fix waitlist: drop old duplicates, fix self-join in 4 policies
+DROP POLICY IF EXISTS "waitlist_select" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_insert" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_update" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_delete" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_select_owner_staff_admin" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_insert_owner_staff_service" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_update_owner_staff_admin" ON public.waitlist;
+DROP POLICY IF EXISTS "waitlist_delete_staff_admin_only" ON public.waitlist;
 
-7. **Chapter 4 — Installation (p44)**: Replace with: clone repo, `npm install`, `npm run dev`, configure Supabase env vars.
+-- Recreate 4 correct policies with rs.restaurant_id = waitlist.restaurant_id
+-- SELECT: own entries OR admin OR staff of that restaurant
+-- INSERT: admin OR staff of that restaurant
+-- UPDATE: admin OR staff of that restaurant
+-- DELETE: admin OR staff of that restaurant
 
-8. **Features not mentioned**: Add Chefs Warehouse (chef booking), loyalty points system, waitlist management, reviews, recurring reservations, admin portal, staff dashboard, subscription management.
+-- 2. Fix can_view_all_roles — admin only
+CREATE OR REPLACE FUNCTION public.can_view_all_roles()
+  RETURNS boolean AS $$
+  BEGIN
+    RETURN public.is_admin();
+  END;
+  $$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;
 
-9. **References (p50)**: Add Supabase docs, TailwindCSS docs, shadcn/ui docs, Tanstack Query docs. Remove Express.js and React Native references (not used).
+-- 3. Fix compliance_documents
+DROP POLICY IF EXISTS "compliance_documents_read" ON public.compliance_documents;
+CREATE POLICY "compliance_documents_read" ON public.compliance_documents
+  FOR SELECT TO authenticated
+  USING (public.is_admin() OR EXISTS (
+    SELECT 1 FROM restaurants r WHERE r.id = restaurant_id AND r.owner_id = auth.uid()
+  ));
 
-### Implementation Approach
+-- 4. Fix usage_analytics
+DROP POLICY IF EXISTS "usage_analytics_read" ON public.usage_analytics;
+DROP POLICY IF EXISTS "usage_analytics_select" ON public.usage_analytics;
+CREATE POLICY "usage_analytics_read" ON public.usage_analytics
+  FOR SELECT TO authenticated
+  USING (public.is_admin() OR EXISTS (
+    SELECT 1 FROM restaurants r WHERE r.id = restaurant_id AND r.owner_id = auth.uid()
+  ));
 
-Generate a corrected DOCX file using the `docx` npm library, preserving the document's structure (chapters, headings, declarations) but updating all technical content to reflect the actual project. Personal/academic sections (declaration, dedication, acknowledgement, literature review theory) remain unchanged.
+-- 5. Fix special_events privilege escalation
+DROP POLICY IF EXISTS "Users can create special event requests" ON public.special_events;
+CREATE POLICY "Users can create special event requests" ON public.special_events
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    (auth.uid() = user_id AND user_is_admin = false)
+    OR public.is_admin()
+  );
 
-### Files Produced
+-- 6. Fix handle_new_user to populate full_name
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+  BEGIN
+    INSERT INTO public.profiles (id, email, full_name, first_name, last_name)
+    VALUES (
+      new.id, new.email,
+      COALESCE(new.raw_user_meta_data->>'full_name',
+        TRIM(COALESCE(new.raw_user_meta_data->>'first_name','') || ' ' || COALESCE(new.raw_user_meta_data->>'last_name',''))),
+      COALESCE(new.raw_user_meta_data->>'first_name', new.raw_user_meta_data->>'full_name', ''),
+      COALESCE(new.raw_user_meta_data->>'last_name', '')
+    ) ON CONFLICT (id) DO NOTHING;
 
-- `/mnt/documents/Project_NOU201000950_corrected.docx` — the corrected document
+    INSERT INTO public.user_roles (user_id, role)
+    VALUES (new.id, 'customer')
+    ON CONFLICT (user_id, role) DO NOTHING;
+
+    INSERT INTO public.loyalty_points (user_id, points, tier)
+    VALUES (new.id, 0, 'bronze')
+    ON CONFLICT (user_id) DO NOTHING;
+
+    RETURN new;
+  END;
+  $$;
+```
+
+No frontend code changes needed. After migration, user should test signup with a new email.
 
