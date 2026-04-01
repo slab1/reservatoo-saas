@@ -13,7 +13,8 @@ import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
-import { CalendarDays, Clock, Users, MapPin, ExternalLink, XCircle, Star, Sparkles } from "lucide-react";
+import { CalendarDays, Clock, Users, MapPin, ExternalLink, XCircle, Star, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { EventStatusTimeline } from "@/components/booking/EventStatusTimeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { isApiError } from "@/api/utils";
@@ -24,6 +25,7 @@ export default function ReservationsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [cancellingEventId, setCancellingEventId] = useState<string | null>(null);
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
 
 
   const { 
@@ -317,12 +319,13 @@ export default function ReservationsPage() {
               </CardContent>
             </Card>
           ) : (
-            specialEvents.map((event) => (
-              <Card key={event.id} className="overflow-hidden border-l-4 border-l-amber-500">
-                <CardContent className="p-0">
-                  <div className="p-6">
-                    <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
-                      <div className="flex gap-4">
+            specialEvents.map((event) => {
+              const isExpanded = expandedEventId === event.id;
+              return (
+                <Card key={event.id} className="overflow-hidden border-l-4 border-l-amber-500 transition-shadow hover:shadow-md">
+                  <CardContent className="p-0">
+                    <div className="p-6">
+                      <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
                             <h3 className="text-xl font-bold">{event.contact_name || 'Special Event'}</h3>
@@ -330,84 +333,113 @@ export default function ReservationsPage() {
                               {event.event_type?.charAt(0).toUpperCase() + event.event_type?.slice(1) || 'Event'}
                             </Badge>
                           </div>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <CalendarDays className="h-4 w-4" />
-                            <span>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1.5">
+                              <CalendarDays className="h-4 w-4" />
                               {event.event_date ? format(new Date(event.event_date), "EEEE, MMM d, yyyy") : 'Date TBD'}
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <Clock className="h-4 w-4" />
+                              {event.event_time || 'Time TBD'}
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <Users className="h-4 w-4" />
+                              {event.guest_count} guests
                             </span>
                           </div>
                         </div>
+                        <div className="flex items-center gap-2">
+                          <Badge className={event.status === 'confirmed' ? 'bg-green-500' : event.status === 'pending' ? 'bg-amber-500' : event.status === 'completed' ? 'bg-blue-500' : 'bg-red-500'}>
+                            {(event.status || 'pending').toUpperCase()}
+                          </Badge>
+                          {event.quote_estimate && (
+                            <span className="text-sm font-bold">${event.quote_estimate.toLocaleString()}</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <Badge className={event.status === 'confirmed' ? 'bg-green-500' : event.status === 'pending' ? 'bg-amber-500' : 'bg-red-500'}>
-                          {(event.status || 'pending').toUpperCase()}
-                        </Badge>
-                      </div>
-                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="h-4 w-4 text-amber-600" />
-                        <span>{event.event_time || 'Time TBD'}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Users className="h-4 w-4 text-amber-600" />
-                        <span>{event.guest_count} guests</span>
-                      </div>
-                    </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full flex items-center justify-center gap-1 text-muted-foreground hover:text-foreground"
+                        onClick={() => setExpandedEventId(isExpanded ? null : event.id)}
+                      >
+                        {isExpanded ? 'Hide Details' : 'View Progress & Details'}
+                        {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </Button>
 
-                    <div className="bg-muted/30 p-4 rounded-lg border mb-6">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Included Services</h4>
-                      <div className="flex flex-wrap gap-3">
-                        {Object.entries(event.special_services).map(([key, value]) => {
-                          if (!value) return null;
-                          const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-                          return (
-                            <div key={key} className="flex items-center gap-1.5 text-xs font-medium bg-background border px-2 py-1 rounded">
-                              <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
-                              {label}
+                      {isExpanded && (
+                        <div className="mt-4 pt-4 border-t space-y-6">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Event Progress</h4>
+                              <EventStatusTimeline
+                                status={event.status}
+                                paymentStatus={event.payment_status}
+                                createdAt={event.created_at}
+                                eventDate={event.event_date}
+                              />
                             </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                            <div className="space-y-4">
+                              <div>
+                                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Included Services</h4>
+                                <div className="flex flex-wrap gap-2">
+                                  {Object.entries(event.special_services).map(([key, value]) => {
+                                    if (!value) return null;
+                                    const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                                    return (
+                                      <div key={key} className="flex items-center gap-1.5 text-xs font-medium bg-muted border px-2.5 py-1.5 rounded-full">
+                                        <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+                                        {label}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
 
-                    <div className="pt-4 border-t flex flex-col sm:flex-row justify-between items-center gap-4">
-                      <div className="text-xs text-muted-foreground">
-                        <p>Requested on {format(new Date(event.created_at), "MMM d, yyyy")}</p>
-                        {event.quote_estimate && (
-                          <p className="mt-1 font-medium text-foreground">
-                            Estimated Quote: ${event.quote_estimate.toLocaleString()}
-                          </p>
-                        )}
-                      </div>
-                      
-                      <div className="flex gap-2 w-full sm:w-auto">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="flex-1 sm:flex-none"
-                        >
-                          Contact Venue
-                        </Button>
-                        
-                        {event.status === 'pending' && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="flex-1 sm:flex-none text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => handleCancelSpecialEvent(event.id)}
-                            disabled={cancellingEventId === event.id}
-                          >
-                            {cancellingEventId === event.id ? 'Cancelling...' : 'Cancel Request'}
-                          </Button>
-                        )}
-                      </div>
+                              {event.event_details && (
+                                <div>
+                                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Event Notes</h4>
+                                  <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-lg border italic">"{event.event_details}"</p>
+                                </div>
+                              )}
+
+                              {event.dietary_requirements && (
+                                <div>
+                                  <h4 className="text-xs font-semibold uppercase tracking-wider text-destructive mb-2">Dietary Requirements</h4>
+                                  <p className="text-sm bg-destructive/5 p-3 rounded-lg border border-destructive/20">{event.dietary_requirements}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t flex flex-col sm:flex-row justify-between items-center gap-4">
+                            <p className="text-xs text-muted-foreground">
+                              Requested on {format(new Date(event.created_at), "MMM d, yyyy")}
+                            </p>
+                            <div className="flex gap-2 w-full sm:w-auto">
+                              <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
+                                Contact Venue
+                              </Button>
+                              {event.status === 'pending' && (
+                                <Button 
+                                  variant="ghost" size="sm"
+                                  className="flex-1 sm:flex-none text-destructive hover:text-destructive hover:bg-destructive/10"
+                                  onClick={() => handleCancelSpecialEvent(event.id)}
+                                  disabled={cancellingEventId === event.id}
+                                >
+                                  {cancellingEventId === event.id ? 'Cancelling...' : 'Cancel Request'}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </TabsContent>
       </Tabs>
