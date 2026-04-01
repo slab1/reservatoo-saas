@@ -25,6 +25,7 @@ export default function ReservationsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [cancellingEventId, setCancellingEventId] = useState<string | null>(null);
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
 
 
   const { 
