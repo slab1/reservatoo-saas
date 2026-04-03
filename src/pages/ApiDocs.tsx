@@ -135,6 +135,9 @@ const ApiDocs: React.FC = () => {
             docExpansion="list"
             persistAuthorization={true}
             supportedSubmitMethods={['get', 'post', 'put', 'delete', 'patch']}
+            requestInterceptor={(req: Record<string, unknown>) => {
+              return req;
+            }}
           />
         </div>
       </main>
