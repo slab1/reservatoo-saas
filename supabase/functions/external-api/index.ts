@@ -9,7 +9,7 @@ type Variables = {
 };
 
 // --- App Setup ---
-const app = new Hono<{ Variables: Variables }>();
+const app = new Hono<{ Variables: Variables }>().basePath("/external-api");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
