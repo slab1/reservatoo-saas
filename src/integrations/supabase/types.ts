@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       api_keys: {
         Row: {
+          allowed_ips: string[] | null
           created_at: string | null
           expires_at: string | null
           id: string
@@ -30,6 +31,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          allowed_ips?: string[] | null
           created_at?: string | null
           expires_at?: string | null
           id?: string
@@ -44,6 +46,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          allowed_ips?: string[] | null
           created_at?: string | null
           expires_at?: string | null
           id?: string
