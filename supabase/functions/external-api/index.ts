@@ -1,4 +1,4 @@
-import { Hono } from "https://deno.land/x/hono@v4.4.0/mod.ts";
+import { Hono } from "https://esm.sh/hono@4.4.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 // --- Types ---
