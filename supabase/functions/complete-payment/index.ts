@@ -6,73 +6,93 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   httpClient: Stripe.createFetchHttpClient(),
 });
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Generic error codes - no internal details exposed
 const ERROR_CODES = {
+  UNAUTHORIZED: { code: 'C000', message: 'Unauthorized' },
   INVALID_REQUEST: { code: 'C001', message: 'Invalid request' },
   PROCESSING_FAILED: { code: 'C002', message: 'Payment processing failed' },
 } as const;
 
 serve(async (req) => {
-  // Handle CORS preflight request
   if (req.method === "OPTIONS") {
-    return new Response(null, {
-      headers: corsHeaders,
-      status: 204,
-    });
+    return new Response(null, { headers: corsHeaders, status: 204 });
   }
   
   try {
+    // Auth guard
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401 }
+      );
+    }
+
+    const supabaseAuth = createClient(
+      Deno.env.get("SUPABASE_URL") || "",
+      Deno.env.get("SUPABASE_ANON_KEY") || "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401 }
+      );
+    }
+
     const { paymentIntentId } = await req.json();
     
     if (!paymentIntentId) {
-      console.error("Missing paymentIntentId in request");
       return new Response(
         JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
-        { 
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400 
-        }
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
       );
     }
     
-    // Retrieve the payment intent
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+    // Verify payment belongs to authenticated user via service role
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") || "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
+      { auth: { persistSession: false } }
+    );
+
+    const { data: payment } = await supabaseAdmin
+      .from("payments")
+      .select("user_id")
+      .eq("provider_payment_intent_id", paymentIntentId)
+      .single();
+
+    if (payment && payment.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 }
+      );
+    }
     
-    // Only return safe, non-sensitive information
     return new Response(
       JSON.stringify({ 
         success: paymentIntent.status === 'succeeded',
         paymentIntent: {
           id: paymentIntent.id,
           status: paymentIntent.status,
-          amount: paymentIntent.amount / 100, // Convert from cents
-          // Only include reservation_id from metadata, nothing else
+          amount: paymentIntent.amount / 100,
           reservationId: paymentIntent.metadata?.reservation_id
         }
       }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
   } catch (error) {
     console.error("Error completing payment:", error);
-    
     return new Response(
       JSON.stringify({ error: ERROR_CODES.PROCESSING_FAILED.message, errorCode: ERROR_CODES.PROCESSING_FAILED.code }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
-      }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
     );
   }
 });
