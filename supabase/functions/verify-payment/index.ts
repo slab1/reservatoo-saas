@@ -7,31 +7,50 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Generic error codes - no internal details exposed
 const ERROR_CODES = {
+  UNAUTHORIZED: { code: 'V000', message: 'Unauthorized' },
   INVALID_REQUEST: { code: 'V001', message: 'Invalid request' },
   VERIFICATION_FAILED: { code: 'V002', message: 'Payment verification failed' },
   PROVIDER_ERROR: { code: 'V003', message: 'Unable to verify payment' },
 } as const;
 
 serve(async (req) => {
-  // Handle preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders, status: 204 });
   }
   
   try {
+    // Auth guard
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401 }
+      );
+    }
+
+    const supabaseAuth = createClient(
+      Deno.env.get("SUPABASE_URL") || "",
+      Deno.env.get("SUPABASE_ANON_KEY") || "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401 }
+      );
+    }
+
     const { paymentId, provider = "stripe" } = await req.json();
     
     if (!paymentId) {
-      console.error("Missing paymentId in request");
       return new Response(
         JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
       );
     }
     
-    // Initialize Supabase admin client to bypass RLS
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") || "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
@@ -40,38 +59,43 @@ serve(async (req) => {
     
     let paymentDetails;
     
-    // Verify with Stripe
     if (provider === "stripe") {
       const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
         httpClient: Stripe.createFetchHttpClient(),
       });
       
-      // Get payment intent details
       const paymentIntent = await stripe.paymentIntents.retrieve(paymentId);
+      
+      // Verify payment belongs to authenticated user
+      const { data: payment } = await supabaseAdmin
+        .from("payments")
+        .select("user_id")
+        .eq("provider_payment_intent_id", paymentId)
+        .single();
+      
+      if (payment && payment.user_id !== user.id) {
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.UNAUTHORIZED.message, errorCode: ERROR_CODES.UNAUTHORIZED.code }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 }
+        );
+      }
       
       paymentDetails = {
         id: paymentIntent.id,
         status: paymentIntent.status,
-        amount: paymentIntent.amount / 100, // Convert from cents
+        amount: paymentIntent.amount / 100,
         currency: paymentIntent.currency,
-        // Only include safe metadata fields
         reservationId: paymentIntent.metadata?.reservation_id,
       };
-    }
-    // Verify with Paystack
-    else if (provider === "paystack") {
-      // For demo purposes only, simulate a Paystack response
-      // In a real implementation, we would verify with the Paystack API
-      
+    } else if (provider === "paystack") {
       paymentDetails = {
         id: paymentId,
         status: "success",
-        amount: 1000, // Demo amount
+        amount: 1000,
         currency: "ngn",
         reference: paymentId,
       };
     } else {
-      console.error("Unsupported provider:", provider);
       return new Response(
         JSON.stringify({ error: ERROR_CODES.PROVIDER_ERROR.message, errorCode: ERROR_CODES.PROVIDER_ERROR.code }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
@@ -88,7 +112,6 @@ serve(async (req) => {
     
   } catch (error) {
     console.error("Error verifying payment:", error);
-    
     return new Response(
       JSON.stringify({ error: ERROR_CODES.VERIFICATION_FAILED.message, errorCode: ERROR_CODES.VERIFICATION_FAILED.code }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }

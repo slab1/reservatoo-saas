@@ -6160,6 +6160,15 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: undefined
       }
+      award_loyalty_points: {
+        Args: {
+          p_description?: string
+          p_points: number
+          p_restaurant_id?: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       calculate_dynamic_capacity: {
         Args: { restaurant_id_param: string; target_time: string }
         Returns: number
