@@ -115,6 +115,26 @@ export const ApiKeyManager: React.FC = () => {
   const activeKeys = keys?.filter(k => k.is_active)?.length || 0;
   const totalRequests = keys?.reduce((sum, k) => sum + (k.request_count || 0), 0) || 0;
 
+  // Auth guard - rendered after all hooks
+  if (!session) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center gap-4">
+          <AlertCircle className="h-12 w-12 text-muted-foreground opacity-40" />
+          <div>
+            <h3 className="text-lg font-semibold text-foreground mb-1">Authentication Required</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              You need to be logged in to create and manage API keys.
+            </p>
+            <Button onClick={() => window.location.href = '/login'}>
+              Sign In to Continue
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Stats */}
