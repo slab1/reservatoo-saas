@@ -68,6 +68,7 @@ const AuthSetup = lazy(() => import("@/pages/AuthSetup"));
 const EnhancedDashboard = lazy(() => import("@/pages/EnhancedDashboard"));
 const SeedDemoData = lazy(() => import("@/pages/SeedDemoData"));
 const Developer = lazy(() => import("@/pages/Developer"));
+const ApiDocs = lazy(() => import("@/pages/ApiDocs"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -179,6 +180,7 @@ function AppContent() {
             <Route path="/features" element={<Features />} />
             <Route path="/case-studies" element={<CaseStudies />} />
             <Route path="/developer" element={<Developer />} />
+            <Route path="/api-docs" element={<ApiDocs />} />
 
             {/* Legal Routes */}
             <Route path="/terms" element={<TermsOfService />} />

@@ -27,7 +27,7 @@ interface ApiKey {
 }
 
 export const ApiKeyManager: React.FC = () => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const queryClient = useQueryClient();
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyQuota, setNewKeyQuota] = useState('1000');
@@ -46,11 +46,13 @@ export const ApiKeyManager: React.FC = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as ApiKey[];
-    }
+    },
+    enabled: !!session,
   });
 
   const createMutation = useMutation({
     mutationFn: async ({ name, quota, expiresIn }: { name: string; quota?: number; expiresIn: string }) => {
+      if (!session) throw new Error('You must be logged in to create API keys');
       let expires_at: string | null = null;
       if (expiresIn !== 'never') {
         const days = parseInt(expiresIn);
@@ -112,6 +114,26 @@ export const ApiKeyManager: React.FC = () => {
   const totalKeys = keys?.length || 0;
   const activeKeys = keys?.filter(k => k.is_active)?.length || 0;
   const totalRequests = keys?.reduce((sum, k) => sum + (k.request_count || 0), 0) || 0;
+
+  // Auth guard - rendered after all hooks
+  if (!session) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center gap-4">
+          <AlertCircle className="h-12 w-12 text-muted-foreground opacity-40" />
+          <div>
+            <h3 className="text-lg font-semibold text-foreground mb-1">Authentication Required</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              You need to be logged in to create and manage API keys.
+            </p>
+            <Button onClick={() => window.location.href = '/login'}>
+              Sign In to Continue
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
