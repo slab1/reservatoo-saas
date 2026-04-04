@@ -1,49 +1,34 @@
 
 
-# Make API & Swagger Docs Work Perfectly
+# Fix /doc (404) and API Key Generation
 
-## Issues Found
+## Root Causes
 
-### Critical (API is broken)
-1. **Edge function SELECT references `allowed_ips`** — column doesn't exist in `api_keys` table. Every authenticated API call fails because PostgREST rejects the query.
+### 1. Missing `/api-docs` route
+The Swagger UI page (`src/pages/ApiDocs.tsx`) exists but is **never registered in the router** (`src/App.tsx`). Navigating to `/api-docs` hits the `*` catch-all and shows 404. The edge function's `/doc` endpoint works fine (confirmed with live test returning 200).
 
-### Missing Endpoints (edge function vs docs mismatch)
-2. **No `/v1/health` endpoint** — referenced in Quick Start, ApiDocsPanel, and code samples but not implemented in the edge function.
-3. **No `/v1/reservations` endpoints** — GET and POST listed in ApiDocsPanel but missing from edge function.
-4. **No `/v1/tables` endpoint** — GET listed in ApiDocsPanel but missing from edge function.
+### 2. API Key generation
+The database function `create_api_key` and its chain (`create_api_key_legacy_v2`) are properly set up. The most likely issue is that the user may not be authenticated when attempting to generate keys (the function uses `auth.uid()`), or there could be a frontend error not captured in logs. The `ApiKeyManager` component's RPC call signature matches the DB function correctly.
 
-### Swagger/OpenAPI gaps
-5. **No security scheme** — The OpenAPI spec has no `securitySchemes` definition for `X-API-KEY`, so Swagger UI doesn't show the Authorize button for testing.
-6. **No tags** — Endpoints aren't grouped by tag in the OpenAPI spec.
+## Fix Plan
 
-## Plan
+### Step 1: Add `/api-docs` route to App.tsx
+- Add lazy import for `ApiDocs` page
+- Register `<Route path="/api-docs" element={<ApiDocs />} />`
 
-### Step 1: Add `allowed_ips` column (SQL migration)
-```sql
-ALTER TABLE public.api_keys ADD COLUMN IF NOT EXISTS allowed_ips text[];
-```
+### Step 2: Add auth guard to API Key Manager
+- Show a clear message in `ApiKeyManager` when the user is not logged in, instead of silently failing on RPC calls
+- Add error handling that catches auth-related errors specifically
 
-### Step 2: Rewrite `supabase/functions/external-api/index.ts`
-Add the missing endpoints and fix the OpenAPI spec:
-
-- **GET /v1/health** — returns `{ status, version, timestamp }` (no auth required, skip middleware)
-- **GET /v1/reservations** — query reservations by `restaurant_id`, `date`, `status` with pagination; scoped to the API key owner's restaurants
-- **POST /v1/reservations** — create a reservation with `restaurant_id`, `guest_name`, `party_size`, `date`, `time`
-- **GET /v1/tables** — query tables by `location_id`
-- **Add OpenAPI security scheme** for `X-API-KEY` header auth
-- **Add tags** to group endpoints (Health, Restaurants, Reservations, Tables)
-- Move health endpoint outside the `/v1/*` auth middleware path, or add a bypass
-
-### Step 3: Update `ApiDocsPanel.tsx`
-- Align response examples with actual edge function response shapes
-- Ensure path params use `{id}` format matching OpenAPI spec (currently uses `:id`)
-
-### Step 4: Update `ApiDocs.tsx` (Swagger page)
-- Add `requestInterceptor` to SwaggerUI to inject `X-API-KEY` header properly via the Authorize dialog
+### Step 3: Redeploy edge function
+- Trigger a redeployment to ensure the latest code is live (confirmed working via curl, but redeploy for consistency)
 
 ## Files Changed
-- 1 SQL migration (add `allowed_ips`)
-- `supabase/functions/external-api/index.ts` (add 4 endpoints + security scheme)
-- `src/components/developer/ApiDocsPanel.tsx` (align with real API)
-- `src/pages/ApiDocs.tsx` (minor Swagger config fix)
+- `src/App.tsx` — add `/api-docs` route
+- `src/components/developer/ApiKeyManager.tsx` — add auth check with login prompt
+
+## Technical Details
+- The edge function `/doc` endpoint returns 200 with valid OpenAPI 3.0 spec (verified)
+- The `create_api_key` RPC returns `TABLE(api_key text, key_id uuid)` matching frontend expectations
+- `api_keys` table has all required columns including `allowed_ips`, `scopes`, `monthly_quota`
 
