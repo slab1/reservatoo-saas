@@ -68,6 +68,7 @@ const AuthSetup = lazy(() => import("@/pages/AuthSetup"));
 const EnhancedDashboard = lazy(() => import("@/pages/EnhancedDashboard"));
 const SeedDemoData = lazy(() => import("@/pages/SeedDemoData"));
 const Developer = lazy(() => import("@/pages/Developer"));
+const ApiDocs = lazy(() => import("@/pages/ApiDocs"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
