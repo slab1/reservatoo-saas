@@ -180,6 +180,7 @@ function AppContent() {
             <Route path="/features" element={<Features />} />
             <Route path="/case-studies" element={<CaseStudies />} />
             <Route path="/developer" element={<Developer />} />
+            <Route path="/api-docs" element={<ApiDocs />} />
 
             {/* Legal Routes */}
             <Route path="/terms" element={<TermsOfService />} />
