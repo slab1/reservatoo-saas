@@ -1,34 +1,61 @@
 
 
-# Fix /doc (404) and API Key Generation
+# Fix Security Issues + Rewrite Sign Up Page
 
-## Root Causes
+## Security Findings to Fix
 
-### 1. Missing `/api-docs` route
-The Swagger UI page (`src/pages/ApiDocs.tsx`) exists but is **never registered in the router** (`src/App.tsx`). Navigating to `/api-docs` hits the `*` catch-all and shows 404. The edge function's `/doc` endpoint works fine (confirmed with live test returning 200).
+### 1. `combination_table_members` - unrestricted authenticated access (ERROR)
+Current policies allow any authenticated user full CRUD. Must scope to restaurant owners/staff via `table_combinations` join.
 
-### 2. API Key generation
-The database function `create_api_key` and its chain (`create_api_key_legacy_v2`) are properly set up. The most likely issue is that the user may not be authenticated when attempting to generate keys (the function uses `auth.uid()`), or there could be a frontend error not captured in logs. The `ApiKeyManager` component's RPC call signature matches the DB function correctly.
+### 2. `waitlist` in Realtime publication (ERROR)
+Waitlist is still published to `supabase_realtime`, exposing phone numbers. Must drop it.
 
-## Fix Plan
+### 3. `regional_compliance_select` - broken NULL comparison (WARN)
+Policy `regional_compliance_select` compares `tenant_id` to `NULL::uuid` which always fails. Drop this dead policy.
 
-### Step 1: Add `/api-docs` route to App.tsx
-- Add lazy import for `ApiDocs` page
-- Register `<Route path="/api-docs" element={<ApiDocs />} />`
+### 4. JWT claim-based admin checks (WARN)
+Multiple tables use `auth.jwt() ->> 'user_role' = 'admin'` instead of database-backed `is_admin()`. Affected tables: `api_usage_logs`, `system_settings`, `waitlist_audit`, `regional_audit_log`, `regional_plan_pricing`, `regional_compliance`, `regional_payment_methods`, `regional_plan_features`. Replace all JWT checks with `is_admin()`.
 
-### Step 2: Add auth guard to API Key Manager
-- Show a clear message in `ApiKeyManager` when the user is not logged in, instead of silently failing on RPC calls
-- Add error handling that catches auth-related errors specifically
+### 5. `can_manage_target_role_impl` (WARN) - IGNORE
+After review: function correctly uses `auth.uid()`, prevents self-escalation, enforces role hierarchy. No fix needed.
 
-### Step 3: Redeploy edge function
-- Trigger a redeployment to ensure the latest code is live (confirmed working via curl, but redeploy for consistency)
+## Sign Up Page Rewrite
+
+Current `SignUp.tsx` is functional but basic. Rewrite with:
+- Split first name / last name fields (to match the `handle_new_user` trigger and profiles table)
+- Password strength indicator (already exists as `PasswordStrengthIndicator` component but is NOT used)
+- Terms of service checkbox
+- Improved validation (password confirmation field)
+- Better visual design with branding
+
+## Implementation
+
+### Step 1: Database Migration
+Single SQL migration to:
+- Drop 4 permissive `combination_table_members` policies, create restaurant-scoped ones
+- Drop `waitlist` from `supabase_realtime`
+- Drop broken `regional_compliance_select` policy
+- Replace JWT-based policies on 8 tables with `is_admin()` checks (drop `tenant_*` policies and `api_usage_logs` JWT policies, recreate with `is_admin()`)
+
+### Step 2: Rewrite `src/pages/SignUp.tsx`
+- Add first name + last name fields
+- Add password confirmation field
+- Integrate `PasswordStrengthIndicator`
+- Add terms acceptance checkbox
+- Update schema validation with Zod
+
+### Step 3: Update `src/hooks/auth/useAuthActions.tsx`
+- Update signup function signature to accept `firstName` and `lastName` separately
+- Pass them as `first_name` and `last_name` in auth metadata
+
+### Step 4: Update `src/contexts/AuthContext.tsx`
+- Update signup type signature
+
+### Step 5: Delete resolved security findings
 
 ## Files Changed
-- `src/App.tsx` — add `/api-docs` route
-- `src/components/developer/ApiKeyManager.tsx` — add auth check with login prompt
-
-## Technical Details
-- The edge function `/doc` endpoint returns 200 with valid OpenAPI 3.0 spec (verified)
-- The `create_api_key` RPC returns `TABLE(api_key text, key_id uuid)` matching frontend expectations
-- `api_keys` table has all required columns including `allowed_ips`, `scopes`, `monthly_quota`
+- 1 SQL migration (security hardening)
+- `src/pages/SignUp.tsx` (rewrite)
+- `src/hooks/auth/useAuthActions.tsx` (signup signature)
+- `src/contexts/AuthContext.tsx` (type update)
 
