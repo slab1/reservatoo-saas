@@ -35,15 +35,18 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     }
   }, []);
 
-  const signup = useCallback(async (name: string, email: string, password: string) => {
+  const signup = useCallback(async (firstName: string, lastName: string, email: string, password: string) => {
     try {
       console.log('Attempting signup for email:', email);
+      const fullName = `${firstName} ${lastName}`.trim();
       const { error, data } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            full_name: name,
+            full_name: fullName,
+            first_name: firstName,
+            last_name: lastName,
           },
           emailRedirectTo: `${window.location.origin}/verify-email`,
         },
