@@ -233,29 +233,29 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
 
     try {
       setIsSubmitting(true);
-      const { error } = await supabase.from('special_events').insert({
-        restaurant_id: restaurantId,
-        location_id: locationId || null,
-        user_id: user.id,
-        event_type: eventType,
-        event_date: format(eventDate, 'yyyy-MM-dd'),
-        event_time: eventTime,
-        guest_count: parseInt(guestCount),
-        contact_name: contactName,
-        contact_email: contactEmail,
-        contact_phone: contactPhone,
-        event_details: `[${selectedPackage?.name} Package] ${eventDetails}`,
-        dietary_requirements: dietaryRequirements,
-        special_services: finalServices,
-        deposit_amount: depositAmount,
-        quote_estimate: totalEstimate,
-        status: 'pending',
-        payment_status: 'unpaid',
-      }).select().single();
+      const result = await specialEventApi.create({
+  restaurant_id: restaurantId,
+  location_id: locationId || null,
+  user_id: user.id,
+  event_type: eventType,
+  event_date: format(eventDate, 'yyyy-MM-dd'),
+  event_time: eventTime,
+  guest_count: parseInt(guestCount),
+  contact_name: contactName,
+  contact_email: contactEmail,
+  contact_phone: contactPhone,
+  event_details: `[${selectedPackage?.name} Package] ${eventDetails}`,
+  dietary_requirements: dietaryRequirements,
+  special_services: finalServices,
+  deposit_amount: depositAmount,
+  quote_estimate: totalEstimate,
+  status: 'pending',
+  payment_status: 'unpaid',
+});
 
-      if (error) throw error;
-      setShowPaymentModal(true);
-    } catch (error) {
+if (isApiError(result)) {
+  throw new Error(result.error);
+} catch (error) {
       console.error('Error booking special event:', error);
       toast.error('Failed to submit event request');
       setIsSubmitting(false);
