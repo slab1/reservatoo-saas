@@ -6,13 +6,24 @@ import { handleApiError } from './utils';
 import { loyaltyApi } from './loyalty';
 
 // Create a new booking
-const createBooking = async (bookingData: ChefBookingInput & { total_amount: number }): Promise<ChefBooking | ApiErrorResponse> => {
+// Export types for better API contract
+export interface ChefBookingCreateInput extends ChefBookingInput {
+  total_amount: number;
+  user_id: string;  // ✅ REQUIRED - passed from component
+}
+
+const createBooking = async (bookingData: ChefBookingCreateInput): Promise<ChefBooking | ApiErrorResponse> => {
   try {
+    // Validate user_id before making request
+    if (!bookingData.user_id) {
+      throw new Error('User ID is required to create a booking');
+    }
+
     const { data, error } = await supabase
       .from('chef_bookings')
       .insert({
         chef_id: bookingData.chef_id,
-        user_id: (await supabase.auth.getUser()).data.user?.id,
+        user_id: bookingData.user_id,  // ✅ Use passed user_id directly
         booking_date: bookingData.booking_date,
         booking_time: bookingData.booking_time,
         duration: bookingData.duration,
@@ -41,7 +52,7 @@ const createBooking = async (bookingData: ChefBookingInput & { total_amount: num
 
     return transformedData as ChefBooking;
   } catch (error) {
-    return handleApiError(error);
+    return handleApiError(error, { context: 'chef_booking_create' });
   }
 };
 
