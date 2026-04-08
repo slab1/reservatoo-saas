@@ -23,6 +23,8 @@ import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
+import { specialEventApi } from '@/api/specialEvent';
+import { isApiError } from '@/api/utils';
 import { EventStepIndicator } from './EventStepIndicator';
 import { EventPackageCard, defaultPackages, EventPackage } from './EventPackageCard';
 
