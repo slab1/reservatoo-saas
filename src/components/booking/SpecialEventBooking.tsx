@@ -23,6 +23,8 @@ import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 import { supabase } from '@/integrations/supabase/client';
 import { Restaurant } from '@/api/types';
+import { specialEventApi } from '@/api/specialEvent';
+import { isApiError } from '@/api/utils';
 import { EventStepIndicator } from './EventStepIndicator';
 import { EventPackageCard, defaultPackages, EventPackage } from './EventPackageCard';
 
@@ -253,9 +255,13 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   payment_status: 'unpaid',
 });
 
-if (isApiError(result)) {
-  throw new Error(result.error);
-} catch (error) {
+      if (isApiError(result)) {
+        throw new Error(result.error);
+      }
+
+      toast.success('Event request submitted successfully!');
+      setIsSubmitting(false);
+    } catch (error) {
       console.error('Error booking special event:', error);
       toast.error('Failed to submit event request');
       setIsSubmitting(false);
