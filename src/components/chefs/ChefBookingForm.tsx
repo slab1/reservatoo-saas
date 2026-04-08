@@ -38,29 +38,34 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
   const totalAmount = (chef.hourly_rate || 0) * formData.duration;
 
   const createBookingMutation = useMutation({
-    mutationFn: async (bookingData: typeof formData) => {
-      if (!user) throw new Error('User not authenticated');
-      
-      return await chefBookingApi.createBooking({
-        chef_id: chef.id,
-        booking_date: bookingData.booking_date,
-        booking_time: bookingData.booking_time,
-        duration: bookingData.duration,
-        guest_count: bookingData.guest_count,
-        location: sanitizeInput(bookingData.location),
-        special_requests: sanitizeInput(bookingData.special_requests),
-        menu_description: sanitizeInput(bookingData.menu_description),
-        total_amount: totalAmount
-      });
-    },
-    onSuccess: () => {
-      toast.success('Chef booking created successfully!');
-      onSuccess();
-    },
-    onError: (error) => {
-      toast.error('Failed to create booking: ' + error.message);
+  mutationFn: async (bookingData: typeof formData) => {
+    // Check user exists BEFORE making request
+    if (!user || !user.id) {
+      throw new Error('User not authenticated');
     }
-  });
+    
+    return await chefBookingApi.createBooking({
+      chef_id: chef.id,
+      booking_date: bookingData.booking_date,
+      booking_time: bookingData.booking_time,
+      duration: bookingData.duration,
+      guest_count: bookingData.guest_count,
+      location: sanitizeInput(bookingData.location),
+      special_requests: sanitizeInput(bookingData.special_requests),
+      menu_description: sanitizeInput(bookingData.menu_description),
+      total_amount: totalAmount,
+      user_id: user.id  // ✅ Pass user_id from already-authenticated context
+    });
+  },
+  onSuccess: () => {
+    toast.success('Chef booking created successfully!');
+    onSuccess();
+  },
+  onError: (error) => {
+    console.error('Chef booking error:', error);
+    toast.error('Failed to create booking: ' + error.message);
+  }
+});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
