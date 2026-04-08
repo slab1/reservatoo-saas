@@ -88,15 +88,31 @@ export const DeveloperSettings: React.FC = () => {
         expires_at = date.toISOString();
       }
 
-      const { data, error } = await supabase.rpc('create_api_key', { 
-        p_name: name,
-        p_monthly_quota: quota,
-        p_expires_at: expires_at || undefined
-      });
-      if (error) throw error;
-      const result = data[0] as unknown as { api_key: string; key_id: string };
-      return { id: result.key_id, prefix: result.key_id.substring(0, 8), secret: result.api_key };
-    },
+    const { data, error } = await supabase.rpc('create_api_key', {
+  p_name: name,
+  p_monthly_quota: isAdmin ? parseInt(newKeyQuota) : Math.min(parseInt(newKeyQuota), 1000),
+  p_expires_at: expires_at || null
+});
+
+if (error) {
+  console.error('RPC Error:', error);
+  throw new Error(`Failed to generate API key: ${error.message}`);
+}
+
+if (!data || data.length === 0) {
+  throw new Error('No data returned from API key generation');
+}
+
+const result = data[0] as { key_id: string; api_key: string };
+const apiKeyFull = result.api_key;
+const prefix = apiKeyFull.substring(0, 5); // e.g., "rt_xx"
+const secret = apiKeyFull.substring(5);   // The rest of the key
+
+return { 
+  id: result.key_id, 
+  prefix, 
+  secret 
+};
     onSuccess: (data) => {
       setGeneratedKey({ prefix: data.prefix, secret: data.secret });
       setNewKeyName('');
