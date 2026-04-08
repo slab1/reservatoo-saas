@@ -253,9 +253,13 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   payment_status: 'unpaid',
 });
 
-if (isApiError(result)) {
-  throw new Error(result.error);
-} catch (error) {
+      if (isApiError(result)) {
+        throw new Error(result.error);
+      }
+
+      toast.success('Event request submitted successfully!');
+      setIsSubmitting(false);
+    } catch (error) {
       console.error('Error booking special event:', error);
       toast.error('Failed to submit event request');
       setIsSubmitting(false);
