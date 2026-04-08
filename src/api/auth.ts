@@ -19,26 +19,25 @@ export const authApi = {
     }
   },
     
-  signup: async (email: string, password: string, firstName: string, lastName: string) => {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            first_name: firstName,
-            last_name: lastName,
-          },
+  signup: async (firstName: string, lastName: string, email: string, password: string) => {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          first_name: firstName,
+          last_name: lastName,
         },
-      });
-      
-      if (error) throw error;
-      
-      return data;
-    } catch (error) {
-      return handleApiError(error);
-    }
-  },
+      },
+    });
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    return handleApiError(error);
+  }
+},
     
   logout: async () => {
     try {
