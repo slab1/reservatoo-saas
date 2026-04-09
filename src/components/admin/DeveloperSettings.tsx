@@ -108,11 +108,12 @@ const apiKeyFull = result.api_key;
 const prefix = apiKeyFull.substring(0, 5); // e.g., "rt_xx"
 const secret = apiKeyFull.substring(5);   // The rest of the key
 
-return { 
-  id: result.key_id, 
-  prefix, 
-  secret 
-};
+      return { 
+        id: result.key_id, 
+        prefix, 
+        secret 
+      };
+    },
     onSuccess: (data) => {
       setGeneratedKey({ prefix: data.prefix, secret: data.secret });
       setNewKeyName('');
