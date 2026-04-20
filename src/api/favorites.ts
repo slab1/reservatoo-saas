@@ -260,7 +260,7 @@ export const favoritesApi = {
       });
 
       return Object.entries(cuisineCount)
-        .sort(([,a], [,b]) => b - a)
+        .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
         .map(([cuisine]) => cuisine);
     } catch (error) {

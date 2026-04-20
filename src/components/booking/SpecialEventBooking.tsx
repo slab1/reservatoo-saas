@@ -195,7 +195,9 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
         if (s.dietaryRequirements) setDietaryRequirements(s.dietaryRequirements);
         if (s.currentStep) setCurrentStep(s.currentStep);
         if (user) sessionStorage.removeItem(`special_event_state_${restaurantId}`);
-      } catch {}
+      } catch (e) {
+        console.error("Error restoring special event state:", e);
+      }
     }
   }, [restaurantId, user]);
 
