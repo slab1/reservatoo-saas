@@ -363,8 +363,8 @@ export default function Booking() {
                                 )}
                               </>
                             )}
-                            {!restaurant.locations[0].phone_number && !restaurant.locations[0].email && typeof restaurant.locations[0].contact_info === 'string' && (
-                              <p>{restaurant.locations[0].contact_info}</p>
+                            {!restaurant.locations?.[0]?.phone_number && !restaurant.locations?.[0]?.email && typeof restaurant.locations?.[0]?.contact_info === 'string' && (
+                              <p>{restaurant.locations?.[0]?.contact_info}</p>
                             )}
                           </div>
                         </div>

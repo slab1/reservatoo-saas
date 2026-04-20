@@ -338,7 +338,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         setReservationId(String(result.id));
         
         // Use NotificationService to handle all notifications (admin, customer email/SMS/push)
-        NotificationService.sendBookingNotifications(result, restaurantName);
+        await NotificationService.sendBookingNotifications(result, restaurantName);
 
         if (depositAmount > 0) {
           setStep(5); // Move to payment step

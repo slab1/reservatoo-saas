@@ -54,7 +54,7 @@ export default function SignUp() {
       email: '',
       password: '',
       confirmPassword: '',
-      acceptTerms: undefined as unknown as true,
+      acceptTerms: false,
     },
   });
 
