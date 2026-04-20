@@ -282,14 +282,24 @@ export default function Booking() {
                       </h4>
                       <div className="text-sm space-y-1.5">
                         {restaurant.opening_hours ? (
-                          Object.entries(typeof restaurant.opening_hours === 'string' ? JSON.parse(restaurant.opening_hours) : restaurant.opening_hours).map(([day, hours]: [string, any]) => (
-                            <div key={day} className="flex justify-between items-center py-0.5 border-b border-muted last:border-0">
-                              <span className="capitalize font-medium w-24">{day}</span>
-                              <span className={hours.closed ? "text-destructive" : "text-muted-foreground"}>
-                                {hours.closed ? "Closed" : `${hours.open} - ${hours.close}`}
-                              </span>
-                            </div>
-                          ))
+                          (() => {
+                            try {
+                              const hours = typeof restaurant.opening_hours === 'string' 
+                                ? JSON.parse(restaurant.opening_hours) 
+                                : restaurant.opening_hours;
+                              return Object.entries(hours).map(([day, hrs]: [string, any]) => (
+                                <div key={day} className="flex justify-between items-center py-0.5 border-b border-muted last:border-0">
+                                  <span className="capitalize font-medium w-24">{day}</span>
+                                  <span className={hrs.closed ? "text-destructive" : "text-muted-foreground"}>
+                                    {hrs.closed ? "Closed" : `${hrs.open} - ${hrs.close}`}
+                                  </span>
+                                </div>
+                              ));
+                            } catch (error) {
+                              console.error("Failed to parse opening hours:", error);
+                              return <p className="text-muted-foreground italic">Contact restaurant for hours</p>;
+                            }
+                          })()
                         ) : (
                           <p className="text-muted-foreground italic">Contact restaurant for hours</p>
                         )}
@@ -317,37 +327,37 @@ export default function Booking() {
                         <div className="pt-4 mt-4 border-t">
                           <h4 className="font-semibold mb-2 text-sm uppercase tracking-wider text-muted-foreground">Contact Information</h4>
                           <div className="text-sm space-y-1">
-                            {restaurant.locations[0].phone_number && (
+                            {restaurant.locations?.[0]?.phone_number && (
                               <div className="flex items-center gap-2">
                                 <span className="text-muted-foreground">Phone:</span>
-                                <a href={`tel:${restaurant.locations[0].phone_number}`} className="hover:text-primary transition-colors">
-                                  {restaurant.locations[0].phone_number}
+                                <a href={`tel:${restaurant.locations?.[0]?.phone_number}`} className="hover:text-primary transition-colors">
+                                  {restaurant.locations?.[0]?.phone_number}
                                 </a>
                               </div>
                             )}
-                            {restaurant.locations[0].email && (
+                            {restaurant.locations?.[0]?.email && (
                               <div className="flex items-center gap-2">
                                 <span className="text-muted-foreground">Email:</span>
-                                <a href={`mailto:${restaurant.locations[0].email}`} className="hover:text-primary transition-colors">
-                                  {restaurant.locations[0].email}
+                                <a href={`mailto:${restaurant.locations?.[0]?.email}`} className="hover:text-primary transition-colors">
+                                  {restaurant.locations?.[0]?.email}
                                 </a>
                               </div>
                             )}
-                            {!restaurant.locations[0].phone_number && !restaurant.locations[0].email && typeof restaurant.locations[0].contact_info === 'object' && (
+                            {!restaurant.locations?.[0]?.phone_number && !restaurant.locations?.[0]?.email && typeof restaurant.locations?.[0]?.contact_info === 'object' && (
                               <>
-                                {(restaurant.locations[0].contact_info as any).phone && (
+                                {(restaurant.locations?.[0]?.contact_info as any)?.phone && (
                                   <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground">Phone:</span>
-                                    <a href={`tel:${(restaurant.locations[0].contact_info as any).phone}`} className="hover:text-primary transition-colors">
-                                      {(restaurant.locations[0].contact_info as any).phone}
+                                    <a href={`tel:${(restaurant.locations?.[0]?.contact_info as any)?.phone}`} className="hover:text-primary transition-colors">
+                                      {(restaurant.locations?.[0]?.contact_info as any)?.phone}
                                     </a>
                                   </div>
                                 )}
-                                {(restaurant.locations[0].contact_info as any).email && (
+                                {(restaurant.locations?.[0]?.contact_info as any)?.email && (
                                   <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground">Email:</span>
-                                    <a href={`mailto:${(restaurant.locations[0].contact_info as any).email}`} className="hover:text-primary transition-colors">
-                                      {(restaurant.locations[0].contact_info as any).email}
+                                    <a href={`mailto:${(restaurant.locations?.[0]?.contact_info as any)?.email}`} className="hover:text-primary transition-colors">
+                                      {(restaurant.locations?.[0]?.contact_info as any)?.email}
                                     </a>
                                   </div>
                                 )}

@@ -46,7 +46,7 @@ export function RestaurantCard({
 
   const { data: availability, isLoading: isLoadingAvailability } = useQuery({
     queryKey: ['availability', firstLocationId],
-    queryFn: () => optimizedRestaurantApi.checkAvailability(firstLocationId!, 2), // assume party of 2
+    queryFn: () => firstLocationId ? optimizedRestaurantApi.checkAvailability(firstLocationId, 2) : Promise.resolve(null),
     enabled: !!firstLocationId,
     staleTime: 5 * 60 * 1000, // 5 min
     refetchOnWindowFocus: false,
@@ -189,9 +189,9 @@ export function RestaurantCard({
                 <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <span>
                   {(() => {
-                    const loc = restaurant.locations![0];
+                    const loc = restaurant.locations?.[0];
+                    if (!loc) return "Location";
                     const address = loc.address as any;
-                    // Handle JSONB address structure
                     const city = typeof address === 'object' ? address?.city : loc.city;
                     const state = typeof address === 'object' ? address?.state : loc.state;
                     return city ? `${city}${state ? `, ${state}` : ''}` : "Location";
@@ -199,16 +199,30 @@ export function RestaurantCard({
                 </span>
               </div>
               
-              <div className="flex items-center gap-1">
-                <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                 {isLoadingAvailability ? (
-                    <span className="text-xs animate-pulse">Checking...</span>
+                  <span className="text-xs animate-pulse">Checking availability...</span>
                 ) : availability?.availableNow ? (
-                    <span className="text-green-600 font-semibold">Available Now</span>
+                  <div className="flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                    <span className="text-green-600 font-medium text-sm">Available now</span>
+                  </div>
+                ) : availability?.availableTimes && availability.availableTimes.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {availability.availableTimes.slice(0, 3).map((slot) => (
+                      <span key={slot} className="text-xs bg-primary/10 px-2 py-0.5 rounded-full text-primary font-medium">
+                        {slot}
+                      </span>
+                    ))}
+                    {availability.availableTimes.length > 3 && (
+                      <span className="text-xs text-muted-foreground">+{availability.availableTimes.length - 3} more</span>
+                    )}
+                  </div>
                 ) : availability?.nextAvailableSlot ? (
-                    <span className="text-sm">Next: {availability.nextAvailableSlot}</span>
+                  <span className="text-sm text-amber-600">Next: {availability.nextAvailableSlot}</span>
                 ) : (
-                    <span className="text-sm text-muted-foreground">Check availability</span>
+                  <span className="text-sm text-muted-foreground">View availability</span>
                 )}
               </div>
             </div>

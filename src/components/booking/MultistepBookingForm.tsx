@@ -374,11 +374,11 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         const selectedDateTime = combineDateTime(date, time);
         
         const now = new Date();
-        // Add a small buffer (5 minutes) for the validation check to account for processing time
-        const nowWithBuffer = new Date(now.getTime() - 5 * 60000);
+        // Add a small buffer (30 minutes) to allow booking slightly in advance
+        const minBookingTime = new Date(now.getTime() + 30 * 60000);
         
-        if (selectedDateTime <= nowWithBuffer) {
-          toast.error('Please select a future date and time');
+        if (selectedDateTime < minBookingTime) {
+          toast.error('Please select a time at least 30 minutes in the future');
           return false;
         }
         return true;

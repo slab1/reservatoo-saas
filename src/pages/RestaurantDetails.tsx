@@ -13,6 +13,7 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 import { InteractiveRestaurantMap } from "@/components/restaurants/InteractiveRestaurantMap";
 import { ComprehensiveGallery } from "@/components/restaurants/ComprehensiveGallery";
 import { DigitalMenu } from "@/components/restaurants/DigitalMenu";
+import { RestaurantReviews } from "@/components/RestaurantReviews";
 import { PersonalizedRecommendations } from "@/components/recommendations/PersonalizedRecommendations";
 import { RestaurantSearch } from "@/components/RestaurantSearch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -254,9 +255,10 @@ export default function RestaurantDetails() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full grid grid-cols-4 bg-muted/50 p-1 rounded-xl">
+            <TabsList className="w-full grid grid-cols-5 bg-muted/50 p-1 rounded-xl">
               <TabsTrigger value="overview" className="rounded-lg">Overview</TabsTrigger>
               <TabsTrigger value="menu" className="rounded-lg">Menu</TabsTrigger>
+              <TabsTrigger value="reviews" className="rounded-lg">Reviews</TabsTrigger>
               <TabsTrigger value="locations" className="rounded-lg">Locations</TabsTrigger>
               <TabsTrigger value="gallery" className="rounded-lg">Gallery</TabsTrigger>
             </TabsList>
@@ -377,6 +379,10 @@ export default function RestaurantDetails() {
                   ))
                 )}
               </div>
+            </TabsContent>
+            
+            <TabsContent value="reviews" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <RestaurantReviews restaurantId={id!} />
             </TabsContent>
             
             <TabsContent value="gallery" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

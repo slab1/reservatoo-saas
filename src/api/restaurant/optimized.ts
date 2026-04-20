@@ -204,7 +204,7 @@ export const optimizedRestaurantApi = {
     return transformRestaurantData(data || []);
   },
 
-  async checkAvailability(locationId: string, partySize: number = 2): Promise<{ availableNow: boolean, nextAvailableSlot: string | null }> {
+  async checkAvailability(locationId: string, partySize: number = 2): Promise<{ availableNow: boolean; nextAvailableSlot: string | null; availableTimes: string[] }> {
     try {
         const now = new Date();
         
@@ -212,14 +212,14 @@ export const optimizedRestaurantApi = {
         const dateNow = format(now, 'yyyy-MM-dd');
         const timeNow = format(now, 'HH:mm:ss');
         
-        // The updated get_available_tables function now handles both location_id and restaurant_id
         const availableTablesNow = await tableApi.getAvailableTables(locationId, dateNow, timeNow, partySize);
 
         if (availableTablesNow.length > 0) {
-            return { availableNow: true, nextAvailableSlot: null };
+            return { availableNow: true, nextAvailableSlot: null, availableTimes: [format(now, 'h:mm a')] };
         }
 
-        // If not available now, find the next available slot
+        // Find next available slots
+        const availableTimes: string[] = [];
         let nextAvailableSlot: string | null = null;
         
         // Start checking from the next half-hour mark
@@ -231,8 +231,8 @@ export const optimizedRestaurantApi = {
             startCheckTime.setHours(startCheckTime.getHours() + 1, 0, 0, 0);
         }
 
-        // Check fewer slots to reduce API calls - only 4 slots (2 hours)
-        for (let i = 0; i < 4; i++) {
+        // Check 6 slots (3 hours)
+        for (let i = 0; i < 6; i++) {
             const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
             
             const date = format(timeToCheckDate, 'yyyy-MM-dd');
@@ -241,19 +241,22 @@ export const optimizedRestaurantApi = {
             const availableTables = await tableApi.getAvailableTables(locationId, date, time, partySize);
             
             if (availableTables.length > 0) {
-                nextAvailableSlot = format(timeToCheckDate, 'p');
-                break;
+                const timeStr = format(timeToCheckDate, 'h:mm a');
+                availableTimes.push(timeStr);
+                if (!nextAvailableSlot) {
+                    nextAvailableSlot = timeStr;
+                }
             }
         }
 
-        return { availableNow: false, nextAvailableSlot };
+        return { availableNow: false, nextAvailableSlot, availableTimes };
     } catch (error) {
         errorTracker.captureError(
             error instanceof Error ? error : new Error('Failed to check availability'),
             'warning',
             { locationId, partySize }
         );
-        return { availableNow: false, nextAvailableSlot: null };
+        return { availableNow: false, nextAvailableSlot: null, availableTimes: [] };
     }
   },
 
