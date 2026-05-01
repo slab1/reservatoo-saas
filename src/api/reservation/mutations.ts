@@ -22,11 +22,6 @@ export const createReservation = async (reservation: ReservationInput): Promise<
       estimated_duration: reservation.estimated_duration ? String(reservation.estimated_duration) : undefined
     };
     
-    // Use customer_id field for compatibility with remote schema
-    if (reservation.user_id) {
-      (insertData as any).customer_id = reservation.user_id;
-    }
-    
     const { data, error } = await supabase
       .from("reservations")
       .insert(insertData)
