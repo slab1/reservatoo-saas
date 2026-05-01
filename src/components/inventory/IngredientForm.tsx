@@ -82,7 +82,7 @@ export function IngredientForm({ restaurantId }: IngredientFormProps) {
         category: data.category,
         unit: data.unit_of_measure,
         quantity: data.initial_quantity || 0,
-        min_stock: data.minimum_stock_level || 0,
+        reorder_threshold: data.minimum_stock_level || 0,
         max_stock: data.maximum_stock_level || 0,
         unit_cost: data.cost_per_unit || 0,
         is_active: true,

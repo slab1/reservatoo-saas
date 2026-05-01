@@ -15,7 +15,6 @@ interface WaitlistFormProps {
 }
 
 export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProps) => {
-  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [partySize, setPartySize] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
@@ -24,7 +23,6 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
   const { user } = useAuth();
 
   const resetForm = () => {
-    setName("");
     setPhone("");
     setPartySize("");
     setSpecialRequests("");
@@ -34,7 +32,7 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!name || !phone || !partySize) {
+    if (!phone || !partySize) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -76,17 +74,6 @@ export const WaitlistForm = ({ restaurantId, onSubmitSuccess }: WaitlistFormProp
   
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label htmlFor="name">Name</Label>
-        <Input
-          type="text"
-          id="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your Name"
-          required
-        />
-      </div>
       <div>
         <Label htmlFor="phone">Phone Number</Label>
         <Input

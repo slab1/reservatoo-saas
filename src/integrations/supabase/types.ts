@@ -6328,30 +6328,17 @@ export type Database = {
             }
             Returns: Json
           }
-      create_api_key:
-        | {
-            Args: {
-              p_expires_at?: string
-              p_monthly_quota?: number
-              p_name: string
-            }
-            Returns: {
-              api_key: string
-              key_id: string
-            }[]
-          }
-        | {
-            Args: {
-              p_expires_at?: string
-              p_monthly_quota?: number
-              p_name: string
-              p_scopes?: string[]
-            }
-            Returns: {
-              api_key: string
-              key_id: string
-            }[]
-          }
+      create_api_key: {
+        Args: {
+          p_expires_at?: string
+          p_monthly_quota?: number
+          p_name: string
+        }
+        Returns: {
+          api_key: string
+          key_id: string
+        }[]
+      }
       create_api_key_legacy_v1: {
         Args: { expiry_date?: string; key_name: string; quota_limit?: number }
         Returns: {

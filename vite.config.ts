@@ -5,10 +5,10 @@ import { componentTagger } from "lovable-tagger";
 
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "10.129.123.27",
-    allowedHosts: true,
     port: 8080,
     strictPort: false,
+    host: "127.0.0.1",
+    allowedHosts: true,
   },
   plugins: [
     react(),

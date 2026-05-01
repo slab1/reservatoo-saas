@@ -7,22 +7,29 @@ import { loyaltyApi } from "../loyalty";
 
 export const createReservation = async (reservation: ReservationInput): Promise<Reservation | ApiErrorResponse | null> => {
   try {
+    const insertData = {
+      user_id: reservation.user_id,
+      restaurant_id: reservation.restaurant_id,
+      restaurant_location_id: reservation.restaurant_location_id,
+      table_id: reservation.table_id,
+      combination_id: reservation.combination_id,
+      reservation_date: reservation.reservation_date,
+      reservation_time: reservation.reservation_time,
+      guest_count: reservation.guest_count,
+      special_requests: reservation.special_requests,
+      status: reservation.status || 'pending',
+      contact_info: reservation.contact_info,
+      estimated_duration: reservation.estimated_duration ? String(reservation.estimated_duration) : undefined
+    };
+    
+    // Use customer_id field for compatibility with remote schema
+    if (reservation.user_id) {
+      (insertData as any).customer_id = reservation.user_id;
+    }
+    
     const { data, error } = await supabase
       .from("reservations")
-      .insert({
-        user_id: reservation.user_id,
-        restaurant_id: reservation.restaurant_id,
-        restaurant_location_id: reservation.restaurant_location_id,
-        table_id: reservation.table_id,
-        combination_id: reservation.combination_id,
-        reservation_date: reservation.reservation_date,
-        reservation_time: reservation.reservation_time,
-        guest_count: reservation.guest_count,
-        special_requests: reservation.special_requests,
-        status: reservation.status || 'pending',
-        contact_info: reservation.contact_info,
-        estimated_duration: reservation.estimated_duration ? String(reservation.estimated_duration) : undefined
-      })
+      .insert(insertData)
       .select(`
         *,
         user:profiles!fk_reservations_user_profile (
