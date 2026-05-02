@@ -3020,6 +3020,63 @@ export type Database = {
         }
         Relationships: []
       }
+      reservation_order_items: {
+        Row: {
+          created_at: string
+          id: string
+          item_description: string | null
+          item_name: string
+          order_id: string | null
+          quantity: number
+          reservation_id: string | null
+          status: string
+          total_price: number
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_description?: string | null
+          item_name: string
+          order_id?: string | null
+          quantity?: number
+          reservation_id?: string | null
+          status?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_description?: string | null
+          item_name?: string
+          order_id?: string | null
+          quantity?: number
+          reservation_id?: string | null
+          status?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_order_items_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservations: {
         Row: {
           cancelled_at: string | null
