@@ -4433,7 +4433,6 @@ export type Database = {
           title: string | null
           updated_at: string | null
           user_id: string | null
-          user_is_admin: boolean | null
         }
         Insert: {
           created_at?: string | null
@@ -4448,7 +4447,6 @@ export type Database = {
           title?: string | null
           updated_at?: string | null
           user_id?: string | null
-          user_is_admin?: boolean | null
         }
         Update: {
           created_at?: string | null
@@ -4463,7 +4461,6 @@ export type Database = {
           title?: string | null
           updated_at?: string | null
           user_id?: string | null
-          user_is_admin?: boolean | null
         }
         Relationships: [
           {
