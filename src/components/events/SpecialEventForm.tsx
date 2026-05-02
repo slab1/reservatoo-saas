@@ -62,20 +62,28 @@ export function SpecialEventForm({ restaurantId, locationId }: SpecialEventFormP
     setIsSubmitting(true);
     try {
       const eventData = {
-        title: data.eventType,
-        description: [data.specialRequests, data.dietaryRequirements].filter(Boolean).join('\n'),
-        payload: {
-          event_time: data.eventTime,
-          guest_count: parseInt(data.guestCount.split('-')[0]) || 10,
-          contact_name: data.contact.name,
-          contact_email: data.contact.email,
-          contact_phone: data.contact.phone_number,
-        },
         restaurant_id: restaurantId,
         location_id: locationId,
         user_id: user?.id,
+        event_type: data.eventType,
         event_date: format(data.eventDate, "yyyy-MM-dd"),
+        event_time: data.eventTime,
+        guest_count: parseInt(data.guestCount.split('-')[0]) || 10,
+        contact_name: data.contact.name,
+        contact_email: data.contact.email,
+        contact_phone: data.contact.phone_number,
+        event_details: data.specialRequests,
+        dietary_requirements: data.dietaryRequirements,
+        special_services: {
+          privateSpace: false,
+          customMenu: false,
+          audioVisual: false,
+          decorations: false,
+          entertainment: false,
+        },
+        deposit_amount: 0,
         status: "pending" as const,
+        payment_status: "unpaid" as const,
       };
 
       const result = await specialEventApi.create(eventData);
