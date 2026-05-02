@@ -1,61 +1,63 @@
+# Project Review: Reservatoo SaaS
 
+A restaurant reservation platform on React 18 + Vite + Supabase. The feature surface is large (52 pages, 40+ component groups, 32 migrations, 60+ API modules) and broadly functional, but there are **blocking build errors**, **active security findings**, and significant **code-bloat/dead-code** that should be addressed.
 
-# Fix Security Issues + Rewrite Sign Up Page
+## Health snapshot
 
-## Security Findings to Fix
+- **Build:** Failing — 3 TypeScript errors (see Priority 1).
+- **Security:** 3 active findings from supabase_lov scanner (1 error, 2 warn) + 293 Supabase linter warnings (mostly mutable function search_path + public-callable SECURITY DEFINER funcs).
+- **Architecture:** Solid — RLS-first, separate `user_roles` table, `has_role`/`is_admin` SECURITY DEFINER, custom-types augmentation pattern. Auth flow recently rewritten and clean.
+- **Bloat:** 36 utils files (multiple overlapping perf/security/error modules), 42 one-off `scripts/*.cjs`, debug files at repo root (`debug_role.js`, `fix-data.cjs`, `system-diagnostics.cjs`, `test-app.cjs`, `test-forms.cjs`, `test-rpc.ts`, `supabase-cli.zip`).
 
-### 1. `combination_table_members` - unrestricted authenticated access (ERROR)
-Current policies allow any authenticated user full CRUD. Must scope to restaurant owners/staff via `table_combinations` join.
+---
 
-### 2. `waitlist` in Realtime publication (ERROR)
-Waitlist is still published to `supabase_realtime`, exposing phone numbers. Must drop it.
+## Priority 1 — Fix build errors (blocking)
 
-### 3. `regional_compliance_select` - broken NULL comparison (WARN)
-Policy `regional_compliance_select` compares `tenant_id` to `NULL::uuid` which always fails. Drop this dead policy.
+1. `src/pages/SignUp.tsx:57` — `acceptTerms: false` defaultValue conflicts with Zod `z.literal(true)`. Change default to `false as true` cast OR loosen schema to `z.boolean().refine(v => v, ...)`.
+2. `src/components/inventory/IngredientForm.tsx:85` — `reorder_threshold` not on `InventoryItem`. Schema/type mismatch — either rename to the real column (`min_stock` / `reorder_level` per the table) or add to custom-types augmentation.
+3. `src/components/events/SpecialEventForm.tsx:81` — `specialEventApi.create` payload missing `event_type`, `event_time`, `guest_count`, `contact_name` etc. as top-level fields. Flatten the payload to match the `SpecialEvent` type instead of nesting in `payload`.
 
-### 4. JWT claim-based admin checks (WARN)
-Multiple tables use `auth.jwt() ->> 'user_role' = 'admin'` instead of database-backed `is_admin()`. Affected tables: `api_usage_logs`, `system_settings`, `waitlist_audit`, `regional_audit_log`, `regional_plan_pricing`, `regional_compliance`, `regional_payment_methods`, `regional_plan_features`. Replace all JWT checks with `is_admin()`.
+## Priority 2 — Security findings (active)
 
-### 5. `can_manage_target_role_impl` (WARN) - IGNORE
-After review: function correctly uses `auth.uid()`, prevents self-escalation, enforces role hierarchy. No fix needed.
+1. **Realtime cross-user leak (ERROR)** — Realtime policy `allow_select_specific_public_topics` lets any authenticated user subscribe to `public:notifications:<other_uid>`. Replace with `topic = 'public:notifications:' || auth.uid()::text`.
+2. `**special_events.user_is_admin` column (WARN)** — Privilege-escalation footgun. Drop the column; derive admin from `user_roles` only.
+3. `**api_usage_logs_insert_admin` policy (WARN)** — Uses `auth.jwt() ->> 'role'` which is always `authenticated`/`anon`. Switch to `is_admin()`. Currently silently blocks all logging.
 
-## Sign Up Page Rewrite
+## Priority 3 — Supabase linter (293 warnings)
 
-Current `SignUp.tsx` is functional but basic. Rewrite with:
-- Split first name / last name fields (to match the `handle_new_user` trigger and profiles table)
-- Password strength indicator (already exists as `PasswordStrengthIndicator` component but is NOT used)
-- Terms of service checkbox
-- Improved validation (password confirmation field)
-- Better visual design with branding
+- Set `SET search_path = public` on every SECURITY DEFINER function missing it (lint 0011).
+- Revoke `EXECUTE … FROM anon, public` on SECURITY DEFINER funcs that aren't intentionally public (lint 0028).
+- Tighten public storage bucket SELECT policies so they don't allow listing (lint 0025).
+- Enable Leaked Password Protection in Supabase Auth dashboard (manual toggle).
 
-## Implementation
+## Priority 4 — Code cleanup / dead code
 
-### Step 1: Database Migration
-Single SQL migration to:
-- Drop 4 permissive `combination_table_members` policies, create restaurant-scoped ones
-- Drop `waitlist` from `supabase_realtime`
-- Drop broken `regional_compliance_select` policy
-- Replace JWT-based policies on 8 tables with `is_admin()` checks (drop `tenant_*` policies and `api_usage_logs` JWT policies, recreate with `is_admin()`)
+- `src/utils/` **overlap:** consolidate
+  - perf: `performance.ts` + `performance-monitoring.ts` + `performance-optimizer.ts` + `performance-tracker.ts` + `performance-utils.ts` + `production-monitoring.ts` + `production-optimizations.ts` → 1–2 files.
+  - security: `security-hardening.ts` + `security-middleware.ts` + `security-validation.ts` + `content-security-policy.ts` → 1 file.
+  - errors: `error-handling.ts` + `error-tracking.ts` + `error-monitoring.ts` (already an alias) + `enhanced-error-handler.ts` → 1 file.
+  - cache: `advanced-cache.ts` + `advanced-cache-manager.ts` → 1 file.
+- **Stray docs:** consolidate `ADMIN_TESTING_GUIDE.md`, `ADMIN_TESTING_PROCEDURES.md`, `ADMIN_WORKFLOW.md`, `SECURITY_IMPLEMENTATION.md`, `SEEDING.md` into `docs/`.
 
-### Step 2: Rewrite `src/pages/SignUp.tsx`
-- Add first name + last name fields
-- Add password confirmation field
-- Integrate `PasswordStrengthIndicator`
-- Add terms acceptance checkbox
-- Update schema validation with Zod
+## Priority 5 — Recommended polish
 
-### Step 3: Update `src/hooks/auth/useAuthActions.tsx`
-- Update signup function signature to accept `firstName` and `lastName` separately
-- Pass them as `first_name` and `last_name` in auth metadata
+- Remove `public/f` (looks accidental).
+- Tighten `BookingForm.tsx`/`Booking.tsx`/`EnhancedDashboard.tsx` (multiple "Enhanced/Advanced" duplicates of pages — `Restaurants.tsx` vs `EnhancedRestaurants.tsx`, `Favorites.tsx` vs `EnhancedFavorites.tsx`, `Header.tsx` vs `EnhancedHeader.tsx`). Pick one and delete the other to remove confusion.
+- `index.html` SEO/meta + JSON-LD audit (per earlier SEO findings).
 
-### Step 4: Update `src/contexts/AuthContext.tsx`
-- Update signup type signature
+---
 
-### Step 5: Delete resolved security findings
+## Suggested execution order
 
-## Files Changed
-- 1 SQL migration (security hardening)
-- `src/pages/SignUp.tsx` (rewrite)
-- `src/hooks/auth/useAuthActions.tsx` (signup signature)
-- `src/contexts/AuthContext.tsx` (type update)
+1. Fix the 3 build errors → preview is restored.
+2. Run a single migration that addresses the 3 supabase_lov findings + the search_path/EXECUTE hardening (one consolidated file).
+3. Refactor pass: consolidate utils & dedupe Enhanced/non-Enhanced page pairs (one PR per area).
 
+## Scope question
+
+This plan is wide. Tell me which priorities to take in this round:
+
+- **A.** Just P1 (unblock the build).
+- **B.** P1 + P2 (build + active security findings).
+- **C.** P1 + P2 + P3 (build + all DB security hardening).
+- **D.** Everything including cleanup/refactor (multi-step, larger diff).

@@ -26,8 +26,8 @@ const signUpSchema = z.object({
     .regex(/\d/, { message: 'Must contain a number' })
     .regex(/[^A-Za-z0-9]/, { message: 'Must contain a special character' }),
   confirmPassword: z.string(),
-  acceptTerms: z.literal(true, {
-    errorMap: () => ({ message: 'You must accept the terms of service' }),
+  acceptTerms: z.boolean().refine((v) => v === true, {
+    message: 'You must accept the terms of service',
   }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Passwords do not match',
