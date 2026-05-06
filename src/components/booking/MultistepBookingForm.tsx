@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { StripePaymentForm } from '../payment/StripePaymentForm';
 import { BookingState, GroupedCombination, AvailableTableResponse } from './MultistepBookingForm.types';
 import { combineDateTime } from '@/lib/utils';
+import { isApiError } from '@/api/utils';
 
 interface MultistepBookingFormProps {
   locationId: string;
@@ -333,6 +334,10 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       };
 
       const result = await reservationApi.create(reservationData);
+      
+      if (isApiError(result)) {
+        throw new Error(result.error);
+      }
       
       if (result && typeof result === 'object' && 'id' in result) {
         setReservationId(String(result.id));

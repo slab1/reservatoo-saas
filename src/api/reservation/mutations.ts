@@ -66,7 +66,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
     if (error) throw error;
 
     // Award loyalty points if reservation is completed
-    if (status === 'completed' && data && (data as any).user_id) {
+    if (reservation.status === 'completed' && data && (data as any).user_id) {
       await loyaltyApi.addPoints((data as any).user_id, 10, "Completed reservation");
     }
 
