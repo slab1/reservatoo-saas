@@ -243,31 +243,30 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   // Restore state from sessionStorage if it exists
   useEffect(() => {
     const savedState = sessionStorage.getItem(`booking_state_${restaurantId}`);
-    if (savedState) {
-      try {
-        const state: BookingState = JSON.parse(savedState);
-        setStep(state.step);
-        if (state.date) setDate(new Date(state.date));
-        setTime(state.time);
-        setGuests(state.guests);
-        setSpecialRequests(state.specialRequests);
-        setSelectedTable(state.selectedTable);
-        setSelectedCombinationId(state.selectedCombinationId);
-        
-        // After restoring, we might need to re-check availability if we were on step 3 or 4
-        if (state.step >= 3 && user) {
-          checkAvailability();
-        }
-        
-        // Only clear if user is logged in (meaning they finished the auth flow)
-        if (user) {
-          sessionStorage.removeItem(`booking_state_${restaurantId}`);
-        }
-      } catch (e) {
-        console.error("Error restoring booking state:", e);
+    if (!savedState) return;
+    
+    try {
+      const state: BookingState = JSON.parse(savedState);
+      setStep(state.step);
+      if (state.date) setDate(new Date(state.date));
+      setTime(state.time);
+      setGuests(state.guests);
+      setSpecialRequests(state.specialRequests);
+      setSelectedTable(state.selectedTable);
+      setSelectedCombinationId(state.selectedCombinationId);
+      
+      // Clear saved state immediately after restoring to prevent re-triggering
+      sessionStorage.removeItem(`booking_state_${restaurantId}`);
+      
+      // Re-check availability only if we were on a table selection step and user is logged in
+      if (state.step >= 3 && user) {
+        // Use setTimeout to avoid state update loops during render
+        setTimeout(() => checkAvailability(), 0);
       }
+    } catch (e) {
+      console.error("Error restoring booking state:", e);
     }
-  }, [restaurantId, user, checkAvailability]);
+  }, [restaurantId, user]);
 
   const handleSubmit = async () => {
     if (!user) {
