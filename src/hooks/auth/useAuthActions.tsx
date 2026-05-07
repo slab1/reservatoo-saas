@@ -4,18 +4,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { profileApi } from '@/api/profile';
 import { UserType, BaseUser } from './types';
+import { logger } from '@/utils/logger';
 
 export const useAuthActions = (user: UserType, setUser: (user: UserType) => void) => {
   const login = useCallback(async (email: string, password: string) => {
     try {
-      console.log('Attempting login for email:', email);
+      logger.log('Attempting login for email:', email);
       const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
-        console.error('Login error:', error);
+        logger.error('Login error:', error);
         
         if (error.message.includes('Invalid login credentials')) {
           throw new Error('Invalid email or password. Please check your credentials and try again.');
@@ -28,16 +29,16 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         }
       }
 
-      console.log('Login successful for user:', data.user?.id);
+      logger.log('Login successful for user:', data.user?.id);
     } catch (error) {
-      console.error('Login process error:', error);
+      logger.error('Login process error:', error);
       throw error;
     }
   }, []);
 
   const signup = useCallback(async (firstName: string, lastName: string, email: string, password: string) => {
     try {
-      console.log('Attempting signup for email:', email);
+      logger.log('Attempting signup for email:', email);
       const fullName = `${firstName} ${lastName}`.trim();
       const { error, data } = await supabase.auth.signUp({
         email,
@@ -53,7 +54,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       });
 
       if (error) {
-        console.error('Signup error:', error);
+        logger.error('Signup error:', error);
         
         if (error.message.includes('User already registered')) {
           throw new Error('An account with this email already exists. Please try logging in instead.');
@@ -66,49 +67,49 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         }
       }
       
-      console.log('Signup successful, awaiting email verification for user:', data.user?.id);
+      logger.log('Signup successful, awaiting email verification for user:', data.user?.id);
       
       if (data.user && !data.session) {
-        console.log('User created, verification email sent to:', email);
+        logger.log('User created, verification email sent to:', email);
       }
     } catch (error) {
-      console.error('Signup process error:', error);
+      logger.error('Signup process error:', error);
       throw error;
     }
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      console.log('Attempting logout for user:', user?.id);
+      logger.log('Attempting logout for user:', user?.id);
       const { error } = await supabase.auth.signOut();
       if (error) {
-        console.error('Logout error:', error);
+        logger.error('Logout error:', error);
         throw error;
       }
       
-      console.log('Logout successful');
+      logger.log('Logout successful');
       setUser(null);
       toast.success('Logged out successfully');
     } catch (error) {
-      console.error('Logout process error:', error);
+      logger.error('Logout process error:', error);
       toast.error('Error logging out. Please try again.');
     }
   }, [setUser, user?.id]);
 
   const resetPassword = useCallback(async (email: string) => {
     try {
-      console.log('Attempting password reset for email:', email);
+      logger.log('Attempting password reset for email:', email);
       // IMPORTANT: This URL must be added to your Supabase project's "URL Configuration" -> "Redirect URLs" list.
       const redirectUrl = `${window.location.origin}/reset-password`;
-      console.log('Using redirect URL for password reset:', redirectUrl);
-      console.log('Please ensure this URL is whitelisted in your Supabase project settings.');
+      logger.log('Using redirect URL for password reset:', redirectUrl);
+      logger.log('Please ensure this URL is whitelisted in your Supabase project settings.');
 
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl,
       });
       
       if (error) {
-        console.error('Password reset error:', error);
+        logger.error('Password reset error:', error);
         
         if (error.message.includes('For security purposes')) {
           throw new Error('For security purposes, password reset emails are rate limited. Please wait a few minutes before requesting another reset.');
@@ -119,23 +120,23 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         }
       }
       
-      console.log('Password reset email sent successfully to:', email);
+      logger.log('Password reset email sent successfully to:', email);
       toast.success('Password reset email sent. Please check your inbox.');
     } catch (error) {
-      console.error('Password reset process error:', error);
+      logger.error('Password reset process error:', error);
       toast.error('Error sending reset email. Please try again.');
     }
   }, []);
 
   const updatePassword = useCallback(async (password: string) => {
     try {
-      console.log('Attempting password update for user:', user?.id);
+      logger.log('Attempting password update for user:', user?.id);
       const { error } = await supabase.auth.updateUser({
         password,
       });
       
       if (error) {
-        console.error('Password update error:', error);
+        logger.error('Password update error:', error);
         
         if (error.message.includes('New password should be different')) {
           throw new Error('Your new password must be different from your current password.');
@@ -146,10 +147,10 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         }
       }
       
-      console.log('Password updated successfully for user:', user?.id);
+      logger.log('Password updated successfully for user:', user?.id);
       toast.success('Password updated successfully!');
     } catch (error: any) {
-      console.error('Password update process error:', error);
+      logger.error('Password update process error:', error);
       throw error;
     }
   }, [user?.id]);
@@ -160,7 +161,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         throw new Error('No user logged in');
       }
 
-      console.log('Attempting profile update for user:', user.id);
+      logger.log('Attempting profile update for user:', user.id);
 
       const fullName = profile.name || `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
 
@@ -176,7 +177,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       });
       
       if (authError) {
-        console.error('Auth metadata update error:', authError);
+        logger.error('Auth metadata update error:', authError);
         throw authError;
       }
 
@@ -198,10 +199,10 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         name: fullName,
       });
 
-      console.log('Profile updated successfully for user:', user.id);
+      logger.log('Profile updated successfully for user:', user.id);
       toast.success('Profile updated successfully!');
     } catch (error) {
-      console.error('Profile update process error:', error);
+      logger.error('Profile update process error:', error);
       toast.error('Error updating profile. Please try again.');
     }
   }, [user, setUser]);

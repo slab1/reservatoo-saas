@@ -14,6 +14,7 @@ import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
 import { initGA, logPageView } from "@/utils/analytics";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ThemeProvider } from "next-themes";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 // Critical pages - eagerly loaded for fast initial render
 import Index from "@/pages/Index";
@@ -152,26 +153,100 @@ function AppContent() {
             {/* Inventory Management */}
             <Route path="/inventory" element={<Inventory />} />
 
-            {/* Admin Routes */}
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/restaurant-owner" element={<RestaurantOwner />} />
-            <Route path="/database-setup" element={<DatabaseSetup />} />
-            <Route path="/seed-demo-data" element={<SeedDemoData />} />
+            {/* Admin Routes — superadmin/system_admin only */}
+            <Route path="/admin" element={
+              <ProtectedRoute requiredRole="superadmin"><Admin /></ProtectedRoute>
+            } />
+            <Route path="/database-setup" element={
+              <ProtectedRoute requiredRole="superadmin"><DatabaseSetup /></ProtectedRoute>
+            } />
+            <Route path="/seed-demo-data" element={
+              <ProtectedRoute requiredRole="superadmin"><SeedDemoData /></ProtectedRoute>
+            } />
+            <Route path="/production-ready" element={
+              <ProtectedRoute requiredRole="superadmin"><ProductionReady /></ProtectedRoute>
+            } />
+            <Route path="/developer" element={
+              <ProtectedRoute requiredRole="superadmin"><Developer /></ProtectedRoute>
+            } />
+            <Route path="/api-docs" element={
+              <ProtectedRoute requiredRole="superadmin"><ApiDocs /></ProtectedRoute>
+            } />
 
-            {/* Partnership Routes */}
-            <Route path="/partnership" element={<Partnership />} />
+            {/* Restaurant Owner Routes — owner+ */}
+            <Route path="/restaurant-owner" element={
+              <ProtectedRoute requiredRole="restaurant_owner"><RestaurantOwner /></ProtectedRoute>
+            } />
+            <Route path="/marketing-hub" element={
+              <ProtectedRoute requiredRole="restaurant_owner"><MarketingHub /></ProtectedRoute>
+            } />
+            <Route path="/payment-setup" element={
+              <ProtectedRoute requiredRole="restaurant_owner"><PaymentSetup /></ProtectedRoute>
+            } />
 
-            {/* Payment Routes */}
-            <Route path="/payment-setup" element={<PaymentSetup />} />
-            <Route path="/payment-success" element={<PaymentSuccess />} />
+            {/* Staff Routes — staff+ */}
+            <Route path="/staff" element={
+              <ProtectedRoute requiredRole="restaurant_staff"><StaffPage /></ProtectedRoute>
+            } />
+            <Route path="/staff/schedule" element={
+              <ProtectedRoute requiredRole="restaurant_staff"><StaffSchedule /></ProtectedRoute>
+            } />
+            <Route path="/staff-dashboard" element={
+              <ProtectedRoute requiredRole="restaurant_staff"><StaffDashboard /></ProtectedRoute>
+            } />
+            <Route path="/inventory" element={
+              <ProtectedRoute requiredRole="restaurant_staff"><Inventory /></ProtectedRoute>
+            } />
 
-            {/* Setup Routes */}
-            <Route path="/auth-setup" element={<AuthSetup />} />
-            <Route path="/production-ready" element={<ProductionReady />} />
-            <Route path="/restaurant-registration" element={<RestaurantRegistration />} />
-
-            {/* Enhanced Features */}
-            <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
+            {/* Authenticated User Routes */}
+            <Route path="/reservations" element={
+              <ProtectedRoute><Reservations /></ProtectedRoute>
+            } />
+            <Route path="/reservation/:id" element={
+              <ProtectedRoute><ReservationDetails /></ProtectedRoute>
+            } />
+            <Route path="/chef-bookings" element={
+              <ProtectedRoute><ChefBookings /></ProtectedRoute>
+            } />
+            <Route path="/chef-booking/:id" element={
+              <ProtectedRoute><ChefBookingDetails /></ProtectedRoute>
+            } />
+            <Route path="/chefs-warehouse" element={
+              <ProtectedRoute><ChefsWarehouse /></ProtectedRoute>
+            } />
+            <Route path="/profile" element={
+              <ProtectedRoute><Profile /></ProtectedRoute>
+            } />
+            <Route path="/profile/loyalty" element={
+              <ProtectedRoute><Loyalty /></ProtectedRoute>
+            } />
+            <Route path="/favorites" element={
+              <ProtectedRoute><EnhancedFavorites /></ProtectedRoute>
+            } />
+            <Route path="/booking/:restaurantId" element={
+              <ProtectedRoute><Booking /></ProtectedRoute>
+            } />
+            <Route path="/booking-confirmed" element={
+              <ProtectedRoute><BookingConfirmed /></ProtectedRoute>
+            } />
+            <Route path="/loyalty" element={
+              <ProtectedRoute><Loyalty /></ProtectedRoute>
+            } />
+            <Route path="/enhanced-dashboard" element={
+              <ProtectedRoute><EnhancedDashboard /></ProtectedRoute>
+            } />
+            <Route path="/restaurant-registration" element={
+              <ProtectedRoute><RestaurantRegistration /></ProtectedRoute>
+            } />
+            <Route path="/auth-setup" element={
+              <ProtectedRoute requiredRole="restaurant_owner"><AuthSetup /></ProtectedRoute>
+            } />
+            <Route path="/partnership" element={
+              <ProtectedRoute><Partnership /></ProtectedRoute>
+            } />
+            <Route path="/payment-success" element={
+              <ProtectedRoute><PaymentSuccess /></ProtectedRoute>
+            } />
 
             {/* Info Pages */}
             <Route path="/help" element={<Help />} />
@@ -179,8 +254,6 @@ function AppContent() {
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/features" element={<Features />} />
             <Route path="/case-studies" element={<CaseStudies />} />
-            <Route path="/developer" element={<Developer />} />
-            <Route path="/api-docs" element={<ApiDocs />} />
 
             {/* Legal Routes */}
             <Route path="/terms" element={<TermsOfService />} />

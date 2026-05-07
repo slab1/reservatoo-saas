@@ -2,12 +2,16 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Stripe } from "https://esm.sh/stripe@14.9.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
+
+if (!stripeSecretKey) {
+  throw new Error("STRIPE_SECRET_KEY is not configured");
+}
+
+const stripe = new Stripe(stripeSecretKey, {
   httpClient: Stripe.createFetchHttpClient(),
 });
-
-// Get the Stripe webhook signing secret from the environment
-const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
 
 // Initialize Supabase with the service role key to bypass RLS
 const supabaseAdmin = createClient(

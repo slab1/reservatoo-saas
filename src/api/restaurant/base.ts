@@ -5,7 +5,7 @@ import { errorTracker } from "@/utils/error-tracking";
 
 // Base restaurant operations
 export const restaurantBaseApi = {
-  getAll: async () => {
+  getAll: async (limit = 50, offset = 0) => {
     try {
       const { data, error } = await supabase
         .from("restaurants")
@@ -13,7 +13,8 @@ export const restaurantBaseApi = {
           *,
           locations:restaurant_locations!restaurant_locations_restaurant_id_fkey(*)
         `)
-        .order("name");
+        .order("name")
+        .range(offset, offset + limit - 1);
 
       if (error) {
         errorTracker.captureError(error, 'error', {

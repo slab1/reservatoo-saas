@@ -60,7 +60,15 @@ serve(async (req) => {
     let paymentDetails;
     
     if (provider === "stripe") {
-      const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+      const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+      if (!stripeSecretKey) {
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.VERIFICATION_FAILED.message, errorCode: ERROR_CODES.VERIFICATION_FAILED.code }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+        );
+      }
+      
+      const stripe = new Stripe(stripeSecretKey, {
         httpClient: Stripe.createFetchHttpClient(),
       });
       

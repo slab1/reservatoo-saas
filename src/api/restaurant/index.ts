@@ -3,14 +3,15 @@ import { handleApiError } from "../utils";
 import { Restaurant } from "../types";
 import { restaurantGalleryApi } from "./gallery";
 import { errorTracker } from "@/utils/error-tracking";
+import { logger } from "@/utils/logger";
 
 export const restaurantApi = {
-  getAll: async (): Promise<Restaurant[]> => {
+  getAll: async (limit = 50, offset = 0): Promise<Restaurant[]> => {
     try {
       // Test database connection first
       const isConnected = await testDatabaseConnection();
       if (!isConnected) {
-        console.warn('Database connection failed, returning empty results');
+        logger.warn('Database connection failed, returning empty results');
         return [];
       }
 
@@ -28,7 +29,8 @@ export const restaurantApi = {
             timezone,
             created_at
           )
-        `);
+        `)
+        .range(offset, offset + limit - 1);
 
       if (error) {
         errorTracker.captureError(error, 'error', {
@@ -49,7 +51,7 @@ export const restaurantApi = {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_all_restaurants_api_catch'
       });
-      console.warn('Failed to fetch restaurants:', error);
+      logger.warn('Failed to fetch restaurants:', error);
       // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
@@ -60,7 +62,7 @@ export const restaurantApi = {
       // Test database connection first
       const isConnected = await testDatabaseConnection();
       if (!isConnected) {
-        console.warn('Database connection failed, returning null');
+        logger.warn('Database connection failed, returning null');
         return null;
       }
 
@@ -77,12 +79,12 @@ export const restaurantApi = {
         .single();
 
       if (error) {
-        console.error('Supabase error fetching restaurant by ID:', error);
+        logger.error('Supabase error fetching restaurant by ID:', error);
         throw error;
       }
       return data as unknown as Restaurant;
     } catch (error) {
-      console.error('Caught error in getById:', error);
+      logger.error('Caught error in getById:', error);
       return null;
     }
   },
@@ -92,7 +94,7 @@ export const restaurantApi = {
       // Test database connection first
       const isConnected = await testDatabaseConnection();
       if (!isConnected) {
-        console.warn('Database connection failed, returning null');
+        logger.warn('Database connection failed, returning null');
         return null;
       }
 
@@ -109,12 +111,12 @@ export const restaurantApi = {
         .maybeSingle();
 
       if (error) {
-        console.error('Supabase error fetching restaurant by slug:', error);
+        logger.error('Supabase error fetching restaurant by slug:', error);
         throw error;
       }
       return data as unknown as Restaurant;
     } catch (error) {
-      console.error('Caught error in getBySlug:', error);
+      logger.error('Caught error in getBySlug:', error);
       return null;
     }
   },

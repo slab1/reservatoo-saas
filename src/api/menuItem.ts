@@ -58,10 +58,11 @@ export const menuItemApi = {
     return true;
   },
 
-  getAll: async (): Promise<MenuItem[]> => {
+  getAll: async (limit = 50, offset = 0): Promise<MenuItem[]> => {
     const { data, error } = await supabase
       .from("menu_items")
-      .select("*");
+      .select("*")
+      .range(offset, offset + limit - 1);
 
     if (error) {
       handleApiError(error, { showToast: false });

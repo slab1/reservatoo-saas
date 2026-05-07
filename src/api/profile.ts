@@ -132,14 +132,15 @@ export const profileApi = {
     }
   },
 
-  getAll: async (): Promise<Profile[]> => {
+  getAll: async (limit = 50, offset = 0): Promise<Profile[]> => {
     try {
       const { data, error } = await supabase
         .from("profiles")
         .select(
           "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
         )
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1);
 
       if (error) throw error;
 

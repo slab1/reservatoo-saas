@@ -231,23 +231,30 @@ export const optimizedRestaurantApi = {
             startCheckTime.setHours(startCheckTime.getHours() + 1, 0, 0, 0);
         }
 
-        // Check 6 slots (3 hours)
-        for (let i = 0; i < 6; i++) {
-            const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
-            
-            const date = format(timeToCheckDate, 'yyyy-MM-dd');
-            const time = format(timeToCheckDate, 'HH:mm:ss');
-            
-            const availableTables = await tableApi.getAvailableTables(locationId, date, time, partySize);
-            
-            if (availableTables.length > 0) {
-                const timeStr = format(timeToCheckDate, 'h:mm a');
-                availableTimes.push(timeStr);
-                if (!nextAvailableSlot) {
-                    nextAvailableSlot = timeStr;
-                }
+        // Check 6 slots (3 hours) in parallel
+        const timeSlots = Array.from({ length: 6 }, (_, i) => {
+          const timeToCheckDate = new Date(startCheckTime.getTime() + i * 30 * 60 * 1000);
+          return {
+            date: format(timeToCheckDate, 'yyyy-MM-dd'),
+            time: format(timeToCheckDate, 'HH:mm:ss'),
+            displayTime: format(timeToCheckDate, 'h:mm a'),
+            dateObj: timeToCheckDate,
+          };
+        });
+
+        const slotResults = await Promise.all(
+          timeSlots.map(slot => tableApi.getAvailableTables(locationId, slot.date, slot.time, partySize))
+        );
+
+        slotResults.forEach((availableTables, i) => {
+          if (availableTables.length > 0) {
+            const timeStr = timeSlots[i].displayTime;
+            availableTimes.push(timeStr);
+            if (!nextAvailableSlot) {
+              nextAvailableSlot = timeStr;
             }
-        }
+          }
+        });
 
         return { availableNow: false, nextAvailableSlot, availableTimes };
     } catch (error) {

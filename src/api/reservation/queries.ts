@@ -161,7 +161,7 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
   }
 };
 
-export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResponse> => {
+export const getAllReservations = async (limit = 50, offset = 0): Promise<Reservation[] | ApiErrorResponse> => {
   try {
     const { data, error } = await supabase
       .from("reservations")
@@ -191,7 +191,8 @@ export const getAllReservations = async (): Promise<Reservation[] | ApiErrorResp
         ),
         table:tables!fk_reservations_table (*)
       `)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
 
     if (error) throw error;
 

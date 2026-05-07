@@ -17,11 +17,12 @@ export interface Event {
 }
 
 export const eventsApi = {
-  async getAll(): Promise<Event[]> {
+  async getAll(limit = 50, offset = 0): Promise<Event[]> {
     try {
       const { data, error } = await supabase
         .from('events')
-        .select('*');
+        .select('*')
+        .range(offset, offset + limit - 1);
       if (error) throw error;
       return (data || []) as Event[];
     } catch (error) {

@@ -56,11 +56,12 @@ const mapToDb = (entry: Partial<WaitlistEntry>) => ({
 
 export const waitlistApi = {
   // Get all waitlist entries
-  getAll: async (): Promise<WaitlistEntry[]> => {
+  getAll: async (limit = 50, offset = 0): Promise<WaitlistEntry[]> => {
     try {
       const { data, error } = await supabase
         .from("waitlist")
-        .select("*");
+        .select("*")
+        .range(offset, offset + limit - 1);
 
       if (error) throw error;
       return (data || []).map(mapFromDb);

@@ -4,6 +4,7 @@ import { userRoleApi } from '@/api/userRole';
 import { UserType } from './types';
 import { UserRole, mapDbRoleToUserRole } from '@/api/types';
 import { User } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
@@ -24,7 +25,7 @@ export const useUserData = () => {
 
   const setupUserData = useCallback(async (authUser: User | null) => {
     if (!authUser) {
-      console.log('useUserData: No auth user, clearing data');
+      logger.log('useUserData: No auth user, clearing data');
       if (isMounted.current) {
         setUser(null);
         setIsUserDataLoading(false);
@@ -34,12 +35,12 @@ export const useUserData = () => {
 
     // Prevent redundant loading if we already have the correct user
     if (user && user.id === authUser.id && !isUserDataLoading) {
-      console.log('useUserData: User data already loaded for', authUser.id);
+      logger.log('useUserData: User data already loaded for', authUser.id);
       return;
     }
 
     try {
-      console.log('useUserData: Starting data setup for:', authUser.id);
+      logger.log('useUserData: Starting data setup for:', authUser.id);
       if (isMounted.current) {
         setIsUserDataLoading(true);
       }
@@ -52,8 +53,8 @@ export const useUserData = () => {
 
       if (!isMounted.current) return;
 
-      console.log('Profile result:', profileData);
-      console.log('Role result:', roleData);
+      logger.log('Profile result:', profileData);
+      logger.log('Role result:', roleData);
 
       // Extract profile data
       const profile = profileData.status === 'fulfilled' ? profileData.value : null;
@@ -70,24 +71,24 @@ export const useUserData = () => {
           // Some APIs return the whole object, some just the role string
           const roleValue = roleData.value as { role?: string; role_id?: string };
           rawRole = roleValue.role || roleValue.role_id || 'customer';
-          console.log('useUserData: Extracted role from object:', rawRole, roleData.value);
+          logger.log('useUserData: Extracted role from object:', rawRole, roleData.value);
         }
       } else if (roleData.status === 'rejected') {
         roleSource = 'api_rejected';
-        console.warn('useUserData: Role lookup failed, using default customer role:', roleData.reason);
+        logger.warn('useUserData: Role lookup failed, using default customer role:', roleData.reason);
       }
 
       // SECONDARY FALLBACK: Check profile.role if userRoleApi returned customer
       if ((rawRole === 'customer' || !rawRole) && profile?.role) {
-        console.log('useUserData: Using secondary fallback role from profile:', profile.role);
+        logger.log('useUserData: Using secondary fallback role from profile:', profile.role);
         rawRole = profile.role;
         roleSource = 'profile_fallback';
       }
 
       // Map to standardized role
       const userRole = mapDbRoleToUserRole(rawRole);
-      console.log(`useUserData: Role detection - Raw: "${rawRole}", Mapped: "${userRole}", Source: ${roleSource}`);
-      console.log('Mapped role:', rawRole, '->', userRole);
+      logger.log(`useUserData: Role detection - Raw: "${rawRole}", Mapped: "${userRole}", Source: ${roleSource}`);
+      logger.log('Mapped role:', rawRole, '->', userRole);
 
       // Build user object with safe fallbacks
       const userData: UserType = {
@@ -106,10 +107,10 @@ export const useUserData = () => {
         is_owner: userRole === 'superadmin' || userRole === 'system_admin' || userRole === 'restaurant_owner'
       };
 
-      console.log('Setting user data:', userData);
+      logger.log('Setting user data:', userData);
       setUser(userData);
     } catch (error) {
-      console.error('Error fetching user data:', error);
+      logger.error('Error fetching user data:', error);
       if (!isMounted.current) return;
 
       // Fallback to basic user data to prevent auth failure

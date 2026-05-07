@@ -8,17 +8,22 @@ import { testDatabaseConnection as robustTestConnection } from '@/utils/db-conne
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-// Create a fallback client for development when env vars are missing
-const supabaseUrl = env.supabaseUrl || 'https://reewcfpjlnufktvahtii.supabase.co';
-const supabaseAnonKey = env.supabaseAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY';
+// Use environment variables from env.ts
+const supabaseUrl = env.supabaseUrl;
+const supabaseAnonKey = env.supabaseAnonKey;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error(
+    'Missing required Supabase environment variables. ' +
+    'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.'
+  );
+}
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
 
 // Helper function to check if Supabase is properly configured
 export const isSupabaseConfigured = (): boolean => {
-  return !!(env.supabaseUrl && env.supabaseAnonKey && 
-           !env.supabaseUrl.includes('placeholder') && 
-           !env.supabaseAnonKey.includes('placeholder'));
+  return !!(env.supabaseUrl && env.supabaseAnonKey);
 };
 
 // Helper function to test database connection (re-exporting robust version)

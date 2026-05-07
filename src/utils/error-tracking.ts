@@ -1,5 +1,6 @@
 // Centralized error tracking utility
 import { toast } from 'sonner';
+import { logger } from './logger';
 
 export interface ErrorContext {
   userId?: string;
@@ -7,6 +8,49 @@ export interface ErrorContext {
   timestamp?: string;
   showToast?: boolean;
   [key: string]: any;
+}
+
+// Sensitive fields that should be redacted from error context
+const SENSITIVE_FIELDS = ['email', 'phone', 'phone_number', 'address', 'password', 'token', 'apiKey', 'secret', 'creditCard', 'ssn'];
+
+/**
+ * Sanitize error context by redacting sensitive fields.
+ */
+function sanitizeContext(context?: ErrorContext): ErrorContext | undefined {
+  if (!context) return undefined;
+  
+  const sanitized: ErrorContext = {};
+  for (const [key, value] of Object.entries(context)) {
+    if (SENSITIVE_FIELDS.some(field => key.toLowerCase().includes(field.toLowerCase()))) {
+      sanitized[key] = '[REDACTED]';
+    } else if (typeof value === 'object' && value !== null) {
+      // Recursively sanitize nested objects
+      sanitized[key] = sanitizeObject(value);
+    } else {
+      sanitized[key] = value;
+    }
+  }
+  return sanitized;
+}
+
+function sanitizeObject(obj: unknown): unknown {
+  if (Array.isArray(obj)) {
+    return obj.map(item => sanitizeObject(item));
+  }
+  if (typeof obj !== 'object' || obj === null) {
+    return obj;
+  }
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (SENSITIVE_FIELDS.some(field => key.toLowerCase().includes(field.toLowerCase()))) {
+      result[key] = '[REDACTED]';
+    } else if (typeof value === 'object' && value !== null) {
+      result[key] = sanitizeObject(value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
 }
 
 class ErrorTracker {
@@ -33,12 +77,12 @@ class ErrorTracker {
       this.errors.shift();
     }
 
-    // Log to console in development
+    // Log to console in development (with sanitized context)
     if (import.meta.env.DEV) {
-      console.error('[Error Tracked]', {
+      logger.error('[Error Tracked]', {
         message: err.message,
         stack: err.stack,
-        context,
+        context: sanitizeContext(context),
         timestamp: new Date().toISOString()
       });
     }
@@ -56,7 +100,8 @@ class ErrorTracker {
 
   private sendToExternalService(error: Error, context?: ErrorContext): void {
     // Placeholder for external error tracking integration
-    console.log('Error logged to external service:', error.message);
+    // In production, errors are sent without PII thanks to sanitizeContext
+    logger.log('Error logged to external service:', error.message);
   }
 
   getErrorStats() {

@@ -36,12 +36,13 @@ export const getUserRoleById = async (userId: string): Promise<UserRole | ApiErr
   }
 };
 
-export const getAllUserRoles = async (): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
+export const getAllUserRoles = async (limit = 50, offset = 0): Promise<UserWithRoleProfile[] | ApiErrorResponse> => {
   try {
     // Get profiles data first - this is our primary list of users
     const { data: profilesData, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email, created_at, is_active, last_login");
+      .select("id, first_name, last_name, email, created_at, is_active, last_login")
+      .range(offset, offset + limit - 1);
 
     if (profilesError) {
       throw profilesError;

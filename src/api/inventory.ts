@@ -246,30 +246,58 @@ export const inventoryApi = {
       });
 
       for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
-        const { data: currentStock, error: stockFetchError } = await supabase
-          .from('stock_levels')
-          .select('current_quantity, restaurant_id')
-          .eq('ingredient_id', ingredientId)
-          .single();
+        // Batch: fetch all stock levels, then batch update + insert
+      }
 
-        if (stockFetchError) continue;
+      // Batch fetch all stock levels in single query
+      const ingredientIds = Object.keys(ingredientConsumption);
+      const { data: stockLevels, error: stockError } = await supabase
+        .from('stock_levels')
+        .select('ingredient_id, current_quantity, restaurant_id')
+        .in('ingredient_id', ingredientIds);
 
-        const newQuantity = Math.max(0, (currentStock.current_quantity || 0) - amount);
+      if (stockError) throw stockError;
+      if (!stockLevels) return true;
 
-        const { error: updateError } = await supabase
-          .from('stock_levels')
-          .update({ current_quantity: newQuantity })
-          .eq('ingredient_id', ingredientId);
+      // Build stock level lookup
+      const stockMap = new Map<string, { current_quantity: number; restaurant_id: string }>();
+      stockLevels.forEach(s => stockMap.set(s.ingredient_id, { current_quantity: s.current_quantity, restaurant_id: s.restaurant_id }));
 
-        if (!updateError) {
-          await supabase.from('stock_transactions').insert([{
-            ingredient_id: ingredientId,
-            restaurant_id: currentStock.restaurant_id,
-            transaction_type: 'usage',
-            quantity_change: -amount,
-            notes: `Auto-depleted from reservation ${reservationId}`
-          }]);
-        }
+      // Prepare batch updates
+      const stockUpdates = stockLevels.map((stock: any) => {
+        const amount = ingredientConsumption[stock.ingredient_id] || 0;
+        return {
+          ingredient_id: stock.ingredient_id,
+          current_quantity: Math.max(0, (stock.current_quantity || 0) - amount),
+        };
+      });
+
+      // Prepare batch transactions
+      const transactions = stockLevels.map((stock: any) => {
+        const amount = ingredientConsumption[stock.ingredient_id] || 0;
+        return {
+          ingredient_id: stock.ingredient_id,
+          restaurant_id: stock.restaurant_id,
+          transaction_type: 'usage',
+          quantity_change: -amount,
+          notes: `Auto-depleted from reservation ${reservationId}`
+        };
+      });
+
+      // Batch update stock levels using upsert
+      const { error: updateError } = await supabase
+        .from('stock_levels')
+        .upsert(stockUpdates, { onConflict: 'ingredient_id' });
+
+      if (updateError) throw updateError;
+
+      // Batch insert transactions
+      if (transactions.length > 0) {
+        const { error: transactionError } = await supabase
+          .from('stock_transactions')
+          .insert(transactions);
+
+        if (transactionError) throw transactionError;
       }
 
       return true;
@@ -299,31 +327,55 @@ export const inventoryApi = {
         });
       });
 
-      for (const [ingredientId, amount] of Object.entries(ingredientConsumption)) {
-        const { data: currentStock, error: stockFetchError } = await supabase
-          .from('stock_levels')
-          .select('current_quantity, restaurant_id')
-          .eq('ingredient_id', ingredientId)
-          .single();
+      // Batch fetch all stock levels in single query
+      const ingredientIds = Object.keys(ingredientConsumption);
+      const { data: stockLevels, error: stockError } = await supabase
+        .from('stock_levels')
+        .select('ingredient_id, current_quantity, restaurant_id')
+        .in('ingredient_id', ingredientIds);
 
-        if (stockFetchError) continue;
+      if (stockError) throw stockError;
+      if (!stockLevels) return true;
 
-        const newQuantity = Math.max(0, (currentStock.current_quantity || 0) - amount);
+      // Build stock level lookup
+      const stockMap = new Map<string, { current_quantity: number; restaurant_id: string }>();
+      stockLevels.forEach(s => stockMap.set(s.ingredient_id, { current_quantity: s.current_quantity, restaurant_id: s.restaurant_id }));
 
-        const { error: updateError } = await supabase
-          .from('stock_levels')
-          .update({ current_quantity: newQuantity })
-          .eq('ingredient_id', ingredientId);
+      // Prepare batch updates
+      const stockUpdates = stockLevels.map((stock: any) => {
+        const amount = ingredientConsumption[stock.ingredient_id] || 0;
+        return {
+          ingredient_id: stock.ingredient_id,
+          current_quantity: Math.max(0, (stock.current_quantity || 0) - amount),
+        };
+      });
 
-        if (!updateError) {
-          await supabase.from('stock_transactions').insert([{
-            ingredient_id: ingredientId,
-            restaurant_id: currentStock.restaurant_id,
-            transaction_type: 'usage',
-            quantity_change: -amount,
-            notes: `Auto-depleted from special event ${eventId}`
-          }]);
-        }
+      // Prepare batch transactions
+      const transactions = stockLevels.map((stock: any) => {
+        const amount = ingredientConsumption[stock.ingredient_id] || 0;
+        return {
+          ingredient_id: stock.ingredient_id,
+          restaurant_id: stock.restaurant_id,
+          transaction_type: 'usage',
+          quantity_change: -amount,
+          notes: `Auto-depleted from special event ${eventId}`
+        };
+      });
+
+      // Batch update stock levels using upsert
+      const { error: updateError } = await supabase
+        .from('stock_levels')
+        .upsert(stockUpdates, { onConflict: 'ingredient_id' });
+
+      if (updateError) throw updateError;
+
+      // Batch insert transactions
+      if (transactions.length > 0) {
+        const { error: transactionError } = await supabase
+          .from('stock_transactions')
+          .insert(transactions);
+
+        if (transactionError) throw transactionError;
       }
 
       return true;

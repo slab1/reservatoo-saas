@@ -8,12 +8,13 @@ import { errorTracker } from '@/utils/error-tracking';
 export type Table = TableType;
 
 export const tableApi = {
-  getAll: async (): Promise<Table[]> => {
+  getAll: async (limit = 50, offset = 0): Promise<Table[]> => {
     try {
       // tables table doesn't have restaurant_location_id relation
       const { data, error } = await supabase
         .from('tables')
-        .select('*');
+        .select('*')
+        .range(offset, offset + limit - 1);
 
       if (error) throw error;
       return (data || []) as unknown as Table[];

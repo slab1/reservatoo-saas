@@ -3,11 +3,12 @@ import { handleApiError } from "./utils";
 import { MenuCategory } from "./types";
 
 export const menuCategoryApi = {
-  getAll: async () => {
+  getAll: async (limit = 50, offset = 0) => {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .select("*, items:menu_items!fk_menu_items_category(*)");
+        .select("*, items:menu_items!fk_menu_items_category(*)")
+        .range(offset, offset + limit - 1);
       
       if (error) throw error;
       
