@@ -71,11 +71,7 @@ export default function SignUp() {
       toast.success('Account created successfully! Please check your email to verify your account.');
     } catch (err: unknown) {
       const errorMessage = (err as Error).message || 'An error occurred during sign up. Please try again.';
-      if (errorMessage.includes('User already registered')) {
-        setError('An account with this email already exists. Please try logging in instead.');
-      } else {
-        setError(errorMessage);
-      }
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }

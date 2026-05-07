@@ -20,7 +20,7 @@ export const useUserData = () => {
     return () => {
       isMounted.current = false;
     };
-  }, [isUserDataLoading, user]);
+  }, []);
 
   const setupUserData = useCallback(async (authUser: User | null) => {
     if (!authUser) {
