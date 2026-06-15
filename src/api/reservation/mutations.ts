@@ -161,7 +161,7 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
     
     errorTracker.captureError(error as Error, 'error', {
       context: 'create_reservation_mutations',
-      reservation
+      reservationInput: reservation,
     });
     return handleApiError(error);
   }
