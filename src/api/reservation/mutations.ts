@@ -224,8 +224,8 @@ export const cancelReservation = async (id: string): Promise<Reservation | ApiEr
     }
     
     errorTracker.captureError(error as Error, 'error', {
-      context: 'create_reservation_mutations',
-      reservation
+      context: 'cancel_reservation',
+      id
     });
     return handleApiError(error);
   }
@@ -252,8 +252,8 @@ export const deleteReservation = async (id: string): Promise<boolean | ApiErrorR
     }
     
     errorTracker.captureError(error as Error, 'error', {
-      context: 'create_reservation_mutations',
-      reservation
+      context: 'delete_reservation',
+      id
     });
     return handleApiError(error);
   }

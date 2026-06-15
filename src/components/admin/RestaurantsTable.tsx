@@ -56,7 +56,7 @@ export function RestaurantsTable() {
     refetch 
   } = useQuery({
     queryKey: ["restaurants"],
-    queryFn: restaurantApi.getAll
+    queryFn: () => restaurantApi.getAll()
   });
 
   const canDeleteRestaurant = user?.role === 'superadmin';
