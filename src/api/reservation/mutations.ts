@@ -87,7 +87,7 @@ export const createReservation = async (reservation: ReservationInput): Promise<
     
     errorTracker.captureError(error as Error, 'error', {
       context: 'create_reservation_mutations',
-      reservation
+      reservation: reservation as unknown
     });
     return handleApiError(error);
   }
