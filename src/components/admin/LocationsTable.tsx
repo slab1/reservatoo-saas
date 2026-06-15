@@ -28,7 +28,7 @@ export function LocationsTable() {
     isLoading: isLoadingRestaurants 
   } = useQuery({
     queryKey: ["restaurants"],
-    queryFn: restaurantApi.getAll
+    queryFn: () => restaurantApi.getAll()
   });
 
   const { 
