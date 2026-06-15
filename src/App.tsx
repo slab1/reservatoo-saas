@@ -20,7 +20,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Index from "@/pages/Index";
 import Login from "@/pages/Login";
 import SignUp from "@/pages/SignUp";
-import Restaurants from "@/pages/EnhancedRestaurants";
+import Restaurants from "@/pages/Restaurants";
 import RestaurantDetails from "@/pages/RestaurantDetails";
 
 // Lazy-loaded pages
@@ -40,7 +40,7 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 const DatabaseSetup = lazy(() => import("@/pages/DatabaseSetup"));
 const FeaturedRestaurants = lazy(() => import("@/pages/FeaturedRestaurants"));
 const NearbyRestaurants = lazy(() => import("@/pages/NearbyRestaurants"));
-const EnhancedFavorites = lazy(() => import("@/pages/EnhancedFavorites"));
+const Favorites = lazy(() => import("@/pages/Favorites"));
 const RestaurantComparison = lazy(() => import("@/pages/RestaurantComparison"));
 const Help = lazy(() => import("@/pages/Help"));
 const Partner = lazy(() => import("@/pages/Partner"));
@@ -125,7 +125,7 @@ function AppContent() {
             <Route path="/loyalty" element={<Loyalty />} />
             <Route path="/profile/loyalty" element={<Loyalty />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/favorites" element={<EnhancedFavorites />} />
+            <Route path="/favorites" element={<Favorites />} />
 
             {/* Restaurant Routes */}
             <Route path="/restaurants" element={<Restaurants />} />
@@ -221,7 +221,7 @@ function AppContent() {
               <ProtectedRoute><Loyalty /></ProtectedRoute>
             } />
             <Route path="/favorites" element={
-              <ProtectedRoute><EnhancedFavorites /></ProtectedRoute>
+              <ProtectedRoute><Favorites /></ProtectedRoute>
             } />
             <Route path="/booking/:restaurantId" element={
               <ProtectedRoute><Booking /></ProtectedRoute>

@@ -16,7 +16,7 @@ import { useAuth } from '@/hooks/use-auth';
 type ViewMode = 'grid' | 'list';
 type SortBy = 'date_added' | 'rating' | 'distance' | 'name' | 'cuisine';
 
-export default function EnhancedFavorites() {
+export default function Favorites() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [favorites, setFavorites] = useState<Favorite[]>([]);
