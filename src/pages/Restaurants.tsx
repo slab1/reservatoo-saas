@@ -12,7 +12,7 @@ import { RestaurantCard } from '@/components/RestaurantCard';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 
-export default function EnhancedRestaurants() {
+export default function Restaurants() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
