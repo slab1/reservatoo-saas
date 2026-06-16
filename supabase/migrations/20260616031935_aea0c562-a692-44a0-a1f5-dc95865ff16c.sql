@@ -1,0 +1,2 @@
+GRANT EXECUTE ON FUNCTION public.get_available_tables(uuid, integer, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_available_tables(uuid, date, time without time zone, integer) TO anon, authenticated;
