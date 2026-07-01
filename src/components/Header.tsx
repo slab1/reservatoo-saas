@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { UserNav } from "./UserNav";
 import { useAuth } from "@/hooks/use-auth";
-import { RestaurantSearch } from "./RestaurantSearch";
+import { GlobalSearch } from "./search/GlobalSearch";
 import { ThemeToggle } from "./ThemeToggle";
 import { ReactNode } from "react";
 
@@ -15,11 +15,6 @@ interface HeaderProps {
 export function Header({ notificationCenter }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isLoading } = useAuth();
-  const navigate = useNavigate();
-
-  const handleSearch = (query: string) => {
-    navigate(`/restaurants?search=${encodeURIComponent(query)}`);
-  };
 
   return (
     <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
@@ -53,7 +48,7 @@ export function Header({ notificationCenter }: HeaderProps) {
 
           {/* Search Bar */}
           <div className="hidden lg:flex flex-1 max-w-md mx-6">
-            <RestaurantSearch onSearch={handleSearch} />
+            <GlobalSearch />
           </div>
 
           {/* Right Side - Theme, Notifications and User */}
@@ -95,7 +90,7 @@ export function Header({ notificationCenter }: HeaderProps) {
         {isMenuOpen && (
           <div className="md:hidden py-4 space-y-2">
             <div className="lg:hidden mb-4">
-              <RestaurantSearch onSearch={handleSearch} />
+              <GlobalSearch />
             </div>
             
             <Link
