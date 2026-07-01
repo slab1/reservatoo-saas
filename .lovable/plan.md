@@ -1,68 +1,86 @@
-## P4–P5 Cleanup & Refactor (revised)
+Goal
 
-Goal: reduce dead code and duplication without touching DB, RLS, or the `scripts/` directory (kept for learning reference).
+Take Reservatoo from its current state to a polished, production-ready final-year project you can demo, submit, and launch publicly.
 
-### 1. Root-level debris (delete)
-- `debug_role.js`
-- `apply-rls-fix.cjs`
-- `fix-data.cjs`
-- `system-diagnostics.cjs`
-- `test-app.cjs`, `test-forms.cjs`, `test-rpc.ts`
-- `supabase-cli.zip`, `supabase-cli.ps1`
-- `.temp/profile`
+## Current State (Quick Audit)
 
-Keep `scripts/` untouched (educational).
+- **Working**: Auth, restaurant browse/search, reservations, RLS security hardened, Stripe payments wired, admin/staff/owner dashboards, PWA basics.
+- **Weak spots**: Search UX is basic (single input + filters, no ranking/typo tolerance/recent searches), 259 Supabase linter warnings, tests broken, leaked-password protection off, some duplicate/unused utils, no landing SEO polish, no analytics, no error monitoring in production, README/docs thin for a graduation submission.
 
-### 2. Resolve "Enhanced*" duplicates
-Replace dead originals with their Enhanced versions, then update imports:
-- `src/pages/EnhancedRestaurants.tsx` → `src/pages/Restaurants.tsx`
-- `src/pages/EnhancedFavorites.tsx` → `src/pages/Favorites.tsx`
-- `src/pages/EnhancedDashboard.tsx` → kept as-is only if routed; otherwise remove
-- `src/components/EnhancedHeader.tsx` → fold into `src/components/Header.tsx` if Header is unused
+---
 
-Update references in `src/App.tsx` and `src/components/restaurants/RestaurantsPageLayout.tsx`.
+## Plan — 6 Phases
 
-### 3. Consolidate overlapping utilities
-Merge into three canonical modules; re-export old names as thin shims for one release, then remove shims.
+### Phase 1 — Fix & Polish Search (your main ask)
 
-```text
-performance-monitoring.ts ┐
-performance-optimizer.ts  │
-performance-tracker.ts    ├─►  src/utils/performance.ts
-performance-utils.ts      │
-use-performance.ts (hook stays)
-production-monitoring.ts  ┘
+Rebuild the restaurant search into something demo-worthy.
 
-advanced-cache.ts          ┐
-advanced-cache-manager.ts  ├─►  src/utils/cache.ts
-database-optimizer.ts (cache parts) ┘
+- **Global search bar** in header (⌘K / Ctrl+K command palette using shadcn `Command`).
+- **Full-text search** on restaurants: add a Postgres `tsvector` column + GIN index + trigger; RPC `search_restaurants_v2(query, filters)` returning ranked results.
+- **Typo tolerance** via `pg_trgm` similarity fallback when no FTS hits.
+- **Filter chips**: cuisine, price, city, rating, "open now", features — synced to URL.
+- **Sort**: relevance / rating / distance (uses existing PostGIS) / price.
+- **Recent + popular searches** stored in `localStorage` and shown in empty state.
+- **Debounced live results** with skeleton loaders; empty & error states.
+- **Highlight** matched terms in results.
 
-error-monitoring.ts ┐
-error-tracking.ts   ├─►  src/utils/monitoring.ts
-enhanced-error-handler.ts (merge with error-handling.ts)
-system-diagnostics.ts ┘
+### Phase 2 — Production Hardening
 
-security-hardening.ts  ┐
-security-middleware.ts ├─►  src/utils/security.ts
-security-validation.ts ┘
-```
+- Resolve remaining **Supabase linter warnings** (search_path on functions, unused indexes, tighten remaining broad policies).
+- Turn on **Leaked Password Protection** (dashboard toggle — I'll remind you).
+- Add **rate limiting** on auth + booking edge functions.
+- Add **global error boundary** + user-friendly fallback page (already partly there — finish it).
+- **Env validation** at boot (`src/config/env.ts`) — fail fast if required keys missing.
+- Wire **error monitoring** (Sentry free tier) + **web-vitals** logging.
 
-### 4. Docs consolidation
-Move into `docs/`:
-- `ADMIN_TESTING_GUIDE.md`, `ADMIN_TESTING_PROCEDURES.md`, `ADMIN_WORKFLOW.md` → `docs/admin/`
-- `SECURITY_IMPLEMENTATION.md` → `docs/security.md`
-- `SEEDING.md` → `docs/seeding.md`
+### Phase 3 — Quality: Tests & CI
 
-Keep `README.md` and `CHANGELOG.md` at root.
+- Fix vitest config (currently Jest-style leftovers) and get the existing tests green.
+- Add smoke E2E with Playwright: signup → search → book → confirm.
+- Add a GitHub Actions workflow: typecheck + lint + test on PR.
 
-### 5. Out of scope
-- No changes to `scripts/`
-- No DB schema, RLS, or migration changes
-- No edge function changes
-- No business logic changes
+### Phase 4 — UX & Design Polish
 
-### Verification
-- `tsc --noEmit` clean
-- Smoke routes: `/`, `/restaurants`, `/favorites`, `/admin`, `/staff`
-- `rg "Enhanced(Restaurants|Favorites|Dashboard|Header)"` returns no stale imports
-- `rg "performance-(monitoring|optimizer|tracker|utils)"` returns only shim files (then zero after shim removal)
+- Consistent empty states, loading skeletons, and toast messages across pages.
+- Fix responsive issues on Restaurants, Booking, and Admin pages at mobile widths.
+- Accessibility pass: focus rings, aria-labels, color contrast on badges.
+- Home page hero: stronger headline, real featured restaurants, testimonials section.
+
+### Phase 5 — SEO & Metadata (needed before publish)
+
+- Real `<title>` and meta description per route (react-helmet-async).
+- Open Graph + Twitter card tags with a branded OG image.
+- `sitemap.xml` + `robots.txt` generated at build.
+- JSON-LD `Restaurant` schema on restaurant detail pages.
+- Proper favicon set + `manifest.json` icons.
+
+### Phase 6 — Submission & Go-Live
+
+- **README rewrite**: project overview, architecture diagram, tech stack, features list, screenshots, setup instructions, security notes — the version an examiner reads.
+- **Docs**: keep `docs/` clean (architecture.md, security.md, api.md, deployment.md).
+- Seed demo data (already have `seed-demo-data` function) so reviewers see a populated app.
+- Create a **demo admin account** with a documented password for examiner.
+- Final security scan → publish to `reservatoo-saas.lovable.app` → optionally connect a custom domain.
+
+---
+
+## Deliverables per Phase
+
+1. New search RPC + migration + revamped `RestaurantSearch.tsx` + command palette.
+2. Migration closing linter warnings + Sentry + rate limiter edge function.
+3. Working `bun test` + Playwright smoke + CI workflow file.
+4. Polished pages (Home, Restaurants, Booking, Profile, Admin).
+5. SEO helpers + OG image + sitemap script.
+6. New README + demo data seeded + published live URL.
+
+---
+
+## Question Before I Start
+
+This is 6 phases of work — too big for one turn. **Which order do you want?** I recommend:
+
+- **Option A (recommended)**: Do Phase 1 (search) now — it's the biggest visible win and matches your explicit ask. Then tackle 2–6 one at a time.
+- **Option B**: Do Phases 1 + 5 + 6 first (search + SEO + publish) so you have something live to show ASAP, then harden.
+- **Option C**: You pick a custom order.
+
+Reply with A, B, or C (and any tweaks) and I'll start.
