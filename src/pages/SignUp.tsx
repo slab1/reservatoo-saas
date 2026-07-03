@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import { SEO } from '@/components/seo/SEO';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
 
 const signUpSchema = z.object({
@@ -130,6 +131,12 @@ export default function SignUp() {
 
   return (
     <div className="container max-w-md mx-auto py-10 px-4">
+      <SEO
+        title="Create your Reservatoo account"
+        description="Sign up for Reservatoo to book restaurants instantly, save favorites, and get personalized recommendations."
+        canonical="/signup"
+        noindex
+      />
       <Card>
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold">Create an account</CardTitle>
