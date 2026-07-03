@@ -1,9 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
+import { SEO } from "@/components/seo/SEO";
 
 export default function Pricing() {
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO
+        title="Pricing — Reservatoo"
+        description="Transparent pricing plans for restaurants of every size. Start free, upgrade when you're ready."
+        canonical="/pricing"
+      />
       <main className="flex-1">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
           <div className="container mx-auto px-4">
