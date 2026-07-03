@@ -11,6 +11,7 @@ import { AdvancedSearch } from '@/components/restaurants/AdvancedSearch';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import { SEO } from '@/components/seo/SEO';
 
 export default function Restaurants() {
   const navigate = useNavigate();
