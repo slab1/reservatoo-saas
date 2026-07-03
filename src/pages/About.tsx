@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Users, Award, MapPin, Calendar } from "lucide-react";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { SEO } from "@/components/seo/SEO";
 
 export default function About() {
   const stats = [
@@ -36,6 +37,11 @@ export default function About() {
 
   return (
     <div className="min-h-screen">
+      <SEO
+        title="About Reservatoo"
+        description="Learn about Reservatoo's mission to help diners discover restaurants and help restaurants grow with modern reservation tools."
+        canonical="/about"
+      />
       {/* Hero Section */}
       <section className="bg-gradient-to-r from-primary/10 to-secondary/10 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">
