@@ -8,12 +8,29 @@ import { Hero } from '@/components/Hero';
 import { PersonalizedRecommendations } from '@/components/recommendations/PersonalizedRecommendations';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { Link } from 'react-router-dom';
+import { SEO } from '@/components/seo/SEO';
 
 export default function Index() {
   const { user } = useAuth();
   
   return (
     <ErrorBoundary>
+      <SEO
+        title="Reservatoo — Book restaurants & manage reservations"
+        description="Discover local restaurants, book tables instantly, and manage reservations. Real-time availability, favorites, and personalized recommendations."
+        canonical="/"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Reservatoo",
+          url: "https://reservatoo-saas.lovable.app/",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://reservatoo-saas.lovable.app/restaurants?search={query}",
+            "query-input": "required name=query",
+          },
+        }}
+      />
       <div className="flex flex-col min-h-screen">
         {/* Hero Section */}
         <Hero />

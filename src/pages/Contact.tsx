@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Phone, Mail, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { SEO } from "@/components/seo/SEO";
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -50,6 +51,11 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen">
+      <SEO
+        title="Contact Reservatoo"
+        description="Get in touch with the Reservatoo team for support, partnerships, or press inquiries."
+        canonical="/contact"
+      />
       {/* Hero Section */}
       <section className="bg-gradient-to-r from-primary/10 to-secondary/10 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">

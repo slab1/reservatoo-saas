@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /developer
+Disallow: /auth-setup
+Disallow: /database-setup
+
+Sitemap: https://reservatoo-saas.lovable.app/sitemap.xml
