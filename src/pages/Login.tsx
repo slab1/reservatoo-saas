@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { errorTracker } from '@/utils/error-tracking';
+import { SEO } from '@/components/seo/SEO';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
@@ -81,6 +82,12 @@ export default function Login() {
 
   return (
     <div className="container max-w-md mx-auto py-10 px-4">
+      <SEO
+        title="Log in — Reservatoo"
+        description="Log in to Reservatoo to manage your reservations, favorites, and restaurant bookings."
+        canonical="/login"
+        noindex
+      />
       <Card>
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold">Log in</CardTitle>
