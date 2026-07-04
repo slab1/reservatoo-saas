@@ -3,7 +3,6 @@ import { ReactNode, useEffect } from 'react';
 import { useAuthSession } from '../hooks/auth/useAuthSession';
 import { useUserData } from '../hooks/auth/useUserData';
 import { useAuthActions } from '../hooks/auth/useAuthActions';
-import { AuthLoadingSpinner } from '@/components/auth/AuthLoadingSpinner';
 import { AuthContext } from '../contexts/AuthContext';
 
 // Auth provider component
@@ -23,14 +22,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [session, setupUserData, setUser, initialized]);
 
-  // Combine loading states for a comprehensive loading indicator
-  // isUserDataLoading is important when we have a session but haven't finished fetching profile/role
+  // Combine loading states. Do NOT block the entire tree on the initial session
+  // check — public routes should render immediately. Route guards / consumers
+  // that actually need auth read `isLoading` from the context.
   const isLoading = sessionLoading || (!!session && !user && isUserDataLoading);
-
-  // Show loading state only during initial session check
-  if (sessionLoading) {
-    return <AuthLoadingSpinner />;
-  }
 
   return (
     <AuthContext.Provider
