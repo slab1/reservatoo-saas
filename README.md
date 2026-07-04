@@ -1,40 +1,61 @@
+# Reservatoo — Restaurant Reservation Platform
 
-# Restaurant Reservation App
+Final-year project. A production-grade restaurant reservation SaaS with multi-role dashboards (customer, staff, restaurant owner, admin), real-time updates, Stripe payments, PWA support, and a Postgres-backed search experience.
 
-A modern, feature-rich restaurant reservation platform with chef booking services that connects diners with restaurants and professional chefs.
+**Live demo:** https://reservatoo-saas.lovable.app
 
-## Features
+---
 
-### Core Restaurant Functionality
-- **Restaurant Listings**: Browse restaurants with detailed information, photos, and reviews
-- **Reservation System**: Book tables at your favorite restaurants
-- **User Accounts**: Manage your profile, reservations, and preferences
-- **Real-time Notifications**: Instant updates for booking status, reminders, and offers
-- **Notification Management**: Global state management with a dedicated notification center
-- **Restaurant Management**: Dashboard for restaurant owners to manage locations and bookings
-- **Admin Portal**: Complete admin functionality to oversee the platform
+## Highlights
 
-### Chefs Warehouse
-- **Professional Chef Booking**: Hire experienced chefs to cook at your home or event
-- **Chef Profiles**: Browse detailed chef profiles with specialties, pricing, and availability
-- **Cuisine Filtering**: Find chefs specialized in various cuisines
-- **Booking Management**: Schedule chef services and manage your bookings
+- **Global command-palette search** (⌘K / Ctrl+K) with debounced live results, recent searches, and cuisine suggestions.
+- **URL-synced filters & pagination** on `/restaurants` — every filter state is shareable and back/forward-navigable.
+- **Database-driven security**: row-level security on every user-facing table, `has_role()` security-definer function, no client-side role checks.
+- **Multi-tenant isolation** for restaurant owners and staff; PII excluded from Realtime channels.
+- **Stripe integration** via edge functions (`create-payment-intent`, `stripe-webhook`, `verify-payment`, `complete-payment`).
+- **Loyalty system** with server-authoritative point accrual via `award_loyalty_points` RPC.
+- **PWA**: installable, offline fallback page, service worker.
+- **SEO**: per-route `<title>`/OG tags via `react-helmet-async`, sitemap.xml, robots.txt, JSON-LD Organization schema.
+
+---
+
+## Architecture
+
+```
+  Browser (React 18 + Vite SPA, PWA)
+        │
+        │  supabase-js  (anon key, RLS-enforced)
+        ▼
+  Supabase  ─  Postgres (RLS + SECURITY DEFINER helpers)
+            ─  Auth (JWT)
+            ─  Storage (buckets w/ signed URLs)
+            ─  Realtime (postgres_changes)
+            ─  Edge Functions (Deno / Hono)
+                ├─ create-payment-intent
+                ├─ stripe-webhook  ──►  Stripe
+                ├─ verify-payment / complete-payment
+                ├─ send-reservation-email
+                ├─ external-api  (public REST for partners)
+                └─ seed-demo-data
+```
+
+### Role hierarchy
+
+`superadmin > admin > restaurant_owner > staff > chef > customer > public`
+
+Roles live in the dedicated `user_roles` table (never on `profiles` — see `mem://architecture/role-hierarchy-system`). Access is checked via `public.has_role(auth.uid(), 'role')` inside RLS policies to avoid recursion.
+
+---
 
 ## Tech Stack
 
-### Frontend
-- React 18
-- TypeScript
-- TailwindCSS
-- shadcn/ui components 
-- Tanstack React Query for data fetching
-- React Router for navigation
-- Lucide React for icons
+**Frontend:** React 18, TypeScript 5, Vite 5, TailwindCSS, shadcn/ui, TanStack Query, React Router v6, react-helmet-async, Lucide.
 
-### Backend
-- Supabase for authentication, database, and storage
-- PostgreSQL database
-- Row Level Security for data protection
+**Backend:** Supabase (Postgres 15, Auth, Storage, Realtime), Deno edge functions with Hono, Stripe.
+
+**Tooling:** Bun / npm, Vitest, Playwright, ESLint, tsgo.
+
+---
 
 ## Getting Started
 
