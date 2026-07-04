@@ -5,10 +5,15 @@ import { toast } from 'sonner';
 import { profileApi } from '@/api/profile';
 import { UserType, BaseUser } from './types';
 import { logger } from '@/utils/logger';
+import { clientRateLimit, RATE_LIMITS } from '@/utils/rate-limiting';
 
 export const useAuthActions = (user: UserType, setUser: (user: UserType) => void) => {
   const login = useCallback(async (email: string, password: string) => {
     try {
+      const rl = clientRateLimit.checkLimit(`login:${email.toLowerCase()}`, RATE_LIMITS.auth);
+      if (!rl.allowed) {
+        throw new Error(`Too many login attempts. Please wait ${rl.retryAfter}s before trying again.`);
+      }
       logger.log('Attempting login for email:', email);
       const { error, data } = await supabase.auth.signInWithPassword({
         email,
