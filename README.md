@@ -1,68 +1,95 @@
+# Reservatoo — Restaurant Reservation Platform
 
-# Restaurant Reservation App
+Final-year project. A production-grade restaurant reservation SaaS with multi-role dashboards (customer, staff, restaurant owner, admin), real-time updates, Stripe payments, PWA support, and a Postgres-backed search experience.
 
-A modern, feature-rich restaurant reservation platform with chef booking services that connects diners with restaurants and professional chefs.
+**Live demo:** https://reservatoo-saas.lovable.app
 
-## Features
+---
 
-### Core Restaurant Functionality
-- **Restaurant Listings**: Browse restaurants with detailed information, photos, and reviews
-- **Reservation System**: Book tables at your favorite restaurants
-- **User Accounts**: Manage your profile, reservations, and preferences
-- **Real-time Notifications**: Instant updates for booking status, reminders, and offers
-- **Notification Management**: Global state management with a dedicated notification center
-- **Restaurant Management**: Dashboard for restaurant owners to manage locations and bookings
-- **Admin Portal**: Complete admin functionality to oversee the platform
+## Highlights
 
-### Chefs Warehouse
-- **Professional Chef Booking**: Hire experienced chefs to cook at your home or event
-- **Chef Profiles**: Browse detailed chef profiles with specialties, pricing, and availability
-- **Cuisine Filtering**: Find chefs specialized in various cuisines
-- **Booking Management**: Schedule chef services and manage your bookings
+- **Global command-palette search** (⌘K / Ctrl+K) with debounced live results, recent searches, and cuisine suggestions.
+- **URL-synced filters & pagination** on `/restaurants` — every filter state is shareable and back/forward-navigable.
+- **Database-driven security**: row-level security on every user-facing table, `has_role()` security-definer function, no client-side role checks.
+- **Multi-tenant isolation** for restaurant owners and staff; PII excluded from Realtime channels.
+- **Stripe integration** via edge functions (`create-payment-intent`, `stripe-webhook`, `verify-payment`, `complete-payment`).
+- **Loyalty system** with server-authoritative point accrual via `award_loyalty_points` RPC.
+- **PWA**: installable, offline fallback page, service worker.
+- **SEO**: per-route `<title>`/OG tags via `react-helmet-async`, sitemap.xml, robots.txt, JSON-LD Organization schema.
+
+---
+
+## Architecture
+
+```
+  Browser (React 18 + Vite SPA, PWA)
+        │
+        │  supabase-js  (anon key, RLS-enforced)
+        ▼
+  Supabase  ─  Postgres (RLS + SECURITY DEFINER helpers)
+            ─  Auth (JWT)
+            ─  Storage (buckets w/ signed URLs)
+            ─  Realtime (postgres_changes)
+            ─  Edge Functions (Deno / Hono)
+                ├─ create-payment-intent
+                ├─ stripe-webhook  ──►  Stripe
+                ├─ verify-payment / complete-payment
+                ├─ send-reservation-email
+                ├─ external-api  (public REST for partners)
+                └─ seed-demo-data
+```
+
+### Role hierarchy
+
+`superadmin > admin > restaurant_owner > staff > chef > customer > public`
+
+Roles live in the dedicated `user_roles` table (never on `profiles` — see `mem://architecture/role-hierarchy-system`). Access is checked via `public.has_role(auth.uid(), 'role')` inside RLS policies to avoid recursion.
+
+---
 
 ## Tech Stack
 
-### Frontend
-- React 18
-- TypeScript
-- TailwindCSS
-- shadcn/ui components 
-- Tanstack React Query for data fetching
-- React Router for navigation
-- Lucide React for icons
+**Frontend:** React 18, TypeScript 5, Vite 5, TailwindCSS, shadcn/ui, TanStack Query, React Router v6, react-helmet-async, Lucide.
 
-### Backend
-- Supabase for authentication, database, and storage
-- PostgreSQL database
-- Row Level Security for data protection
+**Backend:** Supabase (Postgres 15, Auth, Storage, Realtime), Deno edge functions with Hono, Stripe.
+
+**Tooling:** Bun / npm, Vitest, Playwright, ESLint, tsgo.
+
+---
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 16.x or later
-- npm 8.x or later
 
-### Installation
+- Node.js 20+ (or Bun 1.1+)
+- A Supabase project (Auth, Database, Storage, Edge Functions enabled)
+- Optional: Stripe test keys for payment flows
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd restaurant-reservation-app
+### Environment
+
+Copy `.env.example` to `.env` and fill in:
+
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_PUBLISHABLE_KEY=...
+VITE_SUPABASE_PROJECT_ID=...
 ```
 
-2. Install dependencies:
+Edge-function secrets (set in the Supabase dashboard, never in `.env`):
+
+```
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+RESEND_API_KEY   # optional, for reservation emails
+```
+
+### Install & run
+
 ```bash
 npm install
-```
-
-3. Start the development server:
-```bash
-npm run dev
-```
-
-4. Open your browser and navigate to:
-```
-http://localhost:5173
+npm run dev            # http://localhost:8080
+npm run build          # production build
+npm run test           # vitest suite
 ```
 
 ## Project Structure
@@ -87,31 +114,41 @@ project-root/
 └── README.md
 ```
 
-## Authentication
+## Security Model
 
-The application uses Supabase Authentication with the following user roles:
-- **Anonymous**: Can browse restaurants and chef profiles
-- **Authenticated Users**: Can make reservations and book chefs
-- **Restaurant Managers**: Can manage their restaurant details and reservations
-- **Admins**: Have full access to the platform management
+- **RLS on every user-facing table.** Anonymous access is blocked on `profiles`, `reservations`, `loyalty_points`, `audit_logs`, and all admin surfaces.
+- **Roles stored in a dedicated table** (`user_roles`) — never on the profile — to prevent privilege escalation via a client-side profile update.
+- **`has_role()` SECURITY DEFINER function** breaks the RLS recursion cycle and is used by every role-gated policy.
+- **Server-authoritative mutations** for money and loyalty (Stripe webhook + `award_loyalty_points` RPC). Client cannot forge point balances.
+- **Multi-tenant isolation:** owners and staff can only read/write rows scoped to their `restaurant_id`.
+- **Edge functions** verify JWTs on all mutating endpoints and access elevated privileges via `SUPABASE_SERVICE_ROLE_KEY` (never exposed to the browser).
+- Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy set in `index.html`.
 
-## Database Schema
+See `docs/security.md` for the threat model and RLS matrix.
 
-The main tables in the database include:
-- **profiles**: User profile information
-- **restaurants**: Restaurant details
-- **restaurant_locations**: Restaurant physical locations
-- **tables**: Available tables at each location
-- **reservations**: User reservations for restaurants
-- **chefs**: Professional chef profiles
-- **chef_bookings**: Bookings for chef services
+## Database
+
+Core tables: `profiles`, `user_roles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `menu_items`, `menu_categories`, `reviews`, `loyalty_points`, `loyalty_programs`, `special_events`, `waitlist`, `audit_logs`, `api_keys`, `api_usage`.
+
+All schema changes live in `supabase/migrations/` and are applied via the Supabase CLI or the Lovable migration tool.
 
 ## Deployment
 
-This project can be deployed to any hosting service that supports Node.js applications. For optimal performance with Supabase, we recommend Vercel, Netlify, or AWS Amplify.
+Deployed on Lovable hosting (Vite static build + Supabase backend). Production URL: **https://reservatoo-saas.lovable.app**.
 
-### Production Readiness
-Before deploying, visit the `/production-ready` page in the application to run system diagnostics and ensure all configurations (Database, Auth, Payments, Monitoring) are properly set for a live environment.
+Backend (edge functions + migrations) deploys automatically on commit. Frontend changes require clicking **Publish** in the Lovable editor.
+
+### Pre-launch checklist
+
+1. `/production-ready` — run system diagnostics (DB, Auth, Payments, Monitoring).
+2. Supabase dashboard → Auth → enable **Leaked Password Protection**.
+3. Run the security scan and resolve any critical findings.
+4. Seed demo data via the `seed-demo-data` edge function.
+5. Verify Stripe is in **live** mode and the webhook endpoint points at the production edge function.
+
+## Demo Credentials
+
+For examiners — see `docs/admin/testing-guide.md` for a walkthrough. Demo accounts are provisioned by the `seed-demo-data` function; note their passwords privately in your submission cover sheet (do not commit them).
 
 ## Contributing
 
