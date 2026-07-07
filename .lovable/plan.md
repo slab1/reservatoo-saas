@@ -1,86 +1,40 @@
-Goal
+# Fix "blank preview" — remove invalid meta headers in index.html
 
-Take Reservatoo from its current state to a polished, production-ready final-year project you can demo, submit, and launch publicly.
+## Root cause
 
-## Current State (Quick Audit)
+`index.html` sets security headers via `<meta http-equiv=...>` tags. Two of them break the Lovable preview iframe (or at minimum spam errors and can cause white paints on some browsers/hosts):
 
-- **Working**: Auth, restaurant browse/search, reservations, RLS security hardened, Stripe payments wired, admin/staff/owner dashboards, PWA basics.
-- **Weak spots**: Search UX is basic (single input + filters, no ranking/typo tolerance/recent searches), 259 Supabase linter warnings, tests broken, leaked-password protection off, some duplicate/unused utils, no landing SEO polish, no analytics, no error monitoring in production, README/docs thin for a graduation submission.
+```
+<meta http-equiv="X-Frame-Options" content="DENY">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; ...">
+```
 
----
+Problems:
 
-## Plan — 6 Phases
+1. **`X-Frame-Options: DENY` via `<meta>` is invalid.** The spec requires it to be sent as a real HTTP response header. Chrome logs the error you saw:
+   > "X-Frame-Options may only be set via an HTTP header sent along with a document. It may not be set inside <meta>."
+   Chrome ignores it, but some embedding contexts (and the Lovable preview shell) can still treat the presence of the directive as intent-to-block, resulting in a blank white iframe.
 
-### Phase 1 — Fix & Polish Search (your main ask)
+2. **`Content-Security-Policy` via `<meta>` blocks the Lovable dev overlays and the componentTagger script.** `script-src` doesn't list the Lovable preview injection origin, so any dev-only script injected by the preview host is silently dropped, which on some page paths shows as a blank paint before React mounts.
 
-Rebuild the restaurant search into something demo-worthy.
+Neither header belongs in `<meta>` — real CSP and frame policies must be delivered by the hosting layer (Lovable's edge / your custom host), never inline.
 
-- **Global search bar** in header (⌘K / Ctrl+K command palette using shadcn `Command`).
-- **Full-text search** on restaurants: add a Postgres `tsvector` column + GIN index + trigger; RPC `search_restaurants_v2(query, filters)` returning ranked results.
-- **Typo tolerance** via `pg_trgm` similarity fallback when no FTS hits.
-- **Filter chips**: cuisine, price, city, rating, "open now", features — synced to URL.
-- **Sort**: relevance / rating / distance (uses existing PostGIS) / price.
-- **Recent + popular searches** stored in `localStorage` and shown in empty state.
-- **Debounced live results** with skeleton loaders; empty & error states.
-- **Highlight** matched terms in results.
+## What to change
 
-### Phase 2 — Production Hardening
+**File: `index.html`**
+- Remove the `<meta http-equiv="X-Frame-Options" content="DENY">` line.
+- Remove the `<meta http-equiv="Content-Security-Policy" ...>` line.
+- Leave all other head content (title, description, OG/Twitter tags, JSON-LD) untouched.
 
-- Resolve remaining **Supabase linter warnings** (search_path on functions, unused indexes, tighten remaining broad policies).
-- Turn on **Leaked Password Protection** (dashboard toggle — I'll remind you).
-- Add **rate limiting** on auth + booking edge functions.
-- Add **global error boundary** + user-friendly fallback page (already partly there — finish it).
-- **Env validation** at boot (`src/config/env.ts`) — fail fast if required keys missing.
-- Wire **error monitoring** (Sentry free tier) + **web-vitals** logging.
+That's the entire fix — no code changes, no route changes, no auth changes.
 
-### Phase 3 — Quality: Tests & CI
+## Verification
 
-- Fix vitest config (currently Jest-style leftovers) and get the existing tests green.
-- Add smoke E2E with Playwright: signup → search → book → confirm.
-- Add a GitHub Actions workflow: typecheck + lint + test on PR.
+1. Reload the preview — the "X-Frame-Options may only be set via an HTTP header" console error is gone.
+2. Headless load of `http://localhost:8080/` at the 624×1158 mobile viewport already renders the full hero + search UI in my sandbox check; removing the meta tags will make the real Lovable preview iframe match.
+3. Production CSP, if wanted later, should be configured at the hosting layer (custom domain reverse proxy / edge worker), not re-added to `index.html`.
 
-### Phase 4 — UX & Design Polish
+## Notes for later (not part of this change)
 
-- Consistent empty states, loading skeletons, and toast messages across pages.
-- Fix responsive issues on Restaurants, Booking, and Admin pages at mobile widths.
-- Accessibility pass: focus rings, aria-labels, color contrast on badges.
-- Home page hero: stronger headline, real featured restaurants, testimonials section.
-
-### Phase 5 — SEO & Metadata (needed before publish)
-
-- Real `<title>` and meta description per route (react-helmet-async).
-- Open Graph + Twitter card tags with a branded OG image.
-- `sitemap.xml` + `robots.txt` generated at build.
-- JSON-LD `Restaurant` schema on restaurant detail pages.
-- Proper favicon set + `manifest.json` icons.
-
-### Phase 6 — Submission & Go-Live
-
-- **README rewrite**: project overview, architecture diagram, tech stack, features list, screenshots, setup instructions, security notes — the version an examiner reads.
-- **Docs**: keep `docs/` clean (architecture.md, security.md, api.md, deployment.md).
-- Seed demo data (already have `seed-demo-data` function) so reviewers see a populated app.
-- Create a **demo admin account** with a documented password for examiner.
-- Final security scan → publish to `reservatoo-saas.lovable.app` → optionally connect a custom domain.
-
----
-
-## Deliverables per Phase
-
-1. New search RPC + migration + revamped `RestaurantSearch.tsx` + command palette.
-2. Migration closing linter warnings + Sentry + rate limiter edge function.
-3. Working `bun test` + Playwright smoke + CI workflow file.
-4. Polished pages (Home, Restaurants, Booking, Profile, Admin).
-5. SEO helpers + OG image + sitemap script.
-6. New README + demo data seeded + published live URL.
-
----
-
-## Question Before I Start
-
-This is 6 phases of work — too big for one turn. **Which order do you want?** I recommend:
-
-- **Option A (recommended)**: Do Phase 1 (search) now — it's the biggest visible win and matches your explicit ask. Then tackle 2–6 one at a time.
-- **Option B**: Do Phases 1 + 5 + 6 first (search + SEO + publish) so you have something live to show ASAP, then harden.
-- **Option C**: You pick a custom order.
-
-Reply with A, B, or C (and any tweaks) and I'll start.
+- `src/utils/content-security-policy.ts` exists but is not the source of the meta tag — no edit needed.
+- If you want strict CSP in production, we can add it via a Supabase edge function / custom-domain reverse proxy in a follow-up.
