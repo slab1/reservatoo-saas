@@ -1,10 +1,30 @@
 // Advanced caching utility with TTL support
-interface CacheEntry<T> {
-  data: T;
-  timestamp: number;
-  ttl: number;
-}
+// This file now re-exports from advanced-cache-manager for consistency
+// All code should import from advanced-cache-manager directly
 
+import {
+  AdvancedCacheManager,
+  CacheConfig,
+  CacheEntry,
+  restaurantCache,
+  userCache,
+  searchCache,
+  cacheUtils
+} from './advanced-cache-manager';
+
+// Re-export everything from advanced-cache-manager for backward compatibility
+export {
+  AdvancedCacheManager,
+  CacheConfig,
+  CacheEntry,
+  restaurantCache,
+  userCache,
+  searchCache,
+  cacheUtils
+};
+
+// Legacy AdvancedCache class for backward compatibility
+// Note: New code should use AdvancedCacheManager instead
 class AdvancedCache {
   private cache: Map<string, CacheEntry<any>>;
   private defaultTTL: number;
@@ -19,6 +39,8 @@ class AdvancedCache {
       data,
       timestamp: Date.now(),
       ttl: ttl || this.defaultTTL,
+      accessCount: 0,
+      lastAccessed: Date.now(),
     });
   }
 
@@ -33,6 +55,10 @@ class AdvancedCache {
       this.cache.delete(key);
       return null;
     }
+
+    // Update access statistics
+    entry.accessCount++;
+    entry.lastAccessed = Date.now();
 
     return entry.data as T;
   }
@@ -102,14 +128,8 @@ class AdvancedCache {
   }
 }
 
+// Legacy instances - prefer using the ones from advanced-cache-manager
 export const advancedCache = new AdvancedCache();
-export const restaurantCache = new AdvancedCache(10 * 60 * 1000); // 10 minutes for restaurants
-export const cacheUtils = {
-  invalidate: (pattern: string) => advancedCache.invalidatePattern(pattern),
-  clear: () => advancedCache.clear(),
-  getStats: () => advancedCache.getStats(),
-  generateKey: (...parts: (string | number | object)[]) => {
-    return parts.map(p => typeof p === 'object' ? JSON.stringify(p) : String(p)).join(':');
-  }
-};
+export const legacyRestaurantCache = new AdvancedCache(10 * 60 * 1000); // 10 minutes for restaurants
+
 export default advancedCache;

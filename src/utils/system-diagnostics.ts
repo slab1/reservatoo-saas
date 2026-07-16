@@ -38,6 +38,7 @@ export interface SystemHealth {
 class SystemDiagnostics {
   private errorLog: string[] = [];
   private maxErrorLog = 50;
+  private monitoringInterval: NodeJS.Timeout | null = null;
 
   getSystemHealth(): SystemHealth {
     try {
@@ -176,7 +177,12 @@ Errors:
     `;
   }
 
-  startMonitoring(intervalMs = 30000) {
+  startMonitoring(intervalMs = 30000): () => void {
+    // Clear any existing interval
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+    }
+    
     const monitor = () => {
       const health = this.getSystemHealth();
       
@@ -200,7 +206,25 @@ Errors:
     monitor();
     
     // Set up periodic monitoring
-    return setInterval(monitor, intervalMs);
+    this.monitoringInterval = setInterval(monitor, intervalMs);
+    
+    // Return cleanup function
+    return () => {
+      if (this.monitoringInterval) {
+        clearInterval(this.monitoringInterval);
+        this.monitoringInterval = null;
+      }
+    };
+  }
+
+  /**
+   * Stop all monitoring
+   */
+  stopMonitoring(): void {
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+      this.monitoringInterval = null;
+    }
   }
 
   runFullDiagnostics() {

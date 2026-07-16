@@ -1,3 +1,4 @@
+// Production monitoring utility
 import { ErrorHandler } from './error-handling';
 import { systemDiagnostics } from './system-diagnostics';
 
@@ -20,15 +21,45 @@ class ProductionMonitoring {
   private userActions: UserAction[] = [];
   private maxMetrics = 1000;
   private maxActions = 500;
-  private isEnabled = process.env.NODE_ENV === 'production';
+  
+  // Allow monitoring in development with feature flag
+  private isEnabled = process.env.NODE_ENV === 'production' || 
+                     process.env.ENABLE_DEV_MONITORING === 'true' ||
+                     import.meta.env.DEV === true;
+  
+  private monitoringInterval: NodeJS.Timeout | null = null;
+  private errorHandler: (() => void) | null = null;
 
   init() {
-    if (!this.isEnabled) return;
+    if (!this.isEnabled) {
+      console.log('[ProductionMonitoring] Monitoring disabled (not in production)');
+      return;
+    }
 
+    console.log('[ProductionMonitoring] Initializing monitoring...');
+    
     this.setupPerformanceObserver();
     this.setupErrorTracking();
     this.setupUserTracking();
     this.startHealthChecks();
+  }
+
+  /**
+   * Clean up all monitoring resources
+   */
+  destroy() {
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+      this.monitoringInterval = null;
+    }
+    
+    if (this.errorHandler) {
+      this.errorHandler();
+      this.errorHandler = null;
+    }
+    
+    this.metrics = [];
+    this.userActions = [];
   }
 
   private setupPerformanceObserver() {
@@ -56,7 +87,7 @@ class ProductionMonitoring {
   }
 
   private setupErrorTracking() {
-    window.addEventListener('error', (event) => {
+    const errorHandler = (event: ErrorEvent) => {
       this.trackError({
         message: event.message,
         filename: event.filename,
@@ -64,25 +95,36 @@ class ProductionMonitoring {
         colno: event.colno,
         stack: event.error?.stack,
       });
-    });
+    };
 
-    window.addEventListener('unhandledrejection', (event) => {
+    const rejectionHandler = (event: PromiseRejectionEvent) => {
       this.trackError({
         message: 'Unhandled Promise Rejection',
         reason: event.reason,
         stack: event.reason?.stack,
       });
-    });
+    };
+
+    window.addEventListener('error', errorHandler);
+    window.addEventListener('unhandledrejection', rejectionHandler);
+    
+    // Store cleanup function
+    this.errorHandler = () => {
+      window.removeEventListener('error', errorHandler);
+      window.removeEventListener('unhandledrejection', rejectionHandler);
+    };
   }
 
   private setupUserTracking() {
     // Track page visibility changes
-    document.addEventListener('visibilitychange', () => {
+    const visibilityHandler = () => {
       this.trackUserAction({
         action: document.visibilityState === 'visible' ? 'page_visible' : 'page_hidden',
         timestamp: Date.now(),
       });
-    });
+    };
+
+    document.addEventListener('visibilitychange', visibilityHandler);
 
     // Track user engagement
     let lastActivity = Date.now();
@@ -95,7 +137,7 @@ class ProductionMonitoring {
     });
 
     // Check for inactive users
-    setInterval(() => {
+    const inactivityInterval = setInterval(() => {
       const inactive = Date.now() - lastActivity;
       if (inactive > 300000) { // 5 minutes
         this.trackUserAction({
@@ -105,10 +147,22 @@ class ProductionMonitoring {
         });
       }
     }, 60000); // Check every minute
+
+    // Store cleanup for later
+    if (!this.errorHandler) {
+      this.errorHandler = () => {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        clearInterval(inactivityInterval);
+      };
+    }
   }
 
   private startHealthChecks() {
-    setInterval(() => {
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+    }
+    
+    this.monitoringInterval = setInterval(() => {
       const health = systemDiagnostics.getSystemHealth();
       
       this.trackMetric({
@@ -255,4 +309,17 @@ class ProductionMonitoring {
   }
 }
 
+// Create singleton instance
 export const productionMonitoring = new ProductionMonitoring();
+
+// Initialize monitoring when module is imported
+if (typeof window !== 'undefined') {
+  productionMonitoring.init();
+  
+  // Clean up on page unload
+  if (typeof window.addEventListener !== 'undefined') {
+    window.addEventListener('beforeunload', () => {
+      productionMonitoring.destroy();
+    });
+  }
+}

@@ -17,6 +17,7 @@ export interface SystemHealthCheck {
 export class SystemHealthMonitor {
   private lastCheck: SystemHealthCheck | null = null;
   private checkInterval: number = 30000; // 30 seconds
+  private monitoringInterval: NodeJS.Timeout | null = null;
 
   async performHealthCheck(): Promise<SystemHealthCheck> {
     const startTime = Date.now();
@@ -78,7 +79,16 @@ export class SystemHealthMonitor {
     return this.lastCheck;
   }
 
+  /**
+   * Start periodic health checks
+   * Returns a cleanup function
+   */
   startMonitoring(callback?: (health: SystemHealthCheck) => void): () => void {
+    // Clear any existing interval
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+    }
+    
     const interval = setInterval(async () => {
       const health = await this.performHealthCheck();
       callback?.(health);
@@ -87,7 +97,25 @@ export class SystemHealthMonitor {
     // Initial check
     this.performHealthCheck().then(health => callback?.(health));
 
-    return () => clearInterval(interval);
+    this.monitoringInterval = interval;
+
+    // Return cleanup function
+    return () => {
+      if (this.monitoringInterval) {
+        clearInterval(this.monitoringInterval);
+        this.monitoringInterval = null;
+      }
+    };
+  }
+
+  /**
+   * Stop all monitoring
+   */
+  stopMonitoring(): void {
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+      this.monitoringInterval = null;
+    }
   }
 
   isSystemHealthy(): boolean {
