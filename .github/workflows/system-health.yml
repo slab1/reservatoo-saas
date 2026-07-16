@@ -1,0 +1,58 @@
+name: System Health Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run daily at 00:00 UTC
+    - cron: '0 0 * * *'
+
+jobs:
+  health-check:
+    name: System Health Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run system diagnostics
+        run: node test_all_systems_fix.cjs
+
+  monitoring:
+    name: Monitoring Infrastructure Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test monitoring utilities
+        run: |
+          # Test that all monitoring modules can be imported
+          node -e "
+            const { systemDiagnostics } = require('./src/utils/system-diagnostics.ts');
+            const { systemHealthMonitor } = require('./src/utils/system-health.ts');
+            const { productionMonitoring } = require('./src/utils/production-monitoring.ts');
+            const { restaurantCache } = require('./src/utils/advanced-cache-manager.ts');
+            console.log('All monitoring modules loaded successfully');
+            console.log('Cache stats:', JSON.stringify(restaurantCache.getStats(), null, 2));
+          "
