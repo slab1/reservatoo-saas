@@ -88,6 +88,59 @@ export const updateUserRole = async (
   }
 };
 
+/**
+ * Upsert a user role (create or update)
+ */
+export const upsertUserRole = async (
+  userId: string, 
+  role: UserRole
+): Promise<UserRoleResponse | ApiErrorResponse> => {
+  try {
+    // Try to update first, if it doesn't exist, it will fail and we'll insert
+    const { data: existingRole } = await supabase
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", userId)
+      .single();
+
+    if (existingRole) {
+      // Update existing role
+      const { data, error } = await supabase
+        .from("user_roles")
+        .update({ role })
+        .eq("user_id", userId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      
+      return {
+        id: data?.id,
+        role: data?.role as UserRole
+      };
+    } else {
+      // Create new role
+      const { data, error } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role } as any)
+        .select()
+        .single();
+
+      if (error) throw error;
+      
+      return {
+        id: data?.id,
+        role: data?.role as UserRole
+      };
+    }
+  } catch (error) {
+    return handleApiError(error, {
+      context: 'upsert_user_role',
+      additionalInfo: { userId, role }
+    });
+  }
+};
+
 export const toggleUserStatus = async (userId: string, isActive: boolean): Promise<boolean | ApiErrorResponse> => {
   try {
     const { error } = await supabase
@@ -113,30 +166,26 @@ export const toggleUserStatus = async (userId: string, isActive: boolean): Promi
 
 export const createUserRole = async (userId: string, role: UserRole): Promise<UserRoleResponse | ApiErrorResponse> => {
   try {
-    const { data: existingRole } = await supabase
-      .from("user_roles")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
-
-    if (existingRole) {
-      return await updateUserRole(userId, role);
-    }
-
     const { data, error } = await supabase
       .from("user_roles")
       .insert({ user_id: userId, role } as any)
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23505') {
+        // Unique violation - user already has a role
+        return updateUserRole(userId, role);
+      }
+      throw error;
+    }
 
     return {
       id: data?.id,
       role: data?.role as UserRole
     };
   } catch (error) {
-    return handleApiError(error, { 
+    return handleApiError(error, {
       context: 'create_user_role',
       additionalInfo: { userId, role }
     });

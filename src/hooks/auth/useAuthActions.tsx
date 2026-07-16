@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { profileApi } from '@/api/profile';
+import { userRoleApi } from '@/api/userRole';
 import { UserType, BaseUser } from './types';
 import { logger } from '@/utils/logger';
 import { clientRateLimit, RATE_LIMITS } from '@/utils/rate-limiting';
@@ -69,6 +70,29 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
           throw new Error('Please enter a valid email address.');
         } else {
           throw new Error(error.message || 'Signup failed. Please try again.');
+        }
+      }
+      
+      // If user was created, ensure profile exists (fallback in case trigger fails)
+      if (data.user) {
+        logger.log('User created, ensuring profile exists for:', data.user.id);
+        
+        // Wait a moment for the database trigger to potentially run
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Check if profile exists, create if not
+        const existingProfile = await profileApi.getById(data.user.id);
+        if (!existingProfile) {
+          logger.log('Profile not found via trigger, creating manually for:', data.user.id);
+          await profileApi.create(data.user.id, {
+            email: data.user.email || email,
+            first_name: firstName,
+            last_name: lastName,
+            avatar_url: data.user.user_metadata?.avatar_url,
+          });
+          
+          // Also ensure user has a role
+          await userRoleApi.upsertRole(data.user.id, 'customer');
         }
       }
       
@@ -198,17 +222,22 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         updated_at: ''
       } as any);
 
+      // Update local user state
       setUser({
         ...user,
-        ...profile,
         name: fullName,
+        firstName: profile.firstName || user.firstName,
+        lastName: profile.lastName || user.lastName,
+        phone_number: profile.phone_number || user.phone_number,
+        address: profile.address || user.address,
+        avatar_url: profile.avatar_url || user.avatar_url,
       });
 
-      logger.log('Profile updated successfully for user:', user.id);
       toast.success('Profile updated successfully!');
-    } catch (error) {
-      logger.error('Profile update process error:', error);
-      toast.error('Error updating profile. Please try again.');
+    } catch (error: any) {
+      logger.error('Profile update error:', error);
+      handleApiError(error);
+      throw error;
     }
   }, [user, setUser]);
 
@@ -218,6 +247,6 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
     logout,
     resetPassword,
     updatePassword,
-    updateUserProfile
+    updateUserProfile,
   };
 };

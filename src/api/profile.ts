@@ -31,6 +31,107 @@ const mapProfileData = (data: ProfileFromDb): Profile => ({
 });
 
 export const profileApi = {
+  /**
+   * Create a new profile for a user
+   */
+  create: async (
+    userId: string,
+    profileData: {
+      email: string;
+      first_name?: string;
+      last_name?: string;
+      phone_number?: string;
+      address?: string;
+      avatar_url?: string;
+    }
+  ): Promise<Profile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .insert({
+          id: userId,
+          email: profileData.email,
+          first_name: profileData.first_name || null,
+          last_name: profileData.last_name || null,
+          phone_number: profileData.phone_number || null,
+          address: profileData.address || null,
+          avatar_url: profileData.avatar_url || null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .select(
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
+        );
+
+      if (error) throw error;
+      if (!data || data.length === 0) return null;
+
+      const profile = data[0] as any;
+      return mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb);
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'create_profile',
+        userId
+      });
+      handleApiError(error);
+      return null;
+    }
+  },
+
+  /**
+   * Create or update a profile (upsert)
+   */
+  upsert: async (
+    userId: string,
+    profileData: {
+      email: string;
+      first_name?: string;
+      last_name?: string;
+      phone_number?: string;
+      address?: string;
+      avatar_url?: string;
+    }
+  ): Promise<Profile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .upsert({
+          id: userId,
+          email: profileData.email,
+          first_name: profileData.first_name || null,
+          last_name: profileData.last_name || null,
+          phone_number: profileData.phone_number || null,
+          address: profileData.address || null,
+          avatar_url: profileData.avatar_url || null,
+          updated_at: new Date().toISOString(),
+        })
+        .select(
+          "id, email, first_name, last_name, full_name, phone_number, address, avatar_url, created_at, updated_at"
+        );
+
+      if (error) throw error;
+      if (!data || data.length === 0) return null;
+
+      const profile = data[0] as any;
+      return mapProfileData({
+        ...profile,
+        first_name: profile.first_name ?? profile.full_name?.split(' ')[0] ?? null,
+        last_name: profile.last_name ?? profile.full_name?.split(' ').slice(1).join(' ') ?? null,
+      } as ProfileFromDb);
+    } catch (error) {
+      errorTracker.captureError(error as Error, 'error', {
+        context: 'upsert_profile',
+        userId
+      });
+      handleApiError(error);
+      return null;
+    }
+  },
+
   getById: async (
     userId: string
   ): Promise<Profile | null> => {
