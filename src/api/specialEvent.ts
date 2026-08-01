@@ -5,7 +5,9 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "./utils";
-import { SpecialEvent, SpecialEventInput } from "./types";
+import { SpecialEvent } from "./types";
+
+export type SpecialEventInput = Partial<SpecialEvent> & Record<string, unknown>;
 import { loyaltyApi } from "./loyalty";
 import { errorTracker } from "@/utils/error-tracking";
 
@@ -35,7 +37,7 @@ export const specialEventApi = {
         .range(offset, offset + limit - 1);
 
       if (error) throw error;
-      return (data || []) as unknown as SpecialEvent[];
+      return (data || []) as unknown as unknown as SpecialEvent[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'get_all_special_events' });
       handleApiError(error, { showToast: false });
@@ -68,7 +70,7 @@ export const specialEventApi = {
         .order("event_date", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as SpecialEvent[];
+      return (data || []) as unknown as unknown as SpecialEvent[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'get_special_events_by_user' });
       handleApiError(error, { showToast: false });
@@ -101,7 +103,7 @@ export const specialEventApi = {
         .order("event_date", { ascending: true });
 
       if (error) throw error;
-      return (data || []) as unknown as SpecialEvent[];
+      return (data || []) as unknown as unknown as SpecialEvent[];
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'get_special_events_by_restaurant' });
       handleApiError(error, { showToast: false });
@@ -134,7 +136,7 @@ export const specialEventApi = {
         .maybeSingle();
 
       if (error) throw error;
-      return data as unknown as SpecialEvent;
+      return data as unknown as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'get_special_event_by_id' });
       handleApiError(error, { showToast: false });
@@ -159,7 +161,7 @@ export const specialEventApi = {
         .single();
 
       if (error) throw error;
-      return data as SpecialEvent;
+      return data as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'create_special_event' });
       handleApiError(error, { showToast: false });
@@ -182,7 +184,7 @@ export const specialEventApi = {
         .single();
 
       if (error) throw error;
-      return data as SpecialEvent;
+      return data as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'update_special_event' });
       handleApiError(error, { showToast: false });
@@ -226,7 +228,7 @@ export const specialEventApi = {
         await loyaltyApi.addPoints((data as any).user_id, 50, "Completed special event");
       }
       
-      return data as SpecialEvent;
+      return data as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'update_special_event_status' });
       handleApiError(error, { showToast: false });
@@ -246,7 +248,7 @@ export const specialEventApi = {
         .single();
 
       if (error) throw error;
-      return data as SpecialEvent;
+      return data as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'update_special_event_payment' });
       handleApiError(error, { showToast: false });
@@ -266,7 +268,7 @@ export const specialEventApi = {
         .single();
 
       if (error) throw error;
-      return data as SpecialEvent;
+      return data as unknown as SpecialEvent;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', { context: 'update_special_event_details' });
       handleApiError(error, { showToast: false });

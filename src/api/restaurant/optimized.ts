@@ -98,6 +98,7 @@ export const optimizedRestaurantApi = {
           totalCount: 0,
           totalPages: 1,
           currentPage: page,
+          hasNextPage: false,
         };
       }
       query = query.in('id', filters.favoriteIds);
@@ -158,6 +159,7 @@ export const optimizedRestaurantApi = {
       restaurants: transformRestaurantData(data || []),
       totalCount: count || 0,
       totalPages: count ? Math.ceil(count / limit) : 1,
+      hasNextPage: count ? page * limit < count : false,
       currentPage: page,
     };
   },
