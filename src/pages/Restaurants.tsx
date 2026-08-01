@@ -122,6 +122,19 @@ export default function Restaurants() {
         title="Browse Restaurants — Reservatoo"
         description="Search and filter restaurants by cuisine, price, rating, and location. Book instantly with real-time availability."
         canonical="/restaurants"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Browse Restaurants",
+          url: "https://reservatoo-saas.lovable.app/restaurants",
+          description:
+            "Search and filter restaurants by cuisine, price, rating, and location.",
+          isPartOf: {
+            "@type": "WebSite",
+            name: "Reservatoo",
+            url: "https://reservatoo-saas.lovable.app/",
+          },
+        }}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
