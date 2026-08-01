@@ -43,7 +43,7 @@ export function DatabaseManager() {
         }
 
         // Check exec_sql
-        const { error: rpcError } = await supabase.rpc('exec_sql', { sql_query: 'SELECT 1' });
+        const { error: rpcError } = await (supabase as any).rpc('exec_sql', { sql_query: 'SELECT 1' });
         results.exec_sql = !rpcError;
 
         return results;

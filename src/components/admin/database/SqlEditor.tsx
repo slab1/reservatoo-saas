@@ -86,7 +86,7 @@ export function SqlEditor() {
     try {
       // In a real comprehensive system, we'd call a secure RPC like 'exec_sql'
       // For this demo/setup, we'll try a common pattern or show an error if not found
-      const { data, error } = await supabase.rpc('exec_sql', { sql_query: sql });
+      const { data, error } = await (supabase as any).rpc('exec_sql', { sql_query: sql });
 
       if (error) {
         if (error.message.includes('function "exec_sql" does not exist')) {

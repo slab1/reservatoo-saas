@@ -41,7 +41,7 @@ export function SchemaBrowser() {
   // Schema fetch mutation (we'll use this for real data later)
   const executeSqlMutation = useMutation({
     mutationFn: async (sql: string) => {
-      const { data, error } = await supabase.rpc('exec_sql', { sql_query: sql });
+      const { data, error } = await (supabase as any).rpc('exec_sql', { sql_query: sql });
       if (error) throw error;
       return data;
     },
@@ -61,7 +61,7 @@ export function SchemaBrowser() {
     queryFn: async () => {
       try {
         // Try to fetch real schema info if exec_sql exists
-        const { data: tablesData, error: tablesError } = await supabase.rpc('exec_sql', { 
+        const { data: tablesData, error: tablesError } = await (supabase as any).rpc('exec_sql', { 
           sql_query: `
             SELECT 
               t.table_name as name,
