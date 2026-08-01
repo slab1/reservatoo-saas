@@ -325,10 +325,10 @@ export default function RestaurantDetails() {
 
               {/* Testimonials */}
               <div className="space-y-6">
-                <h3 className="text-xl font-bold flex items-center gap-2">
+                <h2 className="text-xl font-bold flex items-center gap-2">
                   <Star className="h-5 w-5 text-primary fill-primary" />
                   What Our Guests Say
-                </h3>
+                </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(testimonials || [
                     { id: '1', author: 'Sarah J.', text: 'Absolutely incredible experience. The service was impeccable and the food was out of this world.', rating: 5, date: '2 days ago' },
@@ -396,7 +396,7 @@ export default function RestaurantDetails() {
           <Separator className="my-12" />
           
           <div className="space-y-6">
-            <h3 className="text-2xl font-bold">Recommended for You</h3>
+            <h2 className="text-2xl font-bold">Recommended for You</h2>
             <PersonalizedRecommendations />
           </div>
         </div>
