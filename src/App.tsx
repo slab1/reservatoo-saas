@@ -15,6 +15,7 @@ import { initGA, logPageView } from "@/utils/analytics";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ThemeProvider } from "next-themes";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
 
 // Critical pages - eagerly loaded for fast initial render
 import Index from "@/pages/Index";
@@ -278,17 +279,19 @@ function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <NotificationProvider>
-            <PaymentProvider>
-              <Router>
-                <AppContent />
-                <Toaster />
-                <SonnerToaster />
-              </Router>
-            </PaymentProvider>
-          </NotificationProvider>
-        </AuthProvider>
+        <GlobalErrorBoundary level="global">
+          <AuthProvider>
+            <NotificationProvider>
+              <PaymentProvider>
+                <Router>
+                  <AppContent />
+                  <Toaster />
+                  <SonnerToaster />
+                </Router>
+              </PaymentProvider>
+            </NotificationProvider>
+          </AuthProvider>
+        </GlobalErrorBoundary>
       </QueryClientProvider>
     </ThemeProvider>
   );

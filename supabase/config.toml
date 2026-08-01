@@ -3,5 +3,8 @@ project_id = "reewcfpjlnufktvahtii"
 [functions.seed-demo-data]
 verify_jwt = false
 
+[functions.stripe-webhook]
+verify_jwt = false
+
 [db]
 major_version = 15
