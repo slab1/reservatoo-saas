@@ -10,8 +10,14 @@
   <url><loc>https://reservatoo-saas.lovable.app/about</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/contact</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/help</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/case-studies</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/loyalty</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/login</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/signup</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/forgot-password</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/reset-password</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/verify-email</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
   <url><loc>https://reservatoo-saas.lovable.app/terms-of-service</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://reservatoo-saas.lovable.app/cookie-policy</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
 </urlset>
