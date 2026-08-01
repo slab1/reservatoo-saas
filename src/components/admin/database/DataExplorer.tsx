@@ -60,7 +60,7 @@ export function DataExplorer() {
     queryKey: ['discovered-tables'],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase.rpc('exec_sql', { 
+        const { data, error } = await (supabase as any).rpc('exec_sql', { 
           sql_query: "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;" 
         });
         if (error) throw error;
