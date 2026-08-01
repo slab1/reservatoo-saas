@@ -236,7 +236,7 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       toast.success('Profile updated successfully!');
     } catch (error: any) {
       logger.error('Profile update error:', error);
-      handleApiError(error);
+      toast.error(error?.message || 'Failed to update profile');
       throw error;
     }
   }, [user, setUser]);
