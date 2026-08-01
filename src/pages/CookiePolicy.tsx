@@ -6,7 +6,7 @@ export default function CookiePolicy() {
       <SEO
         title="Cookie Policy — Reservatoo"
         description="Which cookies and similar technologies Reservatoo uses, why we use them, and how you can control or disable them in your browser."
-        canonical="/cookie-policy"
+        canonical="/cookies"
       />
       <main className="flex-grow">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
