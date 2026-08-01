@@ -4,24 +4,22 @@
 
 import {
   AdvancedCacheManager,
-  CacheConfig,
-  CacheEntry,
   restaurantCache,
   userCache,
   searchCache,
   cacheUtils
 } from './advanced-cache-manager';
+import type { CacheEntry } from './advanced-cache-manager';
 
 // Re-export everything from advanced-cache-manager for backward compatibility
 export {
   AdvancedCacheManager,
-  CacheConfig,
-  CacheEntry,
   restaurantCache,
   userCache,
   searchCache,
   cacheUtils
 };
+export type { CacheConfig, CacheEntry } from './advanced-cache-manager';
 
 // Legacy AdvancedCache class for backward compatibility
 // Note: New code should use AdvancedCacheManager instead

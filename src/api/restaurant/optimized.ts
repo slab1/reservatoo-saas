@@ -98,6 +98,7 @@ export const optimizedRestaurantApi = {
           totalCount: 0,
           totalPages: 1,
           currentPage: page,
+          hasNextPage: false,
         };
       }
       query = query.in('id', filters.favoriteIds);
@@ -134,7 +135,7 @@ export const optimizedRestaurantApi = {
 
     // Apply sorting
     if (filters.sortBy) {
-      const sortField = filters.sortBy;
+      const sortField = filters.sortBy === 'rating' ? 'rating' : 'created_at';
       const sortDirection = filters.sortDirection || 'asc';
       query = query.order(sortField, { ascending: sortDirection === 'asc' });
     } else {
@@ -158,6 +159,7 @@ export const optimizedRestaurantApi = {
       restaurants: transformRestaurantData(data || []),
       totalCount: count || 0,
       totalPages: count ? Math.ceil(count / limit) : 1,
+      hasNextPage: count ? page * limit < count : false,
       currentPage: page,
     };
   },
@@ -226,6 +228,40 @@ export const optimizedRestaurantApi = {
 
     if (!data) return null;
     return transformRestaurantData([data])[0];
+  },
+
+  /**
+   * Lightweight availability probe used by restaurant cards.
+   * Returns a few upcoming slots for today (never throws).
+   */
+  async checkAvailability(
+    locationId: string,
+    partySize: number = 2
+  ): Promise<{
+    availableNow: boolean;
+    availableTimes: string[];
+    nextAvailableSlot: string | null;
+  }> {
+    const empty = { availableNow: false, availableTimes: [], nextAvailableSlot: null };
+    try {
+      const date = format(new Date(), 'yyyy-MM-dd');
+      const candidateTimes = ['18:00', '19:00', '20:00', '21:00'];
+      const available: string[] = [];
+
+      for (const time of candidateTimes) {
+        const tables = await tableApi.getAvailableTables(locationId, date, time, partySize);
+        if (Array.isArray(tables) && tables.length > 0) available.push(time);
+      }
+
+      if (available.length === 0) return empty;
+      return {
+        availableNow: false,
+        availableTimes: available,
+        nextAvailableSlot: available[0],
+      };
+    } catch {
+      return empty;
+    }
   },
 
   clearRestaurantCache(restaurantId?: string): void {

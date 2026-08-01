@@ -9,6 +9,44 @@ export default function Pricing() {
         title="Pricing — Reservatoo"
         description="Transparent pricing plans for restaurants of every size. Start free, upgrade when you're ready."
         canonical="/pricing"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "Can I switch plans later?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Yes, you can upgrade or downgrade your plan at any time. Changes will be effective in your next billing cycle.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "Is there a setup fee?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "No, there are no setup fees or hidden charges. You only pay the advertised monthly subscription fee.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "Do you offer a free trial?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Yes, all plans come with a 14-day free trial so you can experience the benefits before committing.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "What payment methods do you accept?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "We accept all major credit cards, and can arrange invoicing for annual enterprise contracts.",
+              },
+            },
+          ],
+        }}
       />
       <main className="flex-1">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">

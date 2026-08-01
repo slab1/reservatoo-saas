@@ -1,6 +1,13 @@
+import { SEO } from "@/components/seo/SEO";
+
 export default function CookiePolicy() {
   return (
     <div className="flex flex-col min-h-screen">
+      <SEO
+        title="Cookie Policy — Reservatoo"
+        description="Which cookies and similar technologies Reservatoo uses, why we use them, and how you can control or disable them in your browser."
+        canonical="/cookies"
+      />
       <main className="flex-grow">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
           <div className="container mx-auto px-4">

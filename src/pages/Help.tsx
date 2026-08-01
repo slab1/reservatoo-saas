@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Search, Book, Users, CreditCard, Phone, MessageCircle } from "lucide-react";
+import { SEO } from "@/components/seo/SEO";
 
 export default function Help() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -87,6 +88,20 @@ export default function Help() {
 
   return (
     <div className="min-h-screen">
+      <SEO
+        title="Help Center — Reservatoo Support & FAQs"
+        description="Answers to common questions about booking, changing or cancelling restaurant reservations, accounts, payments and troubleshooting on Reservatoo."
+        canonical="/help"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: { "@type": "Answer", text: faq.answer },
+          })),
+        }}
+      />
       {/* Hero Section */}
       <section className="bg-gradient-to-r from-primary/10 to-secondary/10 py-16 md:py-24">
         <div className="container mx-auto px-4 md:px-6">

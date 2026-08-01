@@ -1,6 +1,13 @@
+import { SEO } from "@/components/seo/SEO";
+
 export default function PrivacyPolicy() {
   return (
     <div className="flex flex-col min-h-screen">
+      <SEO
+        title="Privacy Policy — Reservatoo"
+        description="How Reservatoo collects, uses, stores and protects your personal data, including reservation details, payment information and your privacy rights."
+        canonical="/privacy-policy"
+      />
       <main className="flex-grow">
         <section className="bg-gradient-to-b from-muted/50 to-background py-16 md:py-24">
           <div className="container mx-auto px-4">

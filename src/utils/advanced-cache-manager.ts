@@ -154,12 +154,12 @@ export class AdvancedCacheManager<T = any> {
   ): Promise<T> {
     const cached = this.get(key);
     if (cached) {
-      return Promise.resolve(cached as T);
+      return Promise.resolve(cached as unknown as T);
     }
 
     try {
-      const data = await fetcher();
-      this.set(key, data, customTtl);
+      const data = (await fetcher()) as T;
+      this.set(key, data as unknown as never, customTtl);
       return data;
     } catch (error) {
       ErrorHandler.handle(error, { context: 'AdvancedCacheManager.getOrSet', key });

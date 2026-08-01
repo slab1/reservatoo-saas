@@ -41,6 +41,16 @@ export default function About() {
         title="About Reservatoo"
         description="Learn about Reservatoo's mission to help diners discover restaurants and help restaurants grow with modern reservation tools."
         canonical="/about"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Reservatoo",
+          url: "https://reservatoo-saas.lovable.app/",
+          logo: "https://reservatoo-saas.lovable.app/og-image.png",
+          description:
+            "Reservatoo helps diners discover restaurants and helps restaurants manage reservations, tables and payments.",
+          sameAs: [],
+        }}
       />
       {/* Hero Section */}
       <section className="bg-gradient-to-r from-primary/10 to-secondary/10 py-16 md:py-24">

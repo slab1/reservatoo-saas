@@ -4,6 +4,11 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+
+// `contact_messages` is not present in the generated Supabase types yet.
+const db = supabase as unknown as {
+  from: (table: string) => any;
+};
 import { handleApiError } from "./utils";
 import { errorTracker } from "@/utils/error-tracking";
 
@@ -47,7 +52,7 @@ export const contactApi = {
         updated_at: new Date().toISOString(),
       };
 
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("contact_messages")
         .insert(insertData)
         .select()
@@ -71,7 +76,7 @@ export const contactApi = {
    */
   getAll: async (limit = 50, offset = 0): Promise<ContactMessage[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("contact_messages")
         .select("*")
         .order("created_at", { ascending: false })
@@ -90,7 +95,7 @@ export const contactApi = {
    */
   getByStatus: async (status: string, limit = 50): Promise<ContactMessage[]> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("contact_messages")
         .select("*")
         .eq("status", status)
@@ -110,7 +115,7 @@ export const contactApi = {
    */
   getById: async (id: string): Promise<ContactMessage | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("contact_messages")
         .select("*")
         .eq("id", id)
@@ -129,7 +134,7 @@ export const contactApi = {
    */
   updateStatus: async (id: string, status: ContactMessage['status']): Promise<ContactMessage | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("contact_messages")
         .update({
           status,
@@ -152,7 +157,7 @@ export const contactApi = {
    */
   delete: async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("contact_messages")
         .delete()
         .eq("id", id);
@@ -170,7 +175,7 @@ export const contactApi = {
    */
   getUnreadCount: async (): Promise<number> => {
     try {
-      const { count, error } = await supabase
+      const { count, error } = await db
         .from("contact_messages")
         .select("*", { count: 'exact', head: true })
         .eq("status", "new");
