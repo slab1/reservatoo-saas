@@ -248,4 +248,3 @@ export default function SpecialEvents() {
   );
 }
 
-export default SpecialEvents;
