@@ -13,6 +13,11 @@ export interface RestaurantFilters {
   sortBy?: 'rating' | 'price_asc' | 'price_desc' | 'newest';
   favoritesOnly?: boolean;
   favoriteIds?: string[];
+  /** Optional filters used by the optimized/cached restaurant API. */
+  maxPrice?: number;
+  searchQuery?: string;
+  features?: string[];
+  sortDirection?: 'asc' | 'desc';
 }
 
 export interface PaginatedRestaurantsResponse {

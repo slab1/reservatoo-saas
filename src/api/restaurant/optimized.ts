@@ -135,7 +135,7 @@ export const optimizedRestaurantApi = {
 
     // Apply sorting
     if (filters.sortBy) {
-      const sortField = filters.sortBy;
+      const sortField = filters.sortBy === 'rating' ? 'rating' : 'created_at';
       const sortDirection = filters.sortDirection || 'asc';
       query = query.order(sortField, { ascending: sortDirection === 'asc' });
     } else {
