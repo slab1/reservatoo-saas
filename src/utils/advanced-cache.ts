@@ -9,6 +9,7 @@ import {
   searchCache,
   cacheUtils
 } from './advanced-cache-manager';
+import type { CacheEntry } from './advanced-cache-manager';
 
 // Re-export everything from advanced-cache-manager for backward compatibility
 export {
