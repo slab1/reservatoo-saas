@@ -306,7 +306,7 @@ export default function RestaurantDetails() {
 
               {hasFeatures && (
                 <div className="space-y-4">
-                  <h3 className="text-xl font-bold">Amenities & Features</h3>
+                  <h2 className="text-xl font-bold">Amenities &amp; Features</h2>
                   <div className="flex flex-wrap gap-3">
                     {Array.isArray(displayFeatures) ? (
                       displayFeatures.map((feature, index) => (

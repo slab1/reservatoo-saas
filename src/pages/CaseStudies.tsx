@@ -9,9 +9,9 @@ export default function CaseStudies() {
         <section className="bg-primary/5 py-8 border-b border-primary/10">
           <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold mb-2">
+              <p className="text-2xl md:text-3xl font-bold mb-2">
                 Are you a restaurant owner?
-              </h2>
+              </p>
               <p className="text-muted-foreground max-w-xl">
                 Join hundreds of successful restaurants using Reservatoo to
                 streamline reservations, reduce no-shows, and grow their business.
