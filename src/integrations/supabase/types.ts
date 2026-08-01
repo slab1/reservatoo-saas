@@ -6500,7 +6500,6 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
-      exec_sql: { Args: { sql_query: string }; Returns: Json }
       find_available_time_slots:
         | {
             Args: {
