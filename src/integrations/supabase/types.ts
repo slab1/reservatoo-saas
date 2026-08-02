@@ -7035,9 +7035,6 @@ export type Database = {
             Returns: boolean
           }
         | { Args: { role_name: string; user_id: number }; Returns: boolean }
-      user_roles:
-        | { Args: never; Returns: undefined }
-        | { Args: { required_role: string; user_id: string }; Returns: boolean }
       validate_user_permission:
         | {
             Args: {
