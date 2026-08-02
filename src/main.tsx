@@ -6,6 +6,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { logEnvironmentStatus } from "./utils/environment-checker";
 import { errorTracker } from "./utils/error-tracking";
+import { productionMonitoring } from "./utils/production-monitoring";
 
 // Check environment configuration on startup without blocking React from mounting.
 try {
@@ -42,3 +43,6 @@ createRoot(document.getElementById("root")!).render(
     </HelmetProvider>
   </StrictMode>,
 );
+
+// Initialize production monitoring for real-user metrics
+productionMonitoring.init();

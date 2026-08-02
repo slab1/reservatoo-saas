@@ -57,6 +57,25 @@ serve(async (req) => {
         return new Response(`Webhook Error: ${errMessage}`, { status: 400 });
       }
 
+      // Idempotency check - prevent duplicate processing of the same event
+      const eventId = event.id;
+      const eventType = event.type;
+      
+      // Check if this event has already been processed
+      const { data: existingEvent, error: checkError } = await supabaseAdmin
+        .from("stripe_processed_events")
+        .select("event_id")
+        .eq("event_id", eventId)
+        .single();
+      
+      if (existingEvent && !checkError) {
+        console.log(`Event ${eventId} already processed, skipping`);
+        return new Response(JSON.stringify({ received: true, alreadyProcessed: true }), { 
+          status: 200,
+          headers: { "Content-Type": "application/json" } 
+        });
+      }
+
       // Handle different event types
       switch (event.type) {
         case "payment_intent.succeeded": {
@@ -184,6 +203,24 @@ serve(async (req) => {
         
         default:
           console.log(`Unhandled event type: ${event.type}`);
+      }
+
+      // Record the processed event for idempotency
+      try {
+        const metadata = event.data.object?.metadata || {};
+        await supabaseAdmin.from("stripe_processed_events").insert({
+          event_id: eventId,
+          event_type: eventType,
+          reservation_id: metadata.reservation_id || null,
+          metadata: {
+            ...metadata,
+            processed_at: new Date().toISOString()
+          }
+        });
+        console.log(`Event ${eventId} recorded as processed`);
+      } catch (recordError) {
+        console.error(`Failed to record processed event ${eventId}:`, recordError);
+        // Don't fail the webhook response just because we couldn't record the event
       }
 
       // Return a 200 response to acknowledge receipt of the event
