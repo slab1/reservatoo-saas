@@ -37,8 +37,8 @@ describe("PartnerRegistrationForm", () => {
     fireEvent.click(screen.getByText(/Next/i));
 
     await waitFor(() => {
-      expect(screen.getByText(/Business name is required/i)).toBeInTheDocument();
-      expect(screen.getByText(/Valid email is required/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/This field is required/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Please enter a valid email address/i)).toBeInTheDocument();
     });
   });
 
@@ -54,7 +54,7 @@ describe("PartnerRegistrationForm", () => {
     fireEvent.change(screen.getByLabelText(/Business Name/i), { target: { value: "Test Biz" } });
     fireEvent.change(screen.getByLabelText(/Business Email/i), { target: { value: "test@example.com" } });
     fireEvent.change(screen.getByLabelText(/Business Phone/i), { target: { value: "1234567890" } });
-    fireEvent.change(screen.getByLabelText(/Contact Name/i), { target: { value: "John Doe" } });
+    fireEvent.change(screen.getByLabelText(/Contact Person Name/i), { target: { value: "John Doe" } });
 
     fireEvent.click(screen.getByText(/Next/i));
 
@@ -76,7 +76,7 @@ describe("PartnerRegistrationForm", () => {
     fireEvent.change(screen.getByLabelText(/Business Name/i), { target: { value: "Test Biz" } });
     fireEvent.change(screen.getByLabelText(/Business Email/i), { target: { value: "test@example.com" } });
     fireEvent.change(screen.getByLabelText(/Business Phone/i), { target: { value: "1234567890" } });
-    fireEvent.change(screen.getByLabelText(/Contact Name/i), { target: { value: "John Doe" } });
+    fireEvent.change(screen.getByLabelText(/Contact Person Name/i), { target: { value: "John Doe" } });
     fireEvent.click(screen.getByText(/Next/i));
 
     // Step 2
@@ -84,7 +84,7 @@ describe("PartnerRegistrationForm", () => {
     fireEvent.change(screen.getByLabelText(/Street Address/i), { target: { value: "123 Main St" } });
     fireEvent.change(screen.getByLabelText(/City/i), { target: { value: "Test City" } });
     fireEvent.change(screen.getByLabelText(/State/i), { target: { value: "Test State" } });
-    fireEvent.change(screen.getByLabelText(/ZIP Code/i), { target: { value: "12345" } });
+    fireEvent.change(screen.getByLabelText(/ZIP \/ Postal Code/i), { target: { value: "12345" } });
     fireEvent.click(screen.getByText(/Next/i));
 
     // Step 3

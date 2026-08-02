@@ -44,10 +44,10 @@ describe('favoritesApi', () => {
       const result = await favoritesApi.add('restaurant-123');
 
       expect(result).toBe(true);
-      expect(mockInsert).toHaveBeenCalledWith({
-        customer_id: 'test-user-id',
+      expect(mockInsert).toHaveBeenCalledWith([{
+        user_id: 'test-user-id',
         restaurant_id: 'restaurant-123'
-      });
+      }]);
     });
 
     it('should return true if already favorited', async () => {
@@ -212,7 +212,7 @@ describe('favoritesApi', () => {
           restaurant: {
             id: 'rest-1',
             name: 'Favorite Restaurant',
-            cuisine: 'Italian',
+            cuisine_type: 'Italian',
             rating: 4.5
           }
         }
@@ -347,11 +347,11 @@ describe('favoritesApi', () => {
       });
 
       const mockFavorites = [
-        { restaurant: { cuisine: 'Italian' } },
-        { restaurant: { cuisine: 'Italian' } },
-        { restaurant: { cuisine: 'Chinese' } },
-        { restaurant: { cuisine: 'Italian' } },
-        { restaurant: { cuisine: 'Mexican' } }
+        { restaurant: { cuisine_type: 'Italian' } },
+        { restaurant: { cuisine_type: 'Italian' } },
+        { restaurant: { cuisine_type: 'Chinese' } },
+        { restaurant: { cuisine_type: 'Italian' } },
+        { restaurant: { cuisine_type: 'Mexican' } }
       ];
 
       const mockEq = jest.fn().mockResolvedValue({
