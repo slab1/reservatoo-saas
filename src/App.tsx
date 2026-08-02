@@ -72,6 +72,7 @@ const SeedDemoData = lazy(() => import("@/pages/SeedDemoData"));
 const Developer = lazy(() => import("@/pages/Developer"));
 const ApiDocs = lazy(() => import("@/pages/ApiDocs"));
 const OAuthConsent = lazy(() => import("@/pages/OAuthConsent"));
+const PostLaunchMonitoring = lazy(() => import("@/pages/PostLaunchMonitoring"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -169,6 +170,9 @@ function AppContent() {
             } />
             <Route path="/production-ready" element={
               <ProtectedRoute requiredRole="superadmin"><ProductionReady /></ProtectedRoute>
+            } />
+            <Route path="/post-launch-monitoring" element={
+              <ProtectedRoute requiredRole="superadmin"><PostLaunchMonitoring /></ProtectedRoute>
             } />
             <Route path="/developer" element={
               <ProtectedRoute requiredRole="superadmin"><Developer /></ProtectedRoute>
