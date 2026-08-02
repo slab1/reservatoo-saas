@@ -71,6 +71,7 @@ const EnhancedDashboard = lazy(() => import("@/pages/EnhancedDashboard"));
 const SeedDemoData = lazy(() => import("@/pages/SeedDemoData"));
 const Developer = lazy(() => import("@/pages/Developer"));
 const ApiDocs = lazy(() => import("@/pages/ApiDocs"));
+const OAuthConsent = lazy(() => import("@/pages/OAuthConsent"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -118,6 +119,7 @@ function AppContent() {
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
 
             {/* Main Routes */}
             <Route path="/" element={<Index />} />
