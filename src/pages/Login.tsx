@@ -22,6 +22,13 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
+/** Only allow same-origin relative paths as a post-login redirect target. */
+function safeNext(value: string | null): string | null {
+  if (!value) return null;
+  if (!value.startsWith('/') || value.startsWith('//')) return null;
+  return value;
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,6 +36,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nextParam = safeNext(new URLSearchParams(location.search).get('next'));
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -53,10 +61,10 @@ export default function Login() {
     console.log('Login: Auth state check:', { hasSession: !!session, isLoading, authLoading });
     if (session && !isLoading && !authLoading) {
       console.log('Login: Session established, navigating');
-      const from = location.state?.from || '/profile';
+      const from = nextParam || location.state?.from || '/profile';
       navigate(from, { replace: true });
     }
-  }, [session, isLoading, authLoading, navigate, location.state]);
+  }, [session, isLoading, authLoading, navigate, location.state, nextParam]);
 
   const onSubmit = async (data: LoginValues) => {
     setIsLoading(true);
@@ -188,7 +196,7 @@ export default function Login() {
             Don't have an account?{" "}
             <Link 
               to="/signup" 
-              state={{ from: location.state?.from }}
+              state={{ from: nextParam || location.state?.from }}
               className="text-primary font-medium hover:underline"
             >
               Sign up
