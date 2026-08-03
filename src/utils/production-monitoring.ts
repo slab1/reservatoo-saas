@@ -23,8 +23,8 @@ class ProductionMonitoring {
   private maxActions = 500;
   
   // Allow monitoring in development with feature flag
-  private isEnabled = process.env.NODE_ENV === 'production' || 
-                     process.env.ENABLE_DEV_MONITORING === 'true' ||
+  private isEnabled = import.meta.env.PROD || 
+                     import.meta.env.VITE_ENABLE_DEV_MONITORING === 'true' ||
                      import.meta.env.DEV === true;
   
   private monitoringInterval: NodeJS.Timeout | null = null;

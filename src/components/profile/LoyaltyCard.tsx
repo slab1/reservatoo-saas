@@ -223,7 +223,7 @@ export function LoyaltyCard({ standalone = false }: LoyaltyCardProps) {
         )}
         
         {/* For testing only - remove in production */}
-        {process.env.NODE_ENV !== 'production' && (
+        {!import.meta.env.PROD && (
           <Button variant="outline" size="sm" onClick={handleAddTestPoints} className="w-full">
             <TrendingUp className="h-4 w-4 mr-1.5" />
             Add Test Points (+50)
