@@ -42,8 +42,7 @@ function supabasePublishableKey() {
         const key = [keys.default, ...Object.values(keys)].find((v) => typeof v === "string" && v.trim().startsWith("sb_publishable_"))?.trim();
         if (key) return key;
       }
-    } catch (e) {
-      // Empty catch block is intentional
+    } catch {
     }
   }
   const legacy = configuredEnv(["SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"]);
@@ -68,7 +67,7 @@ function notAuthenticated() {
 }
 
 // src/lib/mcp/tools/search-restaurants.ts
-const search_restaurants_default = defineTool({
+var search_restaurants_default = defineTool({
   name: "search_restaurants",
   title: "Search restaurants",
   description: "Search bookable restaurants by name, cuisine, or city. Returns id, name, cuisine, price range and rating.",
@@ -96,7 +95,7 @@ const search_restaurants_default = defineTool({
 // src/lib/mcp/tools/get-restaurant-menu.ts
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.1";
 import { z as z2 } from "npm:zod@^3.25.76";
-const get_restaurant_menu_default = defineTool2({
+var get_restaurant_menu_default = defineTool2({
   name: "get_restaurant_menu",
   title: "Get restaurant menu",
   description: "List the available menu items for a restaurant, with prices and dietary tags.",
@@ -119,7 +118,7 @@ const get_restaurant_menu_default = defineTool2({
 // src/lib/mcp/tools/list-my-reservations.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
 import { z as z3 } from "npm:zod@^3.25.76";
-const list_my_reservations_default = defineTool3({
+var list_my_reservations_default = defineTool3({
   name: "list_my_reservations",
   title: "List my reservations",
   description: "List the signed-in user's restaurant reservations, newest first.",
@@ -150,7 +149,7 @@ import { z as z4 } from "npm:zod@^3.25.76";
 function confirmationCode() {
   return `RSV-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
-const create_reservation_default = defineTool4({
+var create_reservation_default = defineTool4({
   name: "create_reservation",
   title: "Create reservation",
   description: "Book a table at a restaurant for the signed-in user. Returns the new reservation and its confirmation code.",
@@ -187,7 +186,7 @@ const create_reservation_default = defineTool4({
 // src/lib/mcp/tools/cancel-reservation.ts
 import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.26.1";
 import { z as z5 } from "npm:zod@^3.25.76";
-const cancel_reservation_default = defineTool5({
+var cancel_reservation_default = defineTool5({
   name: "cancel_reservation",
   title: "Cancel reservation",
   description: "Cancel one of the signed-in user's reservations by id.",
@@ -214,8 +213,8 @@ const cancel_reservation_default = defineTool5({
 });
 
 // src/lib/mcp/index.ts
-const projectRef = "reewcfpjlnufktvahtii";
-const mcp_default = defineMcp({
+var projectRef = "reewcfpjlnufktvahtii";
+var mcp_default = defineMcp({
   name: "reservatoo-saas",
   title: "reservatoo-saas",
   version: "0.1.0",
