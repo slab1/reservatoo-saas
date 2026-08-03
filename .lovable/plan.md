@@ -1,60 +1,47 @@
-# Pre-Shipping Readiness Audit — Reservatoo
+## What I found
 
-Goal: Produce a concrete, evidence-backed report covering scalability, fault tolerance, security posture, performance, and operational readiness — plus a prioritized fix list before final shipping. No feature code changes in this pass; only investigation + a remediation plan (and, on approval, targeted fixes).
+I ran a headless browser sweep over 11 routes and watched the network. TypeScript compiles clean and the dev server is healthy, but there is one real, serious bug.
 
-## Scope of the Audit
+### Bug 1 (critical): infinite image request loop in `OptimizedImage`
 
-### 1. Database & Backend Scalability (Supabase/Postgres)
-- Run `supabase--linter` for RLS gaps, missing indexes, overly permissive policies.
-- Run `supabase--slow_queries` to rank the top offenders; `EXPLAIN ANALYZE` the worst.
-- Verify every high-traffic table (`reservations`, `restaurants`, `notifications`, `audit_logs`, `capacity_monitoring`) has indexes on filter/sort columns and FKs.
-- Check for N+1 patterns in `src/api/**` (esp. reservation, restaurant, loyalty queries).
-- Confirm the 1000-row PostgREST cap isn't silently truncating lists (pagination present).
-- Review Realtime subscriptions — count active channels, verify cleanup, check PII exclusion.
+On the homepage, a single image was requested **940 times in 12 seconds**. Pages `/`, `/about` and `/restaurants/nearby` never reach network idle because of it, and the Restaurants data request (`rest/v1/restaurants?select=*`) gets aborted in the churn.
 
-### 2. Fault Tolerance & Resilience
-- Error boundaries: verify `GlobalErrorBoundary` wraps the app and route-level boundaries exist for lazy chunks.
-- Network failure handling: retries, timeouts, offline UX (`OfflineIndicator`, `sw.js`, `offline.html`).
-- Edge functions: check each (`create-payment-intent`, `stripe-webhook`, `complete-payment`, `verify-payment`, `external-api`, `send-reservation-email`, `seed-demo-data`) for try/catch, idempotency (esp. webhook), explicit status codes, JWT verification.
-- Auth race conditions: re-verify `useAuthSession` safety timeouts still hold.
-- Stripe webhook: signature verification, replay protection, DB idempotency key.
+Root cause is a feedback loop between two pieces of `src/components/ui/optimized-image.tsx`:
 
-### 3. Security Posture
-- Run `security--get_scan_results` and `security--run_security_scan`.
-- Confirm no `service_role` key in frontend bundle; grep client code.
-- Verify RLS on all 90+ tables; confirm `has_role()` pattern used, no client-side admin checks.
-- Check secrets configured for all edge functions.
-- CSP / security headers via hosting (meta tags won't cut it for prod).
+```text
+image fails to load
+  -> handleError sets currentSrc = src-without-query-params, hasError=false, isLoading=true
+  -> the "sync src prop" effect sees src !== currentSrc
+  -> it resets currentSrc back to the original src and clears hasError
+  -> the same image fails again -> repeat forever
+```
 
-### 4. Frontend Performance & Bundle
-- Inspect Vite bundle: chunk sizes, code-splitting on routes (React.lazy already used — verify coverage).
-- LCP image preload; image formats (AVIF/WebP via `vite-imagetools` if applicable).
-- React Query cache config: staleTime, gcTime, retry policy.
-- Check for memory leaks: unbounded subscriptions, intervals without cleanup.
+The `hasError` guard is defeated because the sync effect clears it on every cycle.
 
-### 5. Observability & Ops
-- Confirm `productionMonitoring.init()` wired in `main.tsx`.
-- Error tracking pipeline: where do captured errors go? (currently console — flag if no sink).
-- Edge function logs accessibility.
-- Health check endpoint / `SystemStatusIndicator` surfaced somewhere for admin.
+### Bug 2: React "Function components cannot be given refs" warning
 
-### 6. SEO & PWA (shipping hygiene)
-- `<title>`, meta description, OG tags per route (verify not defaults).
-- `sitemap.xml`, `robots.txt` current.
-- PWA install prompt + service worker cache-busting strategy.
+Logged on every page load. A `ref` is being passed to a component that isn't wrapped in `forwardRef`, somewhere near the app root. Needs a short trace to identify the exact component.
 
-## Deliverable
+### Bug 3 (noise, not breakage)
 
-A single `PRODUCTION_READINESS_REPORT.md` at repo root containing:
-- Executive summary (Go / Go-with-caveats / No-go)
-- Findings grouped by area, each with: severity (Critical/High/Med/Low), evidence (file:line or query), impact, recommended fix.
-- Prioritized remediation checklist (must-fix before ship vs. post-ship).
-- Capacity guidance: expected concurrent-user ceiling with current Supabase tier, and the first bottleneck that will bite.
+- `VITE_STRIPE_PUBLISHABLE_KEY` not set — payments disabled in preview; warning fires on every page.
+- Environment warnings about localhost app URL / default app name.
+- Unsplash images return `ERR_BLOCKED_BY_ORB` in the sandbox — expected in this environment, but it is exactly what triggers Bug 1 for real users on flaky images.
 
-## Follow-up (separate approval)
-After you review the report, I'll propose a second plan implementing the "must-fix before ship" items only — nothing changes in this pass beyond generating the report.
+## Plan
+
+1. **Rewrite the source-state handling in `src/components/ui/optimized-image.tsx`**
+   - Track the incoming `src` prop in a ref so the sync effect only resets state when the *prop* actually changes, not when the component itself swapped in a fallback.
+   - Replace the ad-hoc fallback chain with an explicit, bounded attempt list: original src -> src without query params (Unsplash only) -> `fallbackSrc` -> stop. Once the list is exhausted, render the fallback and never re-request.
+   - Keep the existing lazy-loading, blur placeholder and 10s timeout behaviour unchanged.
+
+2. **Fix the ref warning** — trace which component at the app root receives a `ref` and either wrap it in `forwardRef` or drop the ref.
+
+3. **Quiet expected preview warnings** — downgrade the Stripe / environment messages to a single dev-only log via the existing `logger` helper instead of repeating warnings on every route.
+
+4. **Verify** — re-run the multi-route browser sweep and confirm: each image is requested once or twice (not hundreds of times), `/` and `/about` reach network idle, and the Restaurants query completes instead of aborting.
 
 ## Technical notes
-- Read-only tools used: `supabase--linter`, `supabase--slow_queries`, `supabase--read_query`, `security--*`, `code--view`, `rg`, `analytics--read_project_analytics`.
-- No migrations, no code edits, no deploys during audit.
-- Estimated effort: ~15–20 tool calls; single response producing the report.
+
+- All changes are confined to `src/components/ui/optimized-image.tsx`, one root-level component for the ref fix, and the environment-checker/Stripe warning call sites.
+- No database, RLS, or backend changes. No visual change to any page: same markup, same classes, same loading placeholder.
