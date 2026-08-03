@@ -36,6 +36,9 @@ export function checkProductionReadiness(): {
 }
 
 export function logEnvironmentStatus(): void {
+  // Diagnostics are dev-only: avoid noisy console output on every page load in production.
+  if (!import.meta.env.DEV) return;
+
   const status = checkProductionReadiness();
   
   if (status.errors.length > 0) {

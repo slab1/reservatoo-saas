@@ -58,59 +58,65 @@ export default function PostLaunchMonitoring() {
       
       // Get system metrics from production monitoring
       const systemMetrics = productionMonitoring.getSystemMetrics();
-      
+      const errorStats = errorTracker.getErrorStats();
+
       // Get recent errors from error tracker
-      const errors = errorTracker.getRecentErrors(10);
-      
+      const errors = errorStats.recentErrors.slice(0, 10);
+
+      // These monitoring tables are not part of the generated types.
+      const db = supabase as any;
+
       // Fetch Stripe processed events
-      const { data: stripeData, error: stripeError } = await supabase
+      const { data: stripeData } = await db
         .from('stripe_processed_events')
         .select('event_id, event_type, reservation_id, processed_at')
         .order('processed_at', { ascending: false })
         .limit(20);
-      
-      // Fetch database performance metrics (simplified - would need actual query)
-      // For now, we'll use mock data or check if we have a performance table
-      const { data: dbData } = await supabase
+
+      // Fetch database performance metrics (optional table)
+      const { data: dbData } = await db
         .from('performance_metrics')
         .select('*')
         .order('timestamp', { ascending: false })
-        .limit(10)
-        .maybeSingle();
-      
+        .limit(10);
+
+      const uptimeMinutes = Math.round(systemMetrics.uptime / 60000);
+      const errorRate = Number((systemMetrics.errors.rate * 100).toFixed(2));
+      const avgLoadTime = Number(systemMetrics.performance?.avgLoadTime ?? 0);
+
       // Build system metrics array
       const newMetrics: SystemMetric[] = [
         {
-          name: 'Uptime',
-          value: systemMetrics.uptime || 'N/A',
-          status: systemMetrics.uptimeStatus as 'healthy' | 'warning' | 'critical' || 'healthy'
+          name: 'Session Uptime',
+          value: `${uptimeMinutes} min`,
+          status: 'healthy'
         },
         {
           name: 'Error Rate',
-          value: `${systemMetrics.errorRate || 0}%`,
-          status: systemMetrics.errorRate && systemMetrics.errorRate > 1 ? 'critical' : systemMetrics.errorRate && systemMetrics.errorRate > 0.5 ? 'warning' : 'healthy',
-          trend: systemMetrics.errorRateTrend as 'up' | 'down' | 'stable'
+          value: `${errorRate}%`,
+          status: errorRate > 1 ? 'critical' : errorRate > 0.5 ? 'warning' : 'healthy',
+          trend: 'stable'
         },
         {
-          name: 'Active Users',
-          value: systemMetrics.activeUsers || 0,
-          status: 'healthy',
-          trend: 'up'
+          name: 'Errors (last hour)',
+          value: errorStats.lastHour,
+          status: errorStats.lastHour > 10 ? 'critical' : errorStats.lastHour > 0 ? 'warning' : 'healthy',
+          trend: 'stable'
         },
         {
-          name: 'Stripe Webhook Success',
-          value: `${systemMetrics.stripeSuccessRate || 100}%`,
-          status: systemMetrics.stripeSuccessRate && systemMetrics.stripeSuccessRate < 100 ? 'critical' : 'healthy'
+          name: 'Stripe Events Processed',
+          value: stripeData?.length ?? 0,
+          status: 'healthy'
         },
         {
-          name: 'Database Latency (p99)',
-          value: `${systemMetrics.dbLatency || 0}ms`,
-          status: systemMetrics.dbLatency && systemMetrics.dbLatency > 100 ? 'warning' : 'healthy'
+          name: 'Avg Page Load',
+          value: `${avgLoadTime}ms`,
+          status: avgLoadTime > 3000 ? 'warning' : 'healthy'
         },
         {
-          name: 'Realtime Subscribers',
-          value: systemMetrics.realtimeSubscribers || 0,
-          status: systemMetrics.realtimeSubscribers && systemMetrics.realtimeSubscribers > 200 ? 'warning' : 'healthy'
+          name: 'Memory Usage',
+          value: `${Math.round(systemMetrics.memory?.percentage ?? 0)}%`,
+          status: (systemMetrics.memory?.percentage ?? 0) > 85 ? 'warning' : 'healthy'
         }
       ];
       

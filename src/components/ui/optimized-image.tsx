@@ -14,6 +14,21 @@ interface OptimizedImageProps extends React.ImgHTMLAttributes<HTMLImageElement> 
   onLoadComplete?: () => void;
 }
 
+function buildSrcChain(src: string, fallbackSrc: string): string[] {
+  const chain: string[] = [src];
+
+  // Unsplash (and similar) URLs sometimes fail with transform params — retry bare.
+  if (src.startsWith('http') && src.includes('?')) {
+    const bare = src.split('?')[0];
+    if (bare && bare !== src) chain.push(bare);
+  } else if (/\.(jpg|png)$/i.test(src)) {
+    chain.push(src.replace(/\.(jpg|png)$/i, '.webp'));
+  }
+
+  if (fallbackSrc && !chain.includes(fallbackSrc)) chain.push(fallbackSrc);
+  return chain;
+}
+
 export function OptimizedImage({
   src,
   alt,
@@ -30,18 +45,27 @@ export function OptimizedImage({
   ...props
 }: OptimizedImageProps) {
   const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState(src);
+  // Bounded list of sources to try; attemptIndex never moves backwards for a
+  // given `src` prop, which makes an infinite reload loop impossible.
+  const [chain, setChain] = useState<string[]>(() => buildSrcChain(src, fallbackSrc));
+  const [attempt, setAttempt] = useState(0);
+  const [exhausted, setExhausted] = useState(false);
   const [isInView, setIsInView] = useState(!lazy || priority);
 
-  // Update currentSrc when src prop changes
+  const currentSrc = chain[Math.min(attempt, chain.length - 1)] ?? fallbackSrc;
+  const hasError = exhausted;
+
+  // Reset only when the incoming `src` PROP changes — never when this component
+  // itself swapped in a fallback source.
+  const prevSrcProp = useRef(src);
   useEffect(() => {
-    if (src !== currentSrc) {
-      setCurrentSrc(src);
-      setIsLoading(true);
-      setHasError(false);
-    }
-  }, [src, currentSrc]);
+    if (prevSrcProp.current === src) return;
+    prevSrcProp.current = src;
+    setChain(buildSrcChain(src, fallbackSrc));
+    setAttempt(0);
+    setExhausted(false);
+    setIsLoading(true);
+  }, [src, fallbackSrc]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -89,19 +113,12 @@ export function OptimizedImage({
   useEffect(() => {
     if (isLoading && isInView) {
       const timer = setTimeout(() => {
-        if (isLoading) {
-          console.warn(`Image load timeout for: ${currentSrc}`);
-          setIsLoading(false);
-          // If timeout occurs, try fallback if we're not already using it
-          if (currentSrc !== fallbackSrc) {
-            setHasError(true);
-            setCurrentSrc(fallbackSrc);
-          }
-        }
+        setIsLoading(false);
+        setAttempt((i) => (i < chain.length - 1 ? chain.length - 1 : i));
       }, 10000); // 10s timeout
       return () => clearTimeout(timer);
     }
-  }, [isLoading, isInView, currentSrc, fallbackSrc]);
+  }, [isLoading, isInView, chain.length]);
 
   // Generate responsive srcSet for better performance
   const generateSrcSet = useCallback((baseSrc: string) => {
@@ -139,34 +156,19 @@ export function OptimizedImage({
 
   // Enhanced error handling with format fallback
   const handleError = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
-    setIsLoading(false);
-    
-    // Only try fallbacks once to avoid infinite loops
-    if (hasError) return;
-    setHasError(true);
-    
-    if (currentSrc !== fallbackSrc) {
-      let nextSrc = fallbackSrc;
-      
-      // If it's an Unsplash image, try to load it without parameters first
-      if (currentSrc.includes('unsplash.com') && currentSrc.includes('?')) {
-        nextSrc = currentSrc.split('?')[0];
-      } else if (currentSrc.includes('.jpg') || currentSrc.includes('.png')) {
-        // Try WebP version if it was a standard image
-        nextSrc = currentSrc.replace(/\.(jpg|png)$/, '.webp');
-      }
-      
-      setCurrentSrc(nextSrc);
-      // Reset error state for the fallback attempt, but handle it carefully
-      // If the nextSrc is the same as current, we don't want to reset
-      if (nextSrc !== currentSrc) {
-        setHasError(false);
+    setAttempt((i) => {
+      if (i < chain.length - 1) {
         setIsLoading(true);
+        return i + 1;
       }
-    }
-    
+      // Chain exhausted — stop requesting anything else.
+      setIsLoading(false);
+      setExhausted(true);
+      return i;
+    });
+
     onError?.(event);
-  }, [currentSrc, fallbackSrc, onError, hasError]);
+  }, [chain.length, onError]);
 
   return (
     <div 
