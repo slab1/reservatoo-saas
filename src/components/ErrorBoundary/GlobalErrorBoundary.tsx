@@ -111,7 +111,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {process.env.NODE_ENV === "development" && error && (
+              {import.meta.env.DEV && error && (
                 <div className="bg-muted p-4 rounded text-left text-sm overflow-auto max-h-40">
                   <strong className="text-destructive">{error.toString()}</strong>
                   {errorInfo?.componentStack && (

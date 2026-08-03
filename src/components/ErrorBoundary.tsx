@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
             An unexpected error occurred while loading this section.
           </p>
 
-          {process.env.NODE_ENV === "development" && error && (
+          {import.meta.env.DEV && error && (
             <div className="bg-muted p-4 rounded text-left w-full max-w-xl mb-4 overflow-auto max-h-60 text-sm">
               <strong>{error.toString()}</strong>
               <pre className="whitespace-pre-wrap mt-2">

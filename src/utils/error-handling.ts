@@ -41,7 +41,7 @@ export class ErrorHandler {
 
   private static showUserError(error: AppError): void {
     // Don't show toast for authentication errors in production
-    if (error.message.includes('auth') && process.env.NODE_ENV === 'production') {
+    if (error.message.includes('auth') && import.meta.env.PROD) {
       return;
     }
 

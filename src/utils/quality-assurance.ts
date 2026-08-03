@@ -456,7 +456,7 @@ class QualityAssurance {
 
   private startPeriodicChecks() {
     // Run quality checks every 5 minutes in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       setInterval(() => {
         this.runQualityChecks().then(report => {
           if (report.score < 80) {

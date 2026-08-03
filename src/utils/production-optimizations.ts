@@ -285,7 +285,7 @@ class ProductionOptimizer {
   // Environment-specific optimizations
   setupProductionOptimizations(): void {
     // Disable development tools in production
-    if (process.env.NODE_ENV === 'production') {
+    if (import.meta.env.PROD) {
       this.disableDevTools();
       this.enableServiceWorker();
       this.optimizeRendering();
@@ -373,7 +373,7 @@ class ProductionOptimizer {
 export const productionOptimizer = new ProductionOptimizer();
 
 // Auto-setup in production
-if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
+if (typeof window !== 'undefined' && import.meta.env.PROD) {
   productionOptimizer.setupProductionOptimizations();
   productionOptimizer.setupProductionMonitoring();
 }
