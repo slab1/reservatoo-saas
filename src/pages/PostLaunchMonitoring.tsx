@@ -383,11 +383,148 @@ export default function PostLaunchMonitoring() {
         {/* Tabs for Detailed Views */}
         <Tabs defaultValue="errors" className="space-y-4">
           <TabsList>
+            <TabsTrigger value="alerts">
+              Alerts
+              {currentBreaches.length > 0 && (
+                <Badge className="ml-2 bg-red-500">{currentBreaches.length}</Badge>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="errors">Recent Errors</TabsTrigger>
             <TabsTrigger value="stripe">Stripe Events</TabsTrigger>
             <TabsTrigger value="database">Database Metrics</TabsTrigger>
             <TabsTrigger value="checklist">Post-Launch Checklist</TabsTrigger>
           </TabsList>
+
+          {/* Alerts Tab */}
+          <TabsContent value="alerts" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BellRing className="h-5 w-5" />
+                  Active Alerts
+                </CardTitle>
+                <CardDescription>Rules currently breaching their threshold</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {currentBreaches.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8">
+                    <CheckCircle className="h-10 w-10 text-green-500 mb-3" />
+                    <p className="text-muted-foreground">All metrics are within their thresholds</p>
+                  </div>
+                ) : (
+                  currentBreaches.map((a) => (
+                    <Alert key={a.ruleId} variant={a.severity === 'critical' ? 'destructive' : 'default'}>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>{a.label}</AlertTitle>
+                      <AlertDescription>{a.message}</AlertDescription>
+                    </Alert>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Alert Thresholds</CardTitle>
+                <CardDescription>
+                  Set the level at which each metric raises an alert. Saved to this browser.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Enabled</TableHead>
+                      <TableHead>Rule</TableHead>
+                      <TableHead>Metric</TableHead>
+                      <TableHead>Condition</TableHead>
+                      <TableHead>Threshold</TableHead>
+                      <TableHead>Severity</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {draftRules.map((rule) => (
+                      <TableRow key={rule.id}>
+                        <TableCell>
+                          <Switch
+                            checked={rule.enabled}
+                            onCheckedChange={(checked) => updateDraftRule(rule.id, { enabled: checked })}
+                            aria-label={`Enable ${rule.label}`}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{rule.label}</TableCell>
+                        <TableCell>{METRIC_LABELS[rule.metric]}</TableCell>
+                        <TableCell>{rule.comparator === 'gt' ? 'above' : 'below'}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              step="any"
+                              className="w-28"
+                              value={rule.threshold}
+                              onChange={(e) =>
+                                updateDraftRule(rule.id, { threshold: Number(e.target.value) })
+                              }
+                              aria-label={`Threshold for ${rule.label}`}
+                            />
+                            <span className="text-sm text-muted-foreground">{rule.unit}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={rule.severity === 'critical' ? 'destructive' : 'secondary'}>
+                            {rule.severity}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="flex gap-2 mt-4">
+                  <Button onClick={handleSaveRules}>Save thresholds</Button>
+                  <Button variant="outline" onClick={handleResetRules}>Reset to defaults</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Alert History</CardTitle>
+                <CardDescription>Last 50 alerts raised in this session</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {alertHistory.length === 0 ? (
+                  <p className="text-muted-foreground py-6 text-center">No alerts have fired yet</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Time</TableHead>
+                        <TableHead>Rule</TableHead>
+                        <TableHead>Value</TableHead>
+                        <TableHead>Threshold</TableHead>
+                        <TableHead>Severity</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {alertHistory.map((a, i) => (
+                        <TableRow key={`${a.ruleId}-${a.timestamp}-${i}`}>
+                          <TableCell>{new Date(a.timestamp).toLocaleTimeString()}</TableCell>
+                          <TableCell>{a.label}</TableCell>
+                          <TableCell>{a.value}{a.unit}</TableCell>
+                          <TableCell>{a.threshold}{a.unit}</TableCell>
+                          <TableCell>
+                            <Badge className={getSeverityColor(a.severity === 'critical' ? 'critical' : 'medium')}>
+                              {a.severity}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Recent Errors Tab */}
           <TabsContent value="errors">
