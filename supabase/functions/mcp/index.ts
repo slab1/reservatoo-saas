@@ -42,9 +42,9 @@ function supabasePublishableKey() {
         const key = [keys.default, ...Object.values(keys)].find((v) => typeof v === "string" && v.trim().startsWith("sb_publishable_"))?.trim();
         if (key) return key;
       }
-    } catch {
+        } catch {
+      // Ignore invalid JSON and continue checking legacy keys.
     }
-  }
   const legacy = configuredEnv(["SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"]);
   if (legacy) return legacy;
   throw new Error(
@@ -118,7 +118,7 @@ const get_restaurant_menu_default = defineTool2({
 // src/lib/mcp/tools/list-my-reservations.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
 import { z as z3 } from "npm:zod@^3.25.76";
-var list_my_reservations_default = defineTool3({
+const list_my_reservations_default = defineTool3({
   name: "list_my_reservations",
   title: "List my reservations",
   description: "List the signed-in user's restaurant reservations, newest first.",
