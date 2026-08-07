@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,7 +11,20 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { productionMonitoring } from '@/utils/production-monitoring';
 import { errorTracker } from '@/utils/error-tracking';
-import { RefreshCw, AlertTriangle, CheckCircle, Clock, Users, CreditCard, Database, Server, TrendingUp, TrendingDown } from 'lucide-react';
+import { systemHealthMonitor } from '@/utils/system-health';
+import { toast } from 'sonner';
+import {
+  AlertRule,
+  MetricSnapshot,
+  TriggeredAlert,
+  METRIC_LABELS,
+  activeBreaches,
+  evaluateRules,
+  loadAlertRules,
+  saveAlertRules,
+  resetAlertRules,
+} from '@/utils/alerting';
+import { RefreshCw, AlertTriangle, CheckCircle, Clock, Users, CreditCard, Database, Server, TrendingUp, TrendingDown, BellRing } from 'lucide-react';
 
 interface SystemMetric {
   name: string;
@@ -50,8 +65,15 @@ export default function PostLaunchMonitoring() {
   const [stripeEvents, setStripeEvents] = useState<StripeEvent[]>([]);
   const [dbMetrics, setDbMetrics] = useState<DatabaseMetric[]>([]);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [rules, setRules] = useState<AlertRule[]>(() => loadAlertRules());
+  const [draftRules, setDraftRules] = useState<AlertRule[]>(() => loadAlertRules());
+  const [snapshot, setSnapshot] = useState<MetricSnapshot | null>(null);
+  const [alertHistory, setAlertHistory] = useState<TriggeredAlert[]>([]);
+  const lastFiredRef = useRef<Record<string, number>>({});
+  const rulesRef = useRef<AlertRule[]>(rules);
+  rulesRef.current = rules;
 
-  const fetchMetrics = async () => {
+  const fetchMetrics = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -59,6 +81,10 @@ export default function PostLaunchMonitoring() {
       // Get system metrics from production monitoring
       const systemMetrics = productionMonitoring.getSystemMetrics();
       const errorStats = errorTracker.getErrorStats();
+
+      // Probe real database latency (indexed `select id limit 1`).
+      const health = await systemHealthMonitor.performHealthCheck();
+      const dbLatency = Math.round(health.details.databaseLatency ?? 0);
 
       // Get recent errors from error tracker
       const errors = errorStats.recentErrors.slice(0, 10);
@@ -83,6 +109,15 @@ export default function PostLaunchMonitoring() {
       const uptimeMinutes = Math.round(systemMetrics.uptime / 60000);
       const errorRate = Number((systemMetrics.errors.rate * 100).toFixed(2));
       const avgLoadTime = Number(systemMetrics.performance?.avgLoadTime ?? 0);
+      const memoryUsage = Math.round(systemMetrics.memory?.percentage ?? 0);
+
+      const nextSnapshot: MetricSnapshot = {
+        errorRate,
+        dbLatency,
+        errorsLastHour: errorStats.lastHour,
+        memoryUsage,
+        avgLoadTime,
+      };
 
       // Build system metrics array
       const newMetrics: SystemMetric[] = [
@@ -109,14 +144,20 @@ export default function PostLaunchMonitoring() {
           status: 'healthy'
         },
         {
+          name: 'DB Latency',
+          value: `${dbLatency}ms`,
+          status: !health.database ? 'critical' : dbLatency > 1500 ? 'critical' : dbLatency > 500 ? 'warning' : 'healthy',
+          trend: 'stable'
+        },
+        {
           name: 'Avg Page Load',
           value: `${avgLoadTime}ms`,
           status: avgLoadTime > 3000 ? 'warning' : 'healthy'
         },
         {
           name: 'Memory Usage',
-          value: `${Math.round(systemMetrics.memory?.percentage ?? 0)}%`,
-          status: (systemMetrics.memory?.percentage ?? 0) > 85 ? 'warning' : 'healthy'
+          value: `${memoryUsage}%`,
+          status: memoryUsage > 85 ? 'warning' : 'healthy'
         }
       ];
       
@@ -142,6 +183,29 @@ export default function PostLaunchMonitoring() {
       setRecentErrors(transformedErrors);
       setStripeEvents(transformedStripeEvents);
       setLastUpdated(new Date().toLocaleString());
+      setSnapshot(nextSnapshot);
+
+      // Evaluate alerting rules against the fresh snapshot.
+      const fired = evaluateRules(nextSnapshot, rulesRef.current, lastFiredRef.current);
+      if (fired.length > 0) {
+        const now = Date.now();
+        fired.forEach((alertItem) => {
+          lastFiredRef.current[alertItem.ruleId] = now;
+
+          if (alertItem.severity === 'critical') {
+            toast.error(alertItem.label, { description: alertItem.message });
+          } else {
+            toast.warning(alertItem.label, { description: alertItem.message });
+          }
+
+          errorTracker.captureError(
+            new Error(`[ALERT:${alertItem.severity}] ${alertItem.label} — ${alertItem.message}`),
+            { component: 'PostLaunchMonitoring', action: 'alert-rule-triggered' } as any,
+          );
+        });
+
+        setAlertHistory((prev) => [...fired, ...prev].slice(0, 50));
+      }
       
     } catch (err) {
       console.error('Error fetching metrics:', err);
@@ -149,7 +213,7 @@ export default function PostLaunchMonitoring() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchMetrics();
@@ -158,7 +222,28 @@ export default function PostLaunchMonitoring() {
     const interval = setInterval(fetchMetrics, 30000);
     
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchMetrics]);
+
+  const updateDraftRule = (id: string, patch: Partial<AlertRule>) => {
+    setDraftRules((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const handleSaveRules = () => {
+    saveAlertRules(draftRules);
+    setRules(draftRules.map((r) => ({ ...r })));
+    lastFiredRef.current = {};
+    toast.success('Alert thresholds saved');
+  };
+
+  const handleResetRules = () => {
+    const defaults = resetAlertRules();
+    setDraftRules(defaults);
+    setRules(defaults.map((r) => ({ ...r })));
+    lastFiredRef.current = {};
+    toast.success('Alert thresholds reset to defaults');
+  };
+
+  const currentBreaches = snapshot ? activeBreaches(snapshot, rules) : [];
 
   const getStatusColor = (status: 'healthy' | 'warning' | 'critical') => {
     switch (status) {
@@ -298,11 +383,148 @@ export default function PostLaunchMonitoring() {
         {/* Tabs for Detailed Views */}
         <Tabs defaultValue="errors" className="space-y-4">
           <TabsList>
+            <TabsTrigger value="alerts">
+              Alerts
+              {currentBreaches.length > 0 && (
+                <Badge className="ml-2 bg-red-500">{currentBreaches.length}</Badge>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="errors">Recent Errors</TabsTrigger>
             <TabsTrigger value="stripe">Stripe Events</TabsTrigger>
             <TabsTrigger value="database">Database Metrics</TabsTrigger>
             <TabsTrigger value="checklist">Post-Launch Checklist</TabsTrigger>
           </TabsList>
+
+          {/* Alerts Tab */}
+          <TabsContent value="alerts" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BellRing className="h-5 w-5" />
+                  Active Alerts
+                </CardTitle>
+                <CardDescription>Rules currently breaching their threshold</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {currentBreaches.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8">
+                    <CheckCircle className="h-10 w-10 text-green-500 mb-3" />
+                    <p className="text-muted-foreground">All metrics are within their thresholds</p>
+                  </div>
+                ) : (
+                  currentBreaches.map((a) => (
+                    <Alert key={a.ruleId} variant={a.severity === 'critical' ? 'destructive' : 'default'}>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>{a.label}</AlertTitle>
+                      <AlertDescription>{a.message}</AlertDescription>
+                    </Alert>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Alert Thresholds</CardTitle>
+                <CardDescription>
+                  Set the level at which each metric raises an alert. Saved to this browser.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Enabled</TableHead>
+                      <TableHead>Rule</TableHead>
+                      <TableHead>Metric</TableHead>
+                      <TableHead>Condition</TableHead>
+                      <TableHead>Threshold</TableHead>
+                      <TableHead>Severity</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {draftRules.map((rule) => (
+                      <TableRow key={rule.id}>
+                        <TableCell>
+                          <Switch
+                            checked={rule.enabled}
+                            onCheckedChange={(checked) => updateDraftRule(rule.id, { enabled: checked })}
+                            aria-label={`Enable ${rule.label}`}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{rule.label}</TableCell>
+                        <TableCell>{METRIC_LABELS[rule.metric]}</TableCell>
+                        <TableCell>{rule.comparator === 'gt' ? 'above' : 'below'}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              step="any"
+                              className="w-28"
+                              value={rule.threshold}
+                              onChange={(e) =>
+                                updateDraftRule(rule.id, { threshold: Number(e.target.value) })
+                              }
+                              aria-label={`Threshold for ${rule.label}`}
+                            />
+                            <span className="text-sm text-muted-foreground">{rule.unit}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={rule.severity === 'critical' ? 'destructive' : 'secondary'}>
+                            {rule.severity}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="flex gap-2 mt-4">
+                  <Button onClick={handleSaveRules}>Save thresholds</Button>
+                  <Button variant="outline" onClick={handleResetRules}>Reset to defaults</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Alert History</CardTitle>
+                <CardDescription>Last 50 alerts raised in this session</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {alertHistory.length === 0 ? (
+                  <p className="text-muted-foreground py-6 text-center">No alerts have fired yet</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Time</TableHead>
+                        <TableHead>Rule</TableHead>
+                        <TableHead>Value</TableHead>
+                        <TableHead>Threshold</TableHead>
+                        <TableHead>Severity</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {alertHistory.map((a, i) => (
+                        <TableRow key={`${a.ruleId}-${a.timestamp}-${i}`}>
+                          <TableCell>{new Date(a.timestamp).toLocaleTimeString()}</TableCell>
+                          <TableCell>{a.label}</TableCell>
+                          <TableCell>{a.value}{a.unit}</TableCell>
+                          <TableCell>{a.threshold}{a.unit}</TableCell>
+                          <TableCell>
+                            <Badge className={getSeverityColor(a.severity === 'critical' ? 'critical' : 'medium')}>
+                              {a.severity}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Recent Errors Tab */}
           <TabsContent value="errors">

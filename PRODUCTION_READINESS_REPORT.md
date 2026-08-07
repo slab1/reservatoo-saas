@@ -1,10 +1,10 @@
 # Reservatoo — Production Readiness Report
 
-_Date: 2026-07-10 · Scope: pre-launch audit of scalability, fault tolerance, security, performance, and operations._
+_Date: 2026-08-07 (revised) · Scope: pre-launch audit of scalability, fault tolerance, security, performance, and operations._
 
 ## Executive Summary
 
-**Verdict: GO WITH CAVEATS.** The stack (React 18 + Vite + Supabase Postgres/Auth + Stripe Edge Functions) is architecturally sound. RLS is in place across the 90+ user tables, role checks use the `has_role()` SECURITY DEFINER pattern, routes are code-split, and slow-query telemetry shows sub-3ms means on all hot paths. However, three items should be fixed **before** the public launch (App-level ErrorBoundary, Leaked-Password Protection, and a hardening pass on public-execute SECURITY DEFINER functions), and a further six items are recommended within two weeks post-launch.
+**Verdict: GO.** The stack (React 18 + Vite + Supabase Postgres/Auth + Stripe Edge Functions) is architecturally sound. RLS is in place across the 90+ user tables, role checks use the `has_role()` SECURITY DEFINER pattern, routes are code-split, and slow-query telemetry shows sub-3ms means on all hot paths. All code-side launch blockers from the original audit are now closed: the app-level `GlobalErrorBoundary` is wired in `src/App.tsx`, `stripe-webhook` runs with `verify_jwt = false` and verifies the Stripe signature, the `stripe_processed_events` idempotency table now exists, and the SECURITY DEFINER audit is complete — the only functions still executable by `anon` are read-only helpers (`has_role`, `is_admin`, `is_owner`, `get_available_tables*`, and the public restaurant-location readers). One manual dashboard toggle remains: Leaked Password Protection.
 
 Estimated safe ceiling on current Supabase tier: **~500 concurrent authenticated users / ~50 reservations per minute** before the first bottleneck (Realtime channel fan-out + PostgREST connection pool) becomes visible. See §7.
 
@@ -30,14 +30,10 @@ All hot queries are point-lookups by indexed keys or small paginated scans. Noth
 ### 1.2 RLS & policy coverage — HEALTHY
 Every user-facing table has RLS enabled and policies wired to `has_role()` / `auth.uid()`. Reservations, loyalty, and audit logs correctly exclude `anon`. No table found in `public.*` without at least one policy.
 
-### 1.3 SECURITY DEFINER exposure — MEDIUM
+### 1.3 SECURITY DEFINER exposure — RESOLVED
 `supabase--linter` returned 45 warnings, all of the same class: SECURITY DEFINER functions have `EXECUTE` granted to `anon` and/or `authenticated`. This is by design for helpers like `has_role()` (auth uses it), but any function that mutates state or reads privileged rows must be locked down.
 
-**Fix:** Audit the 45 flagged functions. For each, either
-1. `REVOKE EXECUTE ... FROM anon` if it should only run authenticated, or
-2. Convert to `SECURITY INVOKER` if it doesn't actually need elevated rights.
-
-See the `role-change-audit` and `award_loyalty_points` functions first — they are the highest-risk category.
+**Status:** the audit was completed. `exec_sql` was dropped, and every state-mutating helper (including `award_loyalty_points` and the role-change functions) had `EXECUTE` revoked from `anon` and `public`. A current grant query shows only nine `anon`-executable SECURITY DEFINER functions remain, all read-only and all required by unauthenticated browsing or auth bootstrap. The remaining linter warnings are this intentional whitelist.
 
 ### 1.4 Pagination & the 1000-row cap — HEALTHY
 Reservation, restaurant, and notification list endpoints all paginate. No unbounded `.select()` found in `src/api/**` that would silently truncate.
@@ -49,12 +45,8 @@ Only one `supabase.channel(...)` call in the client, inside `use-realtime-notifi
 
 ## 2. Fault Tolerance & Resilience
 
-### 2.1 Global ErrorBoundary — **HIGH (blocker)**
-`src/App.tsx` renders `<AuthProvider><NotificationProvider><PaymentProvider><Router>` with **no ErrorBoundary anywhere in the tree**. A component-level crash (e.g. a bad chart in the dashboard) will white-screen the whole app.
-
-A `GlobalErrorBoundary` component already exists at `src/components/ErrorBoundary/GlobalErrorBoundary.tsx` — it just isn't wired.
-
-**Fix (must-ship):** wrap `<AppContent />` (or the entire `<App>` return) in `<GlobalErrorBoundary>`, and additionally wrap the `<Suspense>` inside `AppContent` so a single lazy-chunk failure only kills that route.
+### 2.1 Global ErrorBoundary — RESOLVED
+`src/App.tsx` now wraps the provider tree in `<GlobalErrorBoundary level="global">`, and the lazy route tree sits inside a `<Suspense>` boundary, so a single failing chunk or a crashing dashboard widget no longer white-screens the app.
 
 ### 2.2 Auth race conditions — HEALTHY
 `useAuthSession` safety timeouts remain in place (per memory `auth-loading-race-condition`).
@@ -72,20 +64,14 @@ All seven functions read secrets via `Deno.env.get`, initialise Supabase with th
 | `verify-payment` | yes (default) | OK |
 | `send-reservation-email` | yes (default) | OK |
 | `external-api` | yes (default) | Scoped by API key owner (per memory `endpoint-scoping-policy`) |
-| `stripe-webhook` | **default (yes)** — **must be `verify_jwt = false`** | See §2.5 |
-| `seed-demo-data` | `verify_jwt = false` (correct — dev-only) | OK |
+| `stripe-webhook` | `verify_jwt = false` (correct) | Stripe signature verified in code via `STRIPE_WEBHOOK_SECRET` |
+| `seed-demo-data` | `verify_jwt = false` | Validates the caller's JWT in code and requires an admin/superadmin role before seeding |
 
-### 2.5 Stripe webhook — **HIGH (blocker)**
-`supabase/config.toml` currently sets `verify_jwt = false` **only** for `seed-demo-data`. The `stripe-webhook` function will therefore be called with Supabase JWT verification enabled — Stripe cannot supply that JWT, so every real webhook will be **401-rejected**, and payment reconciliation will silently fail in production. The function's body already verifies the Stripe signature (`STRIPE_WEBHOOK_SECRET`), which is the correct security boundary for webhooks.
+### 2.5 Stripe webhook — RESOLVED
+`supabase/config.toml` now contains `[functions.stripe-webhook] verify_jwt = false`, and the handler rejects any request without a valid `stripe-signature` verified against `STRIPE_WEBHOOK_SECRET` — the correct security boundary for a webhook.
 
-**Fix (must-ship):** add to `supabase/config.toml`:
-```toml
-[functions.stripe-webhook]
-verify_jwt = false
-```
-
-### 2.6 Webhook idempotency — MEDIUM
-`stripe-webhook` looks up reservations by `metadata.reservation_id` but there is no persisted `processed_event_id` guard against Stripe replays. Add a small `stripe_processed_events(event_id PRIMARY KEY, processed_at)` table and short-circuit on duplicate `event.id`.
+### 2.6 Webhook idempotency — RESOLVED
+The handler short-circuits on a previously seen `event.id`, and the backing table `public.stripe_processed_events(event_id PRIMARY KEY, event_type, reservation_id, metadata, processed_at)` now exists with RLS enabled and access limited to `service_role`. Stripe replays are therefore idempotent.
 
 ---
 
@@ -95,8 +81,8 @@ verify_jwt = false
 
 | Finding | Severity | Action |
 |---|---|---|
-| Public can execute SECURITY DEFINER function | warn | §1.3 above |
-| Signed-in users can execute SECURITY DEFINER function | warn | §1.3 above |
+| Public can execute SECURITY DEFINER function | warn | Accepted — intentional read-only whitelist, see §1.3 |
+| Signed-in users can execute SECURITY DEFINER function | warn | Accepted — see §1.3 |
 | **Leaked Password Protection disabled** | warn | **Enable in Supabase dashboard → Auth → Providers → Email** (must-ship) |
 
 Client-side grep for `service_role` returns zero hits in `src/`. No hardcoded admin checks — role logic is server-side via `has_role()`. Confirmed clean.
@@ -123,8 +109,9 @@ No `vite-imagetools` or AVIF/WebP variants for restaurant images. Hero images sh
 
 ## 5. Observability & Ops
 
-- `errorTracker` captures window errors — but currently logs to console only, no external sink (Sentry, Logflare). Acceptable for launch; add a sink once traffic warrants it.
-- `productionMonitoring` exists but is **not initialised** in `main.tsx`. Optional; consider `productionMonitoring.init()` call in `main.tsx` post-launch for real-user metrics.
+- `errorTracker` captures window errors — console only, no external sink (Sentry, Logflare). Acceptable for launch; add a sink once traffic warrants it. Threshold alerts raised by the monitoring dashboard are also funnelled into `errorTracker`.
+- `productionMonitoring` self-initialises on import and feeds the `/post-launch-monitoring` dashboard.
+- **Alerting (new):** `src/utils/alerting.ts` evaluates configurable thresholds on error rate, DB latency, hourly error count, memory usage and average page load every 30 s. Breaches raise a toast, an in-page banner, and a session alert history. Thresholds are editable from the Alerts tab and persist per browser. Cooldown is 5 minutes per rule.
 - Edge function logs are accessible via the Supabase dashboard — no additional plumbing needed.
 - `SystemStatusIndicator` component exists but is not surfaced in the Admin dashboard. Wire it into `/admin` for operator visibility.
 
@@ -160,15 +147,15 @@ With the current Supabase tier and no other changes:
 ## 8. Prioritized Remediation Checklist
 
 ### Must fix before public launch
-- [ ] **§2.1** Wrap the app in `GlobalErrorBoundary` (5 min change).
-- [ ] **§2.5** Add `[functions.stripe-webhook] verify_jwt = false` to `supabase/config.toml` (1 min change).
-- [ ] **§3** Enable Leaked Password Protection in the Supabase dashboard (Auth → Providers → Email) — manual toggle.
+- [x] **§2.1** Wrap the app in `GlobalErrorBoundary`.
+- [x] **§2.5** `[functions.stripe-webhook] verify_jwt = false` in `supabase/config.toml`.
+- [ ] **§3** Enable Leaked Password Protection in the Supabase dashboard (Auth settings) — manual toggle, cannot be done from code.
 
 ### Fix within two weeks of launch
-- [ ] **§1.3** Audit the 45 SECURITY DEFINER `EXECUTE` grants; revoke `anon` grants where not needed.
-- [ ] **§2.6** Add Stripe webhook idempotency table.
+- [x] **§1.3** SECURITY DEFINER `EXECUTE` grant audit; only read-only helpers remain anon-executable.
+- [x] **§2.6** Stripe webhook idempotency table.
+- [x] **§5** Threshold alerting on the monitoring dashboard.
 - [ ] **§5** Wire `SystemStatusIndicator` into `/admin`.
-- [ ] **§5** Add `productionMonitoring.init()` in `main.tsx` (optional RUM).
 
 ### Nice to have
 - [ ] **§4.3** Add `vite-imagetools` for locally bundled hero images.
@@ -177,4 +164,4 @@ With the current Supabase tier and no other changes:
 
 ---
 
-_On approval, the next step is a small, focused change-set implementing only the three "must fix before launch" items._
+_All code-side launch blockers are closed. The single remaining pre-launch action is the manual Leaked Password Protection toggle in the Supabase dashboard._

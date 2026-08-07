@@ -4776,6 +4776,30 @@ export type Database = {
           },
         ]
       }
+      stripe_processed_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          metadata: Json
+          processed_at: string
+          reservation_id: string | null
+        }
+        Insert: {
+          event_id: string
+          event_type: string
+          metadata?: Json
+          processed_at?: string
+          reservation_id?: string | null
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          metadata?: Json
+          processed_at?: string
+          reservation_id?: string | null
+        }
+        Relationships: []
+      }
       subscription_features: {
         Row: {
           category: string | null
