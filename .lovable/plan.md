@@ -1,47 +1,46 @@
-## What I found
+# Monitoring Alerts + Production Readiness Pass
 
-I ran a headless browser sweep over 11 routes and watched the network. TypeScript compiles clean and the dev server is healthy, but there is one real, serious bug.
+## What you get
 
-### Bug 1 (critical): infinite image request loop in `OptimizedImage`
+A working alerting layer on the Post-Launch Monitoring page: you set thresholds for error rate and database latency (plus memory and page load), and the page raises a visible alert and a toast the moment a threshold is crossed, with a history of what fired and when.
 
-On the homepage, a single image was requested **940 times in 12 seconds**. Pages `/`, `/about` and `/restaurants/nearby` never reach network idle because of it, and the Restaurants data request (`rest/v1/restaurants?select=*`) gets aborted in the churn.
+Alongside that, a cleanup of the items still standing between this project and a production launch.
 
-Root cause is a feedback loop between two pieces of `src/components/ui/optimized-image.tsx`:
+## 1. Alerting rules
 
-```text
-image fails to load
-  -> handleError sets currentSrc = src-without-query-params, hasError=false, isLoading=true
-  -> the "sync src prop" effect sees src !== currentSrc
-  -> it resets currentSrc back to the original src and clears hasError
-  -> the same image fails again -> repeat forever
-```
+New file `src/utils/alerting.ts` — a small, framework-free rules engine:
 
-The `hasError` guard is defeated because the sync effect clears it on every cycle.
+- Rule shape: `{ id, label, metric, comparator, threshold, severity, enabled }`
+- Metrics covered: error rate (%), DB latency (ms), errors in the last hour (count), memory usage (%), average page load (ms)
+- Defaults: error rate above 1% critical / above 0.5% warning, DB latency above 500ms warning / above 1500ms critical, memory above 85% warning
+- Thresholds persist in `localStorage` so they survive a refresh
+- `evaluateRules(snapshot, rules)` returns triggered alerts; a per-rule cooldown (default 5 minutes) stops the 30-second refresh loop from spamming the same alert
 
-### Bug 2: React "Function components cannot be given refs" warning
+Changes to `src/pages/PostLaunchMonitoring.tsx`:
 
-Logged on every page load. A `ref` is being passed to a component that isn't wrapped in `forwardRef`, somewhere near the app root. Needs a short trace to identify the exact component.
+- Measure real DB latency each refresh via the existing `systemHealthMonitor.performHealthCheck()` (it already times a `restaurants` probe query) and surface it as a new "DB Latency" metric card
+- Feed the metric snapshot through `evaluateRules` on every refresh
+- New Alerts tab with an active-alerts banner, a threshold editor (enable switch plus numeric threshold per rule, with Save and Reset to defaults), and an alert history table (time, rule, value, threshold, severity) capped at the last 50 entries
+- Fire a toast on each newly triggered alert so it is noticed without sitting on the page
+- Log every triggered alert through `errorTracker` so critical alerts join the existing error stream
 
-### Bug 3 (noise, not breakage)
+No new database tables — alerts are evaluated client-side from metrics this page already collects.
 
-- `VITE_STRIPE_PUBLISHABLE_KEY` not set — payments disabled in preview; warning fires on every page.
-- Environment warnings about localhost app URL / default app name.
-- Unsplash images return `ERR_BLOCKED_BY_ORB` in the sandbox — expected in this environment, but it is exactly what triggers Bug 1 for real users on flaky images.
+## 2. Production-readiness fixes
 
-## Plan
+Already resolved, no action needed: the global ErrorBoundary is wired in `src/App.tsx`, so the readiness report's claim that it is missing is stale.
 
-1. **Rewrite the source-state handling in `src/components/ui/optimized-image.tsx`**
-   - Track the incoming `src` prop in a ref so the sync effect only resets state when the *prop* actually changes, not when the component itself swapped in a fallback.
-   - Replace the ad-hoc fallback chain with an explicit, bounded attempt list: original src -> src without query params (Unsplash only) -> `fallbackSrc` -> stop. Once the list is exhausted, render the fallback and never re-request.
-   - Keep the existing lazy-loading, blur placeholder and 10s timeout behaviour unchanged.
+Remaining work:
 
-2. **Fix the ref warning** — trace which component at the app root receives a `ref` and either wrap it in `forwardRef` or drop the ref.
+- Stripe webhook: `supabase/config.toml` sets `verify_jwt = false` for `stripe-webhook`, which is correct since Stripe cannot send a JWT. Confirm the function verifies the Stripe signature with `STRIPE_WEBHOOK_SECRET` and rejects unsigned requests, and add that check if it is absent. Same review for `seed-demo-data`, which must not be callable anonymously in production.
+- SECURITY DEFINER exposure: re-run the Supabase linter and revoke `EXECUTE` from `anon` on any state-mutating function still exposed (the report flags `award_loyalty_points` and the role-change helpers as highest risk).
+- Refresh `PRODUCTION_READINESS_REPORT.md` so it reflects the real current state instead of already-fixed blockers.
 
-3. **Quiet expected preview warnings** — downgrade the Stripe / environment messages to a single dev-only log via the existing `logger` helper instead of repeating warnings on every route.
-
-4. **Verify** — re-run the multi-route browser sweep and confirm: each image is requested once or twice (not hundreds of times), `/` and `/about` reach network idle, and the Restaurants query completes instead of aborting.
+Manual step only you can do: enable Leaked Password Protection in the Supabase dashboard auth settings. It cannot be set from code.
 
 ## Technical notes
 
-- All changes are confined to `src/components/ui/optimized-image.tsx`, one root-level component for the ref fix, and the environment-checker/Stripe warning call sites.
-- No database, RLS, or backend changes. No visual change to any page: same markup, same classes, same loading placeholder.
+- Alert evaluation is pure and side-effect free; the page owns persistence and toasts.
+- Cooldown state lives in a `useRef` map so re-renders do not reset it.
+- DB latency reuses the existing health monitor rather than adding a query, so extra load is one indexed `select id limit 1` per 30-second refresh.
+- Thresholds are stored under a single versioned localStorage key so a future shape change can migrate cleanly.
