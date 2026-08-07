@@ -242,3 +242,4 @@ Deno.serve(
     functionName: "mcp",
   }),
 );
+}
