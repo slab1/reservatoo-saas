@@ -1,6 +1,6 @@
 import { ErrorHandler } from './error-handling';
 
-export interface SystemHealth {
+interface SystemHealth {
   memory: {
     used: number;
     limit: number;
