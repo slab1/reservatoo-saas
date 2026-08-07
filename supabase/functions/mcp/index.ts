@@ -43,7 +43,7 @@ function supabasePublishableKey() {
         if (key) return key;
       }
         } catch {
-      // Ignore invalid JSON and continue checking legacy keys.
+      console.warn("Failed to parse SUPABASE_PUBLISHABLE_KEYS:", error)
     }
   const legacy = configuredEnv(["SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"]);
   if (legacy) return legacy;
