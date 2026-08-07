@@ -232,6 +232,13 @@ const mcp_default = defineMcp({
   ]
 });
 
+
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.1/stacks/supabase";
-Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js/stacks/supabase";
+import { mcp_default } from "./mcp.ts";
+
+Deno.serve(
+  createSupabaseHandler(mcp_default, {
+    functionName: "mcp",
+  }),
+);
