@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { TestingPanel } from "./TestingPanel";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { useToast, toast as toastFn } from "@/hooks/use-toast";
 
 // Mock Supabase
 jest.mock("@/integrations/supabase/client", () => ({
@@ -17,12 +17,29 @@ jest.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-// Mock useToast
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: jest.fn(() => ({
-    toast: jest.fn(),
-  })),
+// Mock Supabase
+jest.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    from: jest.fn(() => ({
+      select: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      update: jest.fn().mockReturnThis(),
+    })),
+  },
 }));
+
+// The component uses BOTH the `useToast` hook AND the named `toast` export.
+// Create a single shared mock inside the factory (no out-of-scope refs, so
+// hoisting never hits a TDZ). Tests assert on the imported `toastFn` binding,
+// which resolves to this same mocked export.
+jest.mock("@/hooks/use-toast", () => {
+  const mockToast = jest.fn();
+  return {
+    useToast: jest.fn(() => ({ toast: mockToast })),
+    toast: mockToast,
+  };
+});
 
 describe("TestingPanel", () => {
   beforeEach(() => {
@@ -90,9 +107,6 @@ describe("TestingPanel", () => {
       return mockChain;
     });
 
-    const mockToast = jest.fn();
-    (useToast as jest.Mock).mockReturnValue({ toast: mockToast });
-
     render(<TestingPanel />);
 
     await waitFor(() => screen.getAllByRole("row").length > 1);
@@ -101,7 +115,7 @@ describe("TestingPanel", () => {
 
     await waitFor(() => {
       expect(supabase.from).toHaveBeenCalledWith("restaurant_partners");
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      expect(toastFn).toHaveBeenCalledWith(expect.objectContaining({
         title: "Payment Simulated",
       }));
     });
@@ -128,9 +142,6 @@ describe("TestingPanel", () => {
       return mockChain;
     });
 
-    const mockToast = jest.fn();
-    (useToast as jest.Mock).mockReturnValue({ toast: mockToast });
-
     render(<TestingPanel />);
 
     await waitFor(() => screen.getAllByRole("row").length > 1);
@@ -140,7 +151,7 @@ describe("TestingPanel", () => {
     await waitFor(() => {
       expect(supabase.from).toHaveBeenCalledWith("restaurant_partners");
       // Just check if any toast was called, we'll see the failure in logs if it's wrong
-      expect(mockToast).toHaveBeenCalled();
+      expect(toastFn).toHaveBeenCalled();
     });
   });
 
@@ -170,9 +181,6 @@ describe("TestingPanel", () => {
       };
     });
 
-    const mockToast = jest.fn();
-    (useToast as jest.Mock).mockReturnValue({ toast: mockToast });
-
     render(<TestingPanel />);
 
     await waitFor(() => screen.getAllByRole("row").length > 1);
@@ -189,7 +197,7 @@ describe("TestingPanel", () => {
 
     await waitFor(() => {
       expect(supabase.from).toHaveBeenCalledWith("restaurant_partners");
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      expect(toastFn).toHaveBeenCalledWith(expect.objectContaining({
         title: "Trial Expiry Simulated",
       }));
     });
@@ -263,9 +271,6 @@ describe("TestingPanel", () => {
     });
 
     // Directly mock useToast return value in the test
-    const mockToast = jest.fn();
-    (useToast as jest.Mock).mockReturnValue({ toast: mockToast });
-
     render(<TestingPanel />);
 
     await waitFor(() => screen.getAllByRole("row").length > 1);
@@ -282,7 +287,7 @@ describe("TestingPanel", () => {
 
     await waitFor(() => {
       expect(supabase.from).toHaveBeenCalledWith("restaurant_partners");
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      expect(toastFn).toHaveBeenCalledWith(expect.objectContaining({
         title: "Account Activated",
       }));
     });

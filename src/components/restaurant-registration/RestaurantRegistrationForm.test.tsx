@@ -6,12 +6,19 @@ import { RestaurantRegistrationForm } from "./RestaurantRegistrationForm";
 import { supabase } from "@/integrations/supabase/client";
 import { BrowserRouter } from "react-router-dom";
 
-// Mock useAuth
-jest.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({
-    user: { id: "test-user-id", email: "test@example.com" },
-  }),
-}));
+// Mock useAuth — the user object MUST be a stable module-level reference.
+// A fresh object per call changes `user` identity every render, which re-fires
+// the [user] effects and causes an infinite render loop
+// ("Maximum update depth exceeded").
+// (Defined inside the factory so the hoisted jest.mock never hits a TDZ.)
+jest.mock("@/hooks/use-auth", () => {
+  const MOCK_USER = { id: "test-user-id", email: "test@example.com" };
+  return {
+    useAuth: () => ({
+      user: MOCK_USER,
+    }),
+  };
+});
 
 // Mock usePartnerSubscription
 jest.mock("@/hooks/use-partner-subscription", () => ({
@@ -91,6 +98,9 @@ describe("RestaurantRegistrationForm", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // The component persists a draft (incl. current step) to localStorage and
+    // restores it on mount — clear it so each test starts on step 1.
+    localStorage.clear();
   });
 
   const fillStep1 = async (name = "Test Resto") => {

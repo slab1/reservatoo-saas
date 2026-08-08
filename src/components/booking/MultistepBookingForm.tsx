@@ -266,7 +266,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     } catch (e) {
       console.error("Error restoring booking state:", e);
     }
-  }, [restaurantId, user, AvailablTables]);
+  }, [restaurantId, user, availableTables, checkAvailability]);
 
   const handleSubmit = async () => {
     if (!user) {
