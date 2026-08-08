@@ -19,9 +19,9 @@ export const GuestSelector = ({ guests, setGuests, maxGuests = 20 }: GuestSelect
   const guestOptions = Array.from({ length: maxGuests }, (_, i) => i + 1);
 
   return (
-    <BookingFormField label="Guests">
+    <BookingFormField label="Guests" htmlFor="booking-guests">
       <Select value={guests} onValueChange={setGuests}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger id="booking-guests" className="w-full">
           <SelectValue placeholder="Number of guests">
             <div className="flex items-center">
               <Users className="mr-2 h-4 w-4" />

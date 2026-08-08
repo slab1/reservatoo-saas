@@ -27,10 +27,11 @@ export const DateSelector = ({ date, setDate }: DateSelectorProps) => {
   };
 
   return (
-    <BookingFormField label="Date">
+    <BookingFormField label="Date" htmlFor="booking-date">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id="booking-date"
             variant="outline"
             className={cn(
               "w-full justify-start text-left",

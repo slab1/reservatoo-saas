@@ -22,9 +22,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 import { supabase } from '@/integrations/supabase/client';
-import { Restaurant } from '@/api/types';
+import { Restaurant, RestaurantLocationAddress } from '@/api/types';
 import { specialEventApi } from '@/api/specialEvent';
-import { isApiError } from '@/api/utils';
 import { EventStepIndicator } from './EventStepIndicator';
 import { EventPackageCard, defaultPackages, EventPackage } from './EventPackageCard';
 
@@ -80,6 +79,9 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  // Id of the special_events record created at submit time; used to run the deposit
+  // payment against the correct record and to avoid duplicate submissions.
+  const [createdEventId, setCreatedEventId] = useState<string | null>(null);
 
   // Set default location
   useEffect(() => {
@@ -237,54 +239,88 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
 
     try {
       setIsSubmitting(true);
-      const result = await specialEventApi.create({
-  restaurant_id: restaurantId,
-  location_id: locationId || null,
-  user_id: user.id,
-  event_type: eventType,
-  event_date: format(eventDate, 'yyyy-MM-dd'),
-  event_time: eventTime,
-  guest_count: parseInt(guestCount),
-  contact_name: contactName,
-  contact_email: contactEmail,
-  contact_phone: contactPhone,
-  event_details: `[${selectedPackage?.name} Package] ${eventDetails}`,
-  dietary_requirements: dietaryRequirements,
-  special_services: finalServices,
-  deposit_amount: depositAmount,
-  quote_estimate: totalEstimate,
-  status: 'pending',
-  payment_status: 'unpaid',
-});
 
-      if (isApiError(result)) {
-        throw new Error(result.error);
+      // An event was already created and its deposit is still pending — reopen the
+      // payment modal instead of creating a duplicate record.
+      if (createdEventId) {
+        setShowPaymentModal(true);
+        return;
       }
 
-      toast.success('Event request submitted successfully!');
-      setIsSubmitting(false);
+      const result = await specialEventApi.create({
+        restaurant_id: restaurantId,
+        location_id: locationId || null,
+        user_id: user.id,
+        event_type: eventType,
+        event_date: format(eventDate, 'yyyy-MM-dd'),
+        event_time: eventTime,
+        guest_count: parseInt(guestCount),
+        contact_name: contactName,
+        contact_email: contactEmail,
+        contact_phone: contactPhone,
+        event_details: `[${selectedPackage?.name} Package] ${eventDetails}`,
+        dietary_requirements: dietaryRequirements,
+        special_services: finalServices,
+        deposit_amount: depositAmount,
+        quote_estimate: totalEstimate,
+        status: 'pending',
+        payment_status: 'unpaid',
+      });
+
+      // specialEventApi.create never throws — it returns null on failure.
+      if (!result || !result.id) {
+        throw new Error('Failed to create event request');
+      }
+
+      setCreatedEventId(result.id);
+      // Record created: now collect the deposit before confirming the event.
+      setShowPaymentModal(true);
     } catch (error) {
       console.error('Error booking special event:', error);
       toast.error('Failed to submit event request');
+    } finally {
       setIsSubmitting(false);
     }
   };
 
   const handlePaymentCompleted = async () => {
+    if (!user) return;
+
     try {
-      const { data } = await supabase.from('special_events')
-        .select('id').eq('user_id', user?.id).eq('restaurant_id', restaurantId)
-        .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).single();
-      if (data) {
-        await supabase.from('special_events').update({ status: 'confirmed' }).eq('id', data.id);
+      let eventId = createdEventId;
+      if (!eventId) {
+        // Fallback: find the most recent pending event for this user/restaurant
+        const { data } = await supabase.from('special_events')
+          .select('id').eq('user_id', user.id).eq('restaurant_id', restaurantId)
+          .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).single();
+        eventId = data?.id ?? null;
       }
+
+      if (eventId) {
+        const { error } = await supabase.from('special_events')
+          .update({ status: 'confirmed', payment_status: 'deposit_paid' })
+          .eq('id', eventId);
+        if (error) throw error;
+      }
+
       toast.success('Special event request submitted!', {
-        description: 'Our events team will contact you within 24 hours.',
+        description: 'Your deposit was received. Our events team will contact you within 24 hours.',
       });
-      navigate('/booking-confirmed');
-    } catch {
-      toast.success('Special event request submitted!');
-      navigate('/booking-confirmed');
+      navigate('/booking-confirmed', {
+        state: {
+          restaurantName: restaurant?.name,
+          reservationDate: eventDate ? format(eventDate, 'yyyy-MM-dd') : undefined,
+          reservationTime: eventTime || undefined,
+          guestCount: guestCount ? parseInt(guestCount, 10) : undefined,
+        },
+      });
+    } catch (error) {
+      console.error('Error confirming special event after payment:', error);
+      // The payment itself succeeded — do NOT fake success or navigate away.
+      setShowPaymentModal(false); // avoid duplicate charge attempts from the open modal
+      toast.error('We received your payment, but couldn\'t update your event status. Please contact us so we can resolve this.', {
+        description: 'Your event request is saved — resubmitting will reopen the payment screen.',
+      });
     }
   };
 
@@ -353,7 +389,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                   <SelectContent>
                     {restaurant.locations.map((loc) => (
                       <SelectItem key={loc.id} value={loc.id}>
-                        {typeof loc.address === 'string' ? loc.address : (loc.address as any)?.city || loc.id}
+                        {typeof loc.address === 'string' ? loc.address : (loc.address as RestaurantLocationAddress)?.city || loc.id}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -623,7 +659,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
           <CardDescription>Create an unforgettable experience at {restaurant?.name || 'our venue'}</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <EventStepIndicator steps={steps} currentStep={currentStep} />
+          <EventStepIndicator steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
           
           <div className="min-h-[400px]">
             {renderStep()}
@@ -670,6 +706,8 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
           onClose={() => setShowPaymentModal(false)}
           onSuccess={handlePaymentCompleted}
           amount={depositAmount}
+          reservationId={createdEventId ?? undefined}
+          restaurantId={restaurantId}
           restaurantName={restaurant?.name || "Special Event Booking"}
         />
       )}

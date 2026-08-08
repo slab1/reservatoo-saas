@@ -57,11 +57,20 @@ export function EventPackageCard({ pkg, selected, onSelect, guestCount }: EventP
 
   return (
     <Card
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
       className={cn(
-        'cursor-pointer transition-all duration-300 relative overflow-hidden',
+        'cursor-pointer transition-all duration-300 relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         selected ? tierSelectedColors[pkg.tier] : tierColors[pkg.tier]
       )}
       onClick={() => onSelect(pkg)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(pkg);
+        }
+      }}
     >
       {pkg.popular && (
         <div className="absolute top-0 right-0">

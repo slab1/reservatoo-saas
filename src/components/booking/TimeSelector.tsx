@@ -18,9 +18,9 @@ interface TimeSelectorProps {
 
 export const TimeSelector = ({ time, setTime, availableTimes }: TimeSelectorProps) => {
   return (
-    <BookingFormField label="Time">
+    <BookingFormField label="Time" htmlFor="booking-time">
       <Select value={time} onValueChange={setTime}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger id="booking-time" className="w-full">
           <SelectValue placeholder="Select time">
             <div className="flex items-center">
               <Clock className="mr-2 h-4 w-4" />

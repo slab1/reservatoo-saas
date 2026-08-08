@@ -7,6 +7,7 @@ interface FormFieldProps {
   description?: string;
   className?: string;
   labelClassName?: string;
+  htmlFor?: string;
 }
 
 export const BookingFormField: React.FC<FormFieldProps> = ({
@@ -16,15 +17,16 @@ export const BookingFormField: React.FC<FormFieldProps> = ({
   description,
   className,
   labelClassName,
+  htmlFor,
 }) => {
   return (
     <div className={`space-y-2 ${className}`}>
-      <label className={`text-sm font-medium ${labelClassName}`}>
+      <label htmlFor={htmlFor} className={`text-sm font-medium ${labelClassName}`}>
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-destructive">*</span>}
       </label>
       {description && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-muted-foreground">
           {description}
         </p>
       )}

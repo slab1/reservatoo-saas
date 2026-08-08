@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Table as TableIcon, RefreshCw } from 'lucide-react';
+import { Table as TableIcon, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/api/table';
@@ -11,8 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { GroupedCombination } from './MultistepBookingForm.types';
 
 interface TableSelectionStepProps {
-  availableTables: Table[];
+  availableTables?: Table[];
   availableCombinations?: GroupedCombination[];
+  availabilityError?: string | null;
   selectedTable: string | null;
   selectedCombinationId?: string | null;
   setSelectedTable: (tableId: string | null) => void;
@@ -22,8 +23,9 @@ interface TableSelectionStepProps {
 }
 
 export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
-  availableTables,
+  availableTables = [],
   availableCombinations = [],
+  availabilityError = null,
   selectedTable,
   selectedCombinationId,
   setSelectedTable,
@@ -36,13 +38,13 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
   // Automatically check availability if not already done
   React.useEffect(() => {
     const tableCount = availableTables?.length || 0;
-    // Only check if we are in this step and have no tables yet
-    if (tableCount === 0 && !isSubmitting && !isRefreshing) {
-      console.log("TableSelectionStep: Triggering initial availability check");
+    // Only check if we are in this step, have no tables yet, and the last check
+    // did not fail (a failed check must be retried explicitly by the user).
+    if (tableCount === 0 && !availabilityError && !isSubmitting && !isRefreshing) {
       checkAvailability();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run once on mount to avoid infinite loops or redundant calls during re-renders
+  }, [availabilityError]); // Only check once on mount (or after an error is cleared) to avoid infinite loops
 
   const handleCheckAvailability = async () => {
     try {
@@ -74,7 +76,29 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
             </div>
           </div>
         </Card>
-      ) : (!availableTables || availableTables.length === 0) ? (
+      ) : availabilityError ? (
+        <Card className="p-6 text-center border-dashed border-red-300 bg-red-50/50 dark:border-red-950 dark:bg-red-950/20">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+              <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
+            </div>
+            <div>
+              <h4 className="font-medium mb-1 text-red-800 dark:text-red-200">Couldn't Check Availability</h4>
+              <p className="mb-2 text-sm text-red-700 dark:text-red-300">
+                {availabilityError || 'Failed to check availability. Please try again.'}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              onClick={handleCheckAvailability}
+              className="w-full sm:w-auto border-red-300 hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/30"
+            >
+              <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
+              Try Again
+            </Button>
+          </div>
+        </Card>
+      ) : ((!availableTables || availableTables.length === 0) && (!availableCombinations || availableCombinations.length === 0)) ? (
         <Card className="p-6 text-center border-dashed border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
           <div className="flex flex-col items-center gap-4">
             <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">

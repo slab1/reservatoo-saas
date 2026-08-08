@@ -175,6 +175,13 @@ export function VisualTableSelector({
 
         {/* Tables Container - This one allows pointer events */}
         <div className="absolute inset-4">
+          {filteredTables.length === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
+              <p className="text-sm text-muted-foreground bg-background/80 border border-border rounded-md px-4 py-2 shadow-sm">
+                No tables available in this section
+              </p>
+            </div>
+          )}
           {filteredTables.map((table, index) => {
             const tableId = table.id ? String(table.id) : `table-${table.table_number}-${index}`;
             const isSelected = table.id && String(table.id) === String(selectedTable);
@@ -203,7 +210,6 @@ export function VisualTableSelector({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('SELECTING TABLE:', tableId);
                   
                   if (tableComb && onSelectCombination) {
                     onSelectCombination(tableComb.id);

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,6 +66,12 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [selectedCombinationId, setSelectedCombinationId] = useState<string | null>(null);
   const [reservationId, setReservationId] = useState<string | null>(null);
+  // Set when the availability query fails (network/Supabase error) so the UI can
+  // distinguish "fetch failed" from "genuinely no tables available".
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  // Monotonically increasing request id so a stale availability response cannot
+  // overwrite the result of a newer date/time selection.
+  const availabilityRequestIdRef = useRef(0);
   
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -171,9 +177,13 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
     
     const formattedDate = format(date, 'yyyy-MM-dd');
+    // Capture this request's id; if a newer request starts before this one resolves,
+    // the stale response is discarded below.
+    const requestId = ++availabilityRequestIdRef.current;
     
     try {
       setIsSubmitting(true);
+      setAvailabilityError(null);
       
       // Validate inputs before making API call
       const guestCount = parseInt(guests);
@@ -185,6 +195,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (!finalLocationId) {
         // No location - check if restaurant has any tables at all
         const allTables = await tableApi.getByRestaurantId(restaurantId);
+        if (requestId !== availabilityRequestIdRef.current) return; // stale response
         if (allTables.length === 0) {
           toast.error('This restaurant hasn\'t configured online booking yet. Please contact them directly to make a reservation.');
           setAvailableTables([]);
@@ -196,6 +207,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       }
       
       const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount) as AvailableTableResponse[];
+      if (requestId !== availabilityRequestIdRef.current) return; // stale response
       
       if (!Array.isArray(tables)) {
         throw new Error('Invalid response from server');
@@ -209,6 +221,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (processedTables.length === 0 && finalCombinations.length === 0) {
         // Provide more specific error messaging
         const allTables = await tableApi.getByRestaurantId(restaurantId);
+        if (requestId !== availabilityRequestIdRef.current) return; // stale response
         if (allTables.length === 0) {
           toast.error('This restaurant hasn\'t configured tables for online booking. Please contact them directly.');
         } else {
@@ -232,9 +245,12 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     } catch (error) {
       console.error('Error checking availability:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to check table availability';
-      toast.error(errorMessage + '. Please try again.');
+      const message = `${errorMessage}. Please try again.`;
+      toast.error(message);
       setAvailableTables([]);
+      setAvailableCombinations([]);
       setSelectedTable(null);
+      setAvailabilityError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -291,7 +307,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       // 1. Re-verify availability one last time before creating reservation
       const formattedDate = format(date, 'yyyy-MM-dd');
       const guestCount = parseInt(guests);
+      const requestId = ++availabilityRequestIdRef.current;
       const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount) as AvailableTableResponse[];
+      if (requestId !== availabilityRequestIdRef.current) return; // stale response
       
       if (!Array.isArray(tables)) {
         throw new Error('Failed to verify availability');
@@ -314,8 +332,6 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         setStep(3);
         return;
       }
-
-      console.log('Creating reservation...');
 
       const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
 
@@ -523,6 +539,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
           <TableSelectionStep
             availableTables={availableTables}
             availableCombinations={availableCombinations}
+            availabilityError={availabilityError}
             selectedTable={selectedTable}
             selectedCombinationId={selectedCombinationId}
             setSelectedTable={setSelectedTable}

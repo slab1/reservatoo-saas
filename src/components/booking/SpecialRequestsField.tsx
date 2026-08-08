@@ -10,7 +10,7 @@ interface SpecialRequestsFieldProps {
 
 export const SpecialRequestsField = ({ specialRequests, setSpecialRequests }: SpecialRequestsFieldProps) => {
   return (
-    <BookingFormField label="Special requests">
+    <BookingFormField label="Special requests" htmlFor="special-requests">
       <Textarea 
         id="special-requests" 
         placeholder="Any allergies, special occasions, or seating preferences?"

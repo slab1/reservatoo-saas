@@ -122,10 +122,18 @@ export function TableSelector({
                   {availableCombinations.map((comb) => (
                     <Card 
                       key={comb.id}
-                      className={`cursor-pointer transition-all hover:border-primary border-dashed ${
+                      role="button"
+                      tabIndex={0}
+                      className={`cursor-pointer transition-all hover:border-primary border-dashed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                         selectedCombinationId === comb.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : ''
                       }`}
                       onClick={() => handleSelectCombination(comb.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleSelectCombination(comb.id);
+                        }
+                      }}
                     >
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
@@ -162,10 +170,18 @@ export function TableSelector({
                 {(availableTables || []).filter(Boolean).map((table, index) => (
                   <Card 
                     key={table.id || `table-${table.table_number}-${index}`}
-                    className={`cursor-pointer transition-all hover:border-primary ${
+                    role="button"
+                    tabIndex={0}
+                    className={`cursor-pointer transition-all hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       selectedTable === table.id ? 'border-primary bg-primary/5' : ''
                     }`}
                     onClick={() => handleSelectTable(table.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectTable(table.id);
+                      }
+                    }}
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
@@ -186,6 +202,7 @@ export function TableSelector({
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
+                              {/* `attributes`/`shape` are optional DB columns not present on the Table type (src/api/types.ts), so keep the cast */}
                               <p>Table details: {(table as any).attributes || (table as any).shape || 'Standard table'}</p>
                             </TooltipContent>
                           </Tooltip>

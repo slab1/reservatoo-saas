@@ -1,11 +1,11 @@
 
-import { useState } from 'react';
-import { Check, CreditCard, ShieldCheck, X } from 'lucide-react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { Apple, Check, CreditCard, Loader2, ShieldCheck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { StripePaymentForm } from './StripePaymentForm';
+import { cn } from '@/lib/utils';
 
 interface PaymentModalProps {
   open: boolean;
@@ -30,6 +30,7 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>('card');
+  const methodRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const paymentMethods = [
     {
@@ -42,13 +43,23 @@ export function PaymentModal({
       id: 'applepay',
       name: 'Apple Pay',
       description: 'Pay with Apple Pay if your device supports it',
-      icon: CreditCard,
+      icon: Apple,
     }
   ];
 
+  const handleMethodKeyDown = (e: KeyboardEvent, index: number) => {
+    if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) return;
+    e.preventDefault();
+    const direction = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (index + direction + paymentMethods.length) % paymentMethods.length;
+    const nextMethod = paymentMethods[nextIndex];
+    setSelectedMethod(nextMethod.id);
+    methodRefs.current[nextMethod.id]?.focus();
+  };
+
   const handlePaymentSuccess = (paymentData: any) => {
     toast.success('Payment successful!', {
-      description: `Your deposit of $${amount}.00 has been processed successfully.`
+      description: `Your deposit of $${amount.toFixed(2)} has been processed successfully.`
     });
     onSuccess(paymentData);
   };
@@ -65,18 +76,21 @@ export function PaymentModal({
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl">Complete Reservation</DialogTitle>
+          <DialogDescription>
+            Pay a deposit of ${amount.toFixed(2)} to confirm your booking at {restaurantName}.
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4 py-2">
           <div className="space-y-2">
             <p className="text-sm font-medium">Booking Details</p>
             <div className="rounded-md border p-4 bg-muted/10">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center gap-3">
                 <div>
                   <p className="font-medium text-primary">{restaurantName}</p>
                   <p className="text-sm text-muted-foreground">Reservation Deposit</p>
                 </div>
-                <p className="text-lg font-bold">${amount.toFixed(2)}</p>
+                <p className="text-2xl font-bold tabular-nums">${amount.toFixed(2)}</p>
               </div>
             </div>
           </div>
@@ -96,31 +110,53 @@ export function PaymentModal({
             <div className="space-y-4">
               <div className="space-y-2">
                 <p className="text-sm font-medium">Select Payment Method</p>
-                <div className="space-y-2">
-                  {paymentMethods.map((method) => (
-                    <div
-                      key={method.id}
-                      onClick={() => setSelectedMethod(method.id)}
-                      className={`flex items-center justify-between p-4 border rounded-md cursor-pointer transition-all ${
-                        selectedMethod === method.id ? 'border-primary bg-primary/5 shadow-sm' : 'hover:border-primary/50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="bg-muted w-10 h-10 rounded-md flex items-center justify-center">
-                          <method.icon className="h-5 w-5" />
+                <div
+                  role="radiogroup"
+                  aria-label="Payment method"
+                  className="space-y-2"
+                  onKeyDown={handleMethodKeyDown}
+                >
+                  {paymentMethods.map((method, index) => {
+                    const isSelected = selectedMethod === method.id;
+                    return (
+                      <button
+                        key={method.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        tabIndex={isSelected ? 0 : -1}
+                        ref={(el) => { methodRefs.current[method.id] = el; }}
+                        onClick={() => setSelectedMethod(method.id)}
+                        className={cn(
+                          'flex w-full items-center justify-between p-4 border rounded-md cursor-pointer transition-all text-left',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                          isSelected
+                            ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/30'
+                            : 'hover:border-primary/50 hover:bg-muted/50'
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={cn(
+                              'bg-muted w-10 h-10 rounded-md flex items-center justify-center transition-colors',
+                              isSelected && 'bg-primary/10 text-primary'
+                            )}
+                          >
+                            <method.icon className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="font-medium">{method.name}</p>
+                            <p className="text-xs text-muted-foreground">{method.description}</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-medium">{method.name}</p>
-                          <p className="text-xs text-muted-foreground">{method.description}</p>
-                        </div>
-                      </div>
-                      {selectedMethod === method.id && (
-                        <div className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center">
-                          <Check className="h-3 w-3" />
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        {isSelected && (
+                          <div className="h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center" aria-hidden="true">
+                            <Check className="h-3 w-3" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               
@@ -137,7 +173,7 @@ export function PaymentModal({
         </div>
 
         {!reservationId || !restaurantId ? (
-          <div className="mt-4 p-4 border border-yellow-200 bg-yellow-50 rounded-md text-sm text-yellow-800">
+          <div className="mt-4 p-4 border border-destructive/30 bg-destructive/10 rounded-md text-sm text-destructive">
             Missing reservation details. Please try again from the booking page.
           </div>
         ) : null}
@@ -149,7 +185,14 @@ export function PaymentModal({
               Cancel
             </Button>
             <Button onClick={() => setSelectedMethod('card')} disabled={isProcessing || !reservationId || !restaurantId}>
-              Continue to Payment
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'Continue to Payment'
+              )}
             </Button>
           </div>
         )}

@@ -6,6 +6,7 @@ import { GuestSelector } from './GuestSelector';
 import { SpecialRequestsField } from './SpecialRequestsField';
 import { TableSelector } from './TableSelector';
 import { Button } from '@/components/ui/button';
+import { Table } from '@/api/types';
 import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table, MessageSquare, CreditCard } from 'lucide-react';
 
 interface StepContentProps {
@@ -19,7 +20,7 @@ interface StepContentProps {
   setGuests: (guests: string) => void;
   specialRequests: string;
   setSpecialRequests: (requests: string) => void;
-  availableTables: any[];
+  availableTables: Table[];
   selectedTable: string | null;
   setSelectedTable: (tableId: string | null) => void;
   checkAvailability: () => void;
@@ -153,7 +154,7 @@ export const NavigationButtons: React.FC<{
   nextStep: () => void;
   prevStep: () => void;
   isSubmitting: boolean;
-  availableTables: any[];
+  availableTables: Table[];
   handleInitiateBooking: () => void;
 }> = ({ step, nextStep, prevStep, isSubmitting, availableTables, handleInitiateBooking }) => {
   return (
