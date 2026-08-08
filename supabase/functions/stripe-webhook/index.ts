@@ -84,7 +84,9 @@ serve(async (req) => {
           
           // Record the successful payment in the database
           const metadata = paymentIntent.metadata || {};
-          const reservationId = metadata.reservation_id;
+          const entityType = metadata.entity_type === "special_event" ? "special_event" : "reservation";
+          const reservationId = entityType === "reservation" ? metadata.reservation_id : null;
+          const specialEventId = entityType === "special_event" ? metadata.special_event_id : null;
           const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           const amount = paymentIntent.amount;
           const currency = paymentIntent.currency;
@@ -95,19 +97,26 @@ serve(async (req) => {
               provider_payment_intent_id: paymentIntent.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
+              special_event_id: specialEventId || null,
               user_id: metadata.customer_id || null,
               amount: amount / 100, // Convert from cents to dollars
               currency,
               status: "succeeded",
               provider: "stripe",
-              description: metadata.type || "reservation",
+              description: metadata.entity_type === "special_event" ? "special_event" : "reservation",
               metadata: metadata,
               completed_at: new Date().toISOString()
             });
           }
           
-          // If this is for a reservation, update the reservation status
-          if (reservationId) {
+          // Update the payment subject's status
+          if (entityType === "special_event" && specialEventId) {
+            await supabaseAdmin.from("special_events").update({
+              status: "confirmed",
+              payment_status: "deposit_paid",
+              updated_at: new Date().toISOString()
+            }).eq("id", specialEventId);
+          } else if (reservationId) {
             await supabaseAdmin.from("reservations").update({
               status: "confirmed",
               payment_status: "paid",
@@ -123,7 +132,9 @@ serve(async (req) => {
           
           // Record the failed payment
           const metadata = failedPayment.metadata || {};
-          const reservationId = metadata.reservation_id;
+          const entityType = metadata.entity_type === "special_event" ? "special_event" : "reservation";
+          const reservationId = entityType === "reservation" ? metadata.reservation_id : null;
+          const specialEventId = entityType === "special_event" ? metadata.special_event_id : null;
           const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           
           // Record failed payment
@@ -132,19 +143,25 @@ serve(async (req) => {
               provider_payment_intent_id: failedPayment.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
+              special_event_id: specialEventId || null,
               user_id: metadata.customer_id || null,
               amount: failedPayment.amount / 100,
               currency: failedPayment.currency,
               status: "failed",
               provider: "stripe",
-              description: metadata.type || "reservation",
+              description: entityType === "special_event" ? "special_event" : "reservation",
               metadata: metadata,
               error_message: failedPayment.last_payment_error?.message || "Payment failed"
             });
           }
           
-          // Update reservation if needed
-          if (reservationId) {
+          // Update the payment subject if needed (payment_status only)
+          if (entityType === "special_event" && specialEventId) {
+            await supabaseAdmin.from("special_events").update({
+              payment_status: "unpaid",
+              updated_at: new Date().toISOString()
+            }).eq("id", specialEventId);
+          } else if (reservationId) {
             await supabaseAdmin.from("reservations").update({
               payment_status: "failed",
               updated_at: new Date().toISOString()
@@ -163,7 +180,9 @@ serve(async (req) => {
           // Get the payment intent to extract metadata
           const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
           const metadata = paymentIntent.metadata || {};
-          const reservationId = metadata.reservation_id;
+          const entityType = metadata.entity_type === "special_event" ? "special_event" : "reservation";
+          const reservationId = entityType === "reservation" ? metadata.reservation_id : null;
+          const specialEventId = entityType === "special_event" ? metadata.special_event_id : null;
           const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           
           if (restaurantId) {
@@ -189,8 +208,13 @@ serve(async (req) => {
             }).eq("provider_payment_intent_id", paymentIntentId);
           }
           
-          // Update reservation if needed
-          if (reservationId) {
+          // Update the payment subject if needed
+          if (entityType === "special_event" && specialEventId) {
+            await supabaseAdmin.from("special_events").update({
+              payment_status: "unpaid",
+              updated_at: new Date().toISOString()
+            }).eq("id", specialEventId);
+          } else if (reservationId) {
             await supabaseAdmin.from("reservations").update({
               payment_status: "refunded",
               updated_at: new Date().toISOString()

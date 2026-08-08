@@ -70,11 +70,11 @@ serve(async (req: Request) => {
     })
 
     // Parse request body
-    const { reservation_id, restaurant_id, currency = 'usd' } = await req.json()
+    const { reservation_id, special_event_id, restaurant_id, currency = 'usd' } = await req.json()
 
     // Validate required fields
-    if (!reservation_id || !restaurant_id) {
-      console.error('Missing required fields: reservation_id or restaurant_id');
+    if ((!reservation_id && !special_event_id) || !restaurant_id) {
+      console.error('Missing required fields: reservation_id/special_event_id or restaurant_id');
       return new Response(
         JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
         {
@@ -84,35 +84,90 @@ serve(async (req: Request) => {
       )
     }
 
-    // Verify the reservation belongs to the user and is in the correct state
-    // Also fetch guest_count and restaurant details for price calculation
-    const { data: reservation, error: reservationError } = await supabaseClient
-      .from('reservations')
-      .select('id, status, restaurant_id, guest_count, special_requests')
-      .eq('id', reservation_id)
-      .eq('user_id', user.id)
-      .single()
-
-    if (reservationError || !reservation) {
-      console.error('Reservation not found or access denied:', reservationError);
-      return new Response(
-        JSON.stringify({ error: ERROR_CODES.RESOURCE_NOT_FOUND.message, errorCode: ERROR_CODES.RESOURCE_NOT_FOUND.code }),
-        {
-          status: 404,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
+    // The payment subject: either a reservation or a special event.
+    // We resolve it first, then compute the amount server-side below.
+    let subject: any = null;
+    let subjectType: 'reservation' | 'special_event' = 'reservation';
+    if (special_event_id) {
+      subjectType = 'special_event';
     }
 
-    if (reservation.status !== 'pending') {
-      console.error('Reservation not in payable state:', reservation.status);
-      return new Response(
-        JSON.stringify({ error: ERROR_CODES.PAYMENT_NOT_AVAILABLE.message, errorCode: ERROR_CODES.PAYMENT_NOT_AVAILABLE.code }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
+    if (subjectType === 'reservation') {
+      // Verify the reservation belongs to the user and is in the correct state
+      // Also fetch guest_count and restaurant details for price calculation
+      const { data: reservation, error: reservationError } = await supabaseClient
+        .from('reservations')
+        .select('id, status, restaurant_id, guest_count, special_requests')
+        .eq('id', reservation_id)
+        .eq('user_id', user.id)
+        .single()
+
+      if (reservationError || !reservation) {
+        console.error('Reservation not found or access denied:', reservationError);
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.RESOURCE_NOT_FOUND.message, errorCode: ERROR_CODES.RESOURCE_NOT_FOUND.code }),
+          {
+            status: 404,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        )
+      }
+
+      if (reservation.status !== 'pending') {
+        console.error('Reservation not in payable state:', reservation.status);
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.PAYMENT_NOT_AVAILABLE.message, errorCode: ERROR_CODES.PAYMENT_NOT_AVAILABLE.code }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        )
+      }
+      subject = reservation;
+    } else {
+      // Special event: verify ownership + restaurant and user-assigned price.
+      const { data: event, error: eventError } = await supabaseClient
+        .from('special_events')
+        .select('id, restaurant_id, user_id, status, payment_status, guest_count, quote_estimate, deposit_amount')
+        .eq('id', special_event_id)
+        .eq('user_id', user.id)
+        .single()
+
+      if (eventError || !event) {
+        console.error('Special event not found or access denied:', eventError);
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.RESOURCE_NOT_FOUND.message, errorCode: ERROR_CODES.RESOURCE_NOT_FOUND.code }),
+          {
+            status: 404,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        )
+      }
+
+      if (event.status !== 'pending') {
+        console.error('Special event not in payable state:', event.status);
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.PAYMENT_NOT_AVAILABLE.message, errorCode: ERROR_CODES.PAYMENT_NOT_AVAILABLE.code }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        )
+      }
+
+      // Sanity: the event's deposit amount must be present and positive.
+      const deposit = parseFloat(event.deposit_amount);
+      if (!(deposit > 0)) {
+        console.error('Special event has no valid deposit_amount:', event.deposit_amount);
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.AMOUNT_OUT_OF_RANGE.message, errorCode: ERROR_CODES.AMOUNT_OUT_OF_RANGE.code }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        )
+      }
+      subject = event;
     }
 
     // Get payment settings for the restaurant (includes pricing)
@@ -134,28 +189,38 @@ serve(async (req: Request) => {
     }
 
     // SERVER-SIDE PRICE CALCULATION - Never trust client-provided amounts
-    // Calculate the required payment amount based on reservation details
-    const guestCount = reservation.guest_count || 1;
+    // Calculate the required payment amount based on the payment subject
+    const guestCount = subject.guest_count || 1;
     
-    // Use deposit_amount as base price per person, or default to minimum_order_amount
-    const pricePerPerson = paymentSettings.deposit_amount || paymentSettings.minimum_order_amount || 25;
-    let calculatedAmount = guestCount * pricePerPerson;
+    let calculatedAmount: number;
+    if (subjectType === 'special_event') {
+      // Special events carry a user-assigned deposit_amount (set at request time).
+      // This is the amount that must be paid; it is the deposit for the event.
+      calculatedAmount = parseFloat(subject.deposit_amount);
+    } else {
+      // Use deposit_amount as base price per person, or default to minimum_order_amount
+      const pricePerPerson = paymentSettings.deposit_amount || paymentSettings.minimum_order_amount || 25;
+      calculatedAmount = guestCount * pricePerPerson;
 
-    // Apply minimum order amount
-    if (paymentSettings.minimum_order_amount && calculatedAmount < paymentSettings.minimum_order_amount) {
-      calculatedAmount = paymentSettings.minimum_order_amount;
-    }
+      // Apply minimum order amount
+      if (paymentSettings.minimum_order_amount && calculatedAmount < paymentSettings.minimum_order_amount) {
+        calculatedAmount = paymentSettings.minimum_order_amount;
+      }
 
-    // Apply maximum order amount
-    if (paymentSettings.maximum_order_amount && calculatedAmount > paymentSettings.maximum_order_amount) {
-      calculatedAmount = paymentSettings.maximum_order_amount;
+      // Apply maximum order amount
+      if (paymentSettings.maximum_order_amount && calculatedAmount > paymentSettings.maximum_order_amount) {
+        calculatedAmount = paymentSettings.maximum_order_amount;
+      }
     }
 
     // Calculate deposit if required
     let paymentAmount = calculatedAmount;
     let isDeposit = false;
 
-    if (paymentSettings.requires_deposit) {
+    if (subjectType === 'special_event') {
+      // A special event deposit is a deposit by definition.
+      isDeposit = true;
+    } else if (paymentSettings.requires_deposit) {
       if (paymentSettings.deposit_percentage > 0) {
         paymentAmount = Math.round(calculatedAmount * (paymentSettings.deposit_percentage / 100) * 100) / 100;
       } else if (paymentSettings.deposit_amount > 0) {
@@ -177,18 +242,26 @@ serve(async (req: Request) => {
     }
 
     // Create Stripe payment intent with SERVER-CALCULATED amount
+    const subjectId = subjectType === 'special_event' ? special_event_id : reservation_id;
+    const metadata: Record<string, string> = {
+      entity_type: subjectType,
+      restaurant_id: restaurant_id,
+      customer_id: user.id, // kept as metadata key for Stripe, mapped to user_id on DB insert
+      is_deposit: isDeposit.toString(),
+      full_amount: calculatedAmount.toString(),
+      guest_count: guestCount.toString()
+    };
+    if (subjectType === 'special_event') {
+      metadata.special_event_id = special_event_id;
+    } else {
+      metadata.reservation_id = reservation_id;
+    }
+
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(paymentAmount * 100), // Convert to cents
       currency: currency,
-      metadata: {
-        reservation_id: reservation_id,
-        restaurant_id: restaurant_id,
-        customer_id: user.id, // kept as metadata key for Stripe, mapped to user_id on DB insert
-        is_deposit: isDeposit.toString(),
-        full_amount: calculatedAmount.toString(),
-        guest_count: guestCount.toString()
-      },
-      description: `Reservation payment - ${reservation_id.slice(0, 8)}`,
+      metadata,
+      description: `${subjectType === 'special_event' ? 'Special event' : 'Reservation'} payment - ${subjectId.slice(0, 8)}`,
       automatic_payment_methods: {
         enabled: true,
       },
@@ -209,7 +282,8 @@ serve(async (req: Request) => {
         event_data: {
           amount: paymentAmount,
           currency,
-          reservation_id,
+          reservation_id: subjectType === 'reservation' ? reservation_id : null,
+          special_event_id: subjectType === 'special_event' ? special_event_id : null,
           restaurant_id,
           is_deposit: isDeposit,
           guest_count: guestCount
