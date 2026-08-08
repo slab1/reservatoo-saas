@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,6 +82,9 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   // Id of the special_events record created at submit time; used to run the deposit
   // payment against the correct record and to avoid duplicate submissions.
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
+  // Ref lock: prevents a rapid double-click from creating a second special event
+  // record before the isSubmitting state update disables the button.
+  const submitLockRef = useRef(false);
 
   // Set default location
   useEffect(() => {
@@ -237,6 +240,10 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
 
     if (!eventDate) { toast.error('Please select an event date'); return; }
 
+    // Ref lock: a rapid double-click must not create a second event record.
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+
     try {
       setIsSubmitting(true);
 
@@ -279,6 +286,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
       console.error('Error booking special event:', error);
       toast.error('Failed to submit event request');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -706,7 +714,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
           onClose={() => setShowPaymentModal(false)}
           onSuccess={handlePaymentCompleted}
           amount={depositAmount}
-          reservationId={createdEventId ?? undefined}
+          specialEventId={createdEventId ?? undefined}
           restaurantId={restaurantId}
           restaurantName={restaurant?.name || "Special Event Booking"}
         />

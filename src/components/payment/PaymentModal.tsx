@@ -12,6 +12,7 @@ interface PaymentModalProps {
   onClose: () => void;
   amount: number;
   reservationId?: string;
+  specialEventId?: string;
   restaurantId?: string;
   restaurantName: string;
   onSuccess: (paymentData?: any) => void;
@@ -23,6 +24,7 @@ export function PaymentModal({
   onClose,
   amount,
   reservationId,
+  specialEventId,
   restaurantId,
   restaurantName,
   onSuccess,
@@ -47,15 +49,22 @@ export function PaymentModal({
     }
   ];
 
-  const handleMethodKeyDown = (e: KeyboardEvent, index: number) => {
+  // The radiogroup div receives ONLY the KeyboardEvent; the current index is
+  // derived from the selected method instead of a caller-provided index (which
+  // was previously undefined -> NaN -> paymentMethods[NaN].id TypeError).
+  const handleMethodKeyDown = (e: KeyboardEvent) => {
     if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) return;
     e.preventDefault();
     const direction = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
-    const nextIndex = (index + direction + paymentMethods.length) % paymentMethods.length;
+    const currentIndex = paymentMethods.findIndex(m => m.id === selectedMethod);
+    const nextIndex = (currentIndex + direction + paymentMethods.length) % paymentMethods.length;
     const nextMethod = paymentMethods[nextIndex];
     setSelectedMethod(nextMethod.id);
     methodRefs.current[nextMethod.id]?.focus();
   };
+
+  // True when a payment subject is bound (either a reservation or special event)
+  const hasPaymentSubject = Boolean(reservationId || specialEventId) && Boolean(restaurantId);
 
   const handlePaymentSuccess = (paymentData: any) => {
     toast.success('Payment successful!', {
@@ -95,11 +104,12 @@ export function PaymentModal({
             </div>
           </div>
 
-          {selectedMethod === 'card' && reservationId && restaurantId ? (
+          {selectedMethod === 'card' && hasPaymentSubject ? (
             <div className="mt-4">
               <StripePaymentForm 
                 amount={amount}
                 reservationId={reservationId}
+                specialEventId={specialEventId}
                 restaurantId={restaurantId}
                 onPaymentSuccess={handlePaymentSuccess}
                 onPaymentError={handlePaymentError}
@@ -172,7 +182,7 @@ export function PaymentModal({
           )}
         </div>
 
-        {!reservationId || !restaurantId ? (
+        {!hasPaymentSubject ? (
           <div className="mt-4 p-4 border border-destructive/30 bg-destructive/10 rounded-md text-sm text-destructive">
             Missing reservation details. Please try again from the booking page.
           </div>
@@ -184,7 +194,7 @@ export function PaymentModal({
               <X className="h-4 w-4 mr-2" /> 
               Cancel
             </Button>
-            <Button onClick={() => setSelectedMethod('card')} disabled={isProcessing || !reservationId || !restaurantId}>
+            <Button onClick={() => setSelectedMethod('card')} disabled={isProcessing || !hasPaymentSubject}>
               {isProcessing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />

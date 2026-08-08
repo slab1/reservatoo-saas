@@ -243,6 +243,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         toast.success(`${totalAvailable} ${totalAvailable === 1 ? 'option' : 'options'} available!`);
       }
     } catch (error) {
+      // A stale failure (a newer request already started) must not clobber
+      // the newer request's results or surface a misleading error card.
+      if (requestId !== availabilityRequestIdRef.current) return;
       console.error('Error checking availability:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to check table availability';
       const message = `${errorMessage}. Please try again.`;
@@ -252,7 +255,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       setSelectedTable(null);
       setAvailabilityError(message);
     } finally {
-      setIsSubmitting(false);
+      if (requestId === availabilityRequestIdRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }, [date, locationId, restaurant, restaurantId, time, guests]);
 

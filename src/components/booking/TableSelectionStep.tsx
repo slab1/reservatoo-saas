@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Table as TableIcon, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -33,10 +33,10 @@ export const TableSelectionStep: React.FC<TableSelectionStepProps> = ({
   checkAvailability,
   isSubmitting = false
 }) => {
-  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Automatically check availability if not already done
-  React.useEffect(() => {
+  useEffect(() => {
     const tableCount = availableTables?.length || 0;
     // Only check if we are in this step, have no tables yet, and the last check
     // did not fail (a failed check must be retried explicitly by the user).

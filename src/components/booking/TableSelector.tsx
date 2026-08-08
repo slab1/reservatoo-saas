@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table as TableIcon, Users, Info, Check } from 'lucide-react';
@@ -36,7 +36,7 @@ export function TableSelector({
 }: TableSelectorProps) {
   const { toast } = useToast();
   // Toggle between visual and list view
-  const [currentViewMode, setCurrentViewMode] = React.useState<'visual' | 'list'>(viewMode);
+  const [currentViewMode, setCurrentViewMode] = useState<'visual' | 'list'>(viewMode);
 
   const handleSelectTable = (tableId: string) => {
     setSelectedTable(tableId);

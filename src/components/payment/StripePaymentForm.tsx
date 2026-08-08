@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +13,8 @@ import { PaymentMethod, StripePaymentIntent } from '@/api/types';
 interface StripePaymentFormProps {
   amount: number;
   currency?: string;
-  reservationId: string;
+  reservationId?: string;
+  specialEventId?: string;
   restaurantId: string;
   description?: string;
   onPaymentSuccess?: (paymentData: any) => void;
@@ -25,6 +26,7 @@ export function StripePaymentForm({
   amount,
   currency = 'usd',
   reservationId,
+  specialEventId,
   restaurantId,
   description,
   onPaymentSuccess,
@@ -35,6 +37,9 @@ export function StripePaymentForm({
   const elements = useElements();
 
   const [isProcessing, setIsProcessing] = useState(false);
+  // Refs: in-flight submit lock prevents a double-fire (double-charge) when a
+  // rapid second click lands before the state update disables the button.
+  const submitInFlightRef = useRef(false);
   const [saveCard, setSaveCard] = useState(false);
   const [billingDetails, setBillingDetails] = useState({
     name: '',
@@ -79,15 +84,21 @@ export function StripePaymentForm({
 
   const createPaymentIntent = useCallback(async () => {
     try {
-      // Call Supabase function to create payment intent
+      // Call Supabase function to create payment intent. Pass the bound subject
+      // (reservation OR special event) — never both.
+      const body: Record<string, unknown> = {
+        amount: Math.round(amount * 100), // Convert to cents
+        currency,
+        restaurant_id: restaurantId,
+      };
+      if (specialEventId) {
+        body.special_event_id = specialEventId;
+      } else if (reservationId) {
+        body.reservation_id = reservationId;
+      }
+
       const { data, error } = await supabase.functions.invoke('create-payment-intent', {
-        body: {
-          amount: Math.round(amount * 100), // Convert to cents
-          currency,
-          reservation_id: reservationId,
-          restaurant_id: restaurantId,
-          description: description || `Reservation payment - ${reservationId.slice(0, 8)}`
-        }
+        body,
       });
 
       if (error) throw error;
@@ -102,7 +113,7 @@ export function StripePaymentForm({
       toast.error('Failed to initialize payment. Please try again.');
       onPaymentError?.(error);
     }
-  }, [amount, currency, reservationId, restaurantId, description, onPaymentError]);
+  }, [amount, currency, reservationId, specialEventId, restaurantId, onPaymentError]);
 
   // Create payment intent when component mounts
   useEffect(() => {
@@ -122,6 +133,12 @@ export function StripePaymentForm({
       return;
     }
 
+    // Guard: never start a second charge while one is in flight.
+    if (submitInFlightRef.current) {
+      return;
+    }
+
+    submitInFlightRef.current = true;
     setIsProcessing(true);
 
     try {
@@ -193,7 +210,8 @@ export function StripePaymentForm({
           paymentIntent,
           amount,
           currency,
-          reservationId
+          reservationId,
+          specialEventId
         });
       } else {
         throw new Error('Payment failed');
@@ -204,6 +222,7 @@ export function StripePaymentForm({
       toast.error(error.message || 'Payment failed. Please try again.');
       onPaymentError?.(error);
     } finally {
+      submitInFlightRef.current = false;
       setIsProcessing(false);
     }
   };
@@ -239,35 +258,55 @@ export function StripePaymentForm({
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) return;
 
-      // 1. Record the payment
+      // 1. Record the payment — bound to the special event OR the reservation.
+      const paymentBody: Record<string, unknown> = {
+        user_id: user.id,
+        restaurant_id: restaurantId,
+        amount: amount,
+        currency: currency,
+        status: 'succeeded',
+        provider: 'stripe',
+        provider_payment_intent_id: paymentIntent.id,
+        provider_charge_id: paymentIntent.charges?.data?.[0]?.id,
+        description: description,
+        completed_at: new Date().toISOString()
+      };
+      if (specialEventId) {
+        paymentBody.special_event_id = specialEventId;
+      } else if (reservationId) {
+        paymentBody.reservation_id = reservationId;
+      }
+
       const { error: paymentError } = await supabase
         .from('payments')
-        .insert([{
-          reservation_id: reservationId,
-          user_id: user.id,
-          restaurant_id: restaurantId,
-          amount: amount,
-          currency: currency,
-          status: 'succeeded',
-          provider: 'stripe',
-          provider_payment_intent_id: paymentIntent.id,
-          provider_charge_id: paymentIntent.charges?.data?.[0]?.id,
-          description: description,
-          completed_at: new Date().toISOString()
-        }]);
+        .insert([paymentBody]);
 
       if (paymentError) throw paymentError;
 
-      // 2. Update the reservation status to 'confirmed'
-      const { error: reservationError } = await supabase
-        .from('reservations')
-        .update({ status: 'confirmed' })
-        .eq('id', reservationId)
-        .eq('status', 'pending');
+      // 2. Update the payment subject's status. Special events flip to
+      // confirmed + deposit_paid; reservations flip to confirmed.
+      if (specialEventId) {
+        const { error: eventError } = await supabase
+          .from('special_events')
+          .update({ status: 'confirmed', payment_status: 'deposit_paid' })
+          .eq('id', specialEventId)
+          .eq('status', 'pending');
 
-      if (reservationError) {
-        console.error('Error updating reservation status:', reservationError);
-        // We don't throw here as the payment was already successful
+        if (eventError) {
+          console.error('Error updating special event status:', eventError);
+          // We don't throw here as the payment was already successful
+        }
+      } else if (reservationId) {
+        const { error: reservationError } = await supabase
+          .from('reservations')
+          .update({ status: 'confirmed' })
+          .eq('id', reservationId)
+          .eq('status', 'pending');
+
+        if (reservationError) {
+          console.error('Error updating reservation status:', reservationError);
+          // We don't throw here as the payment was already successful
+        }
       }
     } catch (error) {
       console.error('Error recording payment:', error);
