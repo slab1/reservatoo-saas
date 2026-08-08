@@ -46,13 +46,8 @@ jobs:
         run: npm ci
 
       - name: Test monitoring utilities
-        run: |
-          # Test that all monitoring modules can be imported
-          node -e "
-            const { systemDiagnostics } = require('./src/utils/system-diagnostics.ts');
-            const { systemHealthMonitor } = require('./src/utils/system-health.ts');
-            const { productionMonitoring } = require('./src/utils/production-monitoring.ts');
-            const { restaurantCache } = require('./src/utils/advanced-cache-manager.ts');
-            console.log('All monitoring modules loaded successfully');
-            console.log('Cache stats:', JSON.stringify(restaurantCache.getStats(), null, 2));
-          "
+        # The utils are TypeScript files that reference Vite-only import.meta.env
+        # globals at class-field init, so they cannot be loaded with plain
+        # `node -e require(...)`. check-monitoring.cjs bundles them with esbuild
+        # (devDependency) for Node and verifies they import cleanly.
+        run: node scripts/check-monitoring.cjs
