@@ -6,8 +6,8 @@ import { GuestSelector } from './GuestSelector';
 import { SpecialRequestsField } from './SpecialRequestsField';
 import { TableSelector } from './TableSelector';
 import { Button } from '@/components/ui/button';
-import { Table } from '@/api/types';
-import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table, MessageSquare, CreditCard } from 'lucide-react';
+import type { Table } from '@/api/types';
+import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table as TableIcon, MessageSquare, CreditCard } from 'lucide-react';
 
 interface StepContentProps {
   step: number;
@@ -73,7 +73,7 @@ export const StepContent: React.FC<StepContentProps> = ({
       return (
         <div className="space-y-4">
           <h3 className="text-lg font-medium flex items-center">
-            <Table className="mr-2 h-5 w-5 text-primary" />
+            <TableIcon className="mr-2 h-5 w-5 text-primary" />
             Table Selection
           </h3>
           {availableTables.length === 0 ? (
@@ -202,7 +202,7 @@ export const ProgressSteps: React.FC<{
   const progressSteps = [
     { name: 'Date & Time', icon: CalendarDays },
     { name: 'Party Details', icon: Users },
-    { name: 'Table', icon: Table },
+    { name: 'Table', icon: TableIcon },
     { name: 'Confirm', icon: CheckCircle }
   ];
   

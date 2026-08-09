@@ -44,6 +44,12 @@ export default function OAuthConsent() {
       const { data: sess } = await supabase.auth.getSession();
       if (!sess.session) {
         const next = window.location.pathname + window.location.search;
+        // Survives a signup + email-verification detour, so the connector flow can resume.
+        try {
+          sessionStorage.setItem("post_auth_redirect", next);
+        } catch {
+          /* ignore */
+        }
         window.location.href = "/login?next=" + encodeURIComponent(next);
         return;
       }

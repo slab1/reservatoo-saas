@@ -279,7 +279,7 @@ export function StripePaymentForm({
 
       const { error: paymentError } = await supabase
         .from('payments')
-        .insert([paymentBody]);
+        .insert([paymentBody as never]);
 
       if (paymentError) throw paymentError;
 
