@@ -1,7 +1,7 @@
-import { useNotifications } from '@/providers/NotificationProvider';
+import { useNotifications } from '@/providers/use-notifications';
 
 // Re-export types for compatibility
-export type { RealtimeNotification, NotificationPreferences } from '@/providers/NotificationProvider';
+export type { RealtimeNotification, NotificationPreferences } from '@/providers/notification-types';
 
 /**
  * Hook to access real-time notifications and preferences.
