@@ -20,3 +20,16 @@ export interface NotificationPreferences {
   system_notifications: boolean;
   marketing_emails: boolean;
 }
+
+export interface NotificationContextType {
+  notifications: RealtimeNotification[];
+  unreadCount: number;
+  preferences: NotificationPreferences | null;
+  addNotification: (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist?: boolean) => Promise<void>;
+  markAsRead: (notificationId: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  clearAll: () => Promise<void>;
+  requestNotificationPermission: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+  updatePreferences: (newPrefs: Partial<NotificationPreferences>) => Promise<void>;
+}
