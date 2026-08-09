@@ -73,7 +73,7 @@ export const StepContent: React.FC<StepContentProps> = ({
       return (
         <div className="space-y-4">
           <h3 className="text-lg font-medium flex items-center">
-            <Table className="mr-2 h-5 w-5 text-primary" />
+            <TableIcon className="mr-2 h-5 w-5 text-primary" />
             Table Selection
           </h3>
           {availableTables.length === 0 ? (
