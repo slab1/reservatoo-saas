@@ -29,6 +29,15 @@ function safeNext(value: string | null): string | null {
   return value;
 }
 
+// Falls back to a redirect stashed before an auth detour (e.g. OAuth consent -> signup -> verify email).
+function storedNext(): string | null {
+  try {
+    return safeNext(sessionStorage.getItem('post_auth_redirect'));
+  } catch {
+    return null;
+  }
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,7 +45,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const nextParam = safeNext(new URLSearchParams(location.search).get('next'));
+  const nextParam = safeNext(new URLSearchParams(location.search).get('next')) ?? storedNext();
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -62,6 +71,13 @@ export default function Login() {
     if (session && !isLoading && !authLoading) {
       console.log('Login: Session established, navigating');
       const from = nextParam || location.state?.from || '/profile';
+      if (nextParam) {
+        try {
+          sessionStorage.removeItem('post_auth_redirect');
+        } catch {
+          /* ignore */
+        }
+      }
       navigate(from, { replace: true });
     }
   }, [session, isLoading, authLoading, navigate, location.state, nextParam]);
