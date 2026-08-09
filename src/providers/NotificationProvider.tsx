@@ -1,45 +1,15 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { notificationsApi } from '@/api/notifications';
 import { Notification as DbNotification, RealtimeNotificationType } from '@/api/types';
+import type { RealtimeNotification, NotificationPreferences, NotificationContextType } from './notification-types';
+import { NotificationContext } from './notification-context';
 
-export interface RealtimeNotification {
-  id: string;
-  type: RealtimeNotificationType;
-  title: string;
-  message: string;
-  data?: any;
-  timestamp: Date;
-  read: boolean;
-}
+export type { RealtimeNotification, NotificationPreferences, NotificationContextType } from './notification-types';
 
-export interface NotificationPreferences {
-  email_enabled: boolean;
-  sms_enabled: boolean;
-  push_enabled: boolean;
-  booking_confirmations: boolean;
-  reservation_reminders: boolean;
-  special_offers: boolean;
-  system_notifications: boolean;
-  marketing_emails: boolean;
-}
 
-interface NotificationContextType {
-  notifications: RealtimeNotification[];
-  unreadCount: number;
-  preferences: NotificationPreferences | null;
-  addNotification: (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist?: boolean) => Promise<void>;
-  markAsRead: (notificationId: string) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  clearAll: () => Promise<void>;
-  requestNotificationPermission: () => Promise<void>;
-  refreshNotifications: () => Promise<void>;
-  updatePreferences: (newPrefs: Partial<NotificationPreferences>) => Promise<void>;
-}
-
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 // PWA Push Notification Setup Helper
 const setupPushNotifications = async (userId: string) => {
@@ -341,10 +311,3 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   );
 };
 
-export const useNotifications = () => {
-  const context = useContext(NotificationContext);
-  if (context === undefined) {
-    throw new Error('useNotifications must be used within a NotificationProvider');
-  }
-  return context;
-};
