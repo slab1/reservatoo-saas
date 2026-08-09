@@ -9,7 +9,7 @@ import type { RealtimeNotification, NotificationPreferences } from './notificati
 export type { RealtimeNotification, NotificationPreferences } from './notification-types';
 
 
-interface NotificationContextType {
+export interface NotificationContextType {
   notifications: RealtimeNotification[];
   unreadCount: number;
   preferences: NotificationPreferences | null;
@@ -22,7 +22,7 @@ interface NotificationContextType {
   updatePreferences: (newPrefs: Partial<NotificationPreferences>) => Promise<void>;
 }
 
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+export const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 // PWA Push Notification Setup Helper
 const setupPushNotifications = async (userId: string) => {
@@ -324,10 +324,3 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   );
 };
 
-export const useNotifications = () => {
-  const context = useContext(NotificationContext);
-  if (context === undefined) {
-    throw new Error('useNotifications must be used within a NotificationProvider');
-  }
-  return context;
-};
