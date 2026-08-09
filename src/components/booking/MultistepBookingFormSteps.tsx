@@ -202,7 +202,7 @@ export const ProgressSteps: React.FC<{
   const progressSteps = [
     { name: 'Date & Time', icon: CalendarDays },
     { name: 'Party Details', icon: Users },
-    { name: 'Table', icon: Table },
+    { name: 'Table', icon: TableIcon },
     { name: 'Confirm', icon: CheckCircle }
   ];
   
