@@ -6,8 +6,8 @@ import { GuestSelector } from './GuestSelector';
 import { SpecialRequestsField } from './SpecialRequestsField';
 import { TableSelector } from './TableSelector';
 import { Button } from '@/components/ui/button';
-import { Table } from '@/api/types';
-import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table, MessageSquare, CreditCard } from 'lucide-react';
+import type { Table } from '@/api/types';
+import { CheckCircle, ChevronRight, CalendarDays, Users, Clock, Table as TableIcon, MessageSquare, CreditCard } from 'lucide-react';
 
 interface StepContentProps {
   step: number;
