@@ -8,16 +8,6 @@ import type { RealtimeNotification, NotificationPreferences } from './notificati
 
 export type { RealtimeNotification, NotificationPreferences } from './notification-types';
 
-export interface NotificationPreferences {
-  email_enabled: boolean;
-  sms_enabled: boolean;
-  push_enabled: boolean;
-  booking_confirmations: boolean;
-  reservation_reminders: boolean;
-  special_offers: boolean;
-  system_notifications: boolean;
-  marketing_emails: boolean;
-}
 
 interface NotificationContextType {
   notifications: RealtimeNotification[];
