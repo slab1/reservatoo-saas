@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { notificationsApi } from '@/api/notifications';
-import { Notification as DbNotification } from '@/api/types';
+import { Notification as DbNotification, RealtimeNotificationType } from '@/api/types';
 import type { RealtimeNotification, NotificationPreferences } from './notification-types';
 
 export type { RealtimeNotification, NotificationPreferences } from './notification-types';
