@@ -1,28 +1,15 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { notificationsApi } from '@/api/notifications';
 import { Notification as DbNotification, RealtimeNotificationType } from '@/api/types';
-import type { RealtimeNotification, NotificationPreferences } from './notification-types';
+import type { RealtimeNotification, NotificationPreferences, NotificationContextType } from './notification-types';
+import { NotificationContext } from './notification-context';
 
-export type { RealtimeNotification, NotificationPreferences } from './notification-types';
+export type { RealtimeNotification, NotificationPreferences, NotificationContextType } from './notification-types';
 
 
-export interface NotificationContextType {
-  notifications: RealtimeNotification[];
-  unreadCount: number;
-  preferences: NotificationPreferences | null;
-  addNotification: (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist?: boolean) => Promise<void>;
-  markAsRead: (notificationId: string) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  clearAll: () => Promise<void>;
-  requestNotificationPermission: () => Promise<void>;
-  refreshNotifications: () => Promise<void>;
-  updatePreferences: (newPrefs: Partial<NotificationPreferences>) => Promise<void>;
-}
-
-export const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 // PWA Push Notification Setup Helper
 const setupPushNotifications = async (userId: string) => {

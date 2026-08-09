@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { NotificationContext } from './NotificationProvider';
+import { NotificationContext } from './notification-context';
 
 export type { NotificationContextType } from './notification-types';
 
