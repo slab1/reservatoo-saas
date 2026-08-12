@@ -111,7 +111,7 @@ export const waitlistApi = {
       const dbData = mapToDb(entry);
       const { data, error } = await supabase
         .from("waitlist")
-        .insert([dbData])
+        .insert([dbData] as never)
         .select()
         .single();
 
@@ -133,7 +133,7 @@ export const waitlistApi = {
 
       const { data, error } = await supabase
         .from("waitlist")
-        .update(updateData)
+        .update(updateData as never)
         .eq("id", id)
         .select()
         .single();

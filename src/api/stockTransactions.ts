@@ -55,7 +55,7 @@ export const stockTransactionsApi = {
     try {
       const { data, error } = await supabase
         .from('stock_transactions')
-        .insert([transaction])
+        .insert([transaction] as never)
         .select()
         .single();
       

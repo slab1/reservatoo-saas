@@ -104,7 +104,7 @@ export const staffApi = {
       const { profiles, ...updateData } = updates;
       const { data, error } = await supabase
         .from('restaurant_staff')
-        .update(updateData)
+        .update(updateData as never)
         .eq('id', id)
         .select()
         .single();

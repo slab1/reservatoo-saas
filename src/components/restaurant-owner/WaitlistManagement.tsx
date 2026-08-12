@@ -103,7 +103,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
 
       const { error } = await supabase
         .from('waitlist')
-        .update(updateData)
+        .update(updateData as never)
         .eq('id', id);
 
       if (error) throw error;

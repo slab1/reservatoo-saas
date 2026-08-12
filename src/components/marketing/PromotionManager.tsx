@@ -149,7 +149,7 @@ export function PromotionManager({ restaurantId }: { restaurantId: string }) {
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Promotion> }) => {
       const { data, error } = await supabase
         .from("promotions")
-        .update(updates)
+        .update(updates as never)
         .eq("id", id)
         .select()
         .single();
