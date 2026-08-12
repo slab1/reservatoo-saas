@@ -98,7 +98,10 @@ export default function Login() {
         context: 'user_login',
         email: data.email
       });
-      setError('Invalid email or password. Please try again.');
+      setError(
+        (err as Error)?.message ||
+          'Invalid email or password. Please try again.'
+      );
     } finally {
       setIsLoading(false);
     }
