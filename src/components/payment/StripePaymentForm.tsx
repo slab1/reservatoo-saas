@@ -288,7 +288,7 @@ export function StripePaymentForm({
       if (specialEventId) {
         const { error: eventError } = await supabase
           .from('special_events')
-          .update({ status: 'confirmed', payment_status: 'deposit_paid' })
+          .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
           .eq('id', specialEventId)
           .eq('status', 'pending');
 

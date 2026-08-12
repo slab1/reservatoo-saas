@@ -149,7 +149,7 @@ export const locationApi = {
 
       const { error } = await supabase
         .from("restaurant_locations")
-        .update(updateData)
+        .update(updateData as never)
         .eq("id", id);
         
       if (error) throw error;
