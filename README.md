@@ -128,9 +128,9 @@ See `docs/security.md` for the threat model and RLS matrix.
 
 ## Database
 
-Core tables: `profiles`, `user_roles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `menu_items`, `menu_categories`, `reviews`, `loyalty_points`, `loyalty_programs`, `special_events`, `waitlist`, `audit_logs`, `api_keys`, `api_usage`.
+Core tables: `profiles`, `user_roles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `menu_items`, `menu_categories`, `reviews`, `loyalty_points`, `loyalty_programs`, `special_events`, `waitlist`, `audit_logs`, `api_keys`, `api_usage_logs`, `floor_plans`, `capacity_monitoring`, `orders`.
 
-All schema changes live in `supabase/migrations/` and are applied via the Supabase CLI or the Lovable migration tool.
+All schema changes live in `supabase/migrations/` and are applied via the Supabase CLI or automated migration runners (`supabase/migrations/20260101000000_initial_schema.sql` serving as the robust squashed baseline).
 
 ## Deployment
 
