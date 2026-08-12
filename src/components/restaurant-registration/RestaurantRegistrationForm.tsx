@@ -526,7 +526,7 @@ export function RestaurantRegistrationForm({
 
       const { error: locationsError } = await supabase
         .from("restaurant_locations")
-        .insert(locationData);
+        .insert(locationData as never);
 
       if (locationsError) {
         console.error("Locations creation error:", locationsError);
