@@ -7,7 +7,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 BEGIN
-  UPDATE public.restaurant_reviews
+  UPDATE public.reviews
   SET helpful_count = helpful_count + 1
   WHERE id = review_id;
 END;
@@ -20,7 +20,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 BEGIN
-  UPDATE public.restaurant_reviews
+  UPDATE public.reviews
   SET helpful_count = GREATEST(helpful_count - 1, 0)
   WHERE id = review_id;
 END;
@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS public.restaurant_locations (
     state TEXT,
     zip TEXT,
     phone_number TEXT,
+    phone TEXT,
     email TEXT,
     latitude DECIMAL,
     longitude DECIMAL,
@@ -196,7 +197,7 @@ CREATE TABLE IF NOT EXISTS public.loyalty_points (
 -- Enable RLS for loyalty_points
 ALTER TABLE public.loyalty_points ENABLE ROW LEVEL SECURITY;
 
--- Create restaurant_reviews table
+-- Create reviews table
 CREATE TABLE IF NOT EXISTS public.reviews (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
@@ -779,6 +780,52 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 
+-- Core menu and loyalty tables (restored before first reference; later migrations use IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS public.menu_categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT,
+    is_active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.menu_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    category_id UUID REFERENCES public.menu_categories(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    price NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+    image_url TEXT,
+    is_available BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    preparation_time INTEGER,
+    dietary_tags TEXT[],
+    allergens TEXT[],
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.loyalty_rewards (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    description TEXT,
+    points_required INTEGER NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.loyalty_redemptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    reward_id UUID REFERENCES public.loyalty_rewards(id) ON DELETE CASCADE,
+    points_used INTEGER NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 -- Source: 20250707052916_035f7a5b_ebc5_4f38_ac25_d840559d9277.sql
 -- Fix critical schema issues
 
@@ -818,11 +865,11 @@ ADD CONSTRAINT fk_tables_location
 FOREIGN KEY (restaurant_location_id) REFERENCES public.restaurant_locations(id) ON DELETE CASCADE;
 
 -- 5. Add foreign keys for reviews and ratings
-ALTER TABLE public.restaurant_reviews 
+ALTER TABLE public.reviews 
 ADD CONSTRAINT fk_reviews_restaurant 
 FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id) ON DELETE CASCADE;
 
-ALTER TABLE public.restaurant_reviews 
+ALTER TABLE public.reviews 
 ADD CONSTRAINT fk_reviews_user 
 FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
@@ -858,13 +905,13 @@ CREATE INDEX IF NOT EXISTS idx_reservations_date_time ON public.reservations(res
 CREATE INDEX IF NOT EXISTS idx_reservations_status ON public.reservations(status);
 CREATE INDEX IF NOT EXISTS idx_menu_items_restaurant ON public.menu_items(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_menu_items_category ON public.menu_items(category_id);
-CREATE INDEX IF NOT EXISTS idx_restaurant_reviews_restaurant ON public.restaurant_reviews(restaurant_id);
-CREATE INDEX IF NOT EXISTS idx_restaurant_reviews_rating ON public.restaurant_reviews(rating);
+CREATE INDEX IF NOT EXISTS idx_reviews_restaurant ON public.reviews(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_rating ON public.reviews(rating);
 CREATE INDEX IF NOT EXISTS idx_loyalty_points_user ON public.loyalty_points(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_roles_user ON public.user_roles(user_id);
 
 -- 10. Add check constraints for data integrity
-ALTER TABLE public.restaurant_reviews 
+ALTER TABLE public.reviews 
 ADD CONSTRAINT check_rating_range 
 CHECK (rating >= 1 AND rating <= 5);
 
@@ -952,8 +999,8 @@ CREATE INDEX IF NOT EXISTS idx_reservations_date_time ON public.reservations(res
 CREATE INDEX IF NOT EXISTS idx_reservations_status ON public.reservations(status);
 CREATE INDEX IF NOT EXISTS idx_menu_items_restaurant ON public.menu_items(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_menu_items_category ON public.menu_items(category_id);
-CREATE INDEX IF NOT EXISTS idx_restaurant_reviews_restaurant ON public.restaurant_reviews(restaurant_id);
-CREATE INDEX IF NOT EXISTS idx_restaurant_reviews_rating ON public.restaurant_reviews(rating);
+CREATE INDEX IF NOT EXISTS idx_reviews_restaurant ON public.reviews(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_rating ON public.reviews(rating);
 CREATE INDEX IF NOT EXISTS idx_loyalty_points_user ON public.loyalty_points(user_id);
 
 -- 4. Add data integrity constraints if they don't exist
@@ -964,7 +1011,7 @@ BEGIN
         SELECT 1 FROM information_schema.table_constraints 
         WHERE constraint_name = 'check_rating_range'
     ) THEN
-        ALTER TABLE public.restaurant_reviews 
+        ALTER TABLE public.reviews 
         ADD CONSTRAINT check_rating_range 
         CHECK (rating >= 1 AND rating <= 5);
     END IF;
@@ -1950,6 +1997,41 @@ CREATE TRIGGER marketing_subscribers_audit_trigger
   AFTER SELECT OR INSERT OR UPDATE OR DELETE ON public.marketing_subscribers
   FOR EACH ROW EXECUTE FUNCTION public.log_subscriber_access();
 
+-- Chef tables (restored from live schema; they were referenced by policies/views but never created)
+CREATE TABLE IF NOT EXISTS public.chefs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    name TEXT NOT NULL,
+    specialty TEXT NOT NULL,
+    bio TEXT,
+    image TEXT,
+    location TEXT NOT NULL,
+    hourly_rate NUMERIC(10,2) NOT NULL DEFAULT 0,
+    years_experience INTEGER NOT NULL DEFAULT 0,
+    languages TEXT[],
+    signature_dishes TEXT[],
+    available_dates TEXT[],
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.chef_bookings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    chef_id UUID NOT NULL REFERENCES public.chefs(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL,
+    booking_date DATE NOT NULL,
+    booking_time TIME NOT NULL,
+    duration INTEGER NOT NULL,
+    guest_count INTEGER NOT NULL,
+    location TEXT NOT NULL,
+    menu_description TEXT,
+    payment_status TEXT,
+    special_requests TEXT,
+    status TEXT,
+    total_amount NUMERIC(10,2) NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 -- Source: 20250901163930_a8861f5e_88ae_4883_b924_a7f1a815d21c.sql
 -- Fix RLS policies for chefs table to protect personal information
 -- Drop existing overly permissive policies
@@ -3458,6 +3540,9 @@ COMMENT ON FUNCTION public.get_restaurant_location_details(uuid) IS
 'Comprehensive function that returns restaurant location details with conditional access to contact information based on user authorization.';
 
 -- Log the security enhancement
+DO 
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'security_audit_log') THEN
 INSERT INTO public.security_audit_log (
     event_type,
     description,
@@ -3473,6 +3558,8 @@ INSERT INTO public.security_audit_log (
     'Created secure functions for filtered public access and restricted direct table access to authorized users only',
     NOW()
 ) ON CONFLICT DO NOTHING;
+  END IF;
+END ;
 
 -- Source: 20250908051910_fa0849f3_cdaf_44d9_8c59_364678255564.sql
 -- Security Fix: Protect restaurant contact information from public access
@@ -3924,6 +4011,16 @@ FOR SELECT
 TO authenticated
 USING (true);
 
+CREATE TABLE IF NOT EXISTS public.floor_plans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID,
+    CONSTRAINT fk_floor_plans_restaurant_id_ref_restaurants FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    layout_data JSONB,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 -- 4. Add missing RLS policies for floor_plans
 DROP POLICY IF EXISTS "Authenticated staff can view floor plans" ON public.floor_plans;
 DROP POLICY IF EXISTS "Managers can manage floor plans" ON public.floor_plans;
@@ -6778,11 +6875,45 @@ $$;
 -- 2. FIX: Add explicit anonymous blocking to tables with incomplete RLS
 -- ============================================
 
+CREATE TABLE IF NOT EXISTS public.capacity_monitoring (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    restaurant_location_id UUID,
+    actual_capacity INTEGER NOT NULL,
+    available_seats INTEGER,
+    capacity_buffer_remaining INTEGER,
+    date_recorded DATE NOT NULL,
+    overbooked_count INTEGER,
+    peak_multiplier INTEGER,
+    performance_score INTEGER,
+    recorded_at TIMESTAMPTZ DEFAULT now(),
+    reserved_seats INTEGER,
+    time_slot TIME NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    utilization_percentage INTEGER,
+    waitlist_count INTEGER
+);
 -- capacity_monitoring - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON capacity_monitoring;
 CREATE POLICY "anon_block" ON capacity_monitoring
 FOR ALL TO anon USING (false);
 
+CREATE TABLE IF NOT EXISTS public.capacity_tolerance_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    buffer_percentage INTEGER,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    created_by UUID,
+    dynamic_capacity_enabled BOOLEAN,
+    emergency_capacity_percentage INTEGER,
+    overbooking_percentage INTEGER,
+    peak_hour_boost INTEGER,
+    peak_hours JSONB,
+    queue_management_enabled BOOLEAN,
+    seasonal_adjustments JSONB,
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    waitlist_capacity INTEGER
+);
 -- capacity_tolerance_settings - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON capacity_tolerance_settings;
 CREATE POLICY "anon_block" ON capacity_tolerance_settings
@@ -6803,6 +6934,16 @@ DROP POLICY IF EXISTS "anon_block" ON marketing_subscribers;
 CREATE POLICY "anon_block" ON marketing_subscribers
 FOR ALL TO anon USING (false);
 
+CREATE TABLE IF NOT EXISTS public.security_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID,
+    restaurant_id UUID,
+    event_type TEXT NOT NULL,
+    severity TEXT,
+    event_data JSONB,
+    country_code TEXT,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 -- security_events - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON security_events;
 CREATE POLICY "anon_block" ON security_events
@@ -6818,6 +6959,14 @@ DROP POLICY IF EXISTS "anon_block" ON roles;
 CREATE POLICY "anon_block" ON roles
 FOR ALL TO anon USING (false);
 
+CREATE TABLE IF NOT EXISTS public.combination_table_members (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    combination_id UUID NOT NULL REFERENCES public.table_combinations(id) ON DELETE CASCADE,
+    table_id UUID NOT NULL REFERENCES public.tables(id) ON DELETE CASCADE,
+    position INTEGER,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 -- combination_table_members - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON combination_table_members;
 CREATE POLICY "anon_block" ON combination_table_members
@@ -6875,12 +7024,38 @@ CREATE POLICY "Service role can update email notifications" ON email_notificatio
 FOR UPDATE
 USING (auth.role() = 'service_role');
 
+CREATE TABLE IF NOT EXISTS public.ingredients (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    reorder_threshold NUMERIC(10,2) DEFAULT 0,
+    category TEXT,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 -- 3. ingredients - restrict INSERT to authenticated users with proper check
 DROP POLICY IF EXISTS "ingredients_insert_authenticated" ON ingredients;
 CREATE POLICY "ingredients_insert_authenticated" ON ingredients
 FOR INSERT TO authenticated
 WITH CHECK (auth.uid() IS NOT NULL);
 
+CREATE TABLE IF NOT EXISTS public.regional_audit_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID,
+    tenant_id UUID,
+    table_name TEXT NOT NULL,
+    operation_type TEXT NOT NULL,
+    record_id UUID,
+    old_values JSONB,
+    new_values JSONB,
+    operation_timestamp TIMESTAMPTZ DEFAULT now(),
+    success BOOLEAN,
+    error_message TEXT,
+    ip_address INET,
+    user_agent TEXT
+);
 -- 4. regional_audit_log - restrict to service role
 DROP POLICY IF EXISTS "Audit logs are insertable by service role" ON regional_audit_log;
 CREATE POLICY "Regional audit logs insert by service role" ON regional_audit_log
@@ -6893,34 +7068,47 @@ CREATE POLICY "Service role can update SMS notifications" ON sms_notifications
 FOR UPDATE
 USING (auth.role() = 'service_role');
 
+CREATE TABLE IF NOT EXISTS public.table_status_history (
+    table_id UUID,
+    old_status TEXT,
+    new_status TEXT,
+    changed_by UUID,
+    change_reason TEXT,
+    changed_at TIMESTAMPTZ DEFAULT now()
+);
 -- 6. table_status_history - restrict to authenticated staff
 DROP POLICY IF EXISTS "System can insert table status history" ON table_status_history;
 CREATE POLICY "Authenticated users can insert table status" ON table_status_history
 FOR INSERT TO authenticated
 WITH CHECK (auth.uid() IS NOT NULL);
 
--- 7. waitlist_entries - restrict to authenticated users or service role
-DROP POLICY IF EXISTS "Anyone can join the waitlist via RPC" ON waitlist_entries;
-CREATE POLICY "Authenticated users can join waitlist" ON waitlist_entries
-FOR INSERT
-WITH CHECK (auth.uid() IS NOT NULL OR auth.role() = 'service_role');
+DO 
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'waitlist_entries') THEN
+    DROP POLICY IF EXISTS "Anyone can join the waitlist via RPC" ON waitlist_entries;
+    CREATE POLICY "Authenticated users can join waitlist" ON waitlist_entries
+    FOR INSERT
+    WITH CHECK (auth.uid() IS NOT NULL OR auth.role() = 'service_role');
+  END IF;
+END ;
 
--- 8. waitlist_entries_audit - these are postgres role (internal), change to service_role pattern
-DROP POLICY IF EXISTS "audit_delete_service_role" ON waitlist_entries_audit;
-DROP POLICY IF EXISTS "audit_insert_from_db_owner" ON waitlist_entries_audit;
-DROP POLICY IF EXISTS "audit_update_service_role" ON waitlist_entries_audit;
-
-CREATE POLICY "audit_service_role_insert" ON waitlist_entries_audit
-FOR INSERT
-WITH CHECK (auth.role() = 'service_role');
-
-CREATE POLICY "audit_service_role_update" ON waitlist_entries_audit
-FOR UPDATE
-USING (auth.role() = 'service_role');
-
-CREATE POLICY "audit_service_role_delete" ON waitlist_entries_audit
-FOR DELETE
-USING (auth.role() = 'service_role');
+DO 
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'waitlist_entries_audit') THEN
+    DROP POLICY IF EXISTS "audit_delete_service_role" ON waitlist_entries_audit;
+    DROP POLICY IF EXISTS "audit_insert_from_db_owner" ON waitlist_entries_audit;
+    DROP POLICY IF EXISTS "audit_update_service_role" ON waitlist_entries_audit;
+    CREATE POLICY "audit_service_role_insert" ON waitlist_entries_audit
+    FOR INSERT
+    WITH CHECK (auth.role() = 'service_role');
+    CREATE POLICY "audit_service_role_update" ON waitlist_entries_audit
+    FOR UPDATE
+    USING (auth.role() = 'service_role');
+    CREATE POLICY "audit_service_role_delete" ON waitlist_entries_audit
+    FOR DELETE
+    USING (auth.role() = 'service_role');
+  END IF;
+END ;
 
 -- Source: 20260111062145_29443591_c4a3_4280_a9d7_64fab83b2691.sql
 -- Security Fix: Restrict overly permissive INSERT and UPDATE policies on system tables
@@ -9120,6 +9308,14 @@ DROP POLICY IF EXISTS "Public can view restaurant_locations" ON public.restauran
 CREATE POLICY "Public can view restaurant_locations" ON public.restaurant_locations
 FOR SELECT USING (true);
 
+CREATE TABLE IF NOT EXISTS public.restaurant_gallery (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    caption TEXT,
+    category TEXT,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 -- Restaurant Gallery
 ALTER TABLE public.restaurant_gallery ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public can view restaurant_gallery" ON public.restaurant_gallery;
@@ -9395,6 +9591,28 @@ BEGIN
 END $$;
 
 
+CREATE TABLE IF NOT EXISTS public.stock_levels (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ingredient_id UUID NOT NULL REFERENCES public.ingredients(id) ON DELETE CASCADE,
+    location_id UUID,
+    restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    current_quantity NUMERIC(10,2) NOT NULL DEFAULT 0,
+    unit_cost NUMERIC(10,2),
+    last_updated TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.stock_transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ingredient_id UUID NOT NULL REFERENCES public.ingredients(id) ON DELETE CASCADE,
+    stock_level_id UUID REFERENCES public.stock_levels(id) ON DELETE CASCADE,
+    restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    transaction_type TEXT NOT NULL,
+    quantity_change NUMERIC(10,2) NOT NULL,
+    unit_cost NUMERIC(10,2),
+    notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 -- Source: 202601240000010_inventory_multi_tenancy_fix.sql
 -- Migration to fix inventory multi-tenancy and pain points
 -- This migration ensures that all inventory-related tables are properly isolated by restaurant_id
@@ -9669,12 +9887,26 @@ FOR ALL USING (
 );
 
 
+-- Orders table (restored from live schema; customer_id renamed to user_id by 20260312092449)
+CREATE TABLE IF NOT EXISTS public.orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    customer_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    reservation_id UUID NOT NULL REFERENCES public.reservations(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    total_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'USD',
+    metadata JSONB,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 -- Source: 20260124000002_reservation_order_items.sql
 
 -- Migration to support menu item ordering within reservations for inventory depletion
 CREATE TABLE IF NOT EXISTS public.reservation_order_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     reservation_id UUID NOT NULL REFERENCES public.reservations(id) ON DELETE CASCADE,
+    order_id UUID REFERENCES public.orders(id) ON DELETE CASCADE,
     menu_item_id UUID NOT NULL REFERENCES public.menu_items(id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price DECIMAL(10,2) NOT NULL,
@@ -11099,6 +11331,17 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     created_at timestamp with time zone DEFAULT now(),
     expires_at timestamp with time zone
 );
+CREATE TABLE IF NOT EXISTS public.api_usage_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    api_key_id UUID REFERENCES public.api_keys(id) ON DELETE SET NULL,
+    user_id UUID,
+    endpoint TEXT NOT NULL,
+    method TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.api_usage_logs ENABLE ROW LEVEL SECURITY;
 
 -- Enable RLS
 ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;

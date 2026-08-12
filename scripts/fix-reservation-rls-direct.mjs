@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 
-const SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MjA3NDE1NSwiZXhwIjoyMDU3NjUwMTU1fQ.1hl4zHMk-1S4DRbCXXAtDu3QWKHu5NMqJfYQXekdyCw';
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'MISSING_SUPABASE_SERVICE_ROLE_KEY';
 const PROJECT_REF = 'reewcfpjlnufktvahtii';
 
 const sql = postgres(`postgres://postgres.${PROJECT_REF}:${encodeURIComponent(SERVICE_ROLE_KEY)}@db.${PROJECT_REF}.supabase.co:5432/postgres`, {

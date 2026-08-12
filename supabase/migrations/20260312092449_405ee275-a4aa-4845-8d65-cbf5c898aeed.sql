@@ -1,6 +1,11 @@
 
 -- 1. Rename customer_id → user_id on payments table
-ALTER TABLE public.payments RENAME COLUMN customer_id TO user_id;
+DO 
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'payments' AND column_name = 'customer_id') THEN
+    ALTER TABLE public.payments RENAME COLUMN customer_id TO user_id;
+  END IF;
+END ;
 
 -- 2. Rename customer_id → user_id on orders table
 -- First drop the existing FK constraint
