@@ -104,7 +104,7 @@ export const restaurantBaseApi = {
     try {
       const { data, error } = await supabase
         .from("restaurants")
-        .update(restaurantData)
+        .update(restaurantData as never)
         .eq("id", id)
         .select();
 

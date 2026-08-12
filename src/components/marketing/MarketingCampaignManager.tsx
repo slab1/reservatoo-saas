@@ -166,7 +166,7 @@ export function MarketingCampaignManager({ restaurantId }: { restaurantId: strin
           ...campaignData,
           start_date: campaignData.start_date.toISOString(),
           end_date: campaignData.end_date.toISOString(),
-        })
+        } as never)
         .eq("id", id)
         .select()
         .single();

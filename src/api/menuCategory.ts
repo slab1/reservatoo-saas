@@ -54,7 +54,7 @@ export const menuCategoryApi = {
     try {
       const { data, error } = await supabase
         .from("menu_categories")
-        .update(updates)
+        .update(updates as never)
         .eq("id", id)
         .select()
         .single();

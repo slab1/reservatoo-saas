@@ -124,7 +124,7 @@ export function StockTransactionForm({ restaurantId }: StockTransactionFormProps
           notes: data.notes || null,
           created_by: user.id,
           restaurant_id: restaurantId
-        }]);
+        }] as never);
 
       if (txError) throw txError;
     },

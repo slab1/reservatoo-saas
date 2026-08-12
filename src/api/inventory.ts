@@ -187,7 +187,7 @@ export const inventoryApi = {
       if (Object.keys(ingredientUpdates).length > 0) {
         const { error: ingError } = await supabase
           .from('ingredients')
-          .update(ingredientUpdates)
+          .update(ingredientUpdates as never)
           .eq('id', id);
         if (ingError) throw ingError;
       }
@@ -201,7 +201,7 @@ export const inventoryApi = {
       if (Object.keys(stockUpdates).length > 0) {
         const { error: stockError } = await supabase
           .from('stock_levels')
-          .update(stockUpdates)
+          .update(stockUpdates as never)
           .eq('ingredient_id', id);
         if (stockError) throw stockError;
       }

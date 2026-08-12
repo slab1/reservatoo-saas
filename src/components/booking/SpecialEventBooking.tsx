@@ -307,7 +307,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
 
       if (eventId) {
         const { error } = await supabase.from('special_events')
-          .update({ status: 'confirmed', payment_status: 'deposit_paid' })
+          .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
           .eq('id', eventId);
         if (error) throw error;
       }

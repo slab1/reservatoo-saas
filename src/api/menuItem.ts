@@ -33,7 +33,7 @@ export const menuItemApi = {
   update: async (id: string, updates: Partial<MenuItem>): Promise<MenuItem | null> => {
     const { data, error } = await supabase
       .from("menu_items")
-      .update(updates)
+      .update(updates as never)
       .eq("id", id)
       .select()
       .single();

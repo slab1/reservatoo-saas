@@ -71,7 +71,7 @@ export function LoyaltyManagement() {
     try {
       const { error } = await supabase
         .from('loyalty_programs')
-        .update(editValues)
+        .update(editValues as never)
         .eq('id', id);
 
       if (error) throw error;

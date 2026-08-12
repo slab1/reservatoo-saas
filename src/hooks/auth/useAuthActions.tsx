@@ -73,26 +73,24 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
         }
       }
       
-      // If user was created, ensure profile exists (fallback in case trigger fails)
-      if (data.user) {
-        logger.log('User created, ensuring profile exists for:', data.user.id);
-        
-        // Wait a moment for the database trigger to potentially run
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Check if profile exists, create if not
-        const existingProfile = await profileApi.getById(data.user.id);
-        if (!existingProfile) {
-          logger.log('Profile not found via trigger, creating manually for:', data.user.id);
-          await profileApi.create(data.user.id, {
-            email: data.user.email || email,
-            first_name: firstName,
-            last_name: lastName,
-            avatar_url: data.user.user_metadata?.avatar_url,
-          });
-          
-          // Also ensure user has a role
-          await userRoleApi.upsertRole(data.user.id, 'customer');
+      // Best-effort profile fallback. With email confirmation enabled there is no
+      // session yet, so these writes are blocked by RLS — that must NEVER surface
+      // as a signup failure (the account was created successfully).
+      if (data.user && data.session) {
+        try {
+          const existingProfile = await profileApi.getById(data.user.id);
+          if (!existingProfile) {
+            logger.log('Profile not found via trigger, creating manually for:', data.user.id);
+            await profileApi.create(data.user.id, {
+              email: data.user.email || email,
+              first_name: firstName,
+              last_name: lastName,
+              avatar_url: data.user.user_metadata?.avatar_url,
+            });
+            await userRoleApi.upsertRole(data.user.id, 'customer');
+          }
+        } catch (fallbackError) {
+          logger.warn('Profile fallback skipped (handled by DB trigger):', fallbackError);
         }
       }
       

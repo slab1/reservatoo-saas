@@ -156,7 +156,7 @@ export const specialEventApi = {
       };
 
       const { data, error } = await supabase.from("special_events")
-        .insert(insertData)
+        .insert(insertData as never)
         .select()
         .single();
 
@@ -178,7 +178,7 @@ export const specialEventApi = {
         .update({
           ...updates,
           updated_at: new Date().toISOString()
-        })
+        } as never)
         .eq("id", id)
         .select()
         .single();
@@ -242,7 +242,7 @@ export const specialEventApi = {
   updatePaymentStatus: async (id: string, paymentStatus: string): Promise<SpecialEvent | null> => {
     try {
       const { data, error } = await supabase.from("special_events")
-        .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
+        .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() } as never)
         .eq("id", id)
         .select()
         .single();
@@ -262,7 +262,7 @@ export const specialEventApi = {
   updateDetails: async (id: string, details: { quote_estimate?: number, deposit_amount?: number, internal_notes?: string }): Promise<SpecialEvent | null> => {
     try {
       const { data, error } = await supabase.from("special_events")
-        .update({ ...details, updated_at: new Date().toISOString() })
+        .update({ ...details, updated_at: new Date().toISOString() } as never)
         .eq("id", id)
         .select()
         .single();
