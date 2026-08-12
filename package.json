@@ -95,7 +95,7 @@
     "rollup": "^4.44.1",
     "sonner": "^1.5.0",
     "stripe": "^18.2.1",
-    "swagger-ui-react": "^5.31.0",
+    "swagger-ui-react": "^5.32.13",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "terser": "^5.43.1",

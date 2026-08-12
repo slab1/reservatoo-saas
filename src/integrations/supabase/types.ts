@@ -6524,6 +6524,7 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
+      exec_sql: { Args: { sql_query: string }; Returns: Json }
       find_available_time_slots:
         | {
             Args: {
@@ -6946,6 +6947,17 @@ export type Database = {
       }
       reset_api_key_monthly_quota: { Args: never; Returns: undefined }
       sanitize_phone_number: { Args: { phone: string }; Returns: string }
+      search_restaurants: {
+        Args: {
+          cuisine_filter?: string[]
+          limit_count?: number
+          min_rating?: number
+          offset_count?: number
+          price_filter?: string[]
+          search_query?: string
+        }
+        Returns: Json
+      }
       security_status_summary: {
         Args: never
         Returns: {
