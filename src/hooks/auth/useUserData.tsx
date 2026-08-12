@@ -10,11 +10,9 @@ export const useUserData = () => {
   const [user, setUser] = useState<UserType>(null);
   const [isUserDataLoading, setIsUserDataLoading] = useState(false);
   const isMounted = useRef(true);
-
-  // Helper to determine if we should be loading user data based on session
-  const shouldLoadData = (authUser: User | null) => {
-    return !!authUser && !user;
-  };
+  // Tracks which auth user id is loaded/in-flight so the callback identity can
+  // stay stable (it is a dependency of an effect in AuthProvider).
+  const loadedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     isMounted.current = true;
@@ -26,6 +24,7 @@ export const useUserData = () => {
   const setupUserData = useCallback(async (authUser: User | null) => {
     if (!authUser) {
       logger.log('useUserData: No auth user, clearing data');
+      loadedUserIdRef.current = null;
       if (isMounted.current) {
         setUser(null);
         setIsUserDataLoading(false);
@@ -33,11 +32,12 @@ export const useUserData = () => {
       return;
     }
 
-    // Prevent redundant loading if we already have the correct user
-    if (user && user.id === authUser.id && !isUserDataLoading) {
+    // Prevent redundant / concurrent loading for the same auth user
+    if (loadedUserIdRef.current === authUser.id) {
       logger.log('useUserData: User data already loaded for', authUser.id);
       return;
     }
+    loadedUserIdRef.current = authUser.id;
 
     try {
       logger.log('useUserData: Starting data setup for:', authUser.id);
@@ -132,7 +132,7 @@ export const useUserData = () => {
         setIsUserDataLoading(false);
       }
     }
-  }, [isUserDataLoading, user]);
+  }, []);
 
   return { user, setUser, setupUserData, isUserDataLoading };
 };
