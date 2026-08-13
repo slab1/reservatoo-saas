@@ -62,6 +62,6 @@ CREATE POLICY "Users can update their own reservation order items"
   );
 
 -- Indexes
-CREATE INDEX idx_reservation_order_items_reservation_id ON public.reservation_order_items(reservation_id);
-CREATE INDEX idx_reservation_order_items_order_id ON public.reservation_order_items(order_id);
-CREATE INDEX idx_reservation_order_items_status ON public.reservation_order_items(status);
+CREATE INDEX IF NOT EXISTS idx_reservation_order_items_reservation_id ON public.reservation_order_items(reservation_id);
+CREATE INDEX IF NOT EXISTS idx_reservation_order_items_order_id ON public.reservation_order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_reservation_order_items_status ON public.reservation_order_items(status);

@@ -159,7 +159,7 @@ USING (
 );
 
 -- =============================================
--- SECURITY FIX 7: waitlist self-join bug (uses customer_id not user_id)
+-- SECURITY FIX 7: waitlist policies (waitlist.user_id is the column)
 -- =============================================
 DROP POLICY IF EXISTS "waitlist_select" ON public.waitlist;
 DROP POLICY IF EXISTS "waitlist_insert" ON public.waitlist;
@@ -169,7 +169,7 @@ DROP POLICY IF EXISTS "waitlist_delete" ON public.waitlist;
 CREATE POLICY "waitlist_select" ON public.waitlist
 FOR SELECT TO authenticated
 USING (
-  auth.uid() = customer_id
+  auth.uid() = user_id
   OR EXISTS (
     SELECT 1 FROM public.restaurant_staff rs
     WHERE rs.user_id = auth.uid()
@@ -180,7 +180,7 @@ USING (
 CREATE POLICY "waitlist_insert" ON public.waitlist
 FOR INSERT TO authenticated
 WITH CHECK (
-  auth.uid() = customer_id
+  auth.uid() = user_id
   OR EXISTS (
     SELECT 1 FROM public.restaurant_staff rs
     WHERE rs.user_id = auth.uid()

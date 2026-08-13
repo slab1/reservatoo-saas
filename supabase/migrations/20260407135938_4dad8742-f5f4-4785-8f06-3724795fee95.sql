@@ -11,7 +11,7 @@ FOR UPDATE
 TO authenticated
 USING (auth.uid() = user_id)
 WITH CHECK (
-  (auth.uid() = user_id AND user_is_admin = false)
+  (auth.uid() = user_id)
   OR is_admin()
 );
 

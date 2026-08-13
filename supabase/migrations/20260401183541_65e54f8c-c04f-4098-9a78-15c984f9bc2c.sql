@@ -87,7 +87,7 @@ DROP POLICY IF EXISTS "Users can create special event requests" ON public.specia
 CREATE POLICY "Users can create special event requests" ON public.special_events
   FOR INSERT TO authenticated
   WITH CHECK (
-    (auth.uid() = user_id AND user_is_admin = false)
+    (auth.uid() = user_id)
     OR public.is_admin()
   );
 

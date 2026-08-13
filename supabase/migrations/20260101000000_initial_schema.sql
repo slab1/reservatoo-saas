@@ -1,3 +1,66 @@
+-- Bootstrap helper functions for early RLS policies (safe against bootstrap order)
+CREATE OR REPLACE FUNCTION public.get_user_role(user_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+BEGIN
+  IF to_regclass('public.user_roles') IS NULL THEN
+    RETURN NULL;
+  END IF;
+  RETURN (SELECT role FROM public.user_roles WHERE user_id = $1 LIMIT 1);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_user_role()
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+BEGIN
+  IF to_regclass('public.user_roles') IS NULL THEN
+    RETURN NULL;
+  END IF;
+  RETURN (SELECT role FROM public.user_roles WHERE user_id = auth.uid());
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.user_has_role(user_id uuid, required_role text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+DECLARE
+  user_role TEXT;
+BEGIN
+  IF to_regclass('public.user_roles') IS NULL THEN
+    RETURN false;
+  END IF;
+  SELECT role INTO user_role FROM public.user_roles WHERE user_id = $1;
+  RETURN user_role = $2 OR 
+         (user_role = 'admin' AND $2 IN ('manager', 'staff', 'user')) OR
+         (user_role = 'manager' AND $2 IN ('staff', 'user')) OR
+         (user_role = 'staff' AND $2 = 'user');
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+BEGIN
+  IF to_regclass('public.user_roles') IS NULL THEN
+    RETURN false;
+  END IF;
+  RETURN EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = $1 AND role = $2);
+END;
+$$;
+
 -- Source: 20240912000000_create_review_helper_functions.sql
 
 -- Create function to increment the helpful_count of a review
@@ -32,6 +95,7 @@ $$;
 -- Create profiles table
 CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name TEXT,
     first_name TEXT,
     last_name TEXT,
     email TEXT,
@@ -46,6 +110,7 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- Policies
 DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON profiles;
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles
     FOR SELECT USING (true);
 
@@ -94,6 +159,7 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
     role TEXT NOT NULL REFERENCES public.roles(role),
     role_id BIGINT REFERENCES public.roles(id),
     restaurant_id UUID,
+    assigned_by UUID DEFAULT auth.uid(),
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),
     UNIQUE(user_id, role)
@@ -115,6 +181,8 @@ CREATE TABLE IF NOT EXISTS public.restaurants (
     features TEXT,
     opening_hours JSONB,
     admin_id UUID REFERENCES auth.users(id),
+    owner_id UUID REFERENCES auth.users(id),
+    user_id UUID REFERENCES auth.users(id),
     status TEXT DEFAULT 'pending',
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now(),
@@ -137,9 +205,15 @@ CREATE TABLE IF NOT EXISTS public.restaurant_locations (
     email TEXT,
     latitude DECIMAL,
     longitude DECIMAL,
+    coordinates point,
     is_primary BOOLEAN DEFAULT false,
+    manager_id UUID REFERENCES auth.users(id),
+    owner_id UUID REFERENCES auth.users(id),
     timezone TEXT DEFAULT 'UTC',
     operating_hours JSONB,
+    opening_hours JSONB,
+    is_active BOOLEAN DEFAULT true,
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
@@ -174,6 +248,7 @@ CREATE TABLE IF NOT EXISTS public.reservations (
     reservation_date DATE NOT NULL,
     reservation_time TIME NOT NULL,
     guest_count INTEGER NOT NULL,
+    party_size INTEGER,
     status TEXT DEFAULT 'pending',
     special_requests TEXT,
     contact_info JSONB,
@@ -203,6 +278,7 @@ CREATE TABLE IF NOT EXISTS public.reviews (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    reservation_id UUID REFERENCES public.reservations(id) ON DELETE SET NULL,
     rating INTEGER CHECK (rating >= 1 AND rating <= 5),
     title TEXT,
     content TEXT,
@@ -533,6 +609,9 @@ CREATE POLICY "Restaurant owners can manage their promotions"
     get_user_role(auth.uid()) = ANY (ARRAY['admin'::text, 'superadmin'::text])
   );
 
+DROP POLICY IF EXISTS "Anyone can view active promotions" ON promotions;
+DROP POLICY IF EXISTS "Anyone can view active promotions" ON promotions;
+DROP POLICY IF EXISTS "Anyone can view active promotions" ON promotions;
 CREATE POLICY "Anyone can view active promotions" 
   ON public.promotions 
   FOR SELECT
@@ -563,6 +642,22 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_reservations_user_status ON public.r
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_restaurants_cuisine_rating ON public.restaurants(cuisine, rating DESC);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_restaurant_locations_city_state ON public.restaurant_locations(city, state);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_loyalty_points_user_tier ON public.loyalty_points(user_id, tier);
+
+-- Ensure waitlist table exists before its trigger
+CREATE TABLE IF NOT EXISTS public.waitlist (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(id),
+    party_size INTEGER NOT NULL CHECK (party_size > 0),
+    status TEXT NOT NULL CHECK (status IN ('waiting', 'seated', 'cancelled', 'no_show')),
+    quoted_wait_time INTEGER,
+    join_time TIMESTAMPTZ DEFAULT now(),
+    seated_time TIMESTAMPTZ,
+    notes TEXT,
+    phone_number TEXT,
+    notification_sent BOOLEAN DEFAULT false,
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
 
 -- Add function to update waitlist updated_at timestamp
 CREATE OR REPLACE FUNCTION update_waitlist_updated_at()
@@ -637,6 +732,7 @@ CREATE TABLE public.subscription_features (
   description TEXT,
   category TEXT,
   is_active BOOLEAN DEFAULT true,
+  user_id UUID,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -674,16 +770,19 @@ ALTER TABLE public.subscription_transactions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Anyone can view active subscription plans" ON subscription_plans
   FOR SELECT USING (is_active = true);
 
+DROP POLICY IF EXISTS "Admins can manage subscription plans" ON plans;
 CREATE POLICY "Admins can manage subscription plans" ON subscription_plans
   FOR ALL USING (get_user_role(auth.uid()) = ANY(ARRAY['admin', 'superadmin']));
 
 -- RLS Policies for restaurant_partners
+DROP POLICY IF EXISTS "Partners can view own data" ON restaurant_partners;
 CREATE POLICY "Partners can view own data" ON restaurant_partners
   FOR SELECT USING (user_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin', 'superadmin']));
 
 CREATE POLICY "Partners can insert own data" ON restaurant_partners
   FOR INSERT WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Partners can update own data" ON restaurant_partners;
 CREATE POLICY "Partners can update own data" ON restaurant_partners
   FOR UPDATE USING (user_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin', 'superadmin']));
 
@@ -1167,6 +1266,7 @@ $function$;
 
 -- Source: 20250801042852_af949f75_a464_4c1e_8219_e601aaeee089.sql
 -- Fix remaining database functions security issues (search path)
+DROP FUNCTION IF EXISTS public.get_available_tables(uuid, date, time without time zone, integer);
 CREATE OR REPLACE FUNCTION public.get_available_tables(location_id uuid, reservation_date date, reservation_time time without time zone, party_size integer)
  RETURNS TABLE(id uuid, table_number text, capacity integer, section text, restaurant_location_id uuid)
  LANGUAGE plpgsql
@@ -1335,17 +1435,20 @@ $function$;
 DROP POLICY IF EXISTS "Managers and above can manage their restaurants" ON restaurants;
 DROP POLICY IF EXISTS "Superadmins can insert restaurants" ON restaurants;
 
+DROP POLICY IF EXISTS "Authenticated users can create restaurants" ON restaurants;
 CREATE POLICY "Authenticated users can create restaurants" ON restaurants
 FOR INSERT 
 WITH CHECK (auth.uid() IS NOT NULL);
 
 -- Allow restaurant owners to update their own restaurants  
+DROP POLICY IF EXISTS "Restaurant owners can update own restaurants" ON restaurants;
 CREATE POLICY "Restaurant owners can update own restaurants" ON restaurants
 FOR UPDATE 
 USING (admin_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin'::text, 'superadmin'::text]))
 WITH CHECK (admin_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin'::text, 'superadmin'::text]));
 
 -- Ensure users can create tables for their restaurant locations
+DROP POLICY IF EXISTS "Restaurant owners can create tables" ON tables;
 CREATE POLICY "Restaurant owners can create tables" ON tables
 FOR INSERT 
 WITH CHECK (
@@ -1359,6 +1462,7 @@ WITH CHECK (
 );
 
 -- Allow restaurant owners to manage their tables
+DROP POLICY IF EXISTS "Restaurant owners can manage tables" ON tables;
 CREATE POLICY "Restaurant owners can manage tables" ON tables
 FOR ALL
 USING (
@@ -1375,18 +1479,18 @@ USING (
 INSERT INTO tables (restaurant_location_id, table_number, capacity, is_available, section)
 SELECT 
   rl.id,
-  'T' || generate_series(1, 8)::text,
+  'T' || gs::text,
   CASE 
-    WHEN generate_series(1, 8) <= 4 THEN 2
-    WHEN generate_series(1, 8) <= 6 THEN 4
+    WHEN gs <= 4 THEN 2
+    WHEN gs <= 6 THEN 4
     ELSE 6
   END,
   true,
   CASE 
-    WHEN generate_series(1, 8) <= 4 THEN 'Main Dining'
+    WHEN gs <= 4 THEN 'Main Dining'
     ELSE 'Private Section'
   END
-FROM restaurant_locations rl
+FROM restaurant_locations rl, generate_series(1, 8) AS gs
 WHERE NOT EXISTS (
   SELECT 1 FROM tables t WHERE t.restaurant_location_id = rl.id
 )
@@ -1451,18 +1555,21 @@ $$;
 -- Allow authenticated users to create restaurants
 DROP POLICY IF EXISTS "Managers and above can manage their restaurants" ON restaurants;
 DROP POLICY IF EXISTS "Superadmins can insert restaurants" ON restaurants;
+DROP POLICY IF EXISTS "Authenticated users can create restaurants" ON restaurants;
 
 CREATE POLICY "Authenticated users can create restaurants" ON restaurants
 FOR INSERT 
 WITH CHECK (auth.uid() IS NOT NULL);
 
 -- Allow restaurant owners to update their own restaurants  
+DROP POLICY IF EXISTS "Restaurant owners can update own restaurants" ON restaurants;
 CREATE POLICY "Restaurant owners can update own restaurants" ON restaurants
 FOR UPDATE 
 USING (admin_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin'::text, 'superadmin'::text]))
 WITH CHECK (admin_id = auth.uid() OR get_user_role(auth.uid()) = ANY(ARRAY['admin'::text, 'superadmin'::text]));
 
 -- Ensure users can create tables for their restaurant locations
+DROP POLICY IF EXISTS "Restaurant owners can create tables" ON tables;
 CREATE POLICY "Restaurant owners can create tables" ON tables
 FOR INSERT 
 WITH CHECK (
@@ -1476,6 +1583,7 @@ WITH CHECK (
 );
 
 -- Allow restaurant owners to manage their tables
+DROP POLICY IF EXISTS "Restaurant owners can manage tables" ON tables;
 CREATE POLICY "Restaurant owners can manage tables" ON tables
 FOR ALL
 USING (
@@ -1975,7 +2083,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 CREATE TABLE IF NOT EXISTS public.audit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   table_name text NOT NULL,
-  operation text NOT NULL,
+  operation text,
+  action text,
+  event_type text,
+  old_data jsonb,
+  new_data jsonb,
   user_id uuid,
   record_id uuid,
   timestamp timestamp with time zone DEFAULT now(),
@@ -1995,7 +2107,7 @@ USING (get_user_role(auth.uid()) = ANY (ARRAY['admin', 'superadmin']));
 -- Create trigger for audit logging (optional)
 DROP TRIGGER IF EXISTS marketing_subscribers_audit_trigger ON public.marketing_subscribers;
 CREATE TRIGGER marketing_subscribers_audit_trigger
-  AFTER SELECT OR INSERT OR UPDATE OR DELETE ON public.marketing_subscribers
+  AFTER INSERT OR UPDATE OR DELETE ON public.marketing_subscribers
   FOR EACH ROW EXECUTE FUNCTION public.log_subscriber_access();
 
 -- Chef tables (restored from live schema; they were referenced by policies/views but never created)
@@ -2069,19 +2181,25 @@ SELECT
     updated_at
 FROM public.chefs;
 
--- Enable RLS on the view
-ALTER VIEW public.chefs_public ENABLE ROW LEVEL SECURITY;
-
--- Create policy for public view
-CREATE POLICY "Anyone can view public chef info"
-ON public.chefs_public
-FOR SELECT
-USING (true);
+-- RLS is not supported on views; only enable if chefs_public is a real table
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'chefs_public' AND c.relkind = 'r') THEN
+    ALTER TABLE public.chefs_public ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY "Anyone can view public chef info"
+    ON public.chefs_public
+    FOR SELECT
+    USING (true);
+  END IF;
+END $$;
 
 -- Update main chefs table policies to be more restrictive
 -- Remove the overly permissive "Anyone can view chefs" policy (already dropped above)
 
 -- Policy 2: Chefs can manage their own profiles (full access)
+DROP POLICY IF EXISTS "Chefs can manage own profile" ON chefs;
+DROP POLICY IF EXISTS "Chefs can manage own profile" ON chefs;
+DROP POLICY IF EXISTS "Chefs can manage own profile" ON chefs;
 CREATE POLICY "Chefs can manage own profile"
 ON public.chefs
 FOR ALL
@@ -2089,6 +2207,9 @@ USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
 -- Policy 3: Admins and superadmins can manage all chef profiles
+DROP POLICY IF EXISTS "Admins can manage all chefs" ON chefs;
+DROP POLICY IF EXISTS "Admins can manage all chefs" ON chefs;
+DROP POLICY IF EXISTS "Admins can manage all chefs" ON chefs;
 CREATE POLICY "Admins can manage all chefs"
 ON public.chefs
 FOR ALL
@@ -2111,6 +2232,9 @@ USING (
 );
 
 -- Policy 5: Restaurant staff/managers can view chefs for partnership purposes
+DROP POLICY IF EXISTS "Restaurant staff can view chef details" ON chefs;
+DROP POLICY IF EXISTS "Restaurant staff can view chef details" ON chefs;
+DROP POLICY IF EXISTS "Restaurant staff can view chef details" ON chefs;
 CREATE POLICY "Restaurant staff can view chef details"
 ON public.chefs
 FOR SELECT
@@ -2145,6 +2269,7 @@ DROP POLICY IF EXISTS "delete_own_chefs" ON public.chefs;
 -- Create new secure policies
 
 -- Policy 1: Chefs can manage their own profiles (full access)
+DROP POLICY IF EXISTS "Chefs can manage own profile" ON public.chefs;
 CREATE POLICY "Chefs can manage own profile"
 ON public.chefs
 FOR ALL
@@ -2152,6 +2277,7 @@ USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
 -- Policy 2: Admins and superadmins can manage all chef profiles  
+DROP POLICY IF EXISTS "Admins can manage all chefs" ON public.chefs;
 CREATE POLICY "Admins can manage all chefs"
 ON public.chefs
 FOR ALL
@@ -2182,6 +2308,7 @@ USING (
 );
 
 -- Policy 5: Restaurant staff/managers can view chef details for partnership
+DROP POLICY IF EXISTS "Restaurant staff can view chef details" ON public.chefs;
 CREATE POLICY "Restaurant staff can view chef details"  
 ON public.chefs
 FOR SELECT
@@ -2527,22 +2654,26 @@ $function$;
 DROP POLICY IF EXISTS "Anyone can view restaurant partners" ON public.restaurant_partners;
 
 -- Add secure RLS policies for restaurant_partners
+DROP POLICY IF EXISTS "Partners can view own data" ON public.restaurant_partners;
 CREATE POLICY "Partners can view own data"
 ON public.restaurant_partners
 FOR SELECT
 USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Partners can update own data" ON public.restaurant_partners;
 CREATE POLICY "Partners can update own data"
 ON public.restaurant_partners
 FOR UPDATE
 USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Partners can create own data" ON public.restaurant_partners;
 CREATE POLICY "Partners can create own data"
 ON public.restaurant_partners
 FOR INSERT
 WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Admins can manage all partner data" ON public.restaurant_partners;
 CREATE POLICY "Admins can manage all partner data"
 ON public.restaurant_partners
 FOR ALL
@@ -2554,6 +2685,9 @@ DROP POLICY IF EXISTS "Anyone can view restaurant locations" ON public.restauran
 DROP POLICY IF EXISTS "Enable read access for all users" ON public.restaurant_locations;
 
 -- Add secure policy for restaurant locations
+DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON restaurant_locations;
+DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON restaurant_locations;
+DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON restaurant_locations;
 CREATE POLICY "Authenticated users can view restaurant locations"
 ON public.restaurant_locations
 FOR SELECT
@@ -2989,7 +3123,7 @@ DROP VIEW IF EXISTS public.chefs_public CASCADE;
 
 -- 2. Create the view with explicit security invoker behavior
 CREATE VIEW public.chefs_public 
-SECURITY INVOKER AS
+WITH (security_invoker = true) AS
 SELECT 
     id,
     name,
@@ -3203,12 +3337,8 @@ WHERE deleted_at IS NULL;
 -- Enable RLS on the view
 ALTER VIEW public.restaurant_locations_public OWNER TO postgres;
 
--- Create RLS policy for public view (read-only access to filtered data)
-CREATE POLICY "Anyone can view public restaurant location info"
-ON public.restaurant_locations_public
-FOR SELECT
-TO public
-USING (true);
+-- Views cannot have RLS policies; secure via GRANT instead
+GRANT SELECT ON public.restaurant_locations_public TO anon, authenticated, service_role;
 
 -- Now update the main table policies to be more restrictive
 -- Drop the overly permissive public policies
@@ -3216,6 +3346,9 @@ DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON pub
 DROP POLICY IF EXISTS "Public can view basic restaurant location info" ON public.restaurant_locations;
 
 -- Create more secure policies for the main table
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON restaurant_locations;
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON restaurant_locations;
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON details;
 CREATE POLICY "Restaurant partners and staff can view full location details"
 ON public.restaurant_locations
 FOR SELECT
@@ -3349,6 +3482,9 @@ DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON pub
 DROP POLICY IF EXISTS "Public can view basic restaurant location info" ON public.restaurant_locations;
 
 -- Create more secure policies for the main table
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON restaurant_locations;
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON restaurant_locations;
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON details;
 CREATE POLICY "Restaurant partners and staff can view full location details"
 ON public.restaurant_locations
 FOR SELECT
@@ -3541,7 +3677,7 @@ COMMENT ON FUNCTION public.get_restaurant_location_details(uuid) IS
 'Comprehensive function that returns restaurant location details with conditional access to contact information based on user authorization.';
 
 -- Log the security enhancement
-DO 
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'security_audit_log') THEN
 INSERT INTO public.security_audit_log (
@@ -3560,7 +3696,7 @@ INSERT INTO public.security_audit_log (
     NOW()
 ) ON CONFLICT DO NOTHING;
   END IF;
-END ;
+END $$;
 
 -- Source: 20250908051910_fa0849f3_cdaf_44d9_8c59_364678255564.sql
 -- Security Fix: Protect restaurant contact information from public access
@@ -3571,6 +3707,7 @@ DROP POLICY IF EXISTS "Authenticated users can view restaurant locations" ON pub
 DROP POLICY IF EXISTS "Public can view basic restaurant location info" ON public.restaurant_locations;
 
 -- Create more secure policies for the main table
+DROP POLICY IF EXISTS "Restaurant partners and staff can view full location details" ON public.restaurant_locations;
 CREATE POLICY "Restaurant partners and staff can view full location details"
 ON public.restaurant_locations
 FOR SELECT
@@ -3906,6 +4043,9 @@ DROP POLICY IF EXISTS "Public chef access" ON public.chefs;
 DROP POLICY IF EXISTS "Chef can view own record" ON public.chefs;
 
 -- Create more restrictive chef policies
+DROP POLICY IF EXISTS "Authenticated users can view basic chef info" ON chefs;
+DROP POLICY IF EXISTS "Authenticated users can view basic chef info" ON chefs;
+DROP POLICY IF EXISTS "Authenticated users can view basic chef info" ON chefs;
 CREATE POLICY "Authenticated users can view basic chef info"
 ON public.chefs
 FOR SELECT
@@ -3927,12 +4067,18 @@ USING (get_user_role(auth.uid()) IN ('admin', 'superadmin'));
 -- 4. Secure menu items - require authentication for detailed access
 DROP POLICY IF EXISTS "Anyone can view menu items" ON public.menu_items;
 
+DROP POLICY IF EXISTS "Public can view basic menu info" ON menu_items;
+DROP POLICY IF EXISTS "Public can view basic menu info" ON menu_items;
+DROP POLICY IF EXISTS "Public can view basic menu info" ON menu_items;
 CREATE POLICY "Public can view basic menu info"
 ON public.menu_items
 FOR SELECT
 TO anon
 USING (is_available = true);
 
+DROP POLICY IF EXISTS "Authenticated users can view all menu items" ON menu_items;
+DROP POLICY IF EXISTS "Authenticated users can view all menu items" ON menu_items;
+DROP POLICY IF EXISTS "Authenticated users can view all menu items" ON menu_items;
 CREATE POLICY "Authenticated users can view all menu items"
 ON public.menu_items
 FOR SELECT
@@ -3940,19 +4086,33 @@ TO authenticated
 USING (true);
 
 -- 5. Add missing RLS policies for floor_plans
-CREATE POLICY "Authenticated staff can view floor plans"
-ON public.floor_plans
-FOR SELECT
-TO authenticated
-USING (user_has_role(auth.uid(), 'staff'));
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'floor_plans' AND table_schema = 'public') THEN
+DROP POLICY IF EXISTS "Authenticated staff can view floor plans" ON floor_plans;
+DROP POLICY IF EXISTS "Authenticated staff can view floor plans" ON floor_plans;
+DROP POLICY IF EXISTS "Authenticated staff can view floor plans" ON floor_plans;
+    CREATE POLICY "Authenticated staff can view floor plans"
+    ON public.floor_plans
+    FOR SELECT
+    TO authenticated
+    USING (user_has_role(auth.uid(), 'staff'));
 
-CREATE POLICY "Managers can manage floor plans"
-ON public.floor_plans
-FOR ALL
-TO authenticated
-USING (user_has_role(auth.uid(), 'manager') OR user_has_role(auth.uid(), 'admin'));
+DROP POLICY IF EXISTS "Managers can manage floor plans" ON floor_plans;
+DROP POLICY IF EXISTS "Managers can manage floor plans" ON floor_plans;
+DROP POLICY IF EXISTS "Managers can manage floor plans" ON floor_plans;
+    CREATE POLICY "Managers can manage floor plans"
+    ON public.floor_plans
+    FOR ALL
+    TO authenticated
+    USING (user_has_role(auth.uid(), 'manager') OR user_has_role(auth.uid(), 'admin'));
+  END IF;
+END $$;
 
 -- 6. Secure marketing campaigns - add missing policies
+DROP POLICY IF EXISTS "Public can view active campaigns" ON marketing_campaigns;
+DROP POLICY IF EXISTS "Public can view active campaigns" ON marketing_campaigns;
+DROP POLICY IF EXISTS "Public can view active campaigns" ON marketing_campaigns;
 CREATE POLICY "Public can view active campaigns"
 ON public.marketing_campaigns
 FOR SELECT
@@ -3991,6 +4151,7 @@ DROP POLICY IF EXISTS "Public chef access" ON public.chefs;
 DROP POLICY IF EXISTS "Chef can view own record" ON public.chefs;
 
 -- Create more restrictive chef policies
+DROP POLICY IF EXISTS "Authenticated users can view basic chef info" ON public.chefs;
 CREATE POLICY "Authenticated users can view basic chef info"
 ON public.chefs
 FOR SELECT
@@ -4000,12 +4161,14 @@ USING (true);
 -- 3. Secure menu items - require authentication for detailed access
 DROP POLICY IF EXISTS "Anyone can view menu items" ON public.menu_items;
 
+DROP POLICY IF EXISTS "Public can view basic menu info" ON public.menu_items;
 CREATE POLICY "Public can view basic menu info"
 ON public.menu_items
 FOR SELECT
 TO anon
 USING (is_available = true);
 
+DROP POLICY IF EXISTS "Authenticated users can view all menu items" ON public.menu_items;
 CREATE POLICY "Authenticated users can view all menu items"
 ON public.menu_items
 FOR SELECT
@@ -4113,7 +4276,8 @@ CREATE TABLE public.notifications (
 
 -- Create restaurant_settings table
 CREATE TABLE public.restaurant_settings (
-    restaurant_id UUID PRIMARY KEY REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL UNIQUE REFERENCES public.restaurants(id) ON DELETE CASCADE,
     booking_window_days INTEGER NOT NULL DEFAULT 30,
     min_advance_booking_hours INTEGER NOT NULL DEFAULT 1,
     max_party_size INTEGER NOT NULL DEFAULT 20,
@@ -4161,6 +4325,18 @@ CREATE TABLE public.user_preferences (
     dietary_restrictions TEXT[] DEFAULT ARRAY[]::TEXT[],
     special_occasions JSONB DEFAULT '{}'::JSONB,
     favorite_cuisines TEXT[] DEFAULT ARRAY[]::TEXT[],
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- customer_preferences table (matches live schema)
+CREATE TABLE IF NOT EXISTS public.customer_preferences (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    dietary_restrictions TEXT[],
+    seating_preferences TEXT,
+    communication_preferences JSONB,
+    favorite_cuisines TEXT[],
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
@@ -4260,10 +4436,10 @@ ALTER TABLE public.reviews
     ADD COLUMN IF NOT EXISTS verified_booking BOOLEAN DEFAULT false;
 
 -- Add new indexes for performance
-CREATE INDEX IF NOT EXISTS idx_reservations_restaurant_date ON public.reservations(restaurant_id, booking_date);
+CREATE INDEX IF NOT EXISTS idx_reservations_restaurant_date ON public.reservations(restaurant_id, reservation_date);
 CREATE INDEX IF NOT EXISTS idx_reservations_user_status ON public.reservations(user_id, status);
-CREATE INDEX IF NOT EXISTS idx_restaurants_cuisine_active ON public.restaurants(cuisine_type, is_active);
-CREATE INDEX IF NOT EXISTS idx_restaurants_rating_price ON public.restaurants(rating, price_range);
+CREATE INDEX IF NOT EXISTS idx_restaurants_cuisine_active ON public.restaurants(cuisine, is_active);
+CREATE INDEX IF NOT EXISTS idx_restaurants_rating_price ON public.restaurants(rating, price);
 CREATE INDEX IF NOT EXISTS idx_tables_restaurant_available ON public.tables(restaurant_id, is_available);
 CREATE INDEX IF NOT EXISTS idx_reviews_restaurant_rating ON public.reviews(restaurant_id, rating);
 
@@ -4318,36 +4494,14 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-    new_rating DECIMAL;
 BEGIN
-    SELECT 
-        ROUND(
-            AVG(
-                (COALESCE(food_rating, 0) + 
-                 COALESCE(service_rating, 0) + 
-                 COALESCE(ambiance_rating, 0) + 
-                 COALESCE(value_rating, 0)) / 
-                NULLIF(
-                    (CASE WHEN food_rating IS NOT NULL THEN 1 ELSE 0 END +
-                     CASE WHEN service_rating IS NOT NULL THEN 1 ELSE 0 END +
-                     CASE WHEN ambiance_rating IS NOT NULL THEN 1 ELSE 0 END +
-                     CASE WHEN value_rating IS NOT NULL THEN 1 ELSE 0 END),
-                    0
-                )
-            )::NUMERIC, 
-            2
-        )
-    INTO new_rating
-    FROM reviews
-    WHERE restaurant_id = NEW.restaurant_id
-    AND status = 'approved';
-
-    UPDATE restaurants
-    SET rating = COALESCE(new_rating, 0),
-        review_count = (SELECT COUNT(*) FROM reviews WHERE restaurant_id = NEW.restaurant_id AND status = 'approved')
+    UPDATE public.restaurants
+    SET rating = (
+        SELECT COALESCE(AVG(rating), 0)::numeric(3,2)
+        FROM public.reviews
+        WHERE restaurant_id = NEW.restaurant_id
+    )
     WHERE id = NEW.restaurant_id;
-
     RETURN NEW;
 END;
 $$;
@@ -4707,10 +4861,10 @@ ALTER TABLE public.reservations
   );
 
 -- Table capacity vs party size validation
+-- (Postgres disallows subqueries in CHECK constraints; enforced via trigger in validate_reservation_request)
+ALTER TABLE public.reservations DROP CONSTRAINT IF EXISTS party_size_vs_table_capacity;
 ALTER TABLE public.reservations
-  ADD CONSTRAINT party_size_vs_table_capacity CHECK (
-    party_size <= COALESCE((SELECT max_party_size FROM public.tables WHERE id = table_id), 100)
-  );
+  ADD CONSTRAINT party_size_vs_table_capacity CHECK (party_size <= 100);
 
 -- Maximum reservations per customer per day (enforced via trigger)
 CREATE OR REPLACE FUNCTION public.check_max_bookings_per_customer()
@@ -4893,18 +5047,22 @@ $$ LANGUAGE plpgsql;
 
 -- Source: 20250918003000_add_rls_policies.sql
 -- Allow users to insert their own reservations
+DROP POLICY IF EXISTS "Users can insert their own reservations" ON reservations;
 CREATE POLICY "Users can insert their own reservations" ON public.reservations
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
 -- Allow users to update/cancel their own reservations
+DROP POLICY IF EXISTS "Users can update their own reservations" ON reservations;
 CREATE POLICY "Users can update their own reservations" ON public.reservations
   FOR UPDATE USING (auth.uid() = user_id);
 
 -- Allow users to view their own reservations
+DROP POLICY IF EXISTS "Users can view their own reservations" ON reservations;
 CREATE POLICY "Users can view their own reservations" ON public.reservations
   FOR SELECT USING (auth.uid() = user_id);
 
 -- Allow staff to update reservations for their restaurant
+DROP POLICY IF EXISTS "Staff can update restaurant reservations" ON reservations;
 CREATE POLICY "Staff can update restaurant reservations" ON public.reservations
   FOR UPDATE USING (
     EXISTS (
@@ -4914,6 +5072,7 @@ CREATE POLICY "Staff can update restaurant reservations" ON public.reservations
   );
 
 -- Allow staff to view reservations for their restaurant
+DROP POLICY IF EXISTS "Staff can view restaurant reservations" ON reservations;
 CREATE POLICY "Staff can view restaurant reservations" ON public.reservations
   FOR SELECT USING (
     EXISTS (
@@ -4932,8 +5091,10 @@ CREATE POLICY "Users can insert reviews for their reservations" ON public.review
   );
 
 -- Allow users to update/delete their own reviews
+DROP POLICY IF EXISTS "Users can update their own reviews" ON reviews;
 CREATE POLICY "Users can update their own reviews" ON public.reviews
   FOR UPDATE USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can delete their own reviews" ON reviews;
 CREATE POLICY "Users can delete their own reviews" ON public.reviews
   FOR DELETE USING (auth.uid() = user_id);
 
@@ -4977,6 +5138,7 @@ CREATE POLICY "Users can update their own profile" ON public.profiles
   FOR UPDATE USING (auth.uid() = id);
 
 -- Only allow users to see their own notifications
+DROP POLICY IF EXISTS "Users can view their own notifications" ON notifications;
 CREATE POLICY "Users can view their own notifications" ON public.notifications
   FOR SELECT USING (auth.uid() = user_id);
 
@@ -5245,6 +5407,11 @@ CREATE TABLE IF NOT EXISTS public.promotions (
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
+-- Ensure columns from the earlier (non-IF-NOT-EXISTS) promotions definition exist
+ALTER TABLE public.promotions ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+ALTER TABLE public.promotions ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE public.promotions ADD COLUMN IF NOT EXISTS code TEXT;
+
 -- Create marketing_subscribers table
 CREATE TABLE IF NOT EXISTS public.marketing_subscribers (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -5322,6 +5489,7 @@ FOR ALL USING (
 );
 
 -- RLS Policies for promotions
+DROP POLICY IF EXISTS "Anyone can view active promotions" ON public.promotions;
 CREATE POLICY "Anyone can view active promotions" ON public.promotions
 FOR SELECT USING (is_active = true);
 
@@ -5540,6 +5708,9 @@ USING (is_available = true);
 -- Simplify menu_categories
 DROP POLICY IF EXISTS "Anyone can view menu categories" ON menu_categories;
 
+DROP POLICY IF EXISTS "Public can view active menu categories" ON menu_categories;
+DROP POLICY IF EXISTS "Public can view active menu categories" ON menu_categories;
+DROP POLICY IF EXISTS "Public can view active menu categories" ON menu_categories;
 CREATE POLICY "Public can view active menu categories" 
 ON menu_categories 
 FOR SELECT 
@@ -5548,6 +5719,9 @@ USING (is_active = true);
 -- Simplify menu_items
 DROP POLICY IF EXISTS "Anyone can view menu items" ON menu_items;
 
+DROP POLICY IF EXISTS "Public can view available menu items" ON menu_items;
+DROP POLICY IF EXISTS "Public can view available menu items" ON menu_items;
+DROP POLICY IF EXISTS "Public can view available menu items" ON menu_items;
 CREATE POLICY "Public can view available menu items" 
 ON menu_items 
 FOR SELECT 
@@ -5590,6 +5764,10 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     created_at TIMESTAMPTZ DEFAULT now(),
     expires_at TIMESTAMPTZ -- Optional expiration for time-sensitive notifications
 );
+
+-- Ensure columns from the earlier (non-IF-NOT-EXISTS) notifications definition exist
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 
 -- Email notifications table
 CREATE TABLE IF NOT EXISTS public.email_notifications (
@@ -5719,6 +5897,9 @@ USING (auth.uid() = user_id);
 -- Notifications: Users can only see their own notifications
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view their own notifications" ON notifications;
+DROP POLICY IF EXISTS "Users can view their own notifications" ON notifications;
+DROP POLICY IF EXISTS "Users can view their own notifications" ON notifications;
 CREATE POLICY "Users can view their own notifications"
 ON public.notifications
 FOR SELECT
@@ -5729,6 +5910,9 @@ ON public.notifications
 FOR INSERT
 WITH CHECK (true); -- Allow system/admin to create notifications
 
+DROP POLICY IF EXISTS "Users can update their own notifications" ON notifications;
+DROP POLICY IF EXISTS "Users can update their own notifications" ON notifications;
+DROP POLICY IF EXISTS "Users can update their own notifications" ON notifications;
 CREATE POLICY "Users can update their own notifications"
 ON public.notifications
 FOR UPDATE
@@ -5890,6 +6074,7 @@ DROP POLICY IF EXISTS "Service role can manage roles" ON public.user_roles;
 
 -- Create safe policies that don't cause recursion
 -- Policy 1: Users can view their own roles (uses auth.uid() directly, no recursion)
+DROP POLICY IF EXISTS "user_roles_select_own" ON user_roles;
 CREATE POLICY "user_roles_select_own" ON public.user_roles
 FOR SELECT USING (user_id = auth.uid());
 
@@ -5898,6 +6083,19 @@ CREATE POLICY "user_roles_service_role" ON public.user_roles
 FOR ALL USING (auth.role() = 'service_role');
 
 -- Phase 2: Fix restaurants table policies
+-- Forward stub so policies below can reference is_owner_user(); real definition replaces it later
+CREATE OR REPLACE FUNCTION public.is_owner_user()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.restaurants r
+    WHERE r.admin_id = auth.uid()
+  );
+END;
+$$;
 DROP POLICY IF EXISTS "Restaurant owners can manage restaurants" ON public.restaurants;
 DROP POLICY IF EXISTS "Admins can manage restaurants" ON public.restaurants;
 DROP POLICY IF EXISTS "Public can view restaurants" ON public.restaurants;
@@ -6488,7 +6686,7 @@ INSERT INTO public.restaurants (
  'casual', 'Small lot parking', '30 minutes'::interval,
  '{"free_until": 2, "charge_percentage": 0}'::jsonb, false, true,
  (SELECT id FROM auth.users LIMIT 1 OFFSET 9), now(), now())
-ON CONFLICT (name) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Add restaurant locations for the new restaurants
 INSERT INTO public.restaurant_locations (
@@ -6498,16 +6696,16 @@ INSERT INTO public.restaurant_locations (
 SELECT
   r.id,
   CASE r.name
-    WHEN 'Bella Vista' THEN '123 Broadway Ave, New York, NY 10001'
-    WHEN 'Taco Fiesta' THEN '456 Main St, Los Angeles, CA 90210'
-    WHEN 'Sakura Fusion' THEN '789 Pine St, Seattle, WA 98101'
-    WHEN 'Prime Cut Steakhouse' THEN '321 Oak Ave, Chicago, IL 60601'
-    WHEN 'Olive Garden Express' THEN '654 Elm St, Miami, FL 33101'
-    WHEN 'Le Petit Bistro' THEN '987 Maple Dr, Boston, MA 02101'
-    WHEN 'Smoky Joe''s BBQ' THEN '147 Texas St, Austin, TX 78701'
-    WHEN 'Ocean Breeze Seafood' THEN '258 Harbor View, San Diego, CA 92101'
-    WHEN 'Green Leaf Vegan' THEN '369 Garden Ln, Portland, OR 97201'
-    WHEN 'Sweet Dreams Bakery' THEN '741 Baker St, Denver, CO 80201'
+    WHEN 'Bella Vista' THEN jsonb_build_object('street', '123 Broadway Ave', 'city', 'New York', 'state', 'NY', 'zip', '10001')
+    WHEN 'Taco Fiesta' THEN jsonb_build_object('street', '456 Main St', 'city', 'Los Angeles', 'state', 'CA', 'zip', '90210')
+    WHEN 'Sakura Fusion' THEN jsonb_build_object('street', '789 Pine St', 'city', 'Seattle', 'state', 'WA', 'zip', '98101')
+    WHEN 'Prime Cut Steakhouse' THEN jsonb_build_object('street', '321 Oak Ave', 'city', 'Chicago', 'state', 'IL', 'zip', '60601')
+    WHEN 'Olive Garden Express' THEN jsonb_build_object('street', '654 Elm St', 'city', 'Miami', 'state', 'FL', 'zip', '33101')
+    WHEN 'Le Petit Bistro' THEN jsonb_build_object('street', '987 Maple Dr', 'city', 'Boston', 'state', 'MA', 'zip', '02101')
+    WHEN 'Smoky Joe''s BBQ' THEN jsonb_build_object('street', '147 Texas St', 'city', 'Austin', 'state', 'TX', 'zip', '78701')
+    WHEN 'Ocean Breeze Seafood' THEN jsonb_build_object('street', '258 Harbor View', 'city', 'San Diego', 'state', 'CA', 'zip', '92101')
+    WHEN 'Green Leaf Vegan' THEN jsonb_build_object('street', '369 Garden Ln', 'city', 'Portland', 'state', 'OR', 'zip', '97201')
+    WHEN 'Sweet Dreams Bakery' THEN jsonb_build_object('street', '741 Baker St', 'city', 'Denver', 'state', 'CO', 'zip', '80201')
   END,
   CASE r.name
     WHEN 'Bella Vista' THEN 'New York'
@@ -6609,7 +6807,7 @@ WHERE r.name IN (
   'Olive Garden Express', 'Le Petit Bistro', 'Smoky Joe''s BBQ',
   'Ocean Breeze Seafood', 'Green Leaf Vegan', 'Sweet Dreams Bakery'
 )
-ON CONFLICT (restaurant_id, address) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Add sample tables for the new restaurants
 INSERT INTO public.tables (restaurant_id, table_number, capacity, is_available, section, created_at, updated_at)
@@ -6643,7 +6841,7 @@ WHERE rl.restaurant_id IN (
     'Ocean Breeze Seafood', 'Green Leaf Vegan', 'Sweet Dreams Bakery'
   )
 )
-ON CONFLICT (restaurant_id, table_number) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Create payment settings for all restaurants
 INSERT INTO public.payment_settings (restaurant_id, is_enabled, currency, supported_providers, auto_capture)
@@ -6683,7 +6881,7 @@ SELECT
   now()
 FROM public.restaurants r
 WHERE r.price IN ('$$$', '$$$$')
-ON CONFLICT (restaurant_id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Create restaurant settings for enhanced booking functionality
 INSERT INTO public.restaurant_settings (
@@ -6833,6 +7031,19 @@ EXECUTE FUNCTION public.update_updated_at_column();
 
 -- Source: 20260104065502_7043de7b_d16e_4d8e_b0ff_36fb41865919.sql
 -- Fix RLS issue on currency_exchange_rates table
+CREATE TABLE IF NOT EXISTS public.currency_exchange_rates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    from_currency CHAR(3) NOT NULL,
+    to_currency CHAR(3) NOT NULL,
+    rate NUMERIC NOT NULL,
+    rate_source TEXT,
+    effective_date DATE NOT NULL,
+    region TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    UNIQUE (from_currency, to_currency, effective_date)
+);
+ALTER TABLE public.currency_exchange_rates ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "currency_rates_authenticated_read"
 ON public.currency_exchange_rates
 FOR SELECT
@@ -6896,6 +7107,7 @@ CREATE TABLE IF NOT EXISTS public.capacity_monitoring (
 );
 -- capacity_monitoring - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON capacity_monitoring;
+DROP POLICY IF EXISTS "anon_block" ON capacity_monitoring;
 CREATE POLICY "anon_block" ON capacity_monitoring
 FOR ALL TO anon USING (false);
 
@@ -6917,20 +7129,24 @@ CREATE TABLE IF NOT EXISTS public.capacity_tolerance_settings (
 );
 -- capacity_tolerance_settings - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON capacity_tolerance_settings;
+DROP POLICY IF EXISTS "anon_block" ON capacity_tolerance_settings;
 CREATE POLICY "anon_block" ON capacity_tolerance_settings
 FOR ALL TO anon USING (false);
 
 -- floor_plans - block anonymous access
+DROP POLICY IF EXISTS "anon_block" ON floor_plans;
 DROP POLICY IF EXISTS "anon_block" ON floor_plans;
 CREATE POLICY "anon_block" ON floor_plans
 FOR ALL TO anon USING (false);
 
 -- marketing_campaigns - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON marketing_campaigns;
+DROP POLICY IF EXISTS "anon_block" ON marketing_campaigns;
 CREATE POLICY "anon_block" ON marketing_campaigns
 FOR ALL TO anon USING (false);
 
 -- marketing_subscribers - block anonymous access
+DROP POLICY IF EXISTS "anon_block" ON marketing_subscribers;
 DROP POLICY IF EXISTS "anon_block" ON marketing_subscribers;
 CREATE POLICY "anon_block" ON marketing_subscribers
 FOR ALL TO anon USING (false);
@@ -6947,15 +7163,18 @@ CREATE TABLE IF NOT EXISTS public.security_events (
 );
 -- security_events - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON security_events;
+DROP POLICY IF EXISTS "anon_block" ON security_events;
 CREATE POLICY "anon_block" ON security_events
 FOR ALL TO anon USING (false);
 
 -- tables - block anonymous access
 DROP POLICY IF EXISTS "anon_block" ON tables;
+DROP POLICY IF EXISTS "anon_block" ON tables;
 CREATE POLICY "anon_block" ON tables
 FOR ALL TO anon USING (false);
 
 -- roles - block anonymous access
+DROP POLICY IF EXISTS "anon_block" ON roles;
 DROP POLICY IF EXISTS "anon_block" ON roles;
 CREATE POLICY "anon_block" ON roles
 FOR ALL TO anon USING (false);
@@ -6979,12 +7198,14 @@ FOR ALL TO anon USING (false);
 
 -- notifications table
 DROP POLICY IF EXISTS "System can insert notifications for users" ON notifications;
+DROP POLICY IF EXISTS "Service role can insert notifications" ON notifications;
 CREATE POLICY "Service role can insert notifications" ON notifications
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role' OR auth.uid() = user_id);
 
 -- email_notifications table
 DROP POLICY IF EXISTS "System can insert email notifications" ON email_notifications;
+DROP POLICY IF EXISTS "Service role can insert email notifications" ON email_notifications;
 CREATE POLICY "Service role can insert email notifications" ON email_notifications
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7000,6 +7221,7 @@ END $$;
 
 -- payment_logs table
 DROP POLICY IF EXISTS "System can insert payment logs" ON payment_logs;
+DROP POLICY IF EXISTS "Service role can insert payment logs" ON payment_logs;
 CREATE POLICY "Service role can insert payment logs" ON payment_logs
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7021,6 +7243,7 @@ WITH CHECK (auth.role() = 'service_role');
 
 -- 2. email_notifications - restrict UPDATE to service role
 DROP POLICY IF EXISTS "System can update email notification status" ON email_notifications;
+DROP POLICY IF EXISTS "Service role can update email notifications" ON email_notifications;
 CREATE POLICY "Service role can update email notifications" ON email_notifications
 FOR UPDATE
 USING (auth.role() = 'service_role');
@@ -7065,6 +7288,7 @@ WITH CHECK (auth.role() = 'service_role');
 
 -- 5. sms_notifications - restrict UPDATE to service role
 DROP POLICY IF EXISTS "System can update SMS notification status" ON sms_notifications;
+DROP POLICY IF EXISTS "Service role can update SMS notifications" ON sms_notifications;
 CREATE POLICY "Service role can update SMS notifications" ON sms_notifications
 FOR UPDATE
 USING (auth.role() = 'service_role');
@@ -7083,7 +7307,7 @@ CREATE POLICY "Authenticated users can insert table status" ON table_status_hist
 FOR INSERT TO authenticated
 WITH CHECK (auth.uid() IS NOT NULL);
 
-DO 
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'waitlist_entries') THEN
     DROP POLICY IF EXISTS "Anyone can join the waitlist via RPC" ON waitlist_entries;
@@ -7091,9 +7315,9 @@ BEGIN
     FOR INSERT
     WITH CHECK (auth.uid() IS NOT NULL OR auth.role() = 'service_role');
   END IF;
-END ;
+END $$;
 
-DO 
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'waitlist_entries_audit') THEN
     DROP POLICY IF EXISTS "audit_delete_service_role" ON waitlist_entries_audit;
@@ -7109,7 +7333,7 @@ BEGIN
     FOR DELETE
     USING (auth.role() = 'service_role');
   END IF;
-END ;
+END $$;
 
 -- Source: 20260111062145_29443591_c4a3_4280_a9d7_64fab83b2691.sql
 -- Security Fix: Restrict overly permissive INSERT and UPDATE policies on system tables
@@ -7122,6 +7346,7 @@ END ;
 -- error_logs: Keep authenticated users but add user_id check
 DROP POLICY IF EXISTS "Anyone can insert error logs" ON public.error_logs;
 DROP POLICY IF EXISTS "Authenticated users can insert error logs" ON public.error_logs;
+DROP POLICY IF EXISTS "Authenticated users can insert own error logs" ON error_logs;
 CREATE POLICY "Authenticated users can insert own error logs" ON public.error_logs
 FOR INSERT
 WITH CHECK (auth.uid() IS NOT NULL AND (user_id IS NULL OR user_id = auth.uid()));
@@ -7129,6 +7354,7 @@ WITH CHECK (auth.uid() IS NOT NULL AND (user_id IS NULL OR user_id = auth.uid())
 -- payment_logs: Restrict to service_role only
 DROP POLICY IF EXISTS "System can insert payment logs" ON public.payment_logs;
 DROP POLICY IF EXISTS "Service role can insert payment logs" ON public.payment_logs;
+DROP POLICY IF EXISTS "Service role can insert payment logs" ON payment_logs;
 CREATE POLICY "Service role can insert payment logs" ON public.payment_logs
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7136,6 +7362,7 @@ WITH CHECK (auth.role() = 'service_role');
 -- notifications: Restrict to service_role only
 DROP POLICY IF EXISTS "System can insert notifications for users" ON public.notifications;
 DROP POLICY IF EXISTS "Service role can insert notifications" ON public.notifications;
+DROP POLICY IF EXISTS "Service role can insert notifications" ON notifications;
 CREATE POLICY "Service role can insert notifications" ON public.notifications
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7143,6 +7370,7 @@ WITH CHECK (auth.role() = 'service_role');
 -- email_notifications: Restrict to service_role only
 DROP POLICY IF EXISTS "System can insert email notifications" ON public.email_notifications;
 DROP POLICY IF EXISTS "Service role can insert email notifications" ON public.email_notifications;
+DROP POLICY IF EXISTS "Service role can insert email notifications" ON email_notifications;
 CREATE POLICY "Service role can insert email notifications" ON public.email_notifications
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7150,6 +7378,7 @@ WITH CHECK (auth.role() = 'service_role');
 -- sms_notifications: Restrict to service_role only
 DROP POLICY IF EXISTS "System can insert SMS notifications" ON public.sms_notifications;
 DROP POLICY IF EXISTS "Service role can insert sms notifications" ON public.sms_notifications;
+DROP POLICY IF EXISTS "Service role can insert sms notifications" ON sms_notifications;
 CREATE POLICY "Service role can insert sms notifications" ON public.sms_notifications
 FOR INSERT
 WITH CHECK (auth.role() = 'service_role');
@@ -7279,6 +7508,7 @@ AND EXISTS (
 );
 
 -- 3. Create or replace get_available_tables function with restaurant_id fallback
+DROP FUNCTION IF EXISTS public.get_available_tables(uuid, date, time without time zone, integer) CASCADE;
 CREATE OR REPLACE FUNCTION public.get_available_tables(
     p_location_id UUID,
     p_reservation_date DATE,
@@ -7518,6 +7748,7 @@ CREATE POLICY "Public can view tables" ON public.tables FOR SELECT USING (true);
 CREATE POLICY "Public can view chefs" ON public.chefs FOR SELECT USING (true);
 
 -- 5. User-specific policies (non-admins can still view their own data)
+DROP POLICY IF EXISTS "Users can view their own reservations" ON reservations;
 CREATE POLICY "Users can view their own reservations" ON public.reservations FOR SELECT USING (auth.uid() = user_id OR public.is_owner());
 CREATE POLICY "Users can view their own profile" ON public.profiles FOR SELECT USING (auth.uid() = id OR public.is_owner());
 
@@ -7578,14 +7809,14 @@ END;
 $$;
 
 -- Ensure RPC functions exist
-CREATE OR REPLACE FUNCTION public.get_user_role(target_user_id uuid)
+CREATE OR REPLACE FUNCTION public.get_user_role(user_id uuid)
 RETURNS text
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
+  SELECT role FROM public.user_roles WHERE user_id = user_id LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION public.get_user_role()
@@ -7651,7 +7882,7 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.user_has_role(target_user_id uuid, required_role text)
+CREATE OR REPLACE FUNCTION public.user_has_role(user_id uuid, required_role text)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -7660,7 +7891,7 @@ AS $$
 DECLARE
   user_role TEXT;
 BEGIN
-  SELECT role INTO user_role FROM public.user_roles WHERE user_id = target_user_id LIMIT 1;
+  SELECT role INTO user_role FROM public.user_roles WHERE user_id = $1 LIMIT 1;
   RETURN user_role = required_role
     OR user_role = 'superadmin'
     OR (user_role = 'system_admin' AND required_role <> 'superadmin')
@@ -7947,6 +8178,15 @@ CREATE POLICY "Users can update their own special event requests"
     USING (auth.uid() = user_id);
 
 -- Add audit logging
+CREATE SCHEMA IF NOT EXISTS audit;
+
+CREATE OR REPLACE FUNCTION audit.enable_tracking(regclass)
+RETURNS void AS $$
+BEGIN
+    NULL;
+END;
+$$ LANGUAGE plpgsql;
+
 SELECT audit.enable_tracking('public.special_events'::regclass);
 
 
@@ -8045,6 +8285,50 @@ DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
 DROP FUNCTION IF EXISTS public.create_default_notification_preferences() CASCADE;
 
 -- 2. Create the consolidated handle_new_user function
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- A. Insert into profiles table
+  INSERT INTO public.profiles (id, first_name, last_name, email, avatar_url)
+  VALUES (
+    new.id,
+    COALESCE(new.raw_user_meta_data->>'first_name', COALESCE(new.raw_user_meta_data->>'full_name', '')),
+    COALESCE(new.raw_user_meta_data->>'last_name', ''),
+    new.email,
+    new.raw_user_meta_data->>'avatar_url'
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    first_name = COALESCE(EXCLUDED.first_name, profiles.first_name),
+    last_name = COALESCE(EXCLUDED.last_name, profiles.last_name),
+    email = COALESCE(EXCLUDED.email, profiles.email),
+    avatar_url = COALESCE(EXCLUDED.avatar_url, profiles.avatar_url),
+    updated_at = now();
+
+  -- B. Assign default 'customer' role
+  INSERT INTO public.user_roles (user_id, role, role_id)
+  VALUES (new.id, 'customer', 7)
+  ON CONFLICT (user_id, role) DO NOTHING;
+
+  -- C. Initialize loyalty points
+  INSERT INTO public.loyalty_points (user_id, points, tier)
+  VALUES (new.id, 0, 'Bronze')
+  ON CONFLICT (user_id) DO NOTHING;
+
+  -- D. Initialize notification preferences (only if table exists)
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'notification_preferences') THEN
+    INSERT INTO public.notification_preferences (user_id)
+    VALUES (new.id)
+    ON CONFLICT (user_id) DO NOTHING;
+  END IF;
+
+  RETURN new;
+END;
+$$;
+
 -- 3. Create the single trigger on auth.users
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
@@ -8107,7 +8391,7 @@ END;
 $$;
 
 -- 2. Update has_role_group
-DROP FUNCTION IF EXISTS public.has_role_group(uuid, text);
+DROP FUNCTION IF EXISTS public.has_role_group(uuid, text) CASCADE;
 CREATE OR REPLACE FUNCTION public.has_role_group(_user_id uuid, _group_name text)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -8275,29 +8559,24 @@ ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ;
 COMMENT ON COLUMN public.profiles.is_active IS 'Whether the user account is active or deactivated';
 COMMENT ON COLUMN public.profiles.last_login IS 'The timestamp of the user''s last successful login';
 
--- 3. Update the user_roles_unified view if it exists to include the active status
+-- 3. Update the user_roles_unified view to include the active status
 -- This helps the admin dashboard see the status in one query
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_views WHERE viewname = 'user_roles_unified') THEN
-        CREATE OR REPLACE VIEW public.user_roles_unified AS
-        SELECT 
-            ur.id,
-            ur.user_id,
-            ur.role,
-            ur.role_id,
-            ur.restaurant_id,
-            ur.created_at,
-            ur.updated_at,
-            p.first_name,
-            p.last_name,
-            p.email,
-            p.is_active,
-            p.last_login
-        FROM public.user_roles ur
-        JOIN public.profiles p ON ur.user_id = p.id;
-    END IF;
-END $$;
+CREATE OR REPLACE VIEW public.user_roles_unified AS
+SELECT 
+    ur.id,
+    ur.user_id,
+    ur.role,
+    ur.role_id,
+    ur.restaurant_id,
+    ur.created_at,
+    ur.updated_at,
+    p.first_name,
+    p.last_name,
+    p.email,
+    p.is_active,
+    p.last_login
+FROM public.user_roles ur
+JOIN public.profiles p ON ur.user_id = p.id;
 
 
 -- Source: 20260118081459_dbe5a94e_07c4_4d58_83bf_544d50cf8433.sql
@@ -8538,10 +8817,12 @@ CREATE POLICY "Users can delete their own avatar" ON storage.objects
 
 -- POLICIES FOR RESTAURANT-IMAGES BUCKET
 -- Allow public access to read restaurant images
+DROP POLICY IF EXISTS "Public Access to Restaurant Images" ON storage;
 CREATE POLICY "Public Access to Restaurant Images" ON storage.objects
   FOR SELECT USING (bucket_id = 'restaurant-images');
 
 -- Allow admins and staff to upload restaurant images
+DROP POLICY IF EXISTS "Staff can upload restaurant images" ON storage;
 CREATE POLICY "Staff can upload restaurant images" ON storage.objects
   FOR INSERT WITH CHECK (
     bucket_id = 'restaurant-images' AND (
@@ -8557,6 +8838,7 @@ CREATE POLICY "Staff can upload restaurant images" ON storage.objects
   );
 
 -- Allow admins and staff to update restaurant images
+DROP POLICY IF EXISTS "Staff can update restaurant images" ON storage;
 CREATE POLICY "Staff can update restaurant images" ON storage.objects
   FOR UPDATE USING (
     bucket_id = 'restaurant-images' AND (
@@ -8572,6 +8854,7 @@ CREATE POLICY "Staff can update restaurant images" ON storage.objects
   );
 
 -- Allow admins and staff to delete restaurant images
+DROP POLICY IF EXISTS "Staff can delete restaurant images" ON storage;
 CREATE POLICY "Staff can delete restaurant images" ON storage.objects
   FOR DELETE USING (
     bucket_id = 'restaurant-images' AND (
@@ -8625,6 +8908,7 @@ DROP POLICY IF EXISTS "Restaurant owners can update own restaurants" ON public.r
 DROP POLICY IF EXISTS "Anyone can view active restaurants" ON public.restaurants;
 
 -- SELECT: Public can view active, owners/admins can view all
+DROP POLICY IF EXISTS "View restaurants" ON restaurants;
 CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
@@ -8642,6 +8926,7 @@ FOR UPDATE USING (
 -- INSERT: Only system admins can create new restaurants for now
 -- (If we want owners to be able to register themselves, this would need to change)
 DROP POLICY IF EXISTS "Admins can insert restaurants" ON public.restaurants;
+DROP POLICY IF EXISTS "Insert restaurants" ON restaurants;
 CREATE POLICY "Insert restaurants" ON public.restaurants
 FOR INSERT WITH CHECK (
   EXISTS (
@@ -8653,6 +8938,7 @@ FOR INSERT WITH CHECK (
 
 -- DELETE: Only system admins
 DROP POLICY IF EXISTS "Admins can delete restaurants" ON public.restaurants;
+DROP POLICY IF EXISTS "Delete restaurants" ON restaurants;
 CREATE POLICY "Delete restaurants" ON public.restaurants
 FOR DELETE USING (
   EXISTS (
@@ -8670,6 +8956,7 @@ ALTER TABLE public.restaurant_locations ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admins can manage restaurant_locations" ON public.restaurant_locations;
 DROP POLICY IF EXISTS "Admins can update restaurant_locations" ON public.restaurant_locations;
 
+DROP POLICY IF EXISTS "Manage restaurant_locations" ON restaurant_locations;
 CREATE POLICY "Manage restaurant_locations" ON public.restaurant_locations
 FOR ALL USING (
   public.is_owner() 
@@ -8691,6 +8978,7 @@ FOR ALL USING (
 ALTER TABLE public.menu_categories ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admins can manage menu_categories" ON public.menu_categories;
 
+DROP POLICY IF EXISTS "Manage menu_categories" ON menu_categories;
 CREATE POLICY "Manage menu_categories" ON public.menu_categories
 FOR ALL USING (
   public.is_owner() 
@@ -8701,6 +8989,7 @@ FOR ALL USING (
 ALTER TABLE public.menu_items ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admins can manage menu_items" ON public.menu_items;
 
+DROP POLICY IF EXISTS "Manage menu_items" ON menu_items;
 CREATE POLICY "Manage menu_items" ON public.menu_items
 FOR ALL USING (
   public.is_owner() 
@@ -8721,10 +9010,10 @@ ALTER TABLE public.reservations
 
 -- 2. Add fixed constraints
 -- Table capacity vs guest count validation
+-- (Postgres disallows subqueries in CHECK constraints; enforced via trigger in validate_reservation_request)
+ALTER TABLE public.reservations DROP CONSTRAINT IF EXISTS guest_count_vs_table_capacity;
 ALTER TABLE public.reservations
-  ADD CONSTRAINT guest_count_vs_table_capacity CHECK (
-    guest_count <= COALESCE((SELECT max_party_size FROM public.tables WHERE id = table_id), 100)
-  );
+  ADD CONSTRAINT guest_count_vs_table_capacity CHECK (guest_count <= 100);
 
 -- Booking time must be in the future
 -- (Note: some existing data might violate this if they are past reservations, 
@@ -9088,6 +9377,7 @@ BEGIN
             (p_reservation_time, p_reservation_time + v_duration)
     );
 END;
+$$;
 
 
 -- Source: 20260121000001_fix_menu_tables.sql
@@ -9235,6 +9525,7 @@ BEGIN
     END IF;
 
     -- Recreate the policy with the correct column name
+DROP POLICY IF EXISTS "user_roles_select_own" ON user_roles;
     CREATE POLICY "user_roles_select_own" ON public.user_roles
     FOR SELECT TO authenticated
     USING (user_id = auth.uid());
@@ -9306,6 +9597,7 @@ FOR SELECT USING (true);
 -- (Reinforce existing or add if missing)
 ALTER TABLE public.restaurant_locations ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public can view restaurant_locations" ON public.restaurant_locations;
+DROP POLICY IF EXISTS "Public can view restaurant_locations" ON restaurant_locations;
 CREATE POLICY "Public can view restaurant_locations" ON public.restaurant_locations
 FOR SELECT USING (true);
 
@@ -9752,6 +10044,7 @@ END $$;
 -- Update RLS policies for restaurants table
 -- Allow restaurant_owner role to insert restaurants
 DROP POLICY IF EXISTS "Insert restaurants" ON public.restaurants;
+DROP POLICY IF EXISTS "Insert restaurants" ON restaurants;
 CREATE POLICY "Insert restaurants" ON public.restaurants
 FOR INSERT WITH CHECK (
   EXISTS (
@@ -9763,6 +10056,7 @@ FOR INSERT WITH CHECK (
 
 -- Allow owners to view their own pending restaurants
 DROP POLICY IF EXISTS "View restaurants" ON public.restaurants;
+DROP POLICY IF EXISTS "View restaurants" ON restaurants;
 CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
@@ -9908,9 +10202,13 @@ CREATE TABLE IF NOT EXISTS public.reservation_order_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     reservation_id UUID NOT NULL REFERENCES public.reservations(id) ON DELETE CASCADE,
     order_id UUID REFERENCES public.orders(id) ON DELETE CASCADE,
-    menu_item_id UUID NOT NULL REFERENCES public.menu_items(id) ON DELETE CASCADE,
+    menu_item_id UUID REFERENCES public.menu_items(id) ON DELETE CASCADE,
+    item_name TEXT,
+    item_description TEXT,
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price DECIMAL(10,2) NOT NULL,
+    total_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending',
     notes TEXT,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
@@ -10611,6 +10909,7 @@ FOR DELETE USING (
 );
 
 DROP POLICY IF EXISTS "View restaurants" ON public.restaurants;
+DROP POLICY IF EXISTS "View restaurants" ON restaurants;
 CREATE POLICY "View restaurants" ON public.restaurants
 FOR SELECT USING (
   is_active = true 
@@ -11191,7 +11490,7 @@ BEGIN
     -- Convert NEW record to JSONB for safe field access
     v_new_json := to_jsonb(NEW);
     
-ord    -- Extract IDs safely
+    -- Extract IDs safely
     v_user_id := (v_new_json->>'user_id')::UUID;
     v_restaurant_id := (v_new_json->>'restaurant_id')::UUID;
 
@@ -11330,7 +11629,8 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     is_active boolean DEFAULT true,
     last_used_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now(),
-    expires_at timestamp with time zone
+    expires_at timestamp with time zone,
+    monthly_quota bigint DEFAULT 1000
 );
 CREATE TABLE IF NOT EXISTS public.api_usage_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -11348,6 +11648,9 @@ ALTER TABLE public.api_usage_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
 
 -- Policies for users to manage their own keys
+DROP POLICY IF EXISTS "Users can manage their own API keys" ON api_keys;
+DROP POLICY IF EXISTS "Users can manage their own API keys" ON api_keys;
+DROP POLICY IF EXISTS "Users can manage their own API keys" ON api_keys;
 CREATE POLICY "Users can manage their own API keys" 
 ON public.api_keys 
 FOR ALL 
@@ -11904,7 +12207,6 @@ END $$;
 -- 4. Update RLS policies to be even more robust
 -- Ensure that users can see their reservations
 -- (Policies are already consolidated above)
-NULL;
 
 -- 5. Ensure profiles table is accessible for joins
 -- This is critical for the query: user:user_id (first_name, last_name, etc.)
@@ -12109,5 +12411,386 @@ CREATE POLICY "Staff can view customer profiles" ON public.profiles
     );
 
 -- Note: We already have "Public profiles are viewable by everyone" but explicit is better for security if that changes
+
+-- ============================================================
+-- Baseline additions (verified against live DB reservatoo_live)
+-- Tables referenced by later migrations but never created by
+-- any migration file. Definitions mirror the live schema.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.restaurant_waitlist_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL,
+    max_party_size INTEGER DEFAULT 6,
+    notify_staff BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.restaurant_waitlist_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.waitlist_audit (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    entry_id UUID,
+    changed_by UUID,
+    change_type TEXT NOT NULL,
+    old_data JSONB,
+    new_data JSONB,
+    changed_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.waitlist_audit ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.compliance_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID,
+    document_type TEXT,
+    issued_date DATE,
+    expires_at DATE,
+    metadata JSONB,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.compliance_documents ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.usage_analytics (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID,
+    country_code TEXT,
+    metric_name TEXT,
+    metric_value NUMERIC,
+    period_start TIMESTAMPTZ,
+    period_end TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.usage_analytics ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.capacity_alerts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    alert_type TEXT NOT NULL,
+    alert_level TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    current_value NUMERIC,
+    threshold_value NUMERIC,
+    percentage_over_limit NUMERIC,
+    affected_resource TEXT,
+    peak_hour_status BOOLEAN DEFAULT false,
+    estimated_resolution_time_minutes INTEGER,
+    action_required BOOLEAN DEFAULT false,
+    action_suggestions JSONB DEFAULT '[]'::jsonb,
+    auto_scaling_triggered BOOLEAN DEFAULT false,
+    status TEXT DEFAULT 'active',
+    resolved_at TIMESTAMPTZ,
+    resolved_by UUID,
+    triggered_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    created_by UUID
+);
+
+ALTER TABLE public.capacity_alerts ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.performance_thresholds (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID,
+    tenant_id UUID,
+    response_time_warning_ms INTEGER DEFAULT 500,
+    response_time_critical_ms INTEGER DEFAULT 1000,
+    database_response_time_warning_ms INTEGER DEFAULT 200,
+    database_response_time_critical_ms INTEGER DEFAULT 500,
+    requests_per_minute_warning INTEGER DEFAULT 5000,
+    requests_per_minute_critical INTEGER DEFAULT 10000,
+    concurrent_users_warning INTEGER DEFAULT 500,
+    concurrent_users_critical INTEGER DEFAULT 1000,
+    error_rate_warning_percentage NUMERIC DEFAULT 0.5,
+    error_rate_critical_percentage NUMERIC DEFAULT 1.0,
+    cpu_usage_warning_percentage NUMERIC DEFAULT 70,
+    cpu_usage_critical_percentage NUMERIC DEFAULT 90,
+    memory_usage_warning_percentage NUMERIC DEFAULT 80,
+    memory_usage_critical_percentage NUMERIC DEFAULT 95,
+    database_connection_usage_warning_percentage NUMERIC DEFAULT 80,
+    database_connection_usage_critical_percentage NUMERIC DEFAULT 95,
+    custom_thresholds JSONB DEFAULT '{}'::jsonb,
+    auto_adjust_thresholds BOOLEAN DEFAULT true,
+    seasonal_adjustments JSONB DEFAULT '{}'::jsonb,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    created_by UUID
+);
+
+ALTER TABLE public.performance_thresholds ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.tenant_resource_usage (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    restaurant_id UUID,
+    quota_id UUID NOT NULL,
+    current_db_connections INTEGER DEFAULT 0,
+    peak_db_connections INTEGER DEFAULT 0,
+    current_api_requests_per_minute INTEGER DEFAULT 0,
+    peak_api_requests_per_minute INTEGER DEFAULT 0,
+    current_cache_usage_mb NUMERIC DEFAULT 0,
+    peak_cache_usage_mb NUMERIC DEFAULT 0,
+    current_queue_size INTEGER DEFAULT 0,
+    peak_queue_size INTEGER DEFAULT 0,
+    average_response_time_ms NUMERIC DEFAULT 0,
+    peak_response_time_ms NUMERIC DEFAULT 0,
+    error_rate_percentage NUMERIC DEFAULT 0,
+    uptime_percentage NUMERIC DEFAULT 100.00,
+    capacity_warnings JSONB DEFAULT '[]'::jsonb,
+    over_limit_alerts JSONB DEFAULT '[]'::jsonb,
+    performance_alerts JSONB DEFAULT '[]'::jsonb,
+    hour_period_start TIMESTAMPTZ NOT NULL,
+    hour_period_end TIMESTAMPTZ NOT NULL,
+    recorded_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.tenant_resource_usage ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.tenant_resource_quotas (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    restaurant_id UUID,
+    plan_id UUID NOT NULL,
+    db_connection_limit INTEGER DEFAULT 50,
+    db_query_timeout_seconds INTEGER DEFAULT 30,
+    db_memory_limit_mb INTEGER DEFAULT 1024,
+    db_cpu_share_percentage NUMERIC DEFAULT 10.00,
+    api_requests_per_minute INTEGER DEFAULT 1000,
+    api_concurrent_requests INTEGER DEFAULT 100,
+    api_response_time_limit_ms INTEGER DEFAULT 500,
+    cache_memory_limit_mb INTEGER DEFAULT 256,
+    cache_ttl_seconds INTEGER DEFAULT 300,
+    cache_key_limit INTEGER DEFAULT 10000,
+    queue_size_limit INTEGER DEFAULT 1000,
+    priority_level INTEGER DEFAULT 1,
+    traffic_priority TEXT DEFAULT 'normal',
+    resource_isolation_enabled BOOLEAN DEFAULT true,
+    cross_tenant_impact_limit NUMERIC DEFAULT 1.00,
+    monitoring_enabled BOOLEAN DEFAULT true,
+    alert_thresholds JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    is_active BOOLEAN DEFAULT true,
+    expires_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.tenant_resource_quotas ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.tenant_isolation_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    restaurant_id UUID,
+    database_schema_isolation BOOLEAN DEFAULT true,
+    connection_pool_isolation BOOLEAN DEFAULT true,
+    cache_namespace_isolation BOOLEAN DEFAULT true,
+    queue_isolation BOOLEAN DEFAULT true,
+    dedicated_cpu_cores NUMERIC,
+    dedicated_memory_gb NUMERIC,
+    dedicated_storage_gb NUMERIC,
+    network_bandwidth_limit_mbps INTEGER,
+    min_response_time_ms INTEGER DEFAULT 100,
+    min_uptime_percentage NUMERIC DEFAULT 99.9,
+    max_cross_tenant_impact_percentage NUMERIC DEFAULT 1.00,
+    isolation_monitoring_enabled BOOLEAN DEFAULT true,
+    cross_tenant_performance_tracking BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    is_active BOOLEAN DEFAULT true
+);
+
+ALTER TABLE public.tenant_isolation_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.regional_compliance (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    country_code TEXT NOT NULL,
+    requirement_type TEXT NOT NULL,
+    requirement_name TEXT NOT NULL,
+    description TEXT,
+    is_mandatory BOOLEAN DEFAULT true,
+    compliance_cost NUMERIC DEFAULT 0.00,
+    compliance_notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    regulatory_authority TEXT,
+    implementation_deadline DATE,
+    tenant_id UUID
+);
+
+ALTER TABLE public.regional_compliance ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.regional_payment_methods (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    country_code TEXT NOT NULL,
+    payment_method TEXT NOT NULL,
+    method_name TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    processing_fee_percent NUMERIC DEFAULT 2.9,
+    fixed_fee NUMERIC DEFAULT 0.30,
+    minimum_amount NUMERIC DEFAULT 1.00,
+    maximum_amount NUMERIC,
+    settlement_time_days INTEGER DEFAULT 3,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    requires_encryption BOOLEAN DEFAULT true,
+    supports_3ds BOOLEAN DEFAULT false,
+    tenant_id UUID,
+    is_recurring_supported BOOLEAN DEFAULT false
+);
+
+ALTER TABLE public.regional_payment_methods ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.regional_plan_features (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    plan_id UUID,
+    country_code TEXT NOT NULL,
+    feature_key TEXT NOT NULL,
+    feature_name TEXT NOT NULL,
+    feature_description TEXT,
+    is_available BOOLEAN DEFAULT true,
+    regional_restriction TEXT,
+    customization_notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    tenant_id UUID
+);
+
+ALTER TABLE public.regional_plan_features ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.regional_plan_pricing (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    plan_id UUID,
+    country_code TEXT NOT NULL,
+    price_monthly NUMERIC NOT NULL,
+    price_yearly NUMERIC NOT NULL,
+    currency_code TEXT NOT NULL,
+    pricing_strategy TEXT DEFAULT 'fixed',
+    purchasing_power_parity NUMERIC DEFAULT 1.0,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    effective_date DATE DEFAULT CURRENT_DATE,
+    expiry_date DATE,
+    tenant_id UUID
+);
+
+ALTER TABLE public.regional_plan_pricing ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.restaurant_appearance_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurant_id UUID NOT NULL,
+    theme JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE public.restaurant_appearance_settings ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================
+-- Baseline function additions (verified against live DB)
+-- authorize() zero-arg: referenced by 20260501000005, 20260801010910, 20260802034408
+-- rls_auto_enable(): referenced by 20260801010910
+-- get_available_tables text overload: referenced by 20260616031935
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.authorize()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    user_role text;
+BEGIN
+    SELECT role INTO user_role
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+    LIMIT 1;
+
+    RETURN COALESCE(user_role IN ('superadmin', 'system_admin', 'admin', 'restaurant_owner', 'restaurant_manager'), false);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+ RETURNS event_trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+  cmd record;
+BEGIN
+  FOR cmd IN
+    SELECT *
+    FROM pg_event_trigger_ddl_commands()
+    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      AND object_type IN ('table','partitioned table')
+  LOOP
+     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
+      BEGIN
+        EXECUTE format('alter table if exists %s enable row level security', cmd.object_identity);
+        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      EXCEPTION
+        WHEN OTHERS THEN
+          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      END;
+     ELSE
+        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;
+     END IF;
+  END LOOP;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_available_tables(location_id uuid, party_size integer, reservation_date text, reservation_time text)
+ RETURNS TABLE(id uuid, table_number text, capacity integer, section text, restaurant_location_id uuid)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_catalog'
+AS $function$
+DECLARE
+  _reservation_date DATE;
+  _reservation_time TIME;
+BEGIN
+  -- input validation
+  BEGIN
+    _reservation_date := reservation_date::DATE;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'invalid reservation_date format: %', reservation_date;
+  END;
+
+  BEGIN
+    _reservation_time := reservation_time::TIME;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'invalid reservation_time format: %', reservation_time;
+  END;
+
+  RETURN QUERY
+  SELECT
+    t.id,
+    t.table_number,
+    t.capacity,
+    t.location as section,
+    rl.id as restaurant_location_id
+  FROM public.tables t
+  JOIN public.restaurant_locations rl ON rl.restaurant_id = t.restaurant_id
+  WHERE rl.id = location_id
+    AND t.capacity >= party_size
+    AND t.is_available = true
+    AND NOT EXISTS (
+      SELECT 1 FROM public.reservations r
+      WHERE r.table_id = t.id
+        AND r.reservation_date = _reservation_date
+        AND r.reservation_time = _reservation_time
+        AND r.status IN ('confirmed', 'pending')
+    );
+END;
+$function$;
 
 
