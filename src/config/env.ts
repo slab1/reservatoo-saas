@@ -9,7 +9,10 @@ import { logger } from '@/utils/logger';
 export const env = {
   // API credentials and endpoints
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
-  supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+  supabaseAnonKey:
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    '',
   
   // App configuration
   appName: import.meta.env.VITE_APP_NAME || 'Reservatoo',
