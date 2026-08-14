@@ -8,6 +8,7 @@
  * esbuild (a devDependency) for the Node platform, defining the env globals,
  * then require the bundle and exit.
  */
+module.paths.push('/tmp/opencode/reservatoo-saas/node_modules', '/usr/local/lib/node-v22/lib/node_modules');
 const esbuild = require('esbuild');
 const path = require('path');
 
@@ -54,6 +55,22 @@ writeFileSync(
   MODULES.map((m) => `import "${path.join(REPO_ROOT, m)}";`).join('\n') + '\n'
 );
 
+const aliasPlugin = {
+  name: 'alias',
+  setup(build) {
+    build.onResolve({ filter: /^@\// }, args => {
+      let fullPath = path.join(REPO_ROOT, 'src', args.path.slice(2));
+      if (!path.extname(fullPath)) {
+        try {
+          if (require('fs').existsSync(fullPath + '.ts')) fullPath += '.ts';
+          else if (require('fs').existsSync(fullPath + '/index.ts')) fullPath += '/index.ts';
+        } catch {}
+      }
+      return { path: fullPath };
+    });
+  },
+};
+
 async function main() {
   await esbuild.build({
     entryPoints: [entry],
@@ -62,6 +79,9 @@ async function main() {
     format: 'cjs',
     define: defines,
     outfile,
+    absWorkingDir: REPO_ROOT,
+    plugins: [aliasPlugin],
+    external: ['sonner', '@supabase/supabase-js'],
     logLevel: 'silent',
   });
 
