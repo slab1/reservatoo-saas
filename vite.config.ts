@@ -37,15 +37,22 @@ export default defineConfig(({ mode }) => ({
           }
           return 'assets/[name]-[hash][extname]';
         }
+      },
+      target: 'esnext',
+      minify: 'terser',
+      terserOptions: {
+        compress: {
+          drop_console: true,
+          drop_debugger: true
+        }
+      },
+      esbuild: {
+        drop: ['console', 'debugger'],
+        legalComments: 'inline'
       }
     },
-    target: 'esnext',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true
-      }
+    optimizeDeps: {
+      exclude: ['to-buffer']
     }
   }
 }));
