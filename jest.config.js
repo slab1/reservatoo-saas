@@ -26,12 +26,24 @@ const config = {
     }
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
-transform: {
-    '^.+\\.tsx?$': ['ts-jest', { isolatedModules: true }]
+  transform: {
+    '^.+\\.tsx?$': ['ts-jest', {
+      tsconfig: 'tsconfig.app.json',
+      diagnostics: { ignoreCodes: [1343] },
+      astTransformers: {
+        before: [
+          {
+            path: 'ts-jest-mock-import-meta',
+            options: { metaObjectReplacement: { env: { DEV: true } } }
+          }
+        ]
+      }
+    }]
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(@supabase|date-fns)/)'
+    'node_modules/(?!(@supabase|date-fns|react-router|react-router-dom|@tanstack|@radix-ui|react-hook-form|@floating-ui)/)'
   ]
 };
 

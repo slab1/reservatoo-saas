@@ -8,7 +8,6 @@
  * esbuild (a devDependency) for the Node platform, defining the env globals,
  * then require the bundle and exit.
  */
-module.paths.push('/tmp/opencode/reservatoo-saas/node_modules', '/usr/local/lib/node-v22/lib/node_modules');
 const esbuild = require('esbuild');
 const path = require('path');
 
@@ -34,6 +33,7 @@ const ENV_DEFINES = {
   VITE_STRIPE_PUBLISHABLE_KEY: 'dummy',
   VITE_SUPABASE_ANON_KEY: 'dummy-anon-key',
   VITE_SUPABASE_PROJECT_ID: 'reewcfpjlnufktvahtii',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'dummy-publishable-key',
   VITE_SUPABASE_URL: 'https://reewcfpjlnufktvahtii.supabase.co',
   VITE_VAPID_PUBLIC_KEY: 'dummy',
 };
@@ -48,8 +48,13 @@ for (const [key, value] of Object.entries(ENV_DEFINES)) {
 
 // Entry file that imports every module under test.
 const entry = path.join(require('os').tmpdir(), 'monitoring-entry.ts');
-const outfile = path.join(require('os').tmpdir(), 'monitoring-bundle.cjs');
-const { writeFileSync } = require('fs');
+// Write the bundle INSIDE the repo (node_modules/.cache) so Node's require
+// resolution for external packages (sonner, @supabase/supabase-js) walks up
+// into the repo's node_modules. A bundle in os.tmpdir() cannot resolve them
+// on CI, where the repo lives at /home/runner/work/... (not /tmp/opencode/...).
+const outfile = path.join(REPO_ROOT, 'node_modules', '.cache', 'monitoring-bundle.cjs');
+const { writeFileSync, mkdirSync } = require('fs');
+mkdirSync(path.dirname(outfile), { recursive: true });
 writeFileSync(
   entry,
   MODULES.map((m) => `import "${path.join(REPO_ROOT, m)}";`).join('\n') + '\n'
