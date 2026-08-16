@@ -26,5 +26,13 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "@typescript-eslint/no-explicit-any": "off",
     },
+  },
+  {
+    // jest.mock factories are hoisted above imports, so they must use
+    // require() to access React etc. inside the factory.
+    files: ["**/*.test.{ts,tsx}", "**/__tests__/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
   }
 );
