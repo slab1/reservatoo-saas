@@ -159,16 +159,18 @@ export default function SignUp() {
                   name="firstName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>First Name</FormLabel>
+                      <FormLabel htmlFor="firstName">First Name</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                           <Input
+                            id="firstName"
                             placeholder="First name"
                             aria-label="First Name"
                             className="pl-10"
                             disabled={isLoading}
                             {...field}
+                            autoComplete="given-name"
                           />
                         </div>
                       </FormControl>
@@ -202,17 +204,19 @@ export default function SignUp() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel htmlFor="email">Email</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           type="email"
+                          id="email"
                           placeholder="you@example.com"
                           aria-label="Email"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
+                          autoComplete="email"
                         />
                       </div>
                     </FormControl>
@@ -226,17 +230,19 @@ export default function SignUp() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel htmlFor={field.name}>Password</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           type={showPassword ? "text" : "password"}
+                          id={field.name}
                           placeholder="Create a password"
                           aria-label="Password"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
+                          autoComplete="new-password"
                         />
                         <Button
                           type="button"
@@ -264,12 +270,13 @@ export default function SignUp() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
+                    <FormLabel htmlFor={field.name}>Confirm Password</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           type={showConfirmPassword ? "text" : "password"}
+                          id={field.name}
                           placeholder="Confirm your password"
                           aria-label="Confirm Password"
                           className="pl-10"
@@ -303,13 +310,14 @@ export default function SignUp() {
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                     <FormControl>
                       <Checkbox
+                        id={field.name}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         disabled={isLoading}
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none">
-                      <FormLabel className="text-sm font-normal">
+                      <FormLabel htmlFor={field.name} className="text-sm font-normal">    
                         I agree to the{' '}
                         <Link to="/terms" className="text-primary underline hover:no-underline">
                           Terms of Service

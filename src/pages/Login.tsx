@@ -136,22 +136,24 @@ export default function Login() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel htmlFor={field.name}>Email</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Mail className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           type="email"
+                          id={field.name}
                           placeholder="you@example.com"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
                           aria-invalid={!!form.formState.errors.email}
-                          aria-describedby="email-error"
+                          aria-describedby={`${field.name}-error`}
+                          autoComplete="email"
                         />
                       </div>
                     </FormControl>
-                    <FormMessage id="email-error" />
+                    <FormMessage id={`${field.name}-error`} />
                   </FormItem>
                 )}
               />
@@ -161,18 +163,20 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel htmlFor={field.name}>Password</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Lock className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
                         <Input
                           type={showPassword ? "text" : "password"}
+                          id={field.name}
                           placeholder="Enter password"
                           className="pl-10"
                           disabled={isLoading}
                           {...field}
                           aria-invalid={!!form.formState.errors.password}
-                          aria-describedby="password-error"
+                          aria-describedby={`${field.name}-error`}
+                          autoComplete="current-password"
                         />
                         <Button
                           type="button"
@@ -189,7 +193,7 @@ export default function Login() {
                         </Button>
                       </div>
                     </FormControl>
-                    <FormMessage id="password-error" />
+                    <FormMessage id={`${field.name}-error`} />
                   </FormItem>
                 )}
               />
