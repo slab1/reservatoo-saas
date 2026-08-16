@@ -26,6 +26,7 @@ import { SystemConfig } from '@/components/admin/SystemConfig';
 import { TestingPanel } from '@/components/admin/TestingPanel';
 import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
 import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
+import { DatabaseOpsRunbook } from '@/components/admin/database/DatabaseOpsRunbook';
 import { DeveloperSettings } from '@/components/admin/DeveloperSettings';
 import { LoyaltyManagement } from '@/components/admin/LoyaltyManagement';
 
@@ -176,6 +177,18 @@ export default function Admin() {
             <CardHeader>
               <CardTitle>Access Denied</CardTitle>
               <CardDescription>You don't have permission to manage the database</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+
+      case 'db-ops':
+        return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
+          <DatabaseOpsRunbook />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>You don't have permission to view the database ops runbook</CardDescription>
             </CardHeader>
           </Card>
         );

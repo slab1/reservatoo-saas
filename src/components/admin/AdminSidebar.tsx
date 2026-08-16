@@ -28,6 +28,7 @@ import {
   Database,
   Activity,
   BarChart3,
+  BookOpen,
   Target,
   TrendingUp,
   Settings,
@@ -244,6 +245,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           id: 'database',
           label: 'Database Manager',
           icon: Database,
+          show: user.role === 'superadmin' || user.role === 'system_admin'
+        },
+        {
+          id: 'db-ops',
+          label: 'DB Ops Runbook',
+          icon: BookOpen,
           show: user.role === 'superadmin' || user.role === 'system_admin'
         },
         {
