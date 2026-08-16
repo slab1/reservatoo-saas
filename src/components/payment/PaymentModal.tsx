@@ -17,6 +17,10 @@ interface PaymentModalProps {
   restaurantName: string;
   onSuccess: (paymentData?: any) => void;
   onError?: (error: any) => void;
+  /** Charge succeeded but DB confirmation failed — parent must not offer a new charge. */
+  onPaymentConfirmationError?: (paymentData: any, error: any) => void;
+  /** Server reported no payment required ($0 deposit) — confirm directly. */
+  onRequiresNoPayment?: () => void;
 }
 
 export function PaymentModal({
@@ -28,11 +32,19 @@ export function PaymentModal({
   restaurantId,
   restaurantName,
   onSuccess,
-  onError
+  onError,
+  onPaymentConfirmationError,
+  onRequiresNoPayment
 }: PaymentModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>('card');
   const methodRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  // C2: server-computed amount (cents) + currency once the intent is created —
+  // the modal must display what the server will actually charge.
+  const [serverAmountCents, setServerAmountCents] = useState<number | null>(null);
+  const [serverCurrency, setServerCurrency] = useState<string | null>(null);
+  const displayAmount = serverAmountCents != null ? serverAmountCents / 100 : amount;
+  const displayCurrency = serverCurrency || 'usd';
 
   const paymentMethods = [
     {
@@ -67,10 +79,13 @@ export function PaymentModal({
   const hasPaymentSubject = Boolean(reservationId || specialEventId) && Boolean(restaurantId);
 
   const handlePaymentSuccess = (paymentData: any) => {
-    toast.success('Payment successful!', {
-      description: `Your deposit of $${amount.toFixed(2)} has been processed successfully.`
-    });
+    // L1: the parent fires the single success toast once confirmation succeeds.
     onSuccess(paymentData);
+  };
+
+  const handleIntentCreated = (intentData: { amount: number; currency: string }) => {
+    setServerAmountCents(intentData.amount);
+    setServerCurrency(intentData.currency);
   };
 
   const handlePaymentError = (error: any) => {
@@ -86,7 +101,7 @@ export function PaymentModal({
         <DialogHeader>
           <DialogTitle className="text-xl">Complete Reservation</DialogTitle>
           <DialogDescription>
-            Pay a deposit of ${amount.toFixed(2)} to confirm your booking at {restaurantName}.
+            Pay a deposit of ${displayAmount.toFixed(2)} to confirm your booking at {restaurantName}.
           </DialogDescription>
         </DialogHeader>
         
@@ -99,12 +114,18 @@ export function PaymentModal({
                   <p className="font-medium text-primary">{restaurantName}</p>
                   <p className="text-sm text-muted-foreground">Reservation Deposit</p>
                 </div>
-                <p className="text-2xl font-bold tabular-nums">${amount.toFixed(2)}</p>
+                <p className="text-2xl font-bold tabular-nums">${displayAmount.toFixed(2)}</p>
               </div>
             </div>
           </div>
 
-          {selectedMethod === 'card' && hasPaymentSubject ? (
+          {!hasPaymentSubject ? (
+            // L2: no payment subject bound — render an honest message instead of
+            // the payment-method UI with a disabled Continue button.
+            <div className="mt-4 p-4 border border-destructive/30 bg-destructive/10 rounded-md text-sm text-destructive">
+              Missing payment details — please go back and retry.
+            </div>
+          ) : selectedMethod === 'card' ? (
             <div className="mt-4">
               <StripePaymentForm 
                 amount={amount}
@@ -113,6 +134,9 @@ export function PaymentModal({
                 restaurantId={restaurantId}
                 onPaymentSuccess={handlePaymentSuccess}
                 onPaymentError={handlePaymentError}
+                onPaymentConfirmationError={onPaymentConfirmationError}
+                onRequiresNoPayment={onRequiresNoPayment}
+                onIntentCreated={handleIntentCreated}
                 allowSaveCard={true}
               />
             </div>
@@ -181,12 +205,6 @@ export function PaymentModal({
             </div>
           )}
         </div>
-
-        {!hasPaymentSubject ? (
-          <div className="mt-4 p-4 border border-destructive/30 bg-destructive/10 rounded-md text-sm text-destructive">
-            Missing reservation details. Please try again from the booking page.
-          </div>
-        ) : null}
 
         {selectedMethod !== 'card' && (
           <div className="flex justify-end gap-2 mt-4">

@@ -251,6 +251,14 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
       // An event was already created and its deposit is still pending — reopen the
       // payment modal instead of creating a duplicate record.
       if (createdEventId) {
+        // C1(b): if a succeeded payment already exists for this event, skip
+        // payment entirely and confirm directly — never reopen the modal for a
+        // second charge.
+        const alreadyPaid = await hasSucceededPayment(createdEventId);
+        if (alreadyPaid) {
+          await handlePaymentCompleted();
+          return;
+        }
         setShowPaymentModal(true);
         return;
       }
@@ -292,26 +300,52 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
     }
   };
 
+  // C1(b): true when a succeeded payment already exists for this event — the
+  // deposit was collected, so payment must be skipped on any resubmit.
+  const hasSucceededPayment = async (subjectId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id')
+        .eq('special_event_id', subjectId)
+        .eq('status', 'succeeded')
+        .limit(1);
+      if (error) throw error;
+      return (data?.length ?? 0) > 0;
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+      return false;
+    }
+  };
+
   const handlePaymentCompleted = async () => {
     if (!user) return;
 
     try {
       let eventId = createdEventId;
       if (!eventId) {
-        // Fallback: find the most recent pending event for this user/restaurant
+        // Fallback: find the most recent pending event for this user/restaurant.
+        // H1: maybeSingle (not single) — a 0-row result must not throw PGRST116.
         const { data } = await supabase.from('special_events')
           .select('id').eq('user_id', user.id).eq('restaurant_id', restaurantId)
-          .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).single();
+          .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle();
         eventId = data?.id ?? null;
       }
 
-      if (eventId) {
-        const { error } = await supabase.from('special_events')
-          .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
-          .eq('id', eventId);
-        if (error) throw error;
+      if (!eventId) {
+        // H1: no event found — the payment may have succeeded. Show an honest
+        // error and DO NOT navigate away or fake success.
+        setShowPaymentModal(false);
+        toast.error('We couldn\'t find your event request. Your payment may have been received — please contact support or check your bookings.');
+        return;
       }
 
+      const { error } = await supabase.from('special_events')
+        .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
+        .eq('id', eventId);
+      if (error) throw error;
+
+      setShowPaymentModal(false);
       toast.success('Special event request submitted!', {
         description: 'Your deposit was received. Our events team will contact you within 24 hours.',
       });
@@ -331,6 +365,20 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
         description: 'Your event request is saved — resubmitting will reopen the payment screen.',
       });
     }
+  };
+
+  // Contract #2: $0 deposit — the server says no payment is required. Confirm
+  // the booking directly (no payment attempted).
+  const handleRequiresNoPayment = async () => {
+    setShowPaymentModal(false);
+    await handlePaymentCompleted();
+  };
+
+  // C1(a): the charge succeeded but the DB confirmation failed. Close the modal
+  // so the user cannot be charged again; resubmitting retries confirmation only
+  // (C1(b) skips payment when a succeeded payment exists).
+  const handlePaymentConfirmationError = () => {
+    setShowPaymentModal(false);
   };
 
   const addOnOptions = [
@@ -718,6 +766,8 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
           specialEventId={createdEventId ?? undefined}
           restaurantId={restaurantId}
           restaurantName={restaurant?.name || "Special Event Booking"}
+          onRequiresNoPayment={handleRequiresNoPayment}
+          onPaymentConfirmationError={handlePaymentConfirmationError}
         />
       )}
     </div>

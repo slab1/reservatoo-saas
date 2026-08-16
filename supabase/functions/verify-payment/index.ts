@@ -95,17 +95,15 @@ serve(async (req) => {
         currency: paymentIntent.currency,
         reservationId: paymentIntent.metadata?.reservation_id,
       };
-    } else if (provider === "paystack") {
-      paymentDetails = {
-        id: paymentId,
-        status: "success",
-        amount: 1000,
-        currency: "ngn",
-        reference: paymentId,
-      };
     } else {
+      // This function only supports Stripe. Reject other providers honestly
+      // instead of fabricating a success response.
       return new Response(
-        JSON.stringify({ error: ERROR_CODES.PROVIDER_ERROR.message, errorCode: ERROR_CODES.PROVIDER_ERROR.code }),
+        JSON.stringify({
+          error: ERROR_CODES.PROVIDER_ERROR.message,
+          errorCode: ERROR_CODES.PROVIDER_ERROR.code,
+          detail: `Provider '${provider}' is not supported by this function`,
+        }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
       );
     }

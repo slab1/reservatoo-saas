@@ -6,11 +6,30 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// KNOWN PRODUCT DECISION: no email provider is wired yet. This stub only logs.
+// Do not treat the log as a real send - the function still returns success after
+// the DB work so the caller's flow completes.
 const sendEmail = async (to: string, subject: string, htmlContent: string) => {
-  console.log(`EMAIL SENT TO: ${to}`);
+  console.warn(`[send-reservation-email] email not configured (stub) - would send to: ${to}`);
   console.log(`SUBJECT: ${subject}`);
   console.log(`CONTENT: ${htmlContent}`);
   return { success: true };
+};
+
+// restaurant_locations.address is JSONB: either a plain string or an object
+// like { street, city, state, zip }. Render it as a single-line string.
+const formatAddress = (address: any): string => {
+  if (!address) return '';
+  if (typeof address === 'string') return address;
+  if (typeof address === 'object') {
+    const a = address as Record<string, any>;
+    const street = a.street || a.line1 || a.address || '';
+    const city = a.city || '';
+    const state = a.state || '';
+    const zip = a.zip || a.postal_code || '';
+    return [street, city, state, zip].filter(Boolean).join(', ');
+  }
+  return String(address);
 };
 
 const formatTime = (timeString: string): string => {
@@ -73,17 +92,20 @@ serve(async (req) => {
       );
     }
     
-    // Fetch reservation and verify ownership
+    // Fetch reservation and verify ownership.
+    // NOTE: the embeds must reference real table names (restaurant_locations,
+    // restaurants) - using FK column names as table names makes PostgREST 500.
+    // Each parent table has exactly one FK from reservations, so the plain
+    // embeds are unambiguous.
     const { data: reservation, error: reservationError } = await supabaseAdmin
       .from("reservations")
       .select(`
         *,
         user_id,
-        location:restaurant_location_id (
+        location:restaurant_locations (
           *,
-          restaurant:restaurant_id (*)
-        ),
-        table:table_id (*)
+          restaurant:restaurants (*)
+        )
       `)
       .eq("id", reservationId)
       .single();
@@ -135,7 +157,9 @@ serve(async (req) => {
     
     const restaurantName = reservation.location.restaurant.name;
     const confirmationCode = reservation.id.substring(0, 8).toUpperCase();
-    const restaurantAddress = `${reservation.location.address}, ${reservation.location.city}, ${reservation.location.state} ${reservation.location.zip}`;
+    const locationAddress = formatAddress(reservation.location.address);
+    const restaurantAddress = locationAddress ||
+      [reservation.location.city, reservation.location.state, reservation.location.zip].filter(Boolean).join(', ');
     const restaurantPhone = reservation.location.phone;
     
     const userEmail = userData.user.email || '';

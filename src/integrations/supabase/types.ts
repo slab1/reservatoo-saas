@@ -2097,6 +2097,7 @@ export type Database = {
           refunded_amount: number | null
           reservation_id: string | null
           restaurant_id: string | null
+          special_event_id: string | null
           status: string
           updated_at: string | null
           user_id: string
@@ -2117,6 +2118,7 @@ export type Database = {
           refunded_amount?: number | null
           reservation_id?: string | null
           restaurant_id?: string | null
+          special_event_id?: string | null
           status?: string
           updated_at?: string | null
           user_id: string
@@ -2137,6 +2139,7 @@ export type Database = {
           refunded_amount?: number | null
           reservation_id?: string | null
           restaurant_id?: string | null
+          special_event_id?: string | null
           status?: string
           updated_at?: string | null
           user_id?: string

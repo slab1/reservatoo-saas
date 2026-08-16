@@ -30,7 +30,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { restaurantApi } from "@/api/restaurant";
 import { restaurantPaymentApi } from "@/api/restaurant/payment";
 import { Restaurant } from "@/api/types";
-import { StripePaymentForm } from "../payment/StripePaymentForm";
 
 export function MemoPaymentForm() {
   const [amount, setAmount] = useState("10.00");
@@ -46,7 +45,6 @@ export function MemoPaymentForm() {
   const [generatedReceipt, setGeneratedReceipt] = useState<any>(null);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("");
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -78,69 +76,35 @@ export function MemoPaymentForm() {
       return;
     }
 
+    // Parse amount to make sure it's a valid number
+    const numericAmount = parseFloat(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      toast.error("Please enter a valid amount");
+      return;
+    }
+
+    if (paymentType === 'reservationPayment') {
+      toast.info("For reservation payments, please use the reservation form.");
+      return;
+    }
+
     try {
       setIsLoading(true);
-      
-      // Parse amount to make sure it's a valid number
-      const numericAmount = parseFloat(amount);
-      if (isNaN(numericAmount) || numericAmount <= 0) {
-        toast.error("Please enter a valid amount");
-        return;
-      }
 
-      let result;
+      // Demo/memo payments have no reservation/event subject, which
+      // create-payment-intent requires. The API fails fast with a clear
+      // message instead of a doomed E002 call.
       if (paymentType === 'demoPayment') {
-        result = await restaurantPaymentApi.createDemoPayment(selectedRestaurantId, numericAmount, description || "Demo payment");
-      } else if (paymentType === 'memoPayment') {
-        result = await restaurantPaymentApi.createMemoPayment(selectedRestaurantId, numericAmount, description || "Memo payment", memo);
+        await restaurantPaymentApi.createDemoPayment(selectedRestaurantId, numericAmount, description || "Demo payment");
       } else {
-        // Reservation payment - simplified for this form
-        toast.info("For reservation payments, please use the reservation form.");
-        return;
-      }
-
-      if (result && result.clientSecret) {
-        setClientSecret(result.clientSecret);
-        toast.success("Payment intent created successfully. Please complete the payment.");
-      } else {
-        toast.error("Failed to create payment intent");
+        await restaurantPaymentApi.createMemoPayment(selectedRestaurantId, numericAmount, description || "Memo payment", memo);
       }
     } catch (error) {
       console.error("Error creating payment:", error);
-      toast.error(`Failed to create ${paymentType === "memoPayment" ? "memo" : "demo"} payment`);
+      toast.error(error instanceof Error ? error.message : `Failed to create ${paymentType === "memoPayment" ? "memo" : "demo"} payment`);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handlePaymentSuccess = (paymentData: any) => {
-    setIsSuccess(true);
-    setClientSecret(null);
-    
-    const receiptData = {
-      amount: parseFloat(amount),
-      description: description || "Demo payment",
-      memo: memo || "",
-      payment_type: paymentType,
-      payment_provider: paymentProvider,
-      payment_method: paymentMethod,
-      transaction_id: paymentData.paymentIntent.id,
-      date: new Date().toISOString(),
-      status: "successful",
-      customer: user?.name || "Customer",
-      customer_email: user?.email || "customer@example.com",
-    };
-
-    setGeneratedReceipt(receiptData);
-    setPaymentUrl(`#/payment-success?id=${receiptData.transaction_id}`);
-    toast.success("Payment successful!");
-    
-    // Reset form after success
-    setTimeout(() => {
-      setDescription("");
-      setMemo("");
-      setAmount("10.00");
-    }, 2000);
   };
 
   return (
@@ -303,23 +267,6 @@ export function MemoPaymentForm() {
                 )}
               </div>
             )}
-
-            {clientSecret && !isSuccess && (
-              <div className="mt-6 border rounded-md p-4 bg-muted/30">
-                <h3 className="font-medium mb-4 flex items-center gap-2">
-                  <CreditCardIcon className="h-4 w-4" />
-                  Complete Payment
-                </h3>
-                <StripePaymentForm 
-                  amount={parseFloat(amount)}
-                  restaurantId={selectedRestaurantId}
-                  reservationId={`ADMIN-${Date.now()}`}
-                  description={description || `${paymentType === "memoPayment" ? "Memo" : "Demo"} payment`}
-                  onPaymentSuccess={handlePaymentSuccess}
-                  onPaymentError={(err) => console.error("Payment error:", err)}
-                />
-              </div>
-            )}
           </TabsContent>
           
           <TabsContent value="receipts" className="space-y-4">
@@ -469,22 +416,13 @@ export function MemoPaymentForm() {
         </Tabs>
       </CardContent>
       <CardFooter>
-        {activeTab === "create" && !clientSecret && !isSuccess && (
+        {activeTab === "create" && !isSuccess && (
           <Button 
             onClick={handleCreatePayment} 
             disabled={isLoading || !canCreatePayments}
             className="w-full"
           >
             {isLoading ? "Initializing..." : `Initialize ${paymentType === "memoPayment" ? "Memo" : "Demo"} Payment`}
-          </Button>
-        )}
-        {clientSecret && !isSuccess && (
-          <Button 
-            variant="ghost" 
-            onClick={() => setClientSecret(null)} 
-            className="w-full"
-          >
-            Cancel and Reset
           </Button>
         )}
       </CardFooter>

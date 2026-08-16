@@ -153,54 +153,29 @@ export const restaurantPaymentApi = {
 
   // Process a real payment via Stripe Edge Function
   createDemoPayment: async (restaurantId: string, amount: number, description: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
-    try {
-      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
-        body: {
-          amount: Math.round(amount * 100),
-          currency: 'usd',
-          restaurant_id: restaurantId,
-          description: description,
-          metadata: { type: 'demo' }
-        }
-      });
-
-      if (error) throw error;
-      return {
-        clientSecret: data.clientSecret,
-        paymentIntentId: data.paymentIntentId
-      };
-    } catch (error) {
-      handleApiError(error);
-      return null;
-    }
+    // Demo payments have no reservation/event subject. create-payment-intent
+    // requires reservation_id XOR special_event_id AND restaurant_id, so a
+    // subject-less request is always rejected with E002. Fail fast client-side
+    // with a clear message instead of a doomed network call.
+    throw new Error(
+      "Manual payments require a reservation or event. Demo payments are not supported by the payment processor."
+    );
   },
 
   createMemoPayment: async (restaurantId: string, amount: number, description: string, memo: string): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
-    try {
-      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
-        body: {
-          amount: Math.round(amount * 100),
-          currency: 'usd',
-          restaurant_id: restaurantId,
-          description: description,
-          metadata: { type: 'memo', memo: memo }
-        }
-      });
-
-      if (error) throw error;
-      return {
-        clientSecret: data.clientSecret,
-        paymentIntentId: data.paymentIntentId
-      };
-    } catch (error) {
-      handleApiError(error);
-      return null;
-    }
+    // Memo payments have no reservation/event subject. create-payment-intent
+    // requires reservation_id XOR special_event_id AND restaurant_id, so a
+    // subject-less request is always rejected with E002. Fail fast client-side
+    // with a clear message instead of a doomed network call.
+    throw new Error(
+      "Manual payments require a reservation or event. Memo payments are not supported by the payment processor."
+    );
   },
 
   processReservationPayment: async (
-    reservationId: string, 
-    amount: number, 
+    reservationId: string,
+    restaurantId: string,
+    amount: number,
     currency: string
   ): Promise<{ clientSecret: string; paymentIntentId: string } | null> => {
     try {
@@ -208,7 +183,8 @@ export const restaurantPaymentApi = {
         body: {
           amount: Math.round(amount * 100),
           currency,
-          reservation_id: reservationId
+          reservation_id: reservationId,
+          restaurant_id: restaurantId
         }
       });
 

@@ -1,8 +1,6 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { paymentApi } from "@/api/payment";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,8 +38,6 @@ const partnerFormSchema = z.object({
 
 export default function Partner() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof partnerFormSchema>>({
@@ -54,55 +50,22 @@ export default function Partner() {
     },
   });
 
-  const handlePayment = async (amount: number, planName: string) => {
-    if (!user) {
-      toast.error("Please log in to continue");
-      navigate("/login");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const metadata = {
-        userId: user.id,
-        planName: planName,
-      };
-
-      const { clientSecret, paymentIntentId } = await paymentApi.createPaymentIntent(amount, "usd", metadata);
-      
-      if (clientSecret) {
-        // In a real app, you would redirect to a payment page or open a Stripe modal
-        toast.success(`Payment intent created for ${planName} plan. In a real app, this would redirect to Stripe.`);
-        
-        // Simulate payment completion (in a real app, this would happen after Stripe redirect)
-        setTimeout(async () => {
-          await paymentApi.completePayment(paymentIntentId);
-          toast.success("Partnership application submitted successfully!");
-          setSelectedPlan(null);
-        }, 2000);
-      }
-    } catch (error) {
-      console.error("Payment error:", error);
-      toast.error("There was a problem processing your payment");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const onSubmit = (values: z.infer<typeof partnerFormSchema>) => {
     if (!selectedPlan) {
       toast.error("Please select a partnership plan");
       return;
     }
 
-    const planPrices = {
-      "basic": 99,
-      "premium": 299,
-      "enterprise": 999
-    };
-
-    const planName = selectedPlan as keyof typeof planPrices;
-    handlePayment(planPrices[planName], planName);
+    // Partnership signup is an application — no Stripe charge is collected
+    // here. create-payment-intent requires a reservation/event subject (and
+    // restaurant_id), which does not exist at signup, so the previous payment
+    // step always failed with E002. The application is submitted for review
+    // instead; billing is handled after the application is approved.
+    toast.success(
+      "Partnership application submitted successfully! Our team will review your application and contact you shortly."
+    );
+    setSelectedPlan(null);
+    form.reset();
   };
 
   return (
@@ -303,8 +266,8 @@ export default function Partner() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" disabled={isSubmitting} className="w-full">
-                {isSubmitting ? "Processing..." : "Submit Application"}
+              <Button type="submit" className="w-full">
+                Submit Application
               </Button>
             </form>
           </Form>

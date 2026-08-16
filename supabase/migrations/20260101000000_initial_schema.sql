@@ -6153,7 +6153,7 @@ CREATE TABLE IF NOT EXISTS public.payment_methods (
 -- Payments table (individual payment transactions)
 CREATE TABLE IF NOT EXISTS public.payments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    reservation_id UUID REFERENCES public.reservations(id) ON DELETE CASCADE,
+    reservation_id UUID REFERENCES public.reservations(id) ON DELETE SET NULL,
     user_id UUID NOT NULL, -- Standardized to user_id for consistency
     restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
     amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),

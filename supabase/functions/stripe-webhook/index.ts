@@ -37,6 +37,13 @@ const getRestaurantId = async (supabase: any, metadata: Record<string, any>) => 
   return null;
 };
 
+// PostgREST/Postgres error code 23505 = unique_violation. Used to detect
+// duplicate inserts: already-recorded payments (provider_payment_intent_id
+// UNIQUE) and already-processed webhook events (event_id PRIMARY KEY).
+const isUniqueViolation = (error: any): boolean => {
+  return !!error && (error.code === "23505" || /duplicate key value violates unique constraint/i.test(error.message || ""));
+};
+
 serve(async (req) => {
   try {
     if (req.method === "POST") {
@@ -57,23 +64,35 @@ serve(async (req) => {
         return new Response(`Webhook Error: ${errMessage}`, { status: 400 });
       }
 
-      // Idempotency check - prevent duplicate processing of the same event
+      // Idempotency - reserve the event id BEFORE processing so a crash cannot
+      // cause reprocessing. A PK violation on insert means the event was already
+      // processed (or is being processed) - skip it.
       const eventId = event.id;
       const eventType = event.type;
-      
-      // Check if this event has already been processed
-      const { data: existingEvent, error: checkError } = await supabaseAdmin
-        .from("stripe_processed_events")
-        .select("event_id")
-        .eq("event_id", eventId)
-        .single();
-      
-      if (existingEvent && !checkError) {
-        console.log(`Event ${eventId} already processed, skipping`);
-        return new Response(JSON.stringify({ received: true, alreadyProcessed: true }), { 
-          status: 200,
-          headers: { "Content-Type": "application/json" } 
+      const eventMetadata = event.data.object?.metadata || {};
+
+      try {
+        await supabaseAdmin.from("stripe_processed_events").insert({
+          event_id: eventId,
+          event_type: eventType,
+          reservation_id: eventMetadata.reservation_id || null,
+          metadata: {
+            ...eventMetadata,
+            processed_at: new Date().toISOString()
+          }
         });
+        console.log(`Event ${eventId} reserved for processing`);
+      } catch (reserveError) {
+        if (isUniqueViolation(reserveError)) {
+          console.log(`Event ${eventId} already processed, skipping`);
+          return new Response(JSON.stringify({ received: true, alreadyProcessed: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+        // Non-unique failure: log and continue processing (best effort), matching
+        // the previous behavior of not failing the webhook on record failure.
+        console.error(`Failed to reserve event ${eventId}:`, reserveError);
       }
 
       // Handle different event types
@@ -92,21 +111,62 @@ serve(async (req) => {
           const currency = paymentIntent.currency;
 
           // Record payment in the payments table
+          let paymentRecordId: string | null = null;
           if (restaurantId) {
-            await supabaseAdmin.from("payments").insert({
-              provider_payment_intent_id: paymentIntent.id,
-              restaurant_id: restaurantId,
-              reservation_id: reservationId || null,
-              special_event_id: specialEventId || null,
-              user_id: metadata.customer_id || null,
-              amount: amount / 100, // Convert from cents to dollars
-              currency,
-              status: "succeeded",
-              provider: "stripe",
-              description: metadata.entity_type === "special_event" ? "special_event" : "reservation",
-              metadata: metadata,
-              completed_at: new Date().toISOString()
+            const { data: insertedPayment, error: insertError } = await supabaseAdmin
+              .from("payments")
+              .insert({
+                provider_payment_intent_id: paymentIntent.id,
+                restaurant_id: restaurantId,
+                reservation_id: reservationId || null,
+                special_event_id: specialEventId || null,
+                user_id: metadata.customer_id || null,
+                amount: amount / 100, // Convert from cents to dollars
+                currency,
+                status: "succeeded",
+                provider: "stripe",
+                description: metadata.entity_type === "special_event" ? "special_event" : "reservation",
+                metadata: metadata,
+                completed_at: new Date().toISOString()
+              })
+              .select("id")
+              .single();
+
+            if (insertError) {
+              if (isUniqueViolation(insertError)) {
+                // Race with the client's recordPayment insert (provider_payment_intent_id
+                // is UNIQUE): the payment is already recorded - treat as success.
+                console.log(`Payment ${paymentIntent.id} already recorded, skipping insert`);
+                const { data: existingPayment } = await supabaseAdmin
+                  .from("payments")
+                  .select("id")
+                  .eq("provider_payment_intent_id", paymentIntent.id)
+                  .maybeSingle();
+                paymentRecordId = existingPayment?.id || null;
+              } else {
+                console.error(`Failed to record payment ${paymentIntent.id}:`, insertError);
+              }
+            } else {
+              paymentRecordId = insertedPayment?.id || null;
+            }
+          }
+
+          // Audit log entry on success. payment_logs.payment_id is a UUID FK to
+          // payments.id - use the payments row id, not the Stripe PI id.
+          if (paymentRecordId) {
+            const { error: logError } = await supabaseAdmin.from("payment_logs").insert({
+              payment_id: paymentRecordId,
+              event_type: "payment_intent.succeeded",
+              event_data: {
+                payment_intent_id: paymentIntent.id,
+                amount: amount / 100,
+                currency,
+                reservation_id: reservationId,
+                special_event_id: specialEventId,
+                restaurant_id: restaurantId,
+              }
             });
+            if (logError) console.error(`Failed to write payment log for ${paymentIntent.id}:`, logError);
           }
           
           // Update the payment subject's status
@@ -139,7 +199,7 @@ serve(async (req) => {
           
           // Record failed payment
           if (restaurantId) {
-            await supabaseAdmin.from("payments").insert({
+            const { error: insertError } = await supabaseAdmin.from("payments").insert({
               provider_payment_intent_id: failedPayment.id,
               restaurant_id: restaurantId,
               reservation_id: reservationId || null,
@@ -153,6 +213,13 @@ serve(async (req) => {
               metadata: metadata,
               error_message: failedPayment.last_payment_error?.message || "Payment failed"
             });
+            if (insertError) {
+              if (isUniqueViolation(insertError)) {
+                console.log(`Failed payment ${failedPayment.id} already recorded, skipping insert`);
+              } else {
+                console.error(`Failed to record payment ${failedPayment.id}:`, insertError);
+              }
+            }
           }
           
           // Update the payment subject if needed (payment_status only)
@@ -186,13 +253,21 @@ serve(async (req) => {
           const restaurantId = await getRestaurantId(supabaseAdmin, metadata);
           
           if (restaurantId) {
+            // Look up the original payment record so the refund links to it
+            // (refunds.payment_id is a UUID FK; RLS requires the match).
+            const { data: paymentRecord } = await supabaseAdmin
+              .from("payments")
+              .select("id")
+              .eq("provider_payment_intent_id", paymentIntentId)
+              .maybeSingle();
+
             // Insert refund record into refunds table
-            await supabaseAdmin.from("refunds").insert({
-              payment_id: null, // Would need to look up the original payment record id
+            const { error: refundError } = await supabaseAdmin.from("refunds").insert({
+              payment_id: paymentRecord?.id || null,
               reservation_id: reservationId || null,
               amount: charge.amount_refunded / 100,
               reason: "customer_request",
-              status: "completed",
+              status: "succeeded", // refunds.status CHECK allows pending/processing/succeeded/failed/cancelled
               provider_refund_id: charge.refunds?.data[0]?.id,
               description: "Refund processed via Stripe webhook",
               metadata: {
@@ -201,11 +276,15 @@ serve(async (req) => {
                 payment_intent_id: paymentIntentId
               }
             });
+            if (refundError) {
+              console.error(`Failed to record refund for ${paymentIntentId}:`, refundError);
+            }
 
             // Also update the original payment status if found
-            await supabaseAdmin.from("payments").update({
+            const { error: updateError } = await supabaseAdmin.from("payments").update({
               status: "refunded"
             }).eq("provider_payment_intent_id", paymentIntentId);
+            if (updateError) console.error(`Failed to mark payment ${paymentIntentId} as refunded:`, updateError);
           }
           
           // Update the payment subject if needed
@@ -227,24 +306,6 @@ serve(async (req) => {
         
         default:
           console.log(`Unhandled event type: ${event.type}`);
-      }
-
-      // Record the processed event for idempotency
-      try {
-        const metadata = event.data.object?.metadata || {};
-        await supabaseAdmin.from("stripe_processed_events").insert({
-          event_id: eventId,
-          event_type: eventType,
-          reservation_id: metadata.reservation_id || null,
-          metadata: {
-            ...metadata,
-            processed_at: new Date().toISOString()
-          }
-        });
-        console.log(`Event ${eventId} recorded as processed`);
-      } catch (recordError) {
-        console.error(`Failed to record processed event ${eventId}:`, recordError);
-        // Don't fail the webhook response just because we couldn't record the event
       }
 
       // Return a 200 response to acknowledge receipt of the event

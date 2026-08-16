@@ -18,7 +18,17 @@ const ERROR_CODES = {
   PAYMENT_NOT_AVAILABLE: { code: 'E004', message: 'Payment not available' },
   AMOUNT_OUT_OF_RANGE: { code: 'E005', message: 'Amount out of acceptable range' },
   PROCESSING_ERROR: { code: 'E006', message: 'Payment processing failed' },
+  PAYMENT_ALREADY_COMPLETED: { code: 'E007', message: 'Payment already completed' },
 } as const;
+
+// Currencies the server will accept for charges. Client-provided currency is
+// ignored: the server default (payment_settings.currency) wins.
+const ALLOWED_CURRENCIES = ['usd'] as const;
+
+const sanitizeCurrency = (value: string | undefined): string => {
+  const normalized = (value || 'usd').toLowerCase();
+  return (ALLOWED_CURRENCIES as readonly string[]).includes(normalized) ? normalized : 'usd';
+};
 
 serve(async (req: Request) => {
   // Handle CORS preflight requests
@@ -53,6 +63,12 @@ serve(async (req: Request) => {
       )
     }
 
+    // Service-role client for idempotency checks and audit logging (bypasses RLS)
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
     // Initialize Stripe
     const stripeSecretKey = Deno.env.get('STRIPE_SECRET_KEY');
     if (!stripeSecretKey) {
@@ -70,7 +86,7 @@ serve(async (req: Request) => {
     })
 
     // Parse request body
-    const { reservation_id, special_event_id, restaurant_id, currency = 'usd' } = await req.json()
+    const { reservation_id, special_event_id, restaurant_id, currency: clientCurrency } = await req.json()
 
     // Validate required fields
     if ((!reservation_id && !special_event_id) || !restaurant_id) {
@@ -155,19 +171,55 @@ serve(async (req: Request) => {
         )
       }
 
-      // Sanity: the event's deposit amount must be present and positive.
+      // A $0 deposit means no payment is required: return success so the
+      // client confirms the booking directly without a charge.
       const deposit = parseFloat(event.deposit_amount);
       if (!(deposit > 0)) {
-        console.error('Special event has no valid deposit_amount:', event.deposit_amount);
+        console.log('Special event has no deposit required, skipping payment:', special_event_id);
         return new Response(
-          JSON.stringify({ error: ERROR_CODES.AMOUNT_OUT_OF_RANGE.message, errorCode: ERROR_CODES.AMOUNT_OUT_OF_RANGE.code }),
+          JSON.stringify({
+            requiresPayment: false,
+            amount: 0,
+            currency: sanitizeCurrency(clientCurrency),
+            isDeposit: false,
+            fullAmount: 0,
+            specialEventId: special_event_id,
+          }),
           {
-            status: 400,
+            status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
           }
         )
       }
       subject = event;
+    }
+
+    // Idempotency: reject creating a new intent when a SUCCEEDED payment already
+    // exists for the same subject (reservation or special event). The client
+    // routes to confirmation instead of charging again.
+    const subjectId = subjectType === 'special_event' ? special_event_id : reservation_id;
+    const subjectColumn = subjectType === 'special_event' ? 'special_event_id' : 'reservation_id';
+    const { data: existingPayment, error: existingPaymentError } = await supabaseAdmin
+      .from('payments')
+      .select('id')
+      .eq('status', 'succeeded')
+      .eq(subjectColumn, subjectId)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingPaymentError) {
+      // Fail open on check errors (log only) so a schema hiccup never blocks
+      // legitimate payments; the webhook's unique constraint is the backstop.
+      console.error('Failed to check for existing payment:', existingPaymentError);
+    } else if (existingPayment) {
+      console.log('Payment already completed for subject, rejecting new intent:', subjectId);
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.PAYMENT_ALREADY_COMPLETED.message, errorCode: ERROR_CODES.PAYMENT_ALREADY_COMPLETED.code }),
+        {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      )
     }
 
     // Get payment settings for the restaurant (includes pricing)
@@ -186,6 +238,13 @@ serve(async (req: Request) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         }
       )
+    }
+
+    // Server-side currency authority: ignore the client-provided currency and
+    // use the restaurant's configured default (fallback 'usd').
+    const currency = sanitizeCurrency(paymentSettings.currency);
+    if (clientCurrency && clientCurrency.toLowerCase() !== currency) {
+      console.warn(`Ignoring client currency '${clientCurrency}', using server default '${currency}'`);
     }
 
     // SERVER-SIDE PRICE CALCULATION - Never trust client-provided amounts
@@ -229,20 +288,29 @@ serve(async (req: Request) => {
       isDeposit = true;
     }
 
-    // Ensure amount is positive and reasonable
+    // Ensure amount is positive and reasonable. A $0 amount means no payment is
+    // required: return success so the client can confirm the booking directly.
     if (paymentAmount <= 0) {
-      console.error('Invalid calculated amount:', paymentAmount);
+      console.log('Calculated amount is 0, skipping payment:', subjectId);
       return new Response(
-        JSON.stringify({ error: ERROR_CODES.AMOUNT_OUT_OF_RANGE.message, errorCode: ERROR_CODES.AMOUNT_OUT_OF_RANGE.code }),
+        JSON.stringify({
+          requiresPayment: false,
+          amount: 0,
+          currency,
+          isDeposit: false,
+          fullAmount: calculatedAmount,
+          ...(subjectType === 'special_event'
+            ? { specialEventId: special_event_id }
+            : { reservationId: reservation_id }),
+        }),
         {
-          status: 400,
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         }
       )
     }
 
     // Create Stripe payment intent with SERVER-CALCULATED amount
-    const subjectId = subjectType === 'special_event' ? special_event_id : reservation_id;
     const metadata: Record<string, string> = {
       entity_type: subjectType,
       restaurant_id: restaurant_id,
@@ -257,8 +325,9 @@ serve(async (req: Request) => {
       metadata.reservation_id = reservation_id;
     }
 
+    const amountCents = Math.round(paymentAmount * 100); // Convert to cents
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(paymentAmount * 100), // Convert to cents
+      amount: amountCents,
       currency: currency,
       metadata,
       description: `${subjectType === 'special_event' ? 'Special event' : 'Reservation'} payment - ${subjectId.slice(0, 8)}`,
@@ -268,19 +337,17 @@ serve(async (req: Request) => {
       setup_future_usage: 'off_session',
     });
 
-    // Log the payment intent creation (using service role client for insert)
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
-    
-    await supabaseAdmin
+    // Log the payment intent creation (service role client). payment_logs.payment_id
+    // is a UUID FK to payments.id — the Stripe PI id (pi_xxx) cannot go there, so
+    // it is stored inside event_data instead.
+    const { error: logError } = await supabaseAdmin
       .from('payment_logs')
       .insert({
-        payment_id: paymentIntent.id,
         event_type: 'payment_intent_created',
         event_data: {
+          payment_intent_id: paymentIntent.id,
           amount: paymentAmount,
+          amount_cents: amountCents,
           currency,
           reservation_id: subjectType === 'reservation' ? reservation_id : null,
           special_event_id: subjectType === 'special_event' ? special_event_id : null,
@@ -292,11 +359,16 @@ serve(async (req: Request) => {
         user_agent: req.headers.get('User-Agent')
       });
 
+    if (logError) {
+      // The intent was already created; a failed audit log must not fail the response.
+      console.error('Failed to log payment intent creation:', logError);
+    }
+
     return new Response(
       JSON.stringify({
         clientSecret: paymentIntent.client_secret,
         paymentIntentId: paymentIntent.id,
-        amount: paymentAmount,
+        amount: amountCents,
         currency,
         isDeposit,
         fullAmount: calculatedAmount

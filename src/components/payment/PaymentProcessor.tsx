@@ -36,40 +36,25 @@ export function PaymentProcessor({ restaurantId, onPaymentComplete }: PaymentPro
       setIsProcessing(true);
       toast.loading('Processing payment...');
 
-      let result;
       const paymentAmount = parseFloat(amount);
 
       if (paymentType === 'demo') {
-        result = await restaurantPaymentApi.createDemoPayment(restaurantId, paymentAmount, description);
+        await restaurantPaymentApi.createDemoPayment(restaurantId, paymentAmount, description);
       } else if (paymentType === 'memo') {
         if (!memo.trim()) {
           toast.error('Please enter a memo for memo payments');
           return;
         }
-        result = await restaurantPaymentApi.createMemoPayment(restaurantId, paymentAmount, description, memo);
+        await restaurantPaymentApi.createMemoPayment(restaurantId, paymentAmount, description, memo);
       }
 
       toast.dismiss();
-
-      if (result && result.clientSecret) {
-        toast.success('Payment processed successfully!');
-        
-        // Reset form
-        setAmount('');
-        setDescription('');
-        setMemo('');
-        
-        // Call completion callback
-        if (onPaymentComplete) {
-          onPaymentComplete(result);
-        }
-      } else {
-        toast.error('Failed to process payment. Please try again.');
-      }
+      // Demo/memo payments have no reservation/event subject, which
+      // create-payment-intent requires — the API throws a clear error.
     } catch (error) {
       console.error('Payment processing error:', error);
       toast.dismiss();
-      toast.error('Payment processing failed. Please try again.');
+      toast.error(error instanceof Error ? error.message : 'Payment processing failed. Please try again.');
     } finally {
       setIsProcessing(false);
     }

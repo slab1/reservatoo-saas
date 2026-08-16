@@ -68,6 +68,10 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
           throw new Error('Password must be at least 8 characters long and contain a mix of letters, numbers, and special characters.');
         } else if (error.message.includes('Unable to validate email address')) {
           throw new Error('Please enter a valid email address.');
+        } else if (/violates|constraint|permission denied|duplicate key/i.test(error.message)) {
+          // Database-level errors (e.g. trigger FK violations) are not actionable
+          // for the user — surface a friendly message instead of raw SQL details.
+          throw new Error('Signup failed. Please try again.');
         } else {
           throw new Error(error.message || 'Signup failed. Please try again.');
         }

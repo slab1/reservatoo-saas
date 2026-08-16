@@ -19,6 +19,14 @@ interface StripePaymentFormProps {
   description?: string;
   onPaymentSuccess?: (paymentData: any) => void;
   onPaymentError?: (error: any) => void;
+  /** Charge succeeded but the DB confirmation (payments insert / subject status
+   *  update) failed. The parent must NOT offer a new charge — only a retry of
+   *  the confirmation, which does not create a new payment intent. */
+  onPaymentConfirmationError?: (paymentData: any, error: any) => void;
+  /** Server reported no payment is required ($0 deposit) — skip payment. */
+  onRequiresNoPayment?: () => void;
+  /** Server-computed intent amount (cents) + currency, for display. */
+  onIntentCreated?: (intentData: { amount: number; currency: string }) => void;
   allowSaveCard?: boolean;
 }
 
@@ -31,6 +39,9 @@ export function StripePaymentForm({
   description,
   onPaymentSuccess,
   onPaymentError,
+  onPaymentConfirmationError,
+  onRequiresNoPayment,
+  onIntentCreated,
   allowSaveCard = true
 }: StripePaymentFormProps) {
   const stripe = useStripe();
@@ -58,6 +69,17 @@ export function StripePaymentForm({
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [savedCards, setSavedCards] = useState<PaymentMethod[]>([]);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  // Server-computed amount (cents) + currency once the intent is created
+  // (contract #1) — the displayed amount must match what the server charges.
+  const [serverAmountCents, setServerAmountCents] = useState<number | null>(null);
+  const [serverCurrency, setServerCurrency] = useState<string | null>(null);
+  // L5: savedCards read at insert time must be the CURRENT state, not the stale
+  // closure captured when savePaymentMethod was created.
+  const savedCardsRef = useRef<PaymentMethod[]>([]);
+
+  useEffect(() => {
+    savedCardsRef.current = savedCards;
+  }, [savedCards]);
 
   // Load saved payment methods
   useEffect(() => {
@@ -68,10 +90,15 @@ export function StripePaymentForm({
 
   const loadSavedCards = async () => {
     try {
+      // L4: no user → skip the query entirely (a .eq('user_id', undefined)
+      // filter would silently match nothing / error).
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) return;
+
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+        .eq('user_id', user.id)
         .eq('provider', 'stripe')
         .order('is_default', { ascending: false });
 
@@ -103,17 +130,47 @@ export function StripePaymentForm({
 
       if (error) throw error;
 
+      // Contract #2: $0 deposit — the server says no payment is required.
+      // Skip payment entirely; the parent confirms the booking directly.
+      if (data?.requiresPayment === false) {
+        onRequiresNoPayment?.();
+        return;
+      }
+
       if (data?.clientSecret) {
         setClientSecret(data.clientSecret);
+        // Contract #1: the server computes the real amount (cents). Display it
+        // once known so the user sees exactly what will be charged.
+        if (typeof data.amount === 'number') {
+          setServerAmountCents(data.amount);
+          setServerCurrency(data.currency || currency);
+          onIntentCreated?.({ amount: data.amount, currency: data.currency || currency });
+        }
       } else {
         throw new Error('No client secret received');
       }
     } catch (error) {
+      // E007 (409): the edge function reports this subject already has a
+      // succeeded payment — route to confirmation instead of a second charge.
+      let errorCode: string | undefined;
+      try {
+        const ctx = (error as any)?.context;
+        if (ctx && typeof ctx.json === 'function') {
+          const body = await ctx.json();
+          errorCode = body?.code;
+        }
+      } catch {
+        /* response body not readable — fall through to generic error */
+      }
+      if (errorCode === 'E007') {
+        onRequiresNoPayment?.();
+        return;
+      }
       console.error('Error creating payment intent:', error);
       toast.error('Failed to initialize payment. Please try again.');
       onPaymentError?.(error);
     }
-  }, [amount, currency, reservationId, specialEventId, restaurantId, onPaymentError]);
+  }, [amount, currency, reservationId, specialEventId, restaurantId, onPaymentError, onRequiresNoPayment, onIntentCreated]);
 
   // Create payment intent when component mounts
   useEffect(() => {
@@ -202,17 +259,31 @@ export function StripePaymentForm({
           await savePaymentMethod(paymentMethod);
         }
 
-        // Record payment in database
-        await recordPayment(paymentIntent);
-
-        toast.success('Payment successful!');
-        onPaymentSuccess?.({
+        const paymentData = {
           paymentIntent,
           amount,
           currency,
           reservationId,
           specialEventId
-        });
+        };
+
+        // C1(a): the charge succeeded, but the DB confirmation (payments insert
+        // + subject status update) may still fail. On failure we must NOT fire
+        // success — the booking is not confirmed — and we must NOT offer a new
+        // charge. The user retries confirmation only, which never creates a new
+        // payment intent.
+        try {
+          await recordPayment(paymentIntent);
+        } catch (error) {
+          console.error('Payment succeeded but confirmation failed:', error);
+          toast.error('Your payment was successful, but we couldn\'t update your booking. Please retry confirmation — you will not be charged again.');
+          onPaymentConfirmationError?.(paymentData, error);
+          return;
+        }
+
+        // L1: the parent fires the single success toast once confirmation
+        // succeeds — no success toast here.
+        onPaymentSuccess?.(paymentData);
       } else {
         throw new Error('Payment failed');
       }
@@ -244,7 +315,7 @@ export function StripePaymentForm({
           expiry_month: paymentMethod.card?.exp_month,
           expiry_year: paymentMethod.card?.exp_year,
           billing_details: paymentMethod.billing_details,
-          is_default: savedCards.length === 0 // First card is default
+          is_default: savedCardsRef.current.length === 0 // First card is default (L5: current state, not stale closure)
         });
 
       if (error) throw error;
@@ -254,62 +325,53 @@ export function StripePaymentForm({
   };
 
   const recordPayment = async (paymentIntent: any) => {
-    try {
-      const user = (await supabase.auth.getUser()).data.user;
-      if (!user) return;
+    const user = (await supabase.auth.getUser()).data.user;
+    if (!user) throw new Error('Not authenticated');
 
-      // 1. Record the payment — bound to the special event OR the reservation.
-      const paymentBody: Record<string, unknown> = {
-        user_id: user.id,
-        restaurant_id: restaurantId,
-        amount: amount,
-        currency: currency,
-        status: 'succeeded',
-        provider: 'stripe',
-        provider_payment_intent_id: paymentIntent.id,
-        provider_charge_id: paymentIntent.charges?.data?.[0]?.id,
-        description: description,
-        completed_at: new Date().toISOString()
-      };
-      if (specialEventId) {
-        paymentBody.special_event_id = specialEventId;
-      } else if (reservationId) {
-        paymentBody.reservation_id = reservationId;
-      }
+    // 1. Record the payment — bound to the special event OR the reservation.
+    const paymentBody: Record<string, unknown> = {
+      user_id: user.id,
+      restaurant_id: restaurantId,
+      amount: amount,
+      currency: currency,
+      status: 'succeeded',
+      provider: 'stripe',
+      provider_payment_intent_id: paymentIntent.id,
+      provider_charge_id: paymentIntent.charges?.data?.[0]?.id,
+      description: description,
+      completed_at: new Date().toISOString()
+    };
+    if (specialEventId) {
+      paymentBody.special_event_id = specialEventId;
+    } else if (reservationId) {
+      paymentBody.reservation_id = reservationId;
+    }
 
-      const { error: paymentError } = await supabase
-        .from('payments')
-        .insert([paymentBody as never]);
+    const { error: paymentError } = await supabase
+      .from('payments')
+      .insert([paymentBody as never]);
 
-      if (paymentError) throw paymentError;
+    if (paymentError) throw paymentError;
 
-      // 2. Update the payment subject's status. Special events flip to
-      // confirmed + deposit_paid; reservations flip to confirmed.
-      if (specialEventId) {
-        const { error: eventError } = await supabase
-          .from('special_events')
-          .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
-          .eq('id', specialEventId)
-          .eq('status', 'pending');
+    // 2. Update the payment subject's status. Failures here MUST surface (C1(a)):
+    // the charge already succeeded, so the caller needs the retry-confirmation
+    // path — never a silent swallow that lets the UI claim success.
+    if (specialEventId) {
+      const { error: eventError } = await supabase
+        .from('special_events')
+        .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
+        .eq('id', specialEventId)
+        .eq('status', 'pending');
 
-        if (eventError) {
-          console.error('Error updating special event status:', eventError);
-          // We don't throw here as the payment was already successful
-        }
-      } else if (reservationId) {
-        const { error: reservationError } = await supabase
-          .from('reservations')
-          .update({ status: 'confirmed' })
-          .eq('id', reservationId)
-          .eq('status', 'pending');
+      if (eventError) throw eventError;
+    } else if (reservationId) {
+      const { error: reservationError } = await supabase
+        .from('reservations')
+        .update({ status: 'confirmed', payment_status: 'paid' })
+        .eq('id', reservationId)
+        .eq('status', 'pending');
 
-        if (reservationError) {
-          console.error('Error updating reservation status:', reservationError);
-          // We don't throw here as the payment was already successful
-        }
-      }
-    } catch (error) {
-      console.error('Error recording payment:', error);
+      if (reservationError) throw reservationError;
     }
   };
 
@@ -328,6 +390,11 @@ export function StripePaymentForm({
     },
     hidePostalCode: true
   };
+
+  // C2: once the intent exists, display the SERVER-computed amount (cents) —
+  // the client's flat estimate may differ from what the server charges.
+  const displayAmount = serverAmountCents != null ? serverAmountCents / 100 : amount;
+  const displayCurrency = serverCurrency || currency;
 
   return (
     <form onSubmit={handleSubmit}>
@@ -503,7 +570,7 @@ export function StripePaymentForm({
             <div className="flex items-center justify-between">
               <span className="font-medium">Total Amount</span>
               <span className="text-lg font-bold">
-                ${amount.toFixed(2)} {currency.toUpperCase()}
+                ${displayAmount.toFixed(2)} {displayCurrency.toUpperCase()}
               </span>
             </div>
             {description && (
@@ -533,7 +600,7 @@ export function StripePaymentForm({
             ) : (
               <>
                 <Lock className="h-4 w-4 mr-2" />
-                Pay ${amount.toFixed(2)}
+                Pay ${displayAmount.toFixed(2)}
               </>
             )}
           </Button>

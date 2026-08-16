@@ -19,6 +19,7 @@ import { StripePaymentForm } from '../payment/StripePaymentForm';
 import { BookingState, GroupedCombination, AvailableTableResponse } from './MultistepBookingForm.types';
 import { combineDateTime } from '@/lib/utils';
 import { isApiError } from '@/api/utils';
+import { supabase } from '@/integrations/supabase/client';
 
 interface MultistepBookingFormProps {
   locationId: string;
@@ -168,10 +169,10 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
     }
   }, [availableTimes, time]);
 
-  const checkAvailability = useCallback(async () => {
+  const checkAvailability = useCallback(async (): Promise<boolean> => {
     if (!date) {
       toast.error('Please select a date');
-      return;
+      return false;
     }
 
     const finalLocationId = locationId || restaurant?.locations?.[0]?.id;
@@ -195,19 +196,19 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (!finalLocationId) {
         // No location - check if restaurant has any tables at all
         const allTables = await tableApi.getByRestaurantId(restaurantId);
-        if (requestId !== availabilityRequestIdRef.current) return; // stale response
+        if (requestId !== availabilityRequestIdRef.current) return false; // stale response
         if (allTables.length === 0) {
           toast.error('This restaurant hasn\'t configured online booking yet. Please contact them directly to make a reservation.');
           setAvailableTables([]);
           setSelectedTable(null);
-          return;
+          return false;
         }
         toast.error('Restaurant location not available. Please try again later.');
-        return;
+        return false;
       }
       
       const tables = await tableApi.getAvailableTablesEnhanced(finalLocationId, formattedDate, time, guestCount) as AvailableTableResponse[];
-      if (requestId !== availabilityRequestIdRef.current) return; // stale response
+      if (requestId !== availabilityRequestIdRef.current) return false; // stale response
       
       if (!Array.isArray(tables)) {
         throw new Error('Invalid response from server');
@@ -221,7 +222,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       if (processedTables.length === 0 && finalCombinations.length === 0) {
         // Provide more specific error messaging
         const allTables = await tableApi.getByRestaurantId(restaurantId);
-        if (requestId !== availabilityRequestIdRef.current) return; // stale response
+        if (requestId !== availabilityRequestIdRef.current) return false; // stale response
         if (allTables.length === 0) {
           toast.error('This restaurant hasn\'t configured tables for online booking. Please contact them directly.');
         } else {
@@ -229,6 +230,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         }
         setSelectedTable(null);
         setSelectedCombinationId(null);
+        return true;
       } else {
         // Prefer combinations for larger parties if available
         if (finalCombinations.length > 0) {
@@ -241,11 +243,12 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         
         const totalAvailable = processedTables.length + finalCombinations.length;
         toast.success(`${totalAvailable} ${totalAvailable === 1 ? 'option' : 'options'} available!`);
+        return true;
       }
     } catch (error) {
       // A stale failure (a newer request already started) must not clobber
       // the newer request's results or surface a misleading error card.
-      if (requestId !== availabilityRequestIdRef.current) return;
+      if (requestId !== availabilityRequestIdRef.current) return false;
       console.error('Error checking availability:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to check table availability';
       const message = `${errorMessage}. Please try again.`;
@@ -254,12 +257,31 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       setAvailableCombinations([]);
       setSelectedTable(null);
       setAvailabilityError(message);
+      return false;
     } finally {
       if (requestId === availabilityRequestIdRef.current) {
         setIsSubmitting(false);
       }
     }
   }, [date, locationId, restaurant, restaurantId, time, guests]);
+
+  // C1(b): true when a succeeded payment already exists for this reservation —
+  // the deposit was collected, so payment must be skipped on any resubmit.
+  const hasSucceededPayment = async (subjectId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id')
+        .eq('reservation_id', subjectId)
+        .eq('status', 'succeeded')
+        .limit(1);
+      if (error) throw error;
+      return (data?.length ?? 0) > 0;
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+      return false;
+    }
+  };
 
   // Restore state from sessionStorage if it exists
   useEffect(() => {
@@ -308,7 +330,31 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
 
     try {
       setIsSubmitting(true);
-      
+
+      const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
+
+      // H2: the reservation was already created (e.g., the user navigated back
+      // from the payment step and resubmitted) — skip creation entirely and jump
+      // straight to the payment step. Never create a second reservation.
+      if (reservationId) {
+        // C1(b): if a succeeded payment already exists for this reservation,
+        // skip payment and go straight to confirmation.
+        const alreadyPaid = await hasSucceededPayment(reservationId);
+        if (alreadyPaid) {
+          setStep(6);
+          toast.success('Your reservation is already confirmed.');
+          return;
+        }
+        if (depositAmount > 0) {
+          setStep(5); // Move to payment step
+          toast.info('Reservation created. Please complete the deposit payment.');
+        } else {
+          setStep(6); // Move to final confirmation step
+          toast.success('Reservation created successfully!');
+        }
+        return;
+      }
+
       // 1. Re-verify availability one last time before creating reservation
       const formattedDate = format(date, 'yyyy-MM-dd');
       const guestCount = parseInt(guests);
@@ -337,8 +383,6 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         setStep(3);
         return;
       }
-
-      const depositAmount = restaurant?.settings?.deposit_amount || (restaurant?.settings?.require_deposit ? 25 : 0);
 
       const reservationData = {
         user_id: user.id,
@@ -440,8 +484,12 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
       
       try {
         setIsSubmitting(true);
-        await checkAvailability();
-        setStep(3);
+        const ok = await checkAvailability();
+        // L3: only advance to the table step when the availability check
+        // succeeded — on failure stay on the current step (error toast shown).
+        if (ok) {
+          setStep(3);
+        }
       } catch (error) {
         // Error toast is already shown in checkAvailability
       } finally {
@@ -589,6 +637,17 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
               }}
               onPaymentError={() => {
                 toast.error('Payment failed. Please try again or contact support.');
+              }}
+              onRequiresNoPayment={() => {
+                // Contract #2: $0 deposit — confirm directly, no payment attempted.
+                setStep(6);
+                toast.success('Your reservation is confirmed.');
+              }}
+              onPaymentConfirmationError={() => {
+                // C1(a): the charge succeeded but confirmation failed. Stay on
+                // this step so the user can retry confirmation — retrying the
+                // same intent does NOT create a new charge.
+                toast.error('Your payment was successful, but we couldn\'t update your booking. Please try again — you will not be charged again.');
               }}
             />
           </div>

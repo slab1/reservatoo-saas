@@ -9,7 +9,6 @@ import { menuItemApi } from './menuItem';
 import { reservationApi } from './reservation';
 import { userRoleApi } from './userRole';
 import { roleApi } from './role';
-import { paymentApi } from './payment';
 import { loyaltyApi } from './loyalty';
 import { reviewsApi } from './reviews';
 import { waitlistApi } from './waitlist';
@@ -35,7 +34,6 @@ export default {
   reservation: reservationApi,
   userRole: userRoleApi,
   role: roleApi,
-  payment: paymentApi,
   loyalty: loyaltyApi,
   reviews: reviewsApi,
   waitlist: waitlistApi,
