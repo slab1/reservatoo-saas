@@ -38,7 +38,23 @@ const MarketingHub = lazy(() => import('@/pages/MarketingHub'));
 
 export default function Admin() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+
+  // Remember the admin's last section across refresh / return visits.
+  const ADMIN_TABS = [
+    'overview', 'health', 'analytics', 'business-intelligence', 'users', 'restaurants',
+    'locations', 'reservations', 'reviews', 'marketing', 'loyalty', 'subscriptions',
+    'payments', 'demo-payments', 'staff', 'database', 'developer', 'db-ops', 'audit-logs',
+    'system-config', 'testing-panel', 'contact-messages', 'restaurant-owner',
+  ];
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === "undefined") return 'overview';
+    const saved = window.localStorage.getItem('reservatoo:admin:tab');
+    return saved && ADMIN_TABS.includes(saved) ? saved : 'overview';
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem('reservatoo:admin:tab', activeTab);
+  }, [activeTab]);
   const [loading, setLoading] = useState(false);
 
   // Permission checks

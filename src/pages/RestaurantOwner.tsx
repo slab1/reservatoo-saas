@@ -50,17 +50,42 @@ export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+
+  // Remember where the owner left off: the active tab and the selected
+  // restaurant survive refresh / return visits (localStorage).
+  const OWNER_TABS = [
+    "overview", "reservations", "waitlist", "menu", "staff", "inventory",
+    "payments", "events", "reviews", "inbox", "analytics", "settings",
+  ];
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === "undefined") return "overview";
+    const saved = window.localStorage.getItem("reservatoo:owner:tab");
+    return saved && OWNER_TABS.includes(saved) ? saved : "overview";
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem("reservatoo:owner:tab", activeTab);
+  }, [activeTab]);
 
   const { subscription: partnerSubscription, loading: subscriptionLoading } = usePartnerSubscription();
   const { data: restaurants = [], isLoading: loadingRestaurants } = useOwnerRestaurants(user?.id);
   const { data: overviewData, isLoading: loadingOverview } = useRestaurantOverview(selectedRestaurant);
 
+  // Restore the previously selected restaurant once the list loads; fall back
+  // to the first restaurant. Never overwrite an in-session user pick.
   useEffect(() => {
-    if (restaurants.length > 0 && !selectedRestaurant) {
-      setSelectedRestaurant(restaurants[0]);
-    }
+    if (!restaurants.length) return;
+    if (selectedRestaurant && restaurants.some((r) => r.id === selectedRestaurant.id)) return;
+    const savedId = window.localStorage.getItem("reservatoo:owner:restaurantId");
+    const saved = restaurants.find((r) => r.id === savedId);
+    setSelectedRestaurant(saved ?? restaurants[0]);
   }, [restaurants, selectedRestaurant]);
+
+  useEffect(() => {
+    if (selectedRestaurant) {
+      window.localStorage.setItem("reservatoo:owner:restaurantId", selectedRestaurant.id);
+    }
+  }, [selectedRestaurant]);
 
   const handleAddMenuItems = () => setActiveTab("menu");
   const handleSetAvailability = () => setActiveTab("reservations");
