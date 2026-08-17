@@ -6,19 +6,45 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// KNOWN PRODUCT DECISION: no email provider is wired yet. This stub only logs.
-// Do not treat the log as a real send - the function still returns success after
-// the DB work so the caller's flow completes. Logging is gated behind EMAIL_DEBUG
-// so production runs stay quiet.
+// Email provider: Resend (https://resend.com) — free tier 3,000 emails/mo,
+// 100/day, one verified domain — wired through their REST API (no SDK).
+// Supabase-endorsed pattern: https://supabase.com/docs/guides/functions/examples/send-emails
+// Requires edge function secrets: RESEND_API_KEY (+ optional RESEND_FROM).
+// If RESEND_API_KEY is absent the function degrades to the old debug-only
+// stub so the caller's flow still completes (see KNOWN PRODUCT DECISION below).
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+const RESEND_FROM = Deno.env.get("RESEND_FROM") ?? "Reservatoo <noreply@resend.dev>";
+const EMAIL_ENABLED = !!RESEND_API_KEY && RESEND_API_KEY.length > 0;
+
 const EMAIL_DEBUG = Deno.env.get("EMAIL_DEBUG") === "true" || Deno.env.get("EMAIL_DEBUG") === "1";
 
 const sendEmail = async (to: string, subject: string, htmlContent: string) => {
-  if (EMAIL_DEBUG) {
-    console.warn(`[send-reservation-email] email not configured (stub) - would send to: ${to}`);
-    console.log(`SUBJECT: ${subject}`);
-    console.log(`CONTENT: ${htmlContent}`);
+  if (!EMAIL_ENABLED) {
+    if (EMAIL_DEBUG) {
+      console.warn(`[send-reservation-email] RESEND_API_KEY not set (stub) - would send to: ${to}`);
+      console.log(`SUBJECT: ${subject}`);
+      console.log(`CONTENT: ${htmlContent}`);
+    }
+    return { success: true, emailed: false };
   }
-  return { success: true };
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+    },
+    body: JSON.stringify({
+      from: RESEND_FROM,
+      to,
+      subject,
+      html: htmlContent,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`Resend ${res.status}: ${JSON.stringify(data).slice(0, 500)}`);
+  }
+  return { success: true, emailed: true };
 };
 
 // restaurant_locations.address is JSONB: either a plain string or an object
@@ -280,7 +306,7 @@ serve(async (req) => {
     }
     
     return new Response(
-      JSON.stringify({ success: true, emailNotConfigured: true }),
+      JSON.stringify({ success: true, emailNotConfigured: !EMAIL_ENABLED }),
       { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 200 }
     );
   } catch (error) {
