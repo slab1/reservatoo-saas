@@ -16,7 +16,7 @@ import { WaitlistManagement } from "@/components/restaurant-owner/WaitlistManage
 import { EnhancedAnalytics } from "@/components/restaurant-owner/EnhancedAnalytics";
 import { SubscriptionStatusCard } from "@/components/partnership/SubscriptionStatusCard";
 import { RestaurantRegistrationPrompt } from "@/components/restaurant-owner/RestaurantRegistrationPrompt";
-import { 
+import {
   CalendarDays, 
   Utensils, 
   Settings, 
@@ -28,7 +28,8 @@ import {
   Package,
   CreditCard,
   BarChart3,
-  Mail
+  Mail,
+  type LucideIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +37,7 @@ import { usePartnerSubscription } from '@/hooks/use-partner-subscription';
 import { useNavigate } from 'react-router-dom';
 import { useOwnerRestaurants } from "@/hooks/use-owner-restaurants";
 import { useRestaurantOverview } from "@/hooks/use-restaurant-overview";
+import { useFeatureGate } from "@/hooks/use-feature-gate";
 
 // Import the new smaller components
 import { OverviewCards } from "@/components/restaurant-owner/OverviewCards";
@@ -46,6 +48,30 @@ import { NoSubscriptionState } from "@/components/restaurant-owner/NoSubscriptio
 import { InventoryDashboard } from "@/components/inventory/InventoryDashboard";
 import StaffManagement from "@/components/staff/StaffManagement";
 
+// Tab definitions. Tabs with a `feature` key are gated by the restaurant's
+// plan / override (see get_restaurant_features). Gated tabs render only when
+// the feature is enabled; an active gated tab that becomes disabled redirects
+// to overview.
+const TAB_DEFS: Array<{
+  value: string;
+  label: string;
+  icon: LucideIcon;
+  feature?: string;
+}> = [
+  { value: "overview", label: "Overview", icon: CalendarDays },
+  { value: "reservations", label: "Reservations", icon: Clock },
+  { value: "waitlist", label: "Waitlist", icon: Users, feature: "waitlist" },
+  { value: "menu", label: "Menu", icon: Utensils },
+  { value: "staff", label: "Staff", icon: Users, feature: "staff_management" },
+  { value: "inventory", label: "Inventory", icon: Package, feature: "inventory" },
+  { value: "payments", label: "Payments", icon: CreditCard, feature: "payments" },
+  { value: "events", label: "Special Events", icon: Star, feature: "special_events" },
+  { value: "inbox", label: "Inbox", icon: Mail, feature: "contact_inbox" },
+  { value: "reviews", label: "Reviews", icon: Star, feature: "review_replies" },
+  { value: "analytics", label: "Analytics", icon: BarChart3, feature: "advanced_analytics" },
+  { value: "settings", label: "Settings", icon: Settings },
+];
+
 export default function RestaurantOwnerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -53,10 +79,7 @@ export default function RestaurantOwnerDashboard() {
 
   // Remember where the owner left off: the active tab and the selected
   // restaurant survive refresh / return visits (localStorage).
-  const OWNER_TABS = [
-    "overview", "reservations", "waitlist", "menu", "staff", "inventory",
-    "payments", "events", "reviews", "inbox", "analytics", "settings",
-  ];
+  const OWNER_TABS = TAB_DEFS.map((t) => t.value);
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window === "undefined") return "overview";
     const saved = window.localStorage.getItem("reservatoo:owner:tab");
@@ -70,6 +93,27 @@ export default function RestaurantOwnerDashboard() {
   const { subscription: partnerSubscription, loading: subscriptionLoading } = usePartnerSubscription();
   const { data: restaurants = [], isLoading: loadingRestaurants } = useOwnerRestaurants(user?.id);
   const { data: overviewData, isLoading: loadingOverview } = useRestaurantOverview(selectedRestaurant);
+
+  // Feature gating: plan + superadmin overrides decide which tabs exist.
+  const { isEnabled, loading: featuresLoading } = useFeatureGate(selectedRestaurant?.id);
+
+  // A gated tab shows when: no restaurant selected yet (nothing to gate), or
+  // features have finished loading and the feature is enabled. While loading
+  // we hide gated tabs rather than flash them on/off.
+  const canShowTab = (def: (typeof TAB_DEFS)[number]) =>
+    !def.feature || !selectedRestaurant?.id || (!featuresLoading && isEnabled(def.feature));
+
+  const activeTabDef = TAB_DEFS.find((t) => t.value === activeTab);
+  const activeTabGatedOff =
+    Boolean(activeTabDef?.feature) &&
+    Boolean(selectedRestaurant?.id) &&
+    !featuresLoading &&
+    !isEnabled(activeTabDef.feature as string);
+
+  // Redirect away from a tab the plan/override has just disabled.
+  useEffect(() => {
+    if (activeTabGatedOff) setActiveTab("overview");
+  }, [activeTabGatedOff, activeTab]);
 
   // Restore the previously selected restaurant once the list loads; fall back
   // to the first restaurant. Never overwrite an in-session user pick.
@@ -176,54 +220,15 @@ export default function RestaurantOwnerDashboard() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12 h-auto">
-            <TabsTrigger value="overview" className="flex items-center gap-2 py-2">
-              <CalendarDays className="h-4 w-4" />
-              <span className="hidden sm:inline">Overview</span>
-            </TabsTrigger>
-            <TabsTrigger value="reservations" className="flex items-center gap-2 py-2">
-              <Clock className="h-4 w-4" />
-              <span className="hidden sm:inline">Reservations</span>
-            </TabsTrigger>
-            <TabsTrigger value="waitlist" className="flex items-center gap-2 py-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Waitlist</span>
-            </TabsTrigger>
-            <TabsTrigger value="menu" className="flex items-center gap-2 py-2">
-              <Utensils className="h-4 w-4" />
-              <span className="hidden sm:inline">Menu</span>
-            </TabsTrigger>
-            <TabsTrigger value="staff" className="flex items-center gap-2 py-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Staff</span>
-            </TabsTrigger>
-            <TabsTrigger value="inventory" className="flex items-center gap-2 py-2">
-              <Package className="h-4 w-4" />
-              <span className="hidden sm:inline">Inventory</span>
-            </TabsTrigger>
-            <TabsTrigger value="payments" className="flex items-center gap-2 py-2">
-              <CreditCard className="h-4 w-4" />
-              <span className="hidden sm:inline">Payments</span>
-            </TabsTrigger>
-            <TabsTrigger value="events" className="flex items-center gap-2 py-2">
-              <Star className="h-4 w-4" />
-              <span className="hidden sm:inline">Special Events</span>
-            </TabsTrigger>
-            <TabsTrigger value="inbox" className="flex items-center gap-2 py-2">
-              <Mail className="h-4 w-4" />
-              <span className="hidden sm:inline">Inbox</span>
-            </TabsTrigger>
-            <TabsTrigger value="reviews" className="flex items-center gap-2 py-2">
-              <Star className="h-4 w-4" />
-              <span className="hidden sm:inline">Reviews</span>
-            </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center gap-2 py-2">
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Analytics</span>
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2 py-2">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Settings</span>
-            </TabsTrigger>
+            {TAB_DEFS.filter(canShowTab).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <TabsTrigger key={tab.value} value={tab.value} className="flex items-center gap-2 py-2">
+                  <Icon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           <div className="mt-8">

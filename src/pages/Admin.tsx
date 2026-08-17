@@ -25,6 +25,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SystemConfig } from '@/components/admin/SystemConfig';
 import { TestingPanel } from '@/components/admin/TestingPanel';
 import { SubscriptionPlansTable } from '@/components/admin/SubscriptionPlansTable';
+import { FeatureManager } from '@/components/admin/FeatureManager';
 import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
 import { DatabaseOpsRunbook } from '@/components/admin/database/DatabaseOpsRunbook';
 import { DeveloperSettings } from '@/components/admin/DeveloperSettings';
@@ -252,7 +253,10 @@ export default function Admin() {
 
       case 'subscriptions':
         return (user?.role === 'superadmin' || user?.role === 'system_admin') ? (
-          <SubscriptionPlansTable />
+          <>
+            <SubscriptionPlansTable />
+            <FeatureManager />
+          </>
         ) : (
           <Card>
             <CardHeader>
