@@ -43,8 +43,7 @@ export default function Contact() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (!cancelled && !error && data?.name) setRestaurantName(data.name);
-      })
-      .catch(() => {
+      }, () => {
         /* name stays at the fallback; the message still reaches the owner */
       });
     return () => {

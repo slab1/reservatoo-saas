@@ -3344,6 +3344,51 @@ contact_messages: {
         }
         Relationships: []
       }
+      restaurant_feature_overrides: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          enabled_by: string | null
+          feature_key: string
+          id: string
+          restaurant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by?: string | null
+          feature_key: string
+          id?: string
+          restaurant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by?: string | null
+          feature_key?: string
+          id?: string
+          restaurant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_feature_overrides_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feature_overrides_enabled_by_fkey"
+            columns: ["enabled_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_gallery: {
         Row: {
           caption: string | null
@@ -6864,6 +6909,14 @@ contact_messages: {
         Args: { restaurant_id: string }
         Returns: Json
       }
+      get_restaurant_features: {
+        Args: { p_restaurant_id: string }
+        Returns: {
+          feature_key: string
+          enabled: boolean
+          source: string
+        }[]
+      }
       get_restaurant_location_details: {
         Args: { location_id: string }
         Returns: {
@@ -6911,6 +6964,10 @@ contact_messages: {
         Args: { p_booking_id: string }
         Returns: undefined
       }
+      has_feature: {
+        Args: { p_feature_key: string; p_restaurant_id: string }
+        Returns: boolean
+      }
       has_menu_category_permission: { Args: never; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       has_role_group: {
@@ -6941,6 +6998,7 @@ contact_messages: {
       is_admin_user:
         | { Args: never; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      is_platform_admin: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       is_owner_user:
         | { Args: never; Returns: boolean }
