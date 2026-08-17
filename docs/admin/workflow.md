@@ -38,6 +38,28 @@ The Admin Interface allows you to manage core platform data through structured f
 3. Use the **Role Selector** to change a user's permissions.
 4. Changes are applied immediately after confirmation.
 
+### Managing Subscriptions & Feature Overrides (superadmin / system_admin only)
+The **Subscriptions** tab controls plan availability and per-restaurant feature
+overrides. It is only visible to `superadmin` and `system_admin`.
+
+1. Go to the **Subscriptions** tab in the sidebar.
+2. The **Subscription Plans** table lists the active plans (Free / Basic /
+   Starter / Professional / Enterprise) with their seeded feature sets
+   (Free 5 → Enterprise 25).
+3. Below it, **Feature Overrides** lets you force any of the 25 catalog
+   features **on or off for a single restaurant, regardless of its plan**:
+   - Pick a restaurant from the dropdown (defaults to the first).
+   - Each feature row shows its **effective** state — `On` / `Off`, plus a
+     `forced` badge when an override is active — and an override selector:
+     - **Plan default** — feature follows the restaurant's plan (clears any override).
+     - **Force on** / **Force off** — override the plan for this restaurant.
+4. Overrides apply immediately. Writes are restricted by RLS to platform
+   admins, so restaurant owners cannot self-gate.
+5. Effect on the owner dashboard: gated tabs (Waitlist, Staff, Inventory,
+   Payments, Special Events, Inbox, Reviews, Analytics) are hidden when their
+   feature is disabled; an open gated tab redirects to Overview. No data is
+   deleted — the feature is simply hidden until re-enabled or upgraded.
+
 ## 3. Security and Auditing
 
 ### Row Level Security (RLS)
@@ -55,7 +77,7 @@ All administrative actions (Insert, Update, Delete) are automatically logged in 
 
 ### Access Denied
 - **Issue**: You see an "Access Denied" message on a tab.
-- **Solution**: Check your role in the `user_roles` table. Only `superadmin` and `system_admin` can access certain sensitive tabs like Audit Logs or System Config.
+- **Solution**: Check your role in the `user_roles` table. Only `superadmin` and `system_admin` can access certain sensitive tabs like Audit Logs, System Config, and Subscriptions (incl. Feature Overrides).
 
 ### Failed to Save Data
 - **Issue**: Error toast appears when saving a form.

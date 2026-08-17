@@ -199,12 +199,21 @@ Tables with such policies: `roles`, `regional_plan_features`, `regional_plan_pri
 (not `restaurant_appearance_settings`). Fix: add `SECURITY DEFINER` to the function.
 
 ### 4.4 Dump live function definitions (before fixing)
+
 ```sql
 SELECT p.proname, pg_get_functiondef(p.oid) AS def
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.proname IN ('fn_a', 'fn_b')
 ORDER BY p.proname;
 ```
+
+### 4.5 Feature-flag layer (migration 20260817000014)
+
+- **Tables**: `subscription_plans` (active plans keyed by `plan_key`: free/basic/starter/professional/enterprise), `subscription_features` (25-feature catalog, `UNIQUE(name)`), `plan_features` (`UNIQUE(plan_id, feature_key)`; **no** FK feature_id → catalog — loose by design), `restaurant_partners` (user → plan link), `restaurant_feature_overrides` (`UNIQUE(restaurant_id, feature_key)`, RLS: platform-admin write / owner read).
+- **Plan normalization**: legacy duplicates (Basic `c4f8384e`, Premium `df25cd0e`, Enterprise `397929bf`) are **deactivated** (`is_active=false`), not dropped — `plan_key` unique collision with the canonical set. Free = `a25d3dd7` (`plan_key 'free'`). Seeded feature counts: Free 5 / Basic 11 / Starter 16 / Professional 20 / Enterprise 25.
+- **RPCs** (SECURITY DEFINER, caller-gated → `not authorized` otherwise): `get_restaurant_features(uuid)` returns `(feature_key, enabled, source plan|override)`; `has_feature(uuid, text)` returns boolean. Override always wins over plan. Plan resolution order: partner.subscription_plan_id (owner OR admin) → restaurants.plan_id → Free.
+- **Overrides apply instantly** in the DB; the frontend caches feature sets for 60 s (`src/services/feature-flags.ts`) and busts the cache on write.
+- **Gotchas**: seeding `plan_features` requires the `UNIQUE(plan_id, feature_key)` constraint (added in the migration); feature keys must match `subscription_features.name` for correct `source` semantics; `GRANT EXECUTE` on the RPCs for `authenticated` if re-created (postgres role has it by default).
 
 ---
 
@@ -218,6 +227,7 @@ ORDER BY p.proname;
 | `supabase/fix_broken_rpc_functions_dashboard.sql` | 6 RPC fixes (paste-ready) |
 | `supabase/fix_get_restaurant_settings_grant_dashboard.sql` | settings grant (paste-ready) |
 | `supabase/migrations/20260816000000`–`0004` | Same fixes as commented migrations |
+| `supabase/migrations/20260817000014_feature_flags.sql` | Feature-flag layer (catalog, plan_features seeds, overrides, RPCs) |
 | `/tmp/opencode/live-spec.json` / `live-schema.json` | Live schema artifacts |
 | `/tmp/opencode/audit-schema-refs.py` | Migration-vs-live audit script |
 
@@ -229,3 +239,4 @@ ORDER BY p.proname;
 4. **anon SELECT on `profiles`** fails with "permission denied for function is_admin" — use service role for diagnostics.
 5. **Build regenerates** `supabase/functions/mcp/index.ts` (gitignored) — never commit it.
 6. **`npm run build`** may mutate `package.json`/`bun.lock` via the browserslist hook — revert both if changed.
+7. **CI Type Check = `npx tsc -b --noEmit`**, NOT plain `tsc --noEmit` (root tsconfig.json is a solution file → plain check is a silent no-op). New tables/RPCs must be added to `src/integrations/supabase/types.ts` before typed `supabase.from(...)` / `.rpc(...)` calls compile (feature-flag layer hit this in CI).

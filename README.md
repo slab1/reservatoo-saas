@@ -14,6 +14,7 @@ Final-year project. A production-grade restaurant reservation SaaS with multi-ro
 - **Multi-tenant isolation** for restaurant owners and staff; PII excluded from Realtime channels.
 - **Stripe integration** via edge functions (`create-payment-intent`, `stripe-webhook`, `verify-payment`, `complete-payment`).
 - **Loyalty system** with server-authoritative point accrual via `award_loyalty_points` RPC.
+- **Plan-driven feature gating**: 25-feature catalog mapped to plan tiers (Free → Enterprise), per-restaurant superadmin overrides, and RLS-backed tab visibility on the owner dashboard (`get_restaurant_features()` / `has_feature()`).
 - **PWA**: installable, offline fallback page, service worker.
 - **SEO**: per-route `<title>`/OG tags via `react-helmet-async`, sitemap.xml, robots.txt, JSON-LD Organization schema.
 
@@ -129,6 +130,15 @@ See `docs/security.md` for the threat model and RLS matrix.
 ## Database
 
 Core tables: `profiles`, `user_roles`, `restaurants`, `restaurant_locations`, `tables`, `reservations`, `chefs`, `chef_bookings`, `menu_items`, `menu_categories`, `reviews`, `loyalty_points`, `loyalty_programs`, `special_events`, `waitlist`, `audit_logs`, `api_keys`, `api_usage_logs`, `floor_plans`, `capacity_monitoring`, `orders`.
+
+**Monetization / feature-flag layer** (migration `20260817000014_feature_flags.sql`):
+
+- `subscription_plans` — 5 active plans, keyed by `plan_key` (`free` / `basic` / `starter` / `professional` / `enterprise`); legacy duplicate plan rows are deactivated, not dropped.
+- `subscription_features` — the 25-feature catalog (`UNIQUE(name)`), each feature backed by an existing table family (waitlist, floor_plans, orders, loyalty_*, capacity_*, tenant_*, compliance_documents, security_events, api_keys, …).
+- `plan_features` — plan → feature availability (`UNIQUE(plan_id, feature_key)`); seeded per tier: Free 5 / Basic 11 / Starter 16 / Professional 20 / Enterprise 25.
+- `restaurant_partners` — user → plan link (a restaurant inherits its owner's plan).
+- `restaurant_feature_overrides` — superadmin/system_admin force on/off per restaurant; **override wins over the plan**.
+- Gatekeeper RPCs (SECURITY DEFINER, caller-gated): `get_restaurant_features(restaurant_id)` and `has_feature(restaurant_id, feature_key)`. Owner-dashboard tabs render only when their feature is enabled.
 
 All schema changes live in `supabase/migrations/` and are applied via the Supabase CLI or automated migration runners (`supabase/migrations/20260101000000_initial_schema.sql` serving as the robust squashed baseline).
 
