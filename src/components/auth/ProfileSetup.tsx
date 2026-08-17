@@ -99,22 +99,6 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
             
             <div className="grid gap-2">
               <Button 
-                onClick={() => updateUserRole('system_admin')}
-                disabled={isUpdatingRole}
-                variant="outline"
-                className="justify-start"
-              >
-                {isUpdatingRole ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  'Upgrade to System Admin'
-                )}
-              </Button>
-              
-              <Button 
                 onClick={() => updateUserRole('restaurant_manager')}
                 disabled={isUpdatingRole}
                 variant="outline"
@@ -132,7 +116,8 @@ export function ProfileSetup({ onComplete }: ProfileSetupProps) {
             </div>
             
             <p className="text-xs text-muted-foreground">
-              System Admin: Full system access including user management<br/>
+              System Admin access is provisioned by an administrator (self-service
+              upgrade is blocked by security policy).<br/>
               Restaurant Manager: Restaurant management and staff oversight
             </p>
           </div>
