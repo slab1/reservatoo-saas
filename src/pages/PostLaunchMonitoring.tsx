@@ -99,13 +99,6 @@ export default function PostLaunchMonitoring() {
         .order('processed_at', { ascending: false })
         .limit(20);
 
-      // Fetch database performance metrics (optional table)
-      const { data: dbData } = await db
-        .from('performance_metrics')
-        .select('*')
-        .order('timestamp', { ascending: false })
-        .limit(10);
-
       const uptimeMinutes = Math.round(systemMetrics.uptime / 60000);
       const errorRate = Number((systemMetrics.errors.rate * 100).toFixed(2));
       const avgLoadTime = Number(systemMetrics.performance?.avgLoadTime ?? 0);
