@@ -422,6 +422,27 @@ export default function RestaurantDetails() {
             </CardContent>
           </Card>
           
+          <Card className="border-none shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-primary" />
+                    Questions for {name}?
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Send a message directly to the restaurant.
+                  </p>
+                </div>
+                <Link to={`/contact?restaurant=${restaurant.id}`}>
+                  <Button variant="outline" size="sm">
+                    Contact
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card className="border-none shadow-sm bg-muted/30">
             <CardHeader>
               <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Quick Info</CardTitle>

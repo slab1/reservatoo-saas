@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,13 +8,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MapPin, Phone, Mail, Clock, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { SEO } from "@/components/seo/SEO";
 import { contactApi } from "@/api/contact";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Contact() {
+  const [searchParams] = useSearchParams();
+  const restaurantId = searchParams.get("restaurant");
+  const [restaurantName, setRestaurantName] = useState<string | null>(
+    restaurantId ? "this restaurant" : null
+  );
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -23,6 +31,26 @@ export default function Contact() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
+
+  // Resolve the restaurant name for context when arriving via ?restaurant=<id>.
+  useEffect(() => {
+    if (!restaurantId) return;
+    let cancelled = false;
+    supabase
+      .from("restaurants")
+      .select("name")
+      .eq("id", restaurantId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error && data?.name) setRestaurantName(data.name);
+      })
+      .catch(() => {
+        /* name stays at the fallback; the message still reaches the owner */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurantId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,14 +68,19 @@ export default function Contact() {
         email: formData.email,
         subject: formData.subject,
         message: formData.message,
-        type: formData.type || 'general',
+        type: restaurantId ? 'restaurant' : (formData.type || 'general'),
+        restaurant_id: restaurantId || null,
         user_id: user?.id
       };
       
       const result = await contactApi.submit(messageData);
       
       if (result) {
-        toast.success("Message sent successfully! We'll get back to you soon.");
+        toast.success(
+          restaurantId && restaurantName
+            ? `Message sent to ${restaurantName}! The restaurant will get back to you soon.`
+            : "Message sent successfully! We'll get back to you soon."
+        );
         setFormData({ name: "", email: "", subject: "", message: "", type: "" });
       } else {
         toast.error("Failed to send message. Please try again.");
@@ -118,6 +151,13 @@ export default function Contact() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {restaurantId && restaurantName && (
+                  <Alert className="mb-6">
+                    <AlertDescription>
+                      Your message will be sent directly to <strong>{restaurantName}</strong>.
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -143,21 +183,23 @@ export default function Contact() {
                     </div>
                   </div>
                   
-                  <div>
-                    <Label htmlFor="type">Inquiry Type</Label>
-                    <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select inquiry type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="general">General Question</SelectItem>
-                        <SelectItem value="support">Technical Support</SelectItem>
-                        <SelectItem value="partnership">Restaurant Partnership</SelectItem>
-                        <SelectItem value="feedback">Feedback</SelectItem>
-                        <SelectItem value="press">Press Inquiry</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {!restaurantId && (
+                    <div>
+                      <Label htmlFor="type">Inquiry Type</Label>
+                      <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select inquiry type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="general">General Question</SelectItem>
+                          <SelectItem value="support">Technical Support</SelectItem>
+                          <SelectItem value="partnership">Restaurant Partnership</SelectItem>
+                          <SelectItem value="feedback">Feedback</SelectItem>
+                          <SelectItem value="press">Press Inquiry</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div>
                     <Label htmlFor="subject">Subject</Label>

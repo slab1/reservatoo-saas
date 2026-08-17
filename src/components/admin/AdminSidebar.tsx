@@ -36,7 +36,8 @@ import {
   Megaphone,
   History,
   ShieldCheck,
-  Terminal
+  Terminal,
+  Mail
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -168,6 +169,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           label: 'Restaurant Owner',
           icon: Utensils,
           show: user.role === 'restaurant_owner' || user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin'
+        },
+        {
+          id: 'contact-messages',
+          label: 'Contact Messages',
+          icon: Mail,
+          show: user.role === 'system_admin' || user.role === 'superadmin'
         },
 
       ]

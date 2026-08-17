@@ -127,6 +127,7 @@ function AppContent() {
             <Route path="/index" element={<Index />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/support" element={<Contact />} />
             <Route path="/loyalty" element={<Loyalty />} />
             <Route path="/profile/loyalty" element={<Loyalty />} />
             <Route path="/profile" element={<Profile />} />

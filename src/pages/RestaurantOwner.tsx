@@ -9,6 +9,7 @@ import { ReservationsTab } from "@/components/restaurant-owner/ReservationsTab";
 import { MenuTab } from "@/components/restaurant-owner/MenuTab";
 import { PaymentsTab } from "@/components/restaurant-owner/PaymentsTab";
 import { SpecialEventsTab } from "@/components/restaurant-owner/SpecialEventsTab";
+import { InboxTab } from "@/components/restaurant-owner/InboxTab";
 import { OverviewTab } from "@/components/restaurant-owner/OverviewTab";
 import { WaitlistManagement } from "@/components/restaurant-owner/WaitlistManagement";
 import { EnhancedAnalytics } from "@/components/restaurant-owner/EnhancedAnalytics";
@@ -25,7 +26,8 @@ import {
   Palette,
   Package,
   CreditCard,
-  BarChart3
+  BarChart3,
+  Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -147,7 +149,7 @@ export default function RestaurantOwnerDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 lg:grid-cols-10 h-auto">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 lg:grid-cols-11 h-auto">
             <TabsTrigger value="overview" className="flex items-center gap-2 py-2">
               <CalendarDays className="h-4 w-4" />
               <span className="hidden sm:inline">Overview</span>
@@ -179,6 +181,10 @@ export default function RestaurantOwnerDashboard() {
             <TabsTrigger value="events" className="flex items-center gap-2 py-2">
               <Star className="h-4 w-4" />
               <span className="hidden sm:inline">Special Events</span>
+            </TabsTrigger>
+            <TabsTrigger value="inbox" className="flex items-center gap-2 py-2">
+              <Mail className="h-4 w-4" />
+              <span className="hidden sm:inline">Inbox</span>
             </TabsTrigger>
             <TabsTrigger value="analytics" className="flex items-center gap-2 py-2">
               <BarChart3 className="h-4 w-4" />
@@ -236,6 +242,10 @@ export default function RestaurantOwnerDashboard() {
 
             <TabsContent value="events">
               <SpecialEventsTab restaurantId={selectedRestaurant?.id} />
+            </TabsContent>
+
+            <TabsContent value="inbox">
+              <InboxTab restaurantId={selectedRestaurant?.id} />
             </TabsContent>
 
             <TabsContent value="analytics">

@@ -29,6 +29,7 @@ import { DatabaseManager } from '@/components/admin/database/DatabaseManager';
 import { DatabaseOpsRunbook } from '@/components/admin/database/DatabaseOpsRunbook';
 import { DeveloperSettings } from '@/components/admin/DeveloperSettings';
 import { LoyaltyManagement } from '@/components/admin/LoyaltyManagement';
+import { ContactInbox } from '@/components/admin/ContactInbox';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -153,6 +154,9 @@ export default function Admin() {
 
       case 'loyalty':
         return <LoyaltyManagement />;
+
+      case 'contact-messages':
+        return <ContactInbox />;
 
       case 'locations':
         return <LocationsTable />;
