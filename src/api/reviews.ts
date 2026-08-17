@@ -24,6 +24,20 @@ export interface ReviewWithUser extends Review {
   user_has_liked?: boolean;
 }
 
+export interface ReviewReply {
+  id: string;
+  review_id: string;
+  restaurant_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  restaurant?: {
+    name: string;
+    avatar_url?: string | null;
+  } | null;
+}
+
 export const reviewsApi = {
   getByRestaurantId: async (restaurantId: string): Promise<ReviewWithUser[]> => {
     try {
@@ -189,6 +203,64 @@ export const reviewsApi = {
       const { error } = await supabase
         .from("review_reports")
         .insert(report);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  // --- review replies (restaurant owner responses) ---
+
+  getRepliesByRestaurantId: async (restaurantId: string): Promise<ReviewReply[]> => {
+    try {
+      const { data, error } = await supabase
+        .from("review_replies")
+        .select(`
+          *,
+          restaurant:restaurant_id (
+            name,
+            avatar_url
+          )
+        `)
+        .eq("restaurant_id", restaurantId)
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+      return (data || []) as unknown as ReviewReply[];
+    } catch (error) {
+      handleApiError(error);
+      return [];
+    }
+  },
+
+  createReply: async (input: {
+    review_id: string;
+    restaurant_id: string;
+    user_id: string;
+    body: string;
+  }): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("review_replies")
+        .insert(input);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      return false;
+    }
+  },
+
+  deleteReply: async (replyId: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("review_replies")
+        .delete()
+        .eq("id", replyId);
 
       if (error) throw error;
       return true;

@@ -1,10 +1,10 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Star, User, Flag } from "lucide-react";
+import { Star, User, Flag, Store } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewForm } from "./ReviewForm";
-import { reviewsApi, Review } from "@/api/reviews";
+import { reviewsApi, Review, ReviewReply } from "@/api/reviews";
 import { useAuth } from "@/hooks/use-auth";
 import { 
   Dialog, 
@@ -35,6 +35,23 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
   const [reportDescription, setReportDescription] = useState("");
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [repliesByReview, setRepliesByReview] = useState<Record<string, ReviewReply[]>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    reviewsApi.getRepliesByRestaurantId(restaurantId).then((replies) => {
+      if (cancelled) return;
+      const grouped: Record<string, ReviewReply[]> = {};
+      for (const reply of replies) {
+        if (!grouped[reply.review_id]) grouped[reply.review_id] = [];
+        grouped[reply.review_id].push(reply);
+      }
+      setRepliesByReview(grouped);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurantId]);
 
   const { 
     data: reviews, 
@@ -163,6 +180,25 @@ export function RestaurantReviews({ restaurantId }: RestaurantReviewsProps) {
               <div className="mt-3">
                 {review.content}
               </div>
+
+              {repliesByReview[review.id]?.length > 0 && (
+                <div className="mt-3 space-y-2 border-l-2 border-primary/20 pl-3">
+                  {repliesByReview[review.id].map((reply) => (
+                    <div key={reply.id} className="rounded-lg bg-primary/5 p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-semibold text-primary flex items-center gap-1">
+                          <Store className="h-3 w-3" />
+                          Response from {reply.restaurant?.name || "the restaurant"}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {format(new Date(reply.created_at), "MMM d, yyyy")}
+                        </div>
+                      </div>
+                      <div className="text-sm mt-1">{reply.body}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
               
               <div className="mt-3 flex justify-end">
                 <Button 

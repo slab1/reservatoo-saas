@@ -192,7 +192,9 @@ export class NotificationService {
   // Send admin notification for new booking
   static async notifyAdminsOfNewBooking(reservationData: Reservation, restaurantName: string) {
     try {
-      // Get all admin users from user_roles table joined with profiles
+      // Platform admins only — the DB trigger (trg_send_notifications_reservations)
+      // already notifies the booking restaurant's own team (staff + admin_id + owner_id),
+      // so notifying every restaurant_owner here would leak bookings across restaurants.
       const { data: adminRoles, error } = await supabase
         .from('user_roles')
         .select(`
@@ -205,7 +207,7 @@ export class NotificationService {
             email
           )
         `)
-        .in('role', ['system_admin', 'superadmin', 'restaurant_owner']);
+        .in('role', ['system_admin', 'superadmin']);
 
       if (error || !adminRoles?.length) {
         debugLog('No admin users found or error:', error);
