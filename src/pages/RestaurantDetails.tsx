@@ -261,7 +261,7 @@ export default function RestaurantDetails() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
+        <div className="lg:col-span-2 order-2 lg:order-1 space-y-8">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="w-full grid grid-cols-5 bg-muted/50 p-1 rounded-xl">
               <TabsTrigger value="overview" className="rounded-lg">Overview</TabsTrigger>
@@ -332,7 +332,7 @@ export default function RestaurantDetails() {
               )}
 
               {/* Testimonials */}
-              <div className="space-y-6">
+<div className="order-1 lg:order-2 space-y-6">
                 <h2 className="text-xl font-bold flex items-center gap-2">
                   <Star className="h-5 w-5 text-primary fill-primary" />
                   What Our Guests Say

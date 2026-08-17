@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,7 +39,7 @@ type SignUpValues = z.infer<typeof signUpSchema>;
 
 export default function SignUp() {
   const location = useLocation();
-  const { signup } = useAuth();
+  const { user, signup } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -77,6 +77,11 @@ export default function SignUp() {
       setIsLoading(false);
     }
   };
+
+  // Already signed in? Signup is pointless — send them home (mirrors Login.tsx).
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
 
   if (isSignUpComplete) {
     return (

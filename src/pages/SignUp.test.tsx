@@ -9,6 +9,8 @@ import SignUp from './SignUp';
 const mockSignup = jest.fn();
 const mockNavigate = jest.fn();
 const mockLocation = { search: '', state: null, pathname: '/signup' };
+// Mutable so tests can simulate an already-authenticated visit
+let mockUser: { id: string } | null = null;
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -20,8 +22,8 @@ jest.mock('@/hooks/use-auth', () => ({
   useAuth: () => ({
     login: jest.fn(),
     signup: mockSignup,
-    session: null,
-    user: null,
+    session: mockUser,
+    user: mockUser,
     isLoading: false,
     isUserDataLoading: false,
     setUser: jest.fn(),
@@ -233,6 +235,15 @@ const renderWithRouter = (ui: React.ReactElement, initialEntries = ['/signup']) 
 describe('SignUp Page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUser = null;
+  });
+
+  it('should redirect already-authenticated users away from signup', () => {
+    mockUser = { id: 'already-logged-in-user' };
+    renderWithRouter(<SignUp />);
+
+    expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
   });
 
   it('should render the signup form with all fields', () => {
