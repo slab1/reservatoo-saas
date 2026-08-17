@@ -36,6 +36,16 @@ serve(async (req: Request) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+      {
+        status: 405,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      }
+    )
+  }
+
   try {
     // Initialize Supabase client
     const supabaseClient = createClient(
@@ -86,7 +96,19 @@ serve(async (req: Request) => {
     })
 
     // Parse request body
-    const { reservation_id, special_event_id, restaurant_id, currency: clientCurrency } = await req.json()
+    let body: { reservation_id?: string; special_event_id?: string; restaurant_id?: string; currency?: string }
+    try {
+      body = await req.json()
+    } catch {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      )
+    }
+    const { reservation_id, special_event_id, restaurant_id, currency: clientCurrency } = body
 
     // Validate required fields
     if ((!reservation_id && !special_event_id) || !restaurant_id) {

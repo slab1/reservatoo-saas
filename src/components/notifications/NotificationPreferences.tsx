@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState, type FC } from 'react';
 import { Bell, Mail, MessageSquare, Smartphone, Save, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
 import { toast } from 'sonner';
 
-const NotificationPreferences: React.FC = () => {
+const NotificationPreferences: FC = () => {
   const { preferences, updatePreferences } = useRealtimeNotifications();
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   if (!preferences) {
     return (

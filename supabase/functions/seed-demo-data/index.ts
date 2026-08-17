@@ -10,6 +10,13 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 405
+    })
+  }
+
   try {
     // SECURITY FIX: Use proper JWT authentication instead of hardcoded key
     // Initialize Supabase client with user's auth token
@@ -33,15 +40,23 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Check if user has admin/superadmin role
+    // Check if user has admin/superadmin role. maybeSingle() returns null when
+    // the user has no role row (instead of throwing like .single()).
     const { data: userRole, error: roleError } = await supabaseClient
       .from('user_roles')
       .select('role_id, roles(name)')
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
 
-    const roleName = (userRole?.roles as any)?.name?.toLowerCase()
-    const isAdmin = roleName === 'admin' || roleName === 'superadmin'
+    // roles(name) may be a single object or an array when the user holds
+    // multiple roles; scan every entry for an admin/superadmin name.
+    const roleEntries = userRole?.roles
+      ? (Array.isArray(userRole.roles) ? userRole.roles : [userRole.roles])
+      : []
+    const isAdmin = roleEntries.some((r: any) => {
+      const name = r?.name?.toLowerCase()
+      return name === 'admin' || name === 'superadmin'
+    })
 
     if (roleError || !isAdmin) {
       return new Response(JSON.stringify({ error: 'Admin access required' }), {

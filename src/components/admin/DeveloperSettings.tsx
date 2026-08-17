@@ -23,6 +23,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Link } from 'react-router-dom';
+import { env } from "@/config/env";
+
+const API_BASE = `${env.supabaseUrl}/functions/v1/external-api`;
 
 interface ApiKey {
   id: string;
@@ -289,13 +292,13 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Button variant="outline" className="w-full justify-between" asChild>
-                <a href="https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api/swagger-ui" target="_blank" rel="noreferrer">
+                <a href={`${API_BASE}/swagger-ui`} target="_blank" rel="noreferrer">
                   Interactive Swagger UI
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </Button>
               <Button variant="outline" className="w-full justify-between" asChild>
-                <a href="https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api/doc" target="_blank" rel="noreferrer">
+                <a href={`${API_BASE}/doc`} target="_blank" rel="noreferrer">
                   OpenAPI Specification (JSON)
                   <ExternalLink className="h-4 w-4" />
                 </a>
@@ -307,7 +310,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                 Base URL
               </h4>
               <code className="text-xs break-all">
-                https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api
+                {API_BASE}
               </code>
             </div>
           </CardContent>

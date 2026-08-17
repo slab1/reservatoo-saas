@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Copy, ChevronDown, ChevronRight, Send, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from 'sonner';
+import { env } from "@/config/env";
 
-const API_BASE = "https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api";
+const API_BASE = `${env.supabaseUrl}/functions/v1/external-api`;
 
 interface Endpoint {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';

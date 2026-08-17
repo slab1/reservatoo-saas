@@ -18,7 +18,7 @@ interface TableSelectionStepProps {
   selectedCombinationId?: string | null;
   setSelectedTable: (tableId: string | null) => void;
   setSelectedCombinationId?: (combinationId: string | null) => void;
-  checkAvailability: () => Promise<void>;
+  checkAvailability: () => Promise<boolean>;
   isSubmitting?: boolean;
 }
 

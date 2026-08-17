@@ -21,6 +21,7 @@ export default function Restaurants() {
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [trending, setTrending] = useState<any[]>([]);
   const [nearby, setNearby] = useState<any[]>([]);
+  const [initialLoadError, setInitialLoadError] = useState<string | null>(null);
   const [currentFilters, setCurrentFilters] = useState<SearchFilters>({
     limit: 20,
     sortBy: 'rating'
@@ -47,8 +48,10 @@ export default function Restaurants() {
 
       setTrending(trendingData);
       setNearby(nearbyData);
+      setInitialLoadError(null);
     } catch (error) {
       console.error('Error loading initial data:', error);
+      setInitialLoadError('Failed to load trending and nearby restaurants');
     }
   };
 
@@ -142,6 +145,14 @@ export default function Restaurants() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Discover Restaurants</h1>
           <p className="text-gray-600">Find your perfect dining experience with advanced search and filters</p>
         </div>
+
+        {/* Initial load error banner */}
+        {initialLoadError && (
+          <div className="mb-8 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+            <p className="font-semibold mb-1">Something went wrong</p>
+            <p>{initialLoadError}. You can still search for restaurants below.</p>
+          </div>
+        )}
 
         {/* Advanced Search */}
         <div className="mb-8">

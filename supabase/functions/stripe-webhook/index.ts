@@ -37,6 +37,33 @@ const getRestaurantId = async (supabase: any, metadata: Record<string, any>) => 
   return null;
 };
 
+// payments.user_id is NOT NULL. Resolve the paying user from the intent
+// metadata (customer_id, set by create-payment-intent) or, as a fallback,
+// from the payment subject row (special_events.user_id / reservations.user_id).
+const resolveUserId = async (supabase: any, metadata: Record<string, any>): Promise<string | null> => {
+  if (metadata?.customer_id) return metadata.customer_id;
+
+  const entityType = metadata?.entity_type === "special_event" ? "special_event" : "reservation";
+  if (entityType === "special_event" && metadata?.special_event_id) {
+    const { data, error } = await supabase
+      .from("special_events")
+      .select("user_id")
+      .eq("id", metadata.special_event_id)
+      .maybeSingle();
+    if (data?.user_id && !error) return data.user_id;
+    console.error(`Could not resolve user for special event ${metadata.special_event_id}:`, error);
+  } else if (metadata?.reservation_id) {
+    const { data, error } = await supabase
+      .from("reservations")
+      .select("user_id")
+      .eq("id", metadata.reservation_id)
+      .maybeSingle();
+    if (data?.user_id && !error) return data.user_id;
+    console.error(`Could not resolve user for reservation ${metadata.reservation_id}:`, error);
+  }
+  return null;
+};
+
 // PostgREST/Postgres error code 23505 = unique_violation. Used to detect
 // duplicate inserts: already-recorded payments (provider_payment_intent_id
 // UNIQUE) and already-processed webhook events (event_id PRIMARY KEY).
@@ -113,41 +140,47 @@ serve(async (req) => {
           // Record payment in the payments table
           let paymentRecordId: string | null = null;
           if (restaurantId) {
-            const { data: insertedPayment, error: insertError } = await supabaseAdmin
-              .from("payments")
-              .insert({
-                provider_payment_intent_id: paymentIntent.id,
-                restaurant_id: restaurantId,
-                reservation_id: reservationId || null,
-                special_event_id: specialEventId || null,
-                user_id: metadata.customer_id || null,
-                amount: amount / 100, // Convert from cents to dollars
-                currency,
-                status: "succeeded",
-                provider: "stripe",
-                description: metadata.entity_type === "special_event" ? "special_event" : "reservation",
-                metadata: metadata,
-                completed_at: new Date().toISOString()
-              })
-              .select("id")
-              .single();
-
-            if (insertError) {
-              if (isUniqueViolation(insertError)) {
-                // Race with the client's recordPayment insert (provider_payment_intent_id
-                // is UNIQUE): the payment is already recorded - treat as success.
-                console.log(`Payment ${paymentIntent.id} already recorded, skipping insert`);
-                const { data: existingPayment } = await supabaseAdmin
-                  .from("payments")
-                  .select("id")
-                  .eq("provider_payment_intent_id", paymentIntent.id)
-                  .maybeSingle();
-                paymentRecordId = existingPayment?.id || null;
-              } else {
-                console.error(`Failed to record payment ${paymentIntent.id}:`, insertError);
-              }
+            const userId = await resolveUserId(supabaseAdmin, metadata);
+            if (!userId) {
+              // payments.user_id is NOT NULL - never insert a NULL user.
+              console.warn(`Skipping payment insert for ${paymentIntent.id}: could not resolve user_id`);
             } else {
-              paymentRecordId = insertedPayment?.id || null;
+              const { data: insertedPayment, error: insertError } = await supabaseAdmin
+                .from("payments")
+                .insert({
+                  provider_payment_intent_id: paymentIntent.id,
+                  restaurant_id: restaurantId,
+                  reservation_id: reservationId || null,
+                  special_event_id: specialEventId || null,
+                  user_id: userId,
+                  amount: amount / 100, // Convert from cents to dollars
+                  currency,
+                  status: "succeeded",
+                  provider: "stripe",
+                  description: metadata.entity_type === "special_event" ? "special_event" : "reservation",
+                  metadata: metadata,
+                  completed_at: new Date().toISOString()
+                })
+                .select("id")
+                .single();
+
+              if (insertError) {
+                if (isUniqueViolation(insertError)) {
+                  // Race with the client's recordPayment insert (provider_payment_intent_id
+                  // is UNIQUE): the payment is already recorded - treat as success.
+                  console.log(`Payment ${paymentIntent.id} already recorded, skipping insert`);
+                  const { data: existingPayment } = await supabaseAdmin
+                    .from("payments")
+                    .select("id")
+                    .eq("provider_payment_intent_id", paymentIntent.id)
+                    .maybeSingle();
+                  paymentRecordId = existingPayment?.id || null;
+                } else {
+                  console.error(`Failed to record payment ${paymentIntent.id}:`, insertError);
+                }
+              } else {
+                paymentRecordId = insertedPayment?.id || null;
+              }
             }
           }
 
@@ -199,25 +232,31 @@ serve(async (req) => {
           
           // Record failed payment
           if (restaurantId) {
-            const { error: insertError } = await supabaseAdmin.from("payments").insert({
-              provider_payment_intent_id: failedPayment.id,
-              restaurant_id: restaurantId,
-              reservation_id: reservationId || null,
-              special_event_id: specialEventId || null,
-              user_id: metadata.customer_id || null,
-              amount: failedPayment.amount / 100,
-              currency: failedPayment.currency,
-              status: "failed",
-              provider: "stripe",
-              description: entityType === "special_event" ? "special_event" : "reservation",
-              metadata: metadata,
-              error_message: failedPayment.last_payment_error?.message || "Payment failed"
-            });
-            if (insertError) {
-              if (isUniqueViolation(insertError)) {
-                console.log(`Failed payment ${failedPayment.id} already recorded, skipping insert`);
-              } else {
-                console.error(`Failed to record payment ${failedPayment.id}:`, insertError);
+            const userId = await resolveUserId(supabaseAdmin, metadata);
+            if (!userId) {
+              // payments.user_id is NOT NULL - never insert a NULL user.
+              console.warn(`Skipping failed-payment insert for ${failedPayment.id}: could not resolve user_id`);
+            } else {
+              const { error: insertError } = await supabaseAdmin.from("payments").insert({
+                provider_payment_intent_id: failedPayment.id,
+                restaurant_id: restaurantId,
+                reservation_id: reservationId || null,
+                special_event_id: specialEventId || null,
+                user_id: userId,
+                amount: failedPayment.amount / 100,
+                currency: failedPayment.currency,
+                status: "failed",
+                provider: "stripe",
+                description: entityType === "special_event" ? "special_event" : "reservation",
+                metadata: metadata,
+                failure_reason: failedPayment.last_payment_error?.message || "Payment failed"
+              });
+              if (insertError) {
+                if (isUniqueViolation(insertError)) {
+                  console.log(`Failed payment ${failedPayment.id} already recorded, skipping insert`);
+                } else {
+                  console.error(`Failed to record payment ${failedPayment.id}:`, insertError);
+                }
               }
             }
           }

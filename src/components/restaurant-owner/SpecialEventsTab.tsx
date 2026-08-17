@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { specialEventApi } from '@/api/specialEvent';
 import { inventoryApi } from '@/api/inventory';
@@ -62,7 +62,7 @@ export function SpecialEventsTab({ restaurantId }: SpecialEventsTabProps) {
   });
 
   // Update editDetails when selectedEvent changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (selectedEvent) {
       setEditDetails({
         quote_estimate: selectedEvent.quote_estimate || 0,

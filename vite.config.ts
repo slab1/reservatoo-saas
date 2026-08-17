@@ -22,37 +22,35 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
+    target: 'esnext',
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true,
+        drop_debugger: true
+      }
+    },
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ['react', 'react-dom'],
-          ui: ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu'],
-          charts: ['recharts']
+          ui: ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu']
         },
         assetFileNames: (assetInfo) => {
-           const name = assetInfo.name || '';
+          const name = assetInfo.name || '';
           if (name.endsWith('.css')) return 'assets/css/[name]-[hash][extname]';
           if (/\.(png|jpe?g|gif|svg|webp|avif)$/.test(name)) {
             return 'assets/images/[name]-[hash][extname]';
           }
           return 'assets/[name]-[hash][extname]';
         }
-      },
-      target: 'esnext',
-      minify: 'terser',
-      terserOptions: {
-        compress: {
-          drop_console: true,
-          drop_debugger: true
-        }
-      },
-      esbuild: {
-        drop: ['console', 'debugger'],
-        legalComments: 'inline'
       }
-    },
-    optimizeDeps: {
-      exclude: ['to-buffer']
     }
+  },
+  esbuild: {
+    drop: ['console', 'debugger'],
+    legalComments: 'inline'
+  },
+  optimizeDeps: {
+    exclude: ['to-buffer']
   }
 }));

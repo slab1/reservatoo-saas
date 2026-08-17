@@ -97,14 +97,15 @@ export function GlobalSearch() {
     }
     setLoading(true);
     const escaped = q.replace(/[%,]/g, " ");
-    supabase
-      .from("restaurants")
-      .select("id,name,cuisine,price,rating,image_url")
-      .or(
-        `name.ilike.%${escaped}%,cuisine.ilike.%${escaped}%,description.ilike.%${escaped}%`,
-      )
-      .limit(8)
-      .then(({ data, error }) => {
+    const runSearch = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("restaurants")
+          .select("id,name,cuisine,price,rating,image_url")
+          .or(
+            `name.ilike.%${escaped}%,cuisine.ilike.%${escaped}%,description.ilike.%${escaped}%`,
+          )
+          .limit(8);
         if (cancelled) return;
         setLoading(false);
         if (error) {
@@ -112,7 +113,13 @@ export function GlobalSearch() {
           return;
         }
         setHits((data ?? []) as RestaurantHit[]);
-      });
+      } catch {
+        if (cancelled) return;
+        setLoading(false);
+        setHits([]);
+      }
+    };
+    runSearch();
     return () => {
       cancelled = true;
     };

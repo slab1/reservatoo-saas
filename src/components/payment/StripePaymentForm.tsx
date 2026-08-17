@@ -9,6 +9,9 @@ import { CreditCard, Lock, Shield } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { PaymentMethod, StripePaymentIntent } from '@/api/types';
+import type { Database } from '@/integrations/supabase/types';
+
+type PaymentInsert = Database['public']['Tables']['payments']['Insert'];
 
 interface StripePaymentFormProps {
   amount: number;
@@ -329,7 +332,7 @@ export function StripePaymentForm({
     if (!user) throw new Error('Not authenticated');
 
     // 1. Record the payment — bound to the special event OR the reservation.
-    const paymentBody: Record<string, unknown> = {
+    const paymentBody: PaymentInsert = {
       user_id: user.id,
       restaurant_id: restaurantId,
       amount: amount,
@@ -349,7 +352,7 @@ export function StripePaymentForm({
 
     const { error: paymentError } = await supabase
       .from('payments')
-      .insert([paymentBody as never]);
+      .insert([paymentBody]);
 
     if (paymentError) throw paymentError;
 

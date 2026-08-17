@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Database, Table, Code, Share2, History, Shield, Settings } from 'lucide-react';
 import { SchemaBrowser } from './SchemaBrowser';
@@ -54,7 +54,7 @@ export function DatabaseManager() {
   });
 
   // Automatically switch to appropriate tab based on health
-  React.useEffect(() => {
+  useEffect(() => {
     if (health) {
       if (!health.connection || !health.exec_sql || !health.tables) {
         setActiveTab('setup');

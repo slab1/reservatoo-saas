@@ -18,6 +18,13 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders, status: 204 });
   }
+
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 405 }
+    );
+  }
   
   try {
     // Auth guard
@@ -42,7 +49,16 @@ serve(async (req) => {
       );
     }
 
-    const { paymentId, provider = "stripe" } = await req.json();
+    let body: { paymentId?: string; provider?: string };
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
+    }
+    const { paymentId, provider = "stripe" } = body;
     
     if (!paymentId) {
       return new Response(

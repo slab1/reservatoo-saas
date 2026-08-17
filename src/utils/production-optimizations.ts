@@ -326,6 +326,8 @@ class ProductionOptimizer {
     if (document.fonts) {
       document.fonts.ready.then(() => {
         document.body.classList.add('fonts-loaded');
+      }).catch(() => {
+        // Font loading failure is non-critical — skip the class toggle.
       });
     }
   }

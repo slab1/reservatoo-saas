@@ -16,6 +16,15 @@ export const getRestaurantContactInfo = async (locationId: string) => {
   }
 };
 
+// All locationApi methods THROW on failure (after tracking via handleApiError
+// with showToast:false — callers render their own error UI). Returning
+// `{ error }` objects as if they were data silently broke callers that
+// expected RestaurantLocation[].
+const throwApiError = (error: unknown): never => {
+  handleApiError(error, { showToast: false, context: "locationApi" });
+  throw error;
+};
+
 export const locationApi = {
   getAll: async (
     page = 1,
@@ -49,7 +58,7 @@ export const locationApi = {
 
       return filtered as unknown as RestaurantLocation[];
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 
@@ -66,7 +75,7 @@ export const locationApi = {
 
       return filteredLocations as unknown as RestaurantLocation[];
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 
@@ -84,7 +93,7 @@ export const locationApi = {
 
       return location as unknown as RestaurantLocation;
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 
@@ -120,7 +129,7 @@ export const locationApi = {
       if (error) throw error;
       return data as unknown as RestaurantLocation;
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 
@@ -164,7 +173,7 @@ export const locationApi = {
       
       return data as unknown as RestaurantLocation;
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 
@@ -178,7 +187,7 @@ export const locationApi = {
       if (error) throw error;
       return true;
     } catch (error) {
-      return handleApiError(error);
+      return throwApiError(error);
     }
   },
 };

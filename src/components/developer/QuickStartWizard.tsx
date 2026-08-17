@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Copy, Check, ChevronRight, Terminal, Code2, Globe, Key, ArrowRight } from "lucide-react";
 import { toast } from 'sonner';
+import { env } from "@/config/env";
 
-const API_BASE = "https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api";
+const API_BASE = `${env.supabaseUrl}/functions/v1/external-api`;
 
 const steps = [
   {

@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, type KeyboardEvent, type MouseEvent } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,17 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
     navigate(`/restaurant/${restaurant.id}`);
   };
 
-  const handleFavoriteClick = (e: React.MouseEvent) => {
+  const handleFavoriteClick = (e: MouseEvent) => {
     e.stopPropagation();
     onFavoriteToggle?.(restaurant.id);
+  };
+
+  // Keyboard access for the clickable card region (Enter/Space activate)
+  const handleCardKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleViewDetails();
+    }
   };
 
   // Get primary location
@@ -41,7 +49,14 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
 
   return (
     <Card className="group hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden">
-      <div className="relative" onClick={handleViewDetails}>
+      <div
+        className="relative"
+        onClick={handleViewDetails}
+        role="button"
+        tabIndex={0}
+        onKeyDown={handleCardKeyDown}
+        aria-label={`View details for ${restaurant.name}`}
+      >
         {/* Image Container */}
         <div className="aspect-video relative overflow-hidden bg-muted">
           {restaurant.image_url ? (

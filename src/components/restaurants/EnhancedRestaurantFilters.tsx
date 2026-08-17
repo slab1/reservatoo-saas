@@ -48,15 +48,24 @@ export function EnhancedRestaurantFilters({
 
   // Handle search autocomplete
   useEffect(() => {
+    let cancelled = false;
     if (debouncedSearch && debouncedSearch.length >= 2) {
       enhancedRestaurantApi.searchWithAutocomplete(debouncedSearch).then(results => {
+        if (cancelled) return;
         setAutocompleteResults(results);
         setShowAutocomplete(results.length > 0);
+      }).catch(() => {
+        if (cancelled) return;
+        setAutocompleteResults([]);
+        setShowAutocomplete(false);
       });
     } else {
       setAutocompleteResults([]);
       setShowAutocomplete(false);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [debouncedSearch]);
 
   const handleSearchChange = (value: string) => {

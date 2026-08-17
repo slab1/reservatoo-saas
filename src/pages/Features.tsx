@@ -2,8 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarRange, ChefHat, ShieldCheck, Star, UsersRound, Utensils, Wallet } from "lucide-react";
-import { SpecialEventForm } from "@/components/events/SpecialEventForm";
+import { CalendarRange, ChefHat, ShieldCheck, Star, UsersRound, Utensils, Wallet, CalendarPlus } from "lucide-react";
 
 export default function Features() {
   return (
@@ -118,7 +117,26 @@ export default function Features() {
                   </CardFooter>
                 </Card>
               </div>
-              <SpecialEventForm restaurantId="800e0ffd-df9d-427a-9321-d3c657f76fce" />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CalendarPlus className="h-5 w-5 text-primary" />
+                    Book a Private Event
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p>
+                    Ready to plan your special occasion? Browse our partner restaurants and
+                    submit an event request directly from any restaurant's page — our events
+                    team will contact you within 24 hours to discuss the details.
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Button variant="outline" className="w-full" asChild>
+                    <a href="/restaurants">Find a Restaurant</a>
+                  </Button>
+                </CardFooter>
+              </Card>
             </div>
           </section>
 

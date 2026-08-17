@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StaffProfile, StaffRole } from "@/api/types";
@@ -170,9 +170,9 @@ function getStatusBadgeVariant(status: string): "default" | "secondary" | "destr
 
 
 export default function StaffDashboard() {
-  const [page, setPage] = React.useState(1);
-  const [search, setSearch] = React.useState("");
-  const [roleFilter, setRoleFilter] = React.useState<StaffRole | "all">("all");
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<StaffRole | "all">("all");
   const { subscription: partnerSubscription, loading: isSubscriptionLoading } = usePartnerSubscription();
   
   const {

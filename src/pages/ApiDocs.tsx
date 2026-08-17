@@ -4,10 +4,11 @@ import "swagger-ui-react/swagger-ui.css";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ExternalLink, ShieldCheck, Code2, Book, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { env } from "@/config/env";
 
 const ApiDocs: React.FC = () => {
   const navigate = useNavigate();
-  const specUrl = "https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api/doc";
+  const specUrl = `${env.supabaseUrl}/functions/v1/external-api/doc`;
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">

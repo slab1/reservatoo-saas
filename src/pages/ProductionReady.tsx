@@ -40,10 +40,12 @@ export default function ProductionReady() {
   const [deploymentReport, setDeploymentReport] = useState<any>(null);
   const [environmentCheck, setEnvironmentCheck] = useState<any>(null);
   const [isRunningChecks, setIsRunningChecks] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
 
   const runHealthChecks = async () => {
     setIsRunningChecks(true);
+    setLoadError(null);
     try {
       // Simulate network delay for effect
       await new Promise(resolve => setTimeout(resolve, 800));
@@ -60,6 +62,7 @@ export default function ProductionReady() {
       setEnvironmentCheck(checkProductionReadiness());
     } catch (error) {
       console.error('Health check failed:', error);
+      setLoadError(error instanceof Error ? error.message : 'Failed to run health checks');
     } finally {
       setIsRunningChecks(false);
     }
@@ -192,6 +195,17 @@ export default function ProductionReady() {
               </Button>
             </div>
           </div>
+
+          {/* Load error banner */}
+          {loadError && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Diagnostics Failed</AlertTitle>
+              <AlertDescription>
+                {loadError} — some metrics below may be out of date. Click "Run Diagnostics" to retry.
+              </AlertDescription>
+            </Alert>
+          )}
 
           {/* Quick Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

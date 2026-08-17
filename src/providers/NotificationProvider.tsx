@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, type FC, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -54,12 +54,18 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
-export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<RealtimeNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const isInitialFetchDone = useRef(false);
+  // Mirror preferences into a ref so realtime channel callbacks can read the
+  // latest value without re-subscribing the channel on every preference change.
+  const preferencesRef = useRef(preferences);
+  useEffect(() => {
+    preferencesRef.current = preferences;
+  }, [preferences]);
 
   const mapDbToRealtime = useCallback((n: DbNotification): RealtimeNotification => ({
     id: n.id,
@@ -90,25 +96,26 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const addNotification = useCallback(async (notification: Omit<RealtimeNotification, 'id' | 'timestamp' | 'read'>, persist = true) => {
     if (!user) return;
 
-    const isPushAllowed = preferences?.push_enabled !== false;
+    const currentPrefs = preferencesRef.current;
+    const isPushAllowed = currentPrefs?.push_enabled !== false;
     const isTypeAllowed = (() => {
-      if (!preferences) return true;
+      if (!currentPrefs) return true;
       switch (notification.type) {
         case 'reservation_confirmed':
         case 'reservation_cancelled':
         case 'new_booking':
-          return preferences.booking_confirmations;
+          return currentPrefs.booking_confirmations;
         case 'reservation_reminder':
         case 'shift_reminder':
-          return preferences.reservation_reminders;
+          return currentPrefs.reservation_reminders;
         case 'staff_assigned':
         case 'schedule_update':
         case 'staff_invitation':
-          return preferences.system_notifications;
+          return currentPrefs.system_notifications;
         case 'special_offer':
-          return preferences.special_offers;
+          return currentPrefs.special_offers;
         case 'system_announcement':
-          return preferences.system_notifications;
+          return currentPrefs.system_notifications;
         default:
           return true;
       }
@@ -162,7 +169,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         });
       }
     }
-  }, [user, preferences]);
+  }, [user]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     setNotifications(prev => {
@@ -242,7 +249,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
             return [mapped, ...prev.slice(0, 49)];
           });
           
-          if (preferences?.push_enabled !== false) {
+          if (preferencesRef.current?.push_enabled !== false) {
             toast.info(mapped.title, {
               description: mapped.message,
               duration: 5000
@@ -255,7 +262,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     return () => {
       supabase.removeChannel(notificationsChannel);
     };
-  }, [user, fetchInitialData, mapDbToRealtime, preferences, requestNotificationPermission]);
+  }, [user, fetchInitialData, mapDbToRealtime, requestNotificationPermission]);
 
   // Handle other listeners (reservations, waitlist, etc.) in a separate effect
   useEffect(() => {

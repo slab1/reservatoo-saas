@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ export function RecurringReservations({ restaurantId }: RecurringReservationsPro
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   
-  const fetchRecurringReservations = React.useCallback(async () => {
+  const fetchRecurringReservations = useCallback(async () => {
     try {
       setLoading(true);
       const data = await recurringReservationApi.getByRestaurantId(restaurantId);

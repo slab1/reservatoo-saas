@@ -310,6 +310,9 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
                         onClick={() => tableCombinationsApi.toggleActive(combo.id).then(() => {
                           loadData();
                           toast.success('Combination status updated');
+                        }).catch(error => {
+                          console.error('Failed to toggle combination status:', error);
+                          toast.error('Failed to update combination status');
                         })}
                       >
                         {combo.is_active ? 'Deactivate' : 'Activate'}

@@ -1,6 +1,15 @@
 import { supabase } from '@/integrations/supabase/client';
 import { RealtimeNotificationType, Reservation } from '@/api/types';
 
+// Email/SMS delivery is a documented product decision: no real senders are
+// configured. The "Would send" logs below are debug noise — gate them behind
+// an explicit flag so production consoles aren't spammed.
+const NOTIFICATION_DEBUG =
+  import.meta.env.DEV || import.meta.env.VITE_NOTIFICATION_DEBUG === 'true';
+const debugLog = (...args: unknown[]) => {
+  if (NOTIFICATION_DEBUG) console.log(...args);
+};
+
 // Email/SMS notification service
 export class NotificationService {
 
@@ -16,11 +25,11 @@ export class NotificationService {
 
       if (preferences) {
         if (!preferences.email_enabled) {
-          console.log(`Email notifications disabled for user ${reservationData.user_id}. Skipping email.`);
+          debugLog(`Email notifications disabled for user ${reservationData.user_id}. Skipping email.`);
           return { success: true, message: "Email notifications disabled by user" };
         }
         if (!preferences.booking_confirmations) {
-          console.log(`Booking confirmations via email disabled for user ${reservationData.user_id}. Skipping email.`);
+          debugLog(`Booking confirmations via email disabled for user ${reservationData.user_id}. Skipping email.`);
           return { success: true, message: "Booking confirmations disabled by user" };
         }
       }
@@ -46,7 +55,7 @@ export class NotificationService {
         }
       };
 
-      console.log(`📧 Would send ${type} email:`, emailData);
+      debugLog(`📧 Would send ${type} email:`, emailData);
 
       // Store email notification in database
       await (supabase.from('email_notifications') as any).insert({
@@ -78,11 +87,11 @@ export class NotificationService {
 
       if (preferences) {
         if (!preferences.sms_enabled) {
-          console.log(`SMS notifications disabled for user ${reservationData.user_id}. Skipping SMS.`);
+          debugLog(`SMS notifications disabled for user ${reservationData.user_id}. Skipping SMS.`);
           return { success: true, message: "SMS notifications disabled by user" };
         }
         if (!preferences.booking_confirmations) {
-          console.log(`Booking confirmations via SMS disabled for user ${reservationData.user_id}. Skipping SMS.`);
+          debugLog(`Booking confirmations via SMS disabled for user ${reservationData.user_id}. Skipping SMS.`);
           return { success: true, message: "Booking confirmations disabled by user" };
         }
       }
@@ -95,7 +104,7 @@ export class NotificationService {
         message: `${statusIcon} Reservation ${statusText} at ${restaurantName}!\n📅 ${new Date(reservationData.reservation_date).toLocaleDateString()}\n🕐 ${new Date(reservationData.reservation_time).toLocaleTimeString()}\n👥 ${reservationData.guest_count} people\nID: ${reservationData.id.slice(0, 8)}`
       };
 
-      console.log(`📱 Would send ${type} SMS:`, smsData);
+      debugLog(`📱 Would send ${type} SMS:`, smsData);
 
       // Store SMS notification in database
       await supabase.from('sms_notifications').insert({
@@ -125,7 +134,7 @@ export class NotificationService {
         .single();
 
       if (preferences && !preferences.push_enabled) {
-        console.log(`Push notifications disabled for user ${userId}. Skipping push.`);
+        debugLog(`Push notifications disabled for user ${userId}. Skipping push.`);
         return { success: true, message: "Push notifications disabled by user" };
       }
 
@@ -153,7 +162,7 @@ export class NotificationService {
         .eq('user_id', userId);
 
       if (error || !subscriptions?.length) {
-        console.log('No push subscriptions found for user:', userId);
+        debugLog('No push subscriptions found for user:', userId);
         return { success: false, reason: 'no_subscriptions' };
       }
 
@@ -199,7 +208,7 @@ export class NotificationService {
         .in('role', ['system_admin', 'superadmin', 'restaurant_owner']);
 
       if (error || !adminRoles?.length) {
-        console.log('No admin users found or error:', error);
+        debugLog('No admin users found or error:', error);
         return;
       }
 
@@ -209,7 +218,7 @@ export class NotificationService {
         .map(role => role.profiles as any);
 
       if (!adminUsers.length) {
-        console.log('No admin profiles found');
+        debugLog('No admin profiles found');
         return;
       }
 
@@ -277,7 +286,7 @@ export class NotificationService {
           .single();
 
         if (preferences && !preferences.reservation_reminders) {
-          console.log(`Reservation reminders disabled for user ${reservation.user_id}. Skipping reminder.`);
+          debugLog(`Reservation reminders disabled for user ${reservation.user_id}. Skipping reminder.`);
           continue;
         }
 
@@ -351,7 +360,7 @@ export class NotificationService {
         adminsNotified: results[3].status === 'fulfilled' ? results[3].value.notifiedAdmins || 0 : 0
       };
 
-      console.log('📤 Booking notifications summary:', summary);
+      debugLog('📤 Booking notifications summary:', summary);
 
       return { success: true, summary };
     } catch (error) {
@@ -498,7 +507,7 @@ export class NotificationService {
       // 3. Send email for critical updates
       const eventContactEmail = (event as any).contact_email;
       if (eventContactEmail && (newStatus === 'confirmed' || newStatus === 'cancelled')) {
-        console.log(`📧 Would send special event email to ${eventContactEmail}:`, { title, message });
+        debugLog(`📧 Would send special event email to ${eventContactEmail}:`, { title, message });
         
         // Store email notification in database
         await (supabase.from('email_notifications') as any).insert([{
@@ -576,7 +585,7 @@ export class NotificationService {
 
       // 3. Send SMS for waitlist updates (crucial for waitlist)
       if (entry.phone_number) {
-        console.log(`📱 Would send waitlist SMS to ${entry.phone_number}:`, { title, message });
+        debugLog(`📱 Would send waitlist SMS to ${entry.phone_number}:`, { title, message });
         
         // Store SMS notification in database
         await supabase.from('sms_notifications').insert({

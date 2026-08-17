@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -99,12 +99,14 @@ export default function Favorites() {
       // Fallback to clipboard
       navigator.clipboard.writeText(shareText).then(() => {
         toast.success('Favorites list copied to clipboard');
+      }).catch(() => {
+        toast.error('Failed to copy favorites to clipboard');
       });
     }
   };
 
   // Filter and sort favorites
-  const filteredAndSortedFavorites = React.useMemo(() => {
+  const filteredAndSortedFavorites = useMemo(() => {
     let filtered = favorites;
 
     // Filter by cuisine

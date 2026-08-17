@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: code-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   eslint:
     name: ESLint
@@ -18,30 +22,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run ESLint
         run: npm run lint
 
-  prettier:
-    name: Prettier Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Check formatting
-        run: npx prettier --check src/ 2>/dev/null || echo "Prettier not configured, skipping"
+  # NOTE: Prettier job removed — prettier is not installed and no
+  # .prettierrc exists, so `npx prettier --check` was vacuous
+  # (always skipped via `|| echo`). Re-add once prettier + config land.
 
   security-audit:
     name: Security Audit
@@ -54,9 +45,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Audit dependencies
         run: npm audit --audit-level=moderate

@@ -24,6 +24,7 @@ export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [locations, setLocations] = useState<RestaurantLocation[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeTab, setActiveTab] = useState("overview");
@@ -69,6 +70,7 @@ export default function RestaurantDetails() {
         
       } catch (error) {
         console.error("Error fetching restaurant details:", error);
+        setLoadError(error instanceof Error ? error.message : "Failed to load restaurant details");
       } finally {
         setLoading(false);
       }
@@ -95,6 +97,12 @@ export default function RestaurantDetails() {
           <title>Restaurant Not Found | Reservatoo</title>
         </Helmet>
         <div className="max-w-4xl mx-auto space-y-8">
+          {loadError && (
+            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+              <p className="font-semibold mb-1">Something went wrong</p>
+              <p>{loadError}</p>
+            </div>
+          )}
           <div className="text-center space-y-4">
             <div className="inline-flex items-center justify-center p-4 bg-muted rounded-full mb-4">
               <Utensils className="h-12 w-12 text-muted-foreground" />

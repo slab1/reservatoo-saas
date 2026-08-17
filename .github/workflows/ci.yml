@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Run Tests
@@ -18,15 +22,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run lint
         run: npm run lint
 
-      - name: Run tests
-        run: npm test
+      - name: Run tests with coverage gate
+        # Coverage threshold 70/80/80/80 (branches/functions/lines/statements)
+        # is enforced from jest.config.js; jest exits non-zero when unmet.
+        # --runInBand avoids worker memory pressure on small runners.
+        run: npx jest --coverage --runInBand
 
   build:
     name: Build
@@ -40,9 +48,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build project
         run: npm run build
@@ -58,9 +67,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Type check
-        run: npx tsc --noEmit
+        # Root tsconfig.json is a solution file (files: [], references to
+        # tsconfig.app.json + tsconfig.node.json), so a plain `tsc --noEmit`
+        # typechecks nothing. -b follows the references and checks both
+        # projects; in-build projects already set noEmit.
+        run: npx tsc -b --noEmit

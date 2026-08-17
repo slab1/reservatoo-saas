@@ -21,6 +21,13 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders, status: 204 });
   }
+
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 405 }
+    );
+  }
   
   try {
     // Auth guard
@@ -45,7 +52,16 @@ serve(async (req) => {
       );
     }
 
-    const { paymentIntentId } = await req.json();
+    let body: { paymentIntentId?: string };
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
+    }
+    const { paymentIntentId } = body;
     
     if (!paymentIntentId) {
       return new Response(
@@ -54,7 +70,21 @@ serve(async (req) => {
       );
     }
     
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    let paymentIntent;
+    try {
+      paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    } catch (err) {
+      // A missing/invalid payment intent id is a client error; provider or
+      // network failures are server errors.
+      const stripeErr = err as { type?: string; code?: string };
+      if (stripeErr?.type === "StripeInvalidRequestError" || stripeErr?.code === "resource_missing") {
+        return new Response(
+          JSON.stringify({ error: ERROR_CODES.INVALID_REQUEST.message, errorCode: ERROR_CODES.INVALID_REQUEST.code }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+        );
+      }
+      throw err;
+    }
 
     // Verify payment belongs to authenticated user via service role
     const supabaseAdmin = createClient(
@@ -92,7 +122,7 @@ serve(async (req) => {
     console.error("Error completing payment:", error);
     return new Response(
       JSON.stringify({ error: ERROR_CODES.PROCESSING_FAILED.message, errorCode: ERROR_CODES.PROCESSING_FAILED.code }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
     );
   }
 });

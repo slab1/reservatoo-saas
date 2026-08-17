@@ -19,6 +19,16 @@ const corsHeaders = {
 
 app.options("*", (c) => c.body(null, 204, corsHeaders));
 
+// Hono dispatches by method: a request that reaches notFound either hit an
+// unknown path or a known path with the wrong method. Return 405 for known
+// paths, 404 otherwise.
+app.notFound((c) => {
+  const path = c.req.path.replace(/^\/external-api/, "");
+  const knownPaths = ["/v1/health", "/v1/restaurants", "/v1/reservations", "/v1/tables", "/doc", "/swagger-ui"];
+  const isKnownPath = knownPaths.some((p) => path === p || path.startsWith(p + "/"));
+  return c.json({ error: isKnownPath ? "Method not allowed" : "Not found" }, isKnownPath ? 405 : 404);
+});
+
 const supabaseAdmin = createClient(
   Deno.env.get("SUPABASE_URL") || "",
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
@@ -39,6 +49,11 @@ app.use("/v1/*", async (c, next) => {
 
   // Skip auth for health endpoint
   if (c.req.path.endsWith("/v1/health")) {
+    return next();
+  }
+
+  // CORS preflight carries no API key - let the OPTIONS handler respond.
+  if (c.req.method === "OPTIONS") {
     return next();
   }
 
@@ -68,14 +83,26 @@ app.use("/v1/*", async (c, next) => {
   }
 
   if (keyData.allowed_ips && keyData.allowed_ips.length > 0) {
-    const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || c.req.header("remote-addr");
-    if (clientIp && !keyData.allowed_ips.includes(clientIp)) {
+    // Use the LAST X-Forwarded-For hop (the client as seen by the proxy), not
+    // the first (which is attacker-controlled). Fail closed: a missing client
+    // IP is rejected, not allowed through.
+    const clientIp = (c.req.header("x-forwarded-for") || "").split(",").pop()?.trim();
+    if (!clientIp || !keyData.allowed_ips.includes(clientIp)) {
       return c.json({ error: "IP address not whitelisted" }, 403);
     }
   }
 
-  if (keyData.request_count >= keyData.monthly_quota) {
+  // NULL monthly_quota means unlimited; request_count may also be NULL.
+  if (keyData.monthly_quota != null && (keyData.request_count || 0) >= keyData.monthly_quota) {
     return c.json({ error: "Monthly quota exceeded" }, 429);
+  }
+
+  // Enforce scopes: mutating methods require the "write" scope, reads require
+  // "read". A key without the required scope is rejected (fail closed).
+  const scopes = keyData.scopes || [];
+  const requiredScope = ["POST", "PUT", "PATCH", "DELETE"].includes(c.req.method) ? "write" : "read";
+  if (!scopes.includes(requiredScope)) {
+    return c.json({ error: `Missing required scope: ${requiredScope}` }, 403);
   }
 
   c.set("key_id", keyData.id);
@@ -171,12 +198,12 @@ app.get("/v1/reservations", async (c) => {
 
   let query = supabaseAdmin
     .from("reservations")
-    .select("id, restaurant_id, guest_name, party_size, date, time, status, created_at")
-    .order("date", { ascending: false })
+    .select("id, restaurant_id, guest_count, party_size, reservation_date, reservation_time, status, created_at")
+    .order("reservation_date", { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (restaurantId) query = query.eq("restaurant_id", restaurantId);
-  if (date) query = query.eq("date", date);
+  if (date) query = query.eq("reservation_date", date);
   if (status) query = query.eq("status", status);
 
   const { data, error } = await query;
@@ -195,27 +222,26 @@ app.post("/v1/reservations", async (c) => {
     return c.json({ error: "Invalid JSON body" }, 400);
   }
 
-  const { restaurant_id, guest_name, party_size, date, time } = body as {
+  const { restaurant_id, guest_count, party_size, reservation_date, reservation_time } = body as {
     restaurant_id?: string;
-    guest_name?: string;
+    guest_count?: number;
     party_size?: number;
-    date?: string;
-    time?: string;
+    reservation_date?: string;
+    reservation_time?: string;
   };
 
-  if (!restaurant_id || !guest_name || !party_size || !date || !time) {
-    return c.json({ error: "Missing required fields: restaurant_id, guest_name, party_size, date, time" }, 400);
+  if (!restaurant_id || !guest_count || !reservation_date || !reservation_time) {
+    return c.json({ error: "Missing required fields: restaurant_id, guest_count, reservation_date, reservation_time" }, 400);
   }
 
   const { data, error } = await supabaseAdmin
     .from("reservations")
     .insert({
       restaurant_id,
-      guest_name,
+      guest_count,
       party_size,
-      date,
-      time,
-      status: "confirmed",
+      reservation_date,
+      reservation_time,
       user_id: c.get("user_id"),
     })
     .select()
@@ -233,7 +259,7 @@ app.get("/v1/tables", async (c) => {
 
   let query = supabaseAdmin
     .from("tables")
-    .select("id, name, capacity, status, restaurant_id")
+    .select("id, table_number, capacity, is_available, restaurant_id")
     .limit(50);
 
   if (locationId) query = query.eq("restaurant_location_id", locationId);
@@ -261,7 +287,7 @@ app.get("/doc", (c) => {
     },
     servers: [
       {
-        url: "https://reewcfpjlnufktvahtii.supabase.co/functions/v1/external-api",
+        url: `${Deno.env.get("SUPABASE_URL") || ""}/functions/v1/external-api`,
         description: "Production Server",
       },
     ],
@@ -296,10 +322,10 @@ app.get("/doc", (c) => {
           properties: {
             id: { type: "string", format: "uuid" },
             restaurant_id: { type: "string", format: "uuid" },
-            guest_name: { type: "string" },
+            guest_count: { type: "integer" },
             party_size: { type: "integer" },
-            date: { type: "string", format: "date" },
-            time: { type: "string" },
+            reservation_date: { type: "string", format: "date" },
+            reservation_time: { type: "string" },
             status: { type: "string", enum: ["confirmed", "pending", "cancelled"] },
             created_at: { type: "string", format: "date-time" },
           },
@@ -308,9 +334,9 @@ app.get("/doc", (c) => {
           type: "object",
           properties: {
             id: { type: "string", format: "uuid" },
-            name: { type: "string" },
+            table_number: { type: "string" },
             capacity: { type: "integer" },
-            status: { type: "string" },
+            is_available: { type: "boolean" },
             restaurant_id: { type: "string", format: "uuid" },
           },
         },
@@ -421,13 +447,13 @@ app.get("/doc", (c) => {
               "application/json": {
                 schema: {
                   type: "object",
-                  required: ["restaurant_id", "guest_name", "party_size", "date", "time"],
+                  required: ["restaurant_id", "guest_count", "reservation_date", "reservation_time"],
                   properties: {
                     restaurant_id: { type: "string", format: "uuid" },
-                    guest_name: { type: "string", example: "Jane Doe" },
+                    guest_count: { type: "integer", example: 4 },
                     party_size: { type: "integer", example: 4 },
-                    date: { type: "string", format: "date", example: "2026-04-10" },
-                    time: { type: "string", example: "19:00" },
+                    reservation_date: { type: "string", format: "date", example: "2026-04-10" },
+                    reservation_time: { type: "string", example: "19:00" },
                   },
                 },
               },

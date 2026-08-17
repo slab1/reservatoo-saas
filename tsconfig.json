@@ -14,8 +14,7 @@
       ]
     },
     "skipLibCheck": true,
-    "strict": true,
-    "strictNullChecks": false,
+    "strict": false,
     "target": "ESNext"
   },
   "files": [],

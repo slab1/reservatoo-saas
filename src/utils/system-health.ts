@@ -95,7 +95,8 @@ export class SystemHealthMonitor {
     }, this.checkInterval);
 
     // Initial check
-    this.performHealthCheck().then(health => callback?.(health));
+    this.performHealthCheck().then(health => callback?.(health))
+      .catch(error => console.error('Initial health check failed:', error));
 
     this.monitoringInterval = interval;
 

@@ -462,7 +462,7 @@ class QualityAssurance {
           if (report.score < 80) {
             console.warn('Quality score below threshold:', report.score);
           }
-        });
+        }).catch(error => console.error('Quality check failed:', error));
       }, 300000);
     }
   }

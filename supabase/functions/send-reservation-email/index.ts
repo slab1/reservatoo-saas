@@ -8,11 +8,16 @@ const corsHeaders = {
 
 // KNOWN PRODUCT DECISION: no email provider is wired yet. This stub only logs.
 // Do not treat the log as a real send - the function still returns success after
-// the DB work so the caller's flow completes.
+// the DB work so the caller's flow completes. Logging is gated behind EMAIL_DEBUG
+// so production runs stay quiet.
+const EMAIL_DEBUG = Deno.env.get("EMAIL_DEBUG") === "true" || Deno.env.get("EMAIL_DEBUG") === "1";
+
 const sendEmail = async (to: string, subject: string, htmlContent: string) => {
-  console.warn(`[send-reservation-email] email not configured (stub) - would send to: ${to}`);
-  console.log(`SUBJECT: ${subject}`);
-  console.log(`CONTENT: ${htmlContent}`);
+  if (EMAIL_DEBUG) {
+    console.warn(`[send-reservation-email] email not configured (stub) - would send to: ${to}`);
+    console.log(`SUBJECT: ${subject}`);
+    console.log(`CONTENT: ${htmlContent}`);
+  }
   return { success: true };
 };
 
@@ -32,17 +37,44 @@ const formatAddress = (address: any): string => {
   return String(address);
 };
 
-const formatTime = (timeString: string): string => {
+// Format a TIME value (restaurant-local wall clock, e.g. "19:00:00") in the
+// restaurant's timezone. The stored value IS the local time, so anchor it at
+// UTC and shift by the zone offset: the wall-clock value is preserved no
+// matter what timezone the runtime runs in.
+const formatTime = (timeString: string, timeZone?: string): string => {
   try {
     const [hours, minutes] = timeString.split(':').map(Number);
-    const date = new Date();
-    date.setHours(hours);
-    date.setMinutes(minutes);
-    return date.toLocaleTimeString('en-US', {
+    const anchor = new Date(Date.UTC(2000, 0, 1, hours, minutes, 0, 0));
+    if (!timeZone) {
+      return anchor.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+    // Compute the target zone's offset at the anchor instant, then shift the
+    // anchor so its wall-clock representation in the zone equals the stored time.
+    const zoneFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    const parts = zoneFormatter.formatToParts(anchor);
+    const map: Record<string, string> = {};
+    for (const part of parts) map[part.type] = part.value;
+    const zoneWallClockUtc = Date.UTC(
+      Number(map.year), Number(map.month) - 1, Number(map.day),
+      Number(map.hour) % 24, Number(map.minute), Number(map.second)
+    );
+    const offsetMs = zoneWallClockUtc - anchor.getTime();
+    const shifted = new Date(anchor.getTime() - offsetMs);
+    return new Intl.DateTimeFormat('en-US', {
       hour: 'numeric',
       minute: '2-digit',
-      hour12: true
-    });
+      hour12: true,
+      timeZone
+    }).format(shifted);
   } catch (error) {
     console.error("Error formatting time:", error);
     return timeString;
@@ -52,6 +84,13 @@ const formatTime = (timeString: string): string => {
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: 'Method not allowed' }),
+      { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 405 }
+    );
   }
 
   try {
@@ -83,7 +122,16 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { reservationId } = await req.json();
+    let body: { reservationId?: string };
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON body' }),
+        { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 400 }
+      );
+    }
+    const { reservationId } = body;
     
     if (!reservationId) {
       return new Response(
@@ -153,7 +201,10 @@ serve(async (req) => {
     const formattedDate = reservationDate.toLocaleDateString('en-US', {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
-    const formattedTime = formatTime(reservation.reservation_time);
+    // restaurants.timezone (fallback: restaurant_locations.timezone) holds the
+    // restaurant's IANA zone; format the stored local time in that zone.
+    const timeZone = reservation.location?.restaurant?.timezone || reservation.location?.timezone || undefined;
+    const formattedTime = formatTime(reservation.reservation_time, timeZone);
     
     const restaurantName = reservation.location.restaurant.name;
     const confirmationCode = reservation.id.substring(0, 8).toUpperCase();
@@ -229,7 +280,7 @@ serve(async (req) => {
     }
     
     return new Response(
-      JSON.stringify({ success: true }),
+      JSON.stringify({ success: true, emailNotConfigured: true }),
       { headers: { "Content-Type": "application/json", ...corsHeaders }, status: 200 }
     );
   } catch (error) {

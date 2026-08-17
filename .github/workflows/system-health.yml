@@ -9,6 +9,10 @@ on:
     # Run daily at 00:00 UTC
     - cron: '0 0 * * *'
 
+concurrency:
+  group: system-health-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   health-check:
     name: System Health Verification
@@ -21,9 +25,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run system diagnostics
         run: node test_all_systems_fix.cjs
@@ -39,9 +44,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Test monitoring utilities
         # The utils are TypeScript files that reference Vite-only import.meta.env
