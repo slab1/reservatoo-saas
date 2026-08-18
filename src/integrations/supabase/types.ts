@@ -6667,7 +6667,9 @@ contact_messages: {
         Args: { review_id: string }
         Returns: undefined
       }
+      delete_my_account: { Args: never; Returns: Json }
       exec_sql: { Args: { sql_query: string }; Returns: Json }
+      export_my_data: { Args: never; Returns: Json }
       find_available_time_slots:
         | {
             Args: {

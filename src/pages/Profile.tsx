@@ -23,6 +23,7 @@ import { ImageUpload } from '@/components/ui/image-upload';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import NotificationPreferences from '@/components/notifications/NotificationPreferences';
 import NotificationList from '@/components/notifications/NotificationList';
+import DataControls from '@/components/profile/DataControls';
 
 const profileSchema = z.object({
   firstName: z.string().min(2, { message: 'First name must be at least 2 characters long' }),
@@ -470,6 +471,10 @@ export default function Profile() {
                       </Form>
                     </CardContent>
                   </Card>
+
+                  <div className="mt-6">
+                    <DataControls />
+                  </div>
                 </TabsContent>
               </ErrorBoundary>
               
