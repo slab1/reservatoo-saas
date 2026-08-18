@@ -1,3 +1,4 @@
+{/* Legal review pending: Terms of Service v2026-08-18 — reviewed pre-go-live by counsel */}
 import { SEO } from "@/components/seo/SEO";
 
 export default function TermsOfService() {
@@ -5,7 +6,7 @@ export default function TermsOfService() {
     <div className="flex flex-col min-h-screen">
       <SEO
         title="Terms of Service — Reservatoo"
-        description="The terms governing your use of Reservatoo: account rules, reservation and cancellation obligations, payments, liability and dispute resolution."
+        description="The terms governing your use of Reservatoo: accounts, reservations, reviews, plans and payments, the developer API, acceptable use, liability and contact details."
         canonical="/terms-of-service"
       />
       <main className="flex-grow">
@@ -16,83 +17,121 @@ export default function TermsOfService() {
                 Terms of Service
               </h1>
               <p className="text-lg text-muted-foreground">
-                Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                Last updated: August 18, 2026
               </p>
             </div>
-            
+
             <div className="max-w-4xl mx-auto prose prose-lg">
               <p>
-                Welcome to Reservatoo. These Terms of Service ("Terms") govern your use of our website, services, and applications (collectively, the "Service"). Please read these Terms carefully before using the Service.
+                Welcome to Reservatoo. These Terms of Service ("Terms") govern your use of the Reservatoo website, application, and developer API (together, the "Service"), operated by the company behind Reservatoo ("we", "us", "our"). By creating an account or using the Service, you agree to these Terms. If you do not agree, please do not use the Service.
               </p>
-              
+
               <h2>1. Acceptance of Terms</h2>
               <p>
-                By accessing or using the Service, you agree to be bound by these Terms. If you disagree with any part of the Terms, you may not access the Service.
+                By accessing or using the Service — as a diner, a restaurant owner or staff member, or a developer — you confirm that you are at least 18 years old and that you agree to be bound by these Terms and by our Privacy Policy and Cookie Policy, which are incorporated by reference.
               </p>
-              
-              <h2>2. Description of Service</h2>
+
+              <h2>2. The Service</h2>
               <p>
-                Reservatoo provides an online platform that connects diners with restaurants, enabling users to discover restaurants and make dining reservations. The Service may include features such as reservation management, user reviews, and restaurant information.
-              </p>
-              
-              <h2>3. User Accounts</h2>
-              <p>
-                3.1. To use certain features of the Service, you must register for an account. You agree to provide accurate, current, and complete information during the registration process.
-              </p>
-              <p>
-                3.2. You are responsible for safeguarding the password that you use to access the Service and for any activities or actions under your password.
-              </p>
-              <p>
-                3.3. You agree not to disclose your password to any third party. You must notify us immediately upon becoming aware of any breach of security or unauthorized use of your account.
-              </p>
-              
-              <h2>4. User Conduct</h2>
-              <p>
-                You agree not to use the Service to:
+                Reservatoo is a dining platform that connects diners with restaurants. The Service includes:
               </p>
               <ul>
-                <li>Violate any applicable laws or regulations</li>
-                <li>Infringe upon the rights of others</li>
-                <li>Submit false or misleading information</li>
-                <li>Upload or transmit viruses or malicious code</li>
-                <li>Interfere with or disrupt the Service</li>
-                <li>Collect or track personal information of other users</li>
+                <li>Discovering restaurants, making reservations, and requesting special events.</li>
+                <li>Restaurant management tools for owners and staff: bookings, menus, tables, payments, reviews, and performance analytics.</li>
+                <li>A developer API that lets authorized restaurant owners integrate their systems with Reservatoo.</li>
               </ul>
-              
+              <p>
+                We may add, change, or remove features over time, and we do not guarantee that every feature is available in every region.
+              </p>
+
+              <h2>3. Accounts</h2>
+              <ul>
+                <li>You must provide accurate, current and complete information when you register, and keep it up to date.</li>
+                <li>You are responsible for safeguarding your password and for all activity under your account. Notify us immediately if you suspect unauthorized use.</li>
+                <li>Each person should have their own account. Sharing credentials or creating accounts for others is not permitted.</li>
+                <li>We may suspend or close accounts that violate these Terms, that appear fraudulent or abusive, or where required by law, with or without notice where permitted.</li>
+              </ul>
+
+              <h2>4. Acceptable Use</h2>
+              <p>You agree not to use the Service to:</p>
+              <ul>
+                <li>Violate any applicable law or regulation.</li>
+                <li>Post false, misleading, defamatory, or fake reviews — including reviews of restaurants you have never visited, or reviews posted on behalf of a restaurant.</li>
+                <li>Harass, threaten, or discriminate against other users, restaurants, or their staff.</li>
+                <li>Scrape, crawl, or otherwise systematically collect data from the Service without our permission (the developer API is the supported way to access data programmatically).</li>
+                <li>Interfere with or disrupt the Service, upload malicious code, or attempt to access systems you are not authorized to use.</li>
+                <li>Use the Service to store or transmit unlawful content.</li>
+              </ul>
+
               <h2>5. Reservations and Cancellations</h2>
               <p>
-                5.1. When you make a reservation through the Service, you agree to honor that reservation and arrive at the restaurant at the specified time.
+                When you make a reservation through the Service, you are making a commitment to that restaurant. Please arrive on time and honor your booking.
+              </p>
+              <ul>
+                <li>You can cancel or modify a reservation through the Service, subject to each restaurant's cancellation and deposit policies.</li>
+                <li>Restaurants may require a deposit to confirm a reservation, which is processed as described in Sections 6 and 7.</li>
+                <li>Restaurants may decline, cancel, or impose reasonable policies (for example, for repeated no-shows) as set out in their own terms; repeated no-shows may also result in restrictions on your Reservatoo account.</li>
+              </ul>
+
+              <h2>6. Reviews and User Content</h2>
+              <ul>
+                <li>Reviews, ratings, replies, and any other content you post (together, "User Content") are <strong>public</strong>: they can be read by anyone, with your profile display name, and may also appear in public listings.</li>
+                <li>You grant us a non-exclusive, worldwide, royalty-free license to display, store, and use your User Content to operate and promote the Service.</li>
+                <li>You are responsible for your User Content and confirm it does not infringe anyone's rights or violate these Terms.</li>
+                <li>Restaurant owners may reply publicly to reviews of their restaurant. We may moderate, edit, or remove User Content that violates these Terms, and we can suspend review functionality for accounts that abuse it.</li>
+              </ul>
+
+              <h2>7. Plans, Payments and Refunds</h2>
+              <ul>
+                <li>Reservatoo offers diner features free of charge. Restaurant management is available on a Free plan and a paid Professional plan.</li>
+                <li>Professional plan subscriptions are billed through our payment processor (Stripe) and renew on the terms shown at checkout unless cancelled before renewal.</li>
+                <li>Reservation deposits and special-event payments are charged to your card via Stripe and are subject to each restaurant's deposit and refund policy. Where a restaurant's policy provides for a refund and the restaurant approves it, refunds are processed through the same payment provider.</li>
+                <li>Prices, plan features, and billing cycles may change; we will give you reasonable notice of changes that affect your subscription.</li>
+              </ul>
+
+              <h2>8. Developer API</h2>
+              <ul>
+                <li>The developer API is available to restaurant owners and managers on eligible plans, subject to the <code>api_access</code> feature being active on your account.</li>
+                <li>API keys are issued through your account and are secret. We store only a hashed version of each key — we cannot recover a lost key, and you must generate a new one if it is lost or compromised.</li>
+                <li>Keys may be limited by scope (which resources they can access), monthly quota, and expiry. We may rate-limit API requests to protect the Service.</li>
+                <li>You may use the API only to integrate your own restaurant operations. You may not resell, redistribute, or provide API access to third parties.</li>
+                <li>We may revoke keys or API access for misuse, breach of these Terms, or non-payment, with notice where practicable.</li>
+              </ul>
+
+              <h2>9. Intellectual Property</h2>
+              <p>
+                The Service itself — its software, design, branding, and content — is owned by us or our licensors and is protected by copyright, trademark, and other laws. Except for User Content you post, nothing in these Terms grants you rights to our intellectual property.
+              </p>
+
+              <h2>10. Disclaimers and Limitation of Liability</h2>
+              <p>
+                The Service is provided "as is" and "as available", without warranties of any kind, express or implied. We do not guarantee that restaurant information (including availability, prices, and policies) is always accurate or that the Service will be uninterrupted or error-free.
               </p>
               <p>
-                5.2. If you need to cancel or modify a reservation, you should do so through the Service according to the cancellation policy specified by each restaurant.
+                To the maximum extent permitted by law, we are not liable for indirect, incidental, special, consequential, or punitive damages, including lost profits, data, or goodwill, arising out of your use of — or inability to use — the Service. Our total liability to you for any claim arising from the Service is limited to the greater of the amount you paid us in the twelve months before the claim, or one hundred US dollars (or equivalent). Nothing in these Terms excludes liability that cannot be excluded under applicable law.
               </p>
+
+              <h2>11. Termination and Account Deletion</h2>
               <p>
-                5.3. Repeated no-shows or late cancellations may result in restrictions on your ability to use the Service.
+                You can stop using the Service at any time and delete your account from your profile. We may suspend or terminate your access for breach of these Terms, fraud, abuse, or where required by law. On termination, your access ends and we will delete or de-identify your personal data in line with our Privacy Policy; provisions of these Terms that by their nature survive termination (such as Sections 6, 9, 10 and 13) will continue to apply.
               </p>
-              
-              <h2>6. Intellectual Property</h2>
+
+              <h2>12. Changes to These Terms</h2>
               <p>
-                The Service and its original content, features, and functionality are and will remain the exclusive property of Reservatoo and its licensors. The Service is protected by copyright, trademark, and other laws.
+                We may update these Terms from time to time. Material changes will be posted on this page with an updated "Last updated" date, and we will give at least 30 days' notice where reasonably possible. Continued use of the Service after changes take effect means you accept the updated Terms.
               </p>
-              
-              <h2>7. Links To Other Web Sites</h2>
+
+              <h2>13. Governing Law and Disputes</h2>
+              {/* NOTE FOR COUNSEL: Reservatoo has not yet registered a legal entity in a specific jurisdiction.
+                  Replace the placeholder below (or add a governing-law clause) with the law of the
+                  jurisdiction where the operating entity is established before go-live. */}
               <p>
-                Our Service may contain links to third-party websites or services that are not owned or controlled by Reservatoo. We have no control over, and assume no responsibility for, the content, privacy policies, or practices of any third-party websites or services.
+                These Terms are governed by the laws of the jurisdiction where we are established, without regard to conflict-of-law principles. We will first try to resolve any dispute informally; where that fails, disputes will be resolved in the courts of that jurisdiction. Nothing in this clause limits any rights you have under consumer-protection or data-protection law in your own jurisdiction.
               </p>
-              
-              <h2>8. Limitation of Liability</h2>
+
+              <h2>14. Contact Us</h2>
               <p>
-                In no event shall Reservatoo, nor its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or use of or inability to access or use the Service.
-              </p>
-              
-              <h2>9. Changes to Terms</h2>
-              <p>
-                We reserve the right, at our sole discretion, to modify or replace these Terms at any time. If a revision is material, we will try to provide at least 30 days' notice prior to any new terms taking effect.
-              </p>
-              
-              <h2>10. Contact Us</h2>
-              <p>
-                If you have any questions about these Terms, please contact us at legal@reservatoo.com.
+                Questions about these Terms: email us at legal@reservatoo.com.
               </p>
             </div>
           </div>

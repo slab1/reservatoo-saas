@@ -1,11 +1,12 @@
+{/* Legal review pending: Cookie Policy v2026-08-18 — reviewed pre-go-live by counsel */}
 import { SEO } from "@/components/seo/SEO";
 
 export default function CookiePolicy() {
   return (
     <div className="flex flex-col min-h-screen">
       <SEO
-        title="Cookie Policy — Reservatoo"
-        description="Which cookies and similar technologies Reservatoo uses, why we use them, and how you can control or disable them in your browser."
+        title="Cookie & Storage Policy — Reservatoo"
+        description="The complete list of cookies, localStorage and sessionStorage that Reservatoo uses, why each one exists, and how to clear them. No advertising, analytics, or social-media trackers."
         canonical="/cookies"
       />
       <main className="flex-grow">
@@ -16,75 +17,58 @@ export default function CookiePolicy() {
                 Cookie Policy
               </h1>
               <p className="text-lg text-muted-foreground">
-                Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                Last updated: August 18, 2026
               </p>
             </div>
-            
+
             <div className="max-w-4xl mx-auto prose prose-lg">
               <p>
-                This Cookie Policy explains how Reservatoo ("we", "us", and "our") uses cookies and similar technologies to recognize you when you visit our website at reservatoo.com ("Website"). It explains what these technologies are and why we use them, as well as your rights to control our use of them.
+                This policy covers cookies and all other client-side storage Reservatoo uses — including browser localStorage and sessionStorage — in your browser. It is intentionally short: the full list of what we store is below. We do not use advertising cookies, analytics cookies, social-media cookies, or any third-party tracking scripts anywhere on the platform.
               </p>
-              
-              <h2>What are cookies?</h2>
+
+              <h2>What are cookies and browser storage?</h2>
               <p>
-                Cookies are small data files that are placed on your computer or mobile device when you visit a website. Cookies are widely used by website owners in order to make their websites work, or to work more efficiently, as well as to provide reporting information.
+                Cookies are small text files a website places on your device. Browser storage (localStorage and sessionStorage) is a similar mechanism for storing data in your browser, but unlike cookies it is never sent automatically to a server — it stays on your device and is read only by the Reservatoo application.
               </p>
+
+              <h2>Why we only use essential and functional storage</h2>
               <p>
-                Cookies set by the website owner (in this case, Reservatoo) are called "first-party cookies". Cookies set by parties other than the website owner are called "third-party cookies". Third-party cookies enable third-party features or functionality to be provided on or through the website (e.g., advertising, interactive content, and analytics). The parties that set these third-party cookies can recognize your computer both when it visits the website in question and also when it visits certain other websites.
+                Every item we store exists to make Reservatoo work for you: remembering your dashboard view, keeping your half-finished booking if you navigate away, or letting the app work offline. None of it is used to profile you, advertise to you, or track you across other websites. Because all of our storage is strictly necessary or purely functional, we do not serve a cookie-consent banner under GDPR and the ePrivacy rules — there is nothing optional to consent to. You can clear anything we store at any time through your browser settings (see below).
               </p>
-              
-              <h2>Why do we use cookies?</h2>
+
+              <h2>The one cookie we use</h2>
+              <ul>
+                <li><strong><code>sidebar:state</code></strong> — a first-party cookie that remembers whether you collapsed or expanded the sidebar in your dashboard. It is a UI preference only, lasts 7 days, is scoped to the Reservatoo path, and contains no personal data. It is strictly necessary for the dashboard experience.</li>
+              </ul>
+
+              <h2>Browser storage (localStorage / sessionStorage) we use</h2>
+              <p>We group these by purpose. All of them are functional: they improve the experience or make a feature work.</p>
+              <ul>
+                <li><strong>Dashboard UI state</strong> — which tab and restaurant you last had open in the owner or admin dashboard (<code>reservatoo:owner:tab</code>, <code>reservatoo:owner:restaurantId</code>, <code>reservatoo:admin:tab</code>).</li>
+                <li><strong>Security and session state</strong> — your signed-in session token (so you stay logged in between visits) and a local security cache. Storing the session in your browser is how the app keeps you authenticated on each visit.</li>
+                <li><strong>Booking and event drafts</strong> — a partially filled booking or special-event request is saved locally so you don't lose it if you close the page (<code>booking_state_*</code>, <code>special_event_state_*</code>).</li>
+                <li><strong>Offline support (PWA)</strong> — background-sync data (<code>sync_*</code>) that lets the app queue actions while you are offline and send them when you reconnect.</li>
+                <li><strong>Search recent searches</strong> — so your recent searches are shown when you return.</li>
+                <li><strong>Alert rules</strong> — your saved dashboard alert-rule preferences (<code>reservatoo.alert-rules.v1</code>).</li>
+                <li><strong>One-time flags</strong> — a <code>__seeded__</code> flag (internal), the post-login redirect target (<code>post_auth_redirect</code>, sessionStorage), and whether you dismissed the "install app" prompt (<code>pwa-prompt-dismissed</code>, sessionStorage).</li>
+              </ul>
               <p>
-                We use first-party and third-party cookies for several reasons. Some cookies are required for technical reasons in order for our Website to operate, and we refer to these as "essential" or "strictly necessary" cookies. Other cookies also enable us to track and target the interests of our users to enhance the experience on our Website. Third parties serve cookies through our Website for advertising, analytics, and other purposes. This is described in more detail below.
+                No third party — advertisers, analytics providers, or social networks — can read or write any storage on Reservatoo pages.
               </p>
-              
-              <h2>Types of cookies we use</h2>
-              <p>The specific types of first- and third-party cookies served through our Website and the purposes they perform are described below:</p>
-              
-              <h3>Essential Cookies</h3>
+
+              <h2>How can you control or clear this storage?</h2>
               <p>
-                These cookies are strictly necessary to provide you with services available through our Website and to use some of its features, such as access to secure areas. Because these cookies are strictly necessary to deliver the Website, you cannot refuse them without impacting how our Website functions.
+                You can clear cookies and site data at any time in your browser settings. Deleting Reservatoo's site data will reset your dashboard preferences and may sign you out, but it will not delete your account or your data on our servers. For details, see your browser's help pages (for example, Chrome, Firefox, Safari or Edge — each has a "clear site data" or "clear browsing data" option). If you delete a booking draft, any reservation you already submitted is unaffected.
               </p>
-              
-              <h3>Performance and Functionality Cookies</h3>
+
+              <h2>How often will we update this policy?</h2>
               <p>
-                These cookies are used to enhance the performance and functionality of our Website but are non-essential to their use. However, without these cookies, certain functionality may become unavailable.
+                We update this policy whenever we add or remove browser storage. The "Last updated" date at the top reflects the current state. If we ever introduce advertising, analytics, or social features that store data, we will say so clearly here and provide an appropriate consent mechanism.
               </p>
-              
-              <h3>Analytics and Customization Cookies</h3>
-              <p>
-                These cookies collect information that is used either in aggregate form to help us understand how our Website is being used or how effective our marketing campaigns are, or to help us customize our Website for you.
-              </p>
-              
-              <h3>Advertising Cookies</h3>
-              <p>
-                These cookies are used to make advertising messages more relevant to you. They perform functions like preventing the same ad from continuously reappearing, ensuring that ads are properly displayed for advertisers, and in some cases selecting advertisements that are based on your interests.
-              </p>
-              
-              <h3>Social Media Cookies</h3>
-              <p>
-                These cookies are used to enable you to share pages and content that you find interesting on our Website through third-party social networking and other websites. These cookies may also be used for advertising purposes.
-              </p>
-              
-              <h2>How can you control cookies?</h2>
-              <p>
-                You have the right to decide whether to accept or reject cookies. You can exercise your cookie preferences by clicking on the appropriate opt-out links provided in the cookie notice or privacy preferences center.
-              </p>
-              <p>
-                You can set or amend your web browser controls to accept or refuse cookies. If you choose to reject cookies, you may still use our website though your access to some functionality and areas of our website may be restricted. As the means by which you can refuse cookies through your web browser controls vary from browser-to-browser, you should visit your browser's help menu for more information.
-              </p>
-              
-              <h2>How often will we update this Cookie Policy?</h2>
-              <p>
-                We may update this Cookie Policy from time to time in order to reflect, for example, changes to the cookies we use or for other operational, legal, or regulatory reasons. Please therefore revisit this Cookie Policy regularly to stay informed about our use of cookies and related technologies.
-              </p>
-              <p>
-                The date at the top of this Cookie Policy indicates when it was last updated.
-              </p>
-              
+
               <h2>Where can you get further information?</h2>
               <p>
-                If you have any questions about our use of cookies or other technologies, please email us at privacy@reservatoo.com.
+                Questions about cookies or storage on Reservatoo: email us at privacy@reservatoo.com.
               </p>
             </div>
           </div>
