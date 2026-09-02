@@ -71,8 +71,9 @@ Copy `.env.example` to `.env` and fill in:
 
 ```
 VITE_SUPABASE_URL=...
-VITE_SUPABASE_PUBLISHABLE_KEY=...
-VITE_SUPABASE_PROJECT_ID=...
+VITE_SUPABASE_ANON_KEY=...              # or VITE_SUPABASE_PUBLISHABLE_KEY
+VITE_SUPABASE_PROJECT_ID=...            # optional if not inferred from the URL
+VITE_APP_URL=http://localhost:8080
 ```
 
 Edge-function secrets (set in the Supabase dashboard, never in `.env`):
@@ -86,10 +87,10 @@ RESEND_API_KEY   # optional, for reservation emails
 ### Install & run
 
 ```bash
-npm install
-npm run dev            # http://localhost:8080
-npm run build          # production build
-npm run test           # vitest suite
+bun install            # or npm install
+bun run dev            # http://localhost:8080
+bun run build          # production build
+bun run test           # jest suite
 ```
 
 ## Project Structure

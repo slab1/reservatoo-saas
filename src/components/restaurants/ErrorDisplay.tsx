@@ -52,7 +52,7 @@ export function ErrorDisplay({
             <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-left">
               <h4 className="font-semibold text-blue-800 text-sm mb-2">For Developers:</h4>
               <p className="text-blue-700 text-xs">
-                Check that VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables are properly set in your deployment configuration.
+                Check that VITE_SUPABASE_URL and either VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY are properly set in your deployment configuration.
               </p>
             </div>
           )}

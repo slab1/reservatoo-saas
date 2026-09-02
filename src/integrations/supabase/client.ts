@@ -15,7 +15,7 @@ const supabaseAnonKey = env.supabaseAnonKey;
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
     'Missing required Supabase environment variables. ' +
-    'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.'
+    'Set VITE_SUPABASE_URL and either VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY in your .env file.'
   );
 }
 

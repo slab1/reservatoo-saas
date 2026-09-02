@@ -1,4 +1,5 @@
 import { auth, defineMcp } from "@lovable.dev/mcp-js";
+import { env } from "@/config/env";
 import searchRestaurantsTool from "./tools/search-restaurants";
 import getRestaurantMenuTool from "./tools/get-restaurant-menu";
 import listMyReservationsTool from "./tools/list-my-reservations";
@@ -6,7 +7,7 @@ import createReservationTool from "./tools/create-reservation";
 import cancelReservationTool from "./tools/cancel-reservation";
 
 // Must be the direct Supabase host, built from the project ref (never SUPABASE_URL).
-const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "project-ref-unset";
+const projectRef = env.supabaseProjectId || "project-ref-unset";
 
 export default defineMcp({
   name: "reservatoo-saas",

@@ -4,6 +4,15 @@
  */
 import { logger } from '@/utils/logger';
 
+function extractProjectId(supabaseUrl: string): string {
+  try {
+    const hostname = new URL(supabaseUrl).hostname;
+    return hostname.endsWith('.supabase.co') ? hostname.replace('.supabase.co', '') : '';
+  } catch {
+    return '';
+  }
+}
+
 // Environment variables with fallbacks
 export const env = {
   // API credentials and endpoints
@@ -11,12 +20,15 @@ export const env = {
   supabaseAnonKey:
    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 
    import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+  supabaseProjectId:
+   import.meta.env.VITE_SUPABASE_PROJECT_ID ||
+   extractProjectId(import.meta.env.VITE_SUPABASE_URL || ''),
   
   // App configuration
   appName: import.meta.env.VITE_APP_NAME || 'Reservatoo',
   defaultReservationDeposit: Number(import.meta.env.VITE_DEFAULT_RESERVATION_DEPOSIT || 10),
   maxPartySize: Number(import.meta.env.VITE_MAX_PARTY_SIZE || 20),
-  appUrl: import.meta.env.VITE_APP_URL || 'http://localhost:5173',
+  appUrl: import.meta.env.VITE_APP_URL || 'http://localhost:8080',
 };
 
 // Validation function to ensure required env vars are set
