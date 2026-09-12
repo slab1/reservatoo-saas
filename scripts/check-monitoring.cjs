@@ -32,10 +32,16 @@ const ENV_DEFINES = {
   VITE_MAX_PARTY_SIZE: '12',
   VITE_STRIPE_PUBLISHABLE_KEY: 'dummy',
   VITE_SUPABASE_ANON_KEY: 'dummy-anon-key',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'dummy-publishable-key',
   VITE_SUPABASE_PROJECT_ID: 'reewcfpjlnufktvahtii',
   VITE_SUPABASE_URL: 'https://reewcfpjlnufktvahtii.supabase.co',
   VITE_VAPID_PUBLIC_KEY: 'dummy',
 };
+
+// Set environment variables for modules that read from process.env
+for (const [key, value] of Object.entries(ENV_DEFINES)) {
+  process.env[key] = value;
+}
 
 const defines = {
   'import.meta.env.DEV': JSON.stringify(ENV_DEFINES.DEV),
@@ -49,10 +55,30 @@ for (const [key, value] of Object.entries(ENV_DEFINES)) {
 const entry = path.join(require('os').tmpdir(), 'monitoring-entry.ts');
 const outfile = path.join(require('os').tmpdir(), 'monitoring-bundle.cjs');
 const { writeFileSync } = require('fs');
-writeFileSync(
-  entry,
-  MODULES.map((m) => `import "${path.join(REPO_ROOT, m)}";`).join('\n') + '\n'
-);
+
+// Generate entry file with localStorage stub for Node.js
+const entryContent = `
+// Stub localStorage for Node.js environment - must be a runtime value
+globalThis.localStorage = {
+  data: {} as Record<string, string>,
+  getItem(key: string): string | null {
+    return this.data[key] || null;
+  },
+  setItem(key: string, value: string): void {
+    this.data[key] = value;
+  },
+  removeItem(key: string): void {
+    delete this.data[key];
+  },
+  clear(): void {
+    this.data = {};
+  }
+};
+
+${MODULES.map((m) => `import "${path.join(REPO_ROOT, m)}";`).join('\n')}
+`;
+
+writeFileSync(entry, entryContent);
 
 async function main() {
   await esbuild.build({
