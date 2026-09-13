@@ -76,8 +76,12 @@ export const useAuthActions = (user: UserType, setUser: (user: UserType) => void
       // Best-effort profile fallback. With email confirmation enabled there is no
       // session yet, so these writes are blocked by RLS — that must NEVER surface
       // as a signup failure (the account was created successfully).
-      if (data.user && data.session) {
+      // Wait briefly for the database trigger to potentially run, then create fallback profile/role.
+      if (data.user) {
         try {
+          // Wait for trigger to potentially run (works with or without session)
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
           const existingProfile = await profileApi.getById(data.user.id);
           if (!existingProfile) {
             logger.log('Profile not found via trigger, creating manually for:', data.user.id);
