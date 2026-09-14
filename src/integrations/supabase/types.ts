@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -705,6 +705,77 @@ export type Database = {
           restaurant_id?: string | null
         }
         Relationships: []
+      }
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          restaurant_id: string | null
+          status: string
+          subject: string
+          type: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          restaurant_id?: string | null
+          status?: string
+          subject?: string
+          type?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          restaurant_id?: string | null
+          status?: string
+          subject?: string
+          type?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_messages_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "contact_messages_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_messages_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_messages_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       countries: {
         Row: {
@@ -2097,6 +2168,7 @@ export type Database = {
           refunded_amount: number | null
           reservation_id: string | null
           restaurant_id: string | null
+          special_event_id: string | null
           status: string
           updated_at: string | null
           user_id: string
@@ -2117,6 +2189,7 @@ export type Database = {
           refunded_amount?: number | null
           reservation_id?: string | null
           restaurant_id?: string | null
+          special_event_id?: string | null
           status?: string
           updated_at?: string | null
           user_id: string
@@ -2137,6 +2210,7 @@ export type Database = {
           refunded_amount?: number | null
           reservation_id?: string | null
           restaurant_id?: string | null
+          special_event_id?: string | null
           status?: string
           updated_at?: string | null
           user_id?: string
@@ -2182,6 +2256,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_special_event_id_fkey"
+            columns: ["special_event_id"]
+            isOneToOne: false
+            referencedRelation: "special_events"
             referencedColumns: ["id"]
           },
         ]
@@ -3291,6 +3372,118 @@ export type Database = {
         }
         Relationships: []
       }
+      restaurant_deletion_logs: {
+        Row: {
+          deleted_at: string
+          deleted_by: string | null
+          id: string
+          reason: string | null
+          restaurant_id: string | null
+        }
+        Insert: {
+          deleted_at?: string
+          deleted_by?: string | null
+          id?: string
+          reason?: string | null
+          restaurant_id?: string | null
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string | null
+          id?: string
+          reason?: string | null
+          restaurant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_deletion_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "restaurant_deletion_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_deletion_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_deletion_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_feature_overrides: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          enabled_by: string | null
+          feature_key: string
+          id: string
+          restaurant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by?: string | null
+          feature_key: string
+          id?: string
+          restaurant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          enabled_by?: string | null
+          feature_key?: string
+          id?: string
+          restaurant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_feature_overrides_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "restaurant_feature_overrides_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feature_overrides_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_feature_overrides_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_gallery: {
         Row: {
           caption: string | null
@@ -3944,6 +4137,72 @@ export type Database = {
           },
         ]
       }
+      review_replies: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          restaurant_id: string
+          review_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          restaurant_id: string
+          review_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          restaurant_id?: string
+          review_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_replies_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "capacity_status_view"
+            referencedColumns: ["restaurant_id"]
+          },
+          {
+            foreignKeyName: "review_replies_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_replies_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_replies_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "v_restaurants_with_location"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_replies_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       review_reports: {
         Row: {
           created_at: string
@@ -4422,12 +4681,16 @@ export type Database = {
       special_events: {
         Row: {
           created_at: string | null
+          deposit_amount: number | null
           description: string | null
           event_date: string | null
+          guest_count: number | null
           id: string
           internal_notes: string | null
           location_id: string | null
           payload: Json | null
+          payment_status: string | null
+          quote_estimate: number | null
           restaurant_id: string | null
           status: string | null
           title: string | null
@@ -4436,12 +4699,16 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          deposit_amount?: number | null
           description?: string | null
           event_date?: string | null
+          guest_count?: number | null
           id?: string
           internal_notes?: string | null
           location_id?: string | null
           payload?: Json | null
+          payment_status?: string | null
+          quote_estimate?: number | null
           restaurant_id?: string | null
           status?: string | null
           title?: string | null
@@ -4450,12 +4717,16 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          deposit_amount?: number | null
           description?: string | null
           event_date?: string | null
+          guest_count?: number | null
           id?: string
           internal_notes?: string | null
           location_id?: string | null
           payload?: Json | null
+          payment_status?: string | null
+          quote_estimate?: number | null
           restaurant_id?: string | null
           status?: string | null
           title?: string | null
@@ -6524,29 +6795,16 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
+      delete_my_account: { Args: never; Returns: Json }
       exec_sql: { Args: { sql_query: string }; Returns: Json }
-      find_available_time_slots:
-        | {
-            Args: {
-              p_date: string
-              p_party_size: number
-              p_restaurant_id: string
-            }
-            Returns: {
-              time_slot: string
-            }[]
-          }
-        | {
-            Args: {
-              party_size: number
-              restaurant_id: string
-              search_date: string
-            }
-            Returns: {
-              available_tables: Json
-              available_time: string
-            }[]
-          }
+      export_my_data: { Args: never; Returns: Json }
+      find_available_time_slots: {
+        Args: { party_size: number; restaurant_id: string; search_date: string }
+        Returns: {
+          available_tables: Json
+          available_time: string
+        }[]
+      }
       fix_function_search_path: {
         Args: { function_name: string; function_schema?: string }
         Returns: boolean
@@ -6559,7 +6817,7 @@ export type Database = {
       get_available_roles: {
         Args: never
         Returns: {
-          id: number
+          id: string
           role: string
         }[]
       }
@@ -6652,27 +6910,20 @@ export type Database = {
           zip: string
         }[]
       }
-      get_regional_features:
-        | {
-            Args: { country_code?: string }
-            Returns: {
-              feature_key: string
-              feature_name: string
-              is_available: boolean
-              restrictions: Json
-            }[]
-          }
-        | {
-            Args: { country_code_param: string; plan_id_param: string }
-            Returns: {
-              customization_notes: string
-              feature_description: string
-              feature_key: string
-              feature_name: string
-              is_available: boolean
-              regional_restriction: string
-            }[]
-          }
+      get_regional_features: {
+        Args: { p_country_code?: string }
+        Returns: {
+          country_code: string
+          feature_description: string
+          feature_key: string
+          feature_name: string
+          id: string
+          is_available: boolean
+          plan_id: string
+          regional_restriction: string
+          tenant_id: string
+        }[]
+      }
       get_regional_features_secure:
         | {
             Args: { country_code?: string }
@@ -6700,28 +6951,23 @@ export type Database = {
               regional_restriction: string
             }[]
           }
-      get_regional_pricing:
-        | {
-            Args: { country_code?: string }
-            Returns: {
-              currency: string
-              price_multiplier: number
-              region: string
-              tax_rate: number
-            }[]
-          }
-        | {
-            Args: { country_code_param: string; plan_id_param: string }
-            Returns: {
-              compliance_cost: number
-              currency_code: string
-              currency_symbol: string
-              plan_name: string
-              price_monthly: number
-              price_yearly: number
-              tax_rate: number
-            }[]
-          }
+      get_regional_pricing: {
+        Args: { p_country_code?: string }
+        Returns: {
+          country_code: string
+          currency_code: string
+          effective_date: string
+          expiry_date: string
+          id: string
+          is_active: boolean
+          plan_id: string
+          price_monthly: number
+          price_yearly: number
+          pricing_strategy: string
+          purchasing_power_parity: number
+          tenant_id: string
+        }[]
+      }
       get_regional_pricing_secure:
         | {
             Args: { country_code?: string }
@@ -6763,13 +7009,27 @@ export type Database = {
         }[]
       }
       get_restaurant_customization_data: {
-        Args: { restaurant_id: string }
-        Returns: Json
+        Args: { p_restaurant_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          restaurant_id: string
+          theme: Json
+          updated_at: string
+        }[]
+      }
+      get_restaurant_features: {
+        Args: { p_restaurant_id: string }
+        Returns: {
+          enabled: boolean
+          feature_key: string
+          source: string
+        }[]
       }
       get_restaurant_location_details: {
         Args: { location_id: string }
         Returns: {
-          address: string
+          address: Json
           city: string
           created_at: string
           email: string
@@ -6813,6 +7073,10 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: undefined
       }
+      has_feature: {
+        Args: { p_feature_key: string; p_restaurant_id: string }
+        Returns: boolean
+      }
       has_menu_category_permission: { Args: never; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       has_role_group: {
@@ -6847,6 +7111,7 @@ export type Database = {
       is_owner_user:
         | { Args: never; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      is_platform_admin: { Args: never; Returns: boolean }
       is_reservation_fully_paid: {
         Args: { reservation_uuid: string }
         Returns: boolean
@@ -7099,12 +7364,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7128,11 +7393,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7153,11 +7418,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7178,11 +7443,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7195,11 +7460,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

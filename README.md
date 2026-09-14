@@ -26,16 +26,15 @@ Final-year project. A production-grade restaurant reservation SaaS with multi-ro
         │
         │  supabase-js  (anon key, RLS-enforced)
         ▼
-  Supabase  ─  Postgres (RLS + SECURITY DEFINER helpers)
-            ─  Auth (JWT)
-            ─  Storage (buckets w/ signed URLs)
-            ─  Realtime (postgres_changes)
-            ─  Edge Functions (Deno / Hono)
-                ├─ create-payment-intent
-                ├─ stripe-webhook  ──►  Stripe
-                ├─ verify-payment / complete-payment
-                ├─ send-reservation-email
-                ├─ external-api  (public REST for partners)
+  Supabase  ━  Postgres (RLS + SECURITY DEFINER helpers)
+            ━  Auth (JWT)
+            ━  Storage (buckets w/ signed URLs)
+            ━  Realtime (postgres_changes)
+            ━  Edge Functions (Deno / Hono)
+                ┌─ create-payment-intent
+                ┌─ stripe-webhook  ─┐  Stripe
+                ┌─ verify-payment / complete-payment
+                ┌─ send-reservation-email
                 └─ seed-demo-data
 ```
 
@@ -142,10 +141,25 @@ Backend (edge functions + migrations) deploys automatically on commit. Frontend 
 ### Pre-launch checklist
 
 1. `/production-ready` — run system diagnostics (DB, Auth, Payments, Monitoring).
-2. Supabase dashboard → Auth → enable **Leaked Password Protection**.
+2. Supabase dashboard → Auth → enable **Leaked Password Protection** (CRITICAL).
 3. Run the security scan and resolve any critical findings.
 4. Seed demo data via the `seed-demo-data` edge function.
 5. Verify Stripe is in **live** mode and the webhook endpoint points at the production edge function.
+
+### Production Readiness Status
+
+✅ **All code-side launch blockers resolved**
+- GlobalErrorBoundary wrapped around app
+- Stripe webhook `verify_jwt = false` configured with signature verification
+- SECURITY DEFINER functions audited and revoked from anon
+- Stripe webhook idempotency implemented via `stripe_processed_events` table
+- Production monitoring initialized with proper cleanup
+- SystemStatusIndicator wired to admin dashboard with real health monitoring
+- SignUp fallback logic enhanced to work with email confirmation
+
+⚠️ **Manual action required**: Enable Leaked Password Protection in Supabase Dashboard before launch.
+
+See `PRODUCTION_READINESS_REPORT.md` for detailed audit results.
 
 ## Demo Credentials
 

@@ -2,24 +2,53 @@ import React, { useEffect, useState } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Activity, CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { systemHealthMonitor } from '@/utils/system-health';
+import { productionMonitoring } from '@/utils/production-monitoring';
+import { systemDiagnostics } from '@/utils/system-diagnostics';
 
 type SystemStatus = 'operational' | 'degraded' | 'outage';
 
 export const SystemStatusIndicator = () => {
   const [status, setStatus] = useState<SystemStatus>('operational');
+  const [lastCheck, setLastCheck] = useState<Date | null>(null);
   
-  // Simulate health check
   useEffect(() => {
-    const checkHealth = () => {
-      // In a real app, this would fetch from a health check endpoint
-      const random = Math.random();
-      if (random > 0.98) setStatus('outage');
-      else if (random > 0.95) setStatus('degraded');
-      else setStatus('operational');
+    const updateStatus = () => {
+      try {
+        const health = systemHealthMonitor.getLastHealthCheck();
+        const systemStatus = systemHealthMonitor.getSystemStatus();
+        const diagnostics = systemDiagnostics.getSystemHealth();
+        
+        if (health) {
+          setLastCheck(health.timestamp);
+        }
+        
+        // Determine status based on multiple health checks
+        if (systemStatus === 'unhealthy' || 
+            diagnostics.errors.count > 5 || 
+            diagnostics.memory.percentage > 90 ||
+            !diagnostics.network.online) {
+          setStatus('outage');
+        } else if (systemStatus === 'degraded' || 
+                   diagnostics.errors.count > 0 || 
+                   diagnostics.memory.percentage > 80 ||
+                   diagnostics.storage.localStorage.percentage > 80) {
+          setStatus('degraded');
+        } else {
+          setStatus('operational');
+        }
+      } catch (error) {
+        console.error('Error checking system status:', error);
+        setStatus('degraded');
+      }
     };
     
-    checkHealth();
-    const interval = setInterval(checkHealth, 60000); // Check every minute
+    // Initial check
+    updateStatus();
+    
+    // Check every 30 seconds
+    const interval = setInterval(updateStatus, 30000);
+    
     return () => clearInterval(interval);
   }, []);
 
@@ -37,6 +66,17 @@ export const SystemStatusIndicator = () => {
   const config = getStatusConfig(status);
   const Icon = config.icon;
 
+  const formatTime = (date: Date | null) => {
+    if (!date) return 'Never';
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const seconds = Math.floor(diff / 1000);
+    
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    return `${Math.floor(seconds / 3600)}h ago`;
+  };
+
   return (
     <TooltipProvider>
       <Tooltip>
@@ -52,7 +92,7 @@ export const SystemStatusIndicator = () => {
         <TooltipContent>
           <div className="space-y-1">
             <p className="font-semibold">System Status</p>
-            <p className="text-xs text-muted-foreground">Updated just now</p>
+            <p className="text-xs text-muted-foreground">Last checked: {formatTime(lastCheck)}</p>
           </div>
         </TooltipContent>
       </Tooltip>
