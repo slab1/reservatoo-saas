@@ -21,6 +21,15 @@ import { isApiError } from "@/api/utils";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { formatDisplayDate, formatDisplayTime } from "@/lib/utils";
 
+// UI-only past-event guard: Cancel is hidden/disabled for past events.
+// Enforcement lives in mutations cancelReservation (24h cutoff + past block).
+const isPastReservation = (date: string, time: string): boolean => {
+  if (!date || !time) return false;
+  const start = new Date(`${date}T${time}`);
+  if (isNaN(start.getTime())) return false;
+  return start.getTime() <= Date.now();
+};
+
 export default function ReservationsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -270,7 +279,7 @@ export default function ReservationsPage() {
                           Details
                         </Button>
                         
-                        {reservation.status === 'pending' && (
+                        {reservation.status === 'pending' && !isPastReservation(reservation.reservation_date, reservation.reservation_time) && (
                           <Button 
                             variant="destructive" 
                             size="sm"
@@ -280,6 +289,11 @@ export default function ReservationsPage() {
                             <XCircle className="h-4 w-4 mr-2" />
                             Cancel
                           </Button>
+                        )}
+                        {isPastReservation(reservation.reservation_date, reservation.reservation_time) && (
+                          <span className="text-xs text-muted-foreground italic self-center">
+                            Past event
+                          </span>
                         )}
                       </div>
                     </div>

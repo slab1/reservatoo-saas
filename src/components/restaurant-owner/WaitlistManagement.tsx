@@ -37,24 +37,60 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         .from('waitlist')
         .select('*')
         .eq('restaurant_id', restaurantId)
+        // Queue view only shows waiting entries; history (seated/cancelled/no_show)
+        // is out of scope here and should be a separate view/query if needed.
         .eq('status', 'waiting')
         .order('join_time', { ascending: true });
 
       if (error) throw error;
-      // Map DB columns to API types
-      return (data || []).map(row => ({
-        id: row.id,
-        restaurant_id: row.restaurant_id,
-        user_id: row.user_id,
-        party_size: row.party_size,
-        status: row.status as WaitlistEntry['status'],
-        quoted_wait_time: row.quoted_wait_time,
-        phone_number: row.phone_number,
-        name: row.notes?.split('|')[0] || 'Guest', // Use notes field for name if needed
-        special_requests: row.notes,
-        join_time: row.join_time,
-        estimated_wait_time: row.quoted_wait_time,
-      })) as WaitlistEntry[];
+      // Map DB columns to API types.
+      // NOTE: `waitlist` has no dedicated name column — name/requests are packed
+      // into `notes` as "<name>|<requests>" for backward compat. Prefer structured
+      // columns if present (forward-compat), else parse defensively on the first
+      // `|` only so a `|` inside name/requests doesn't corrupt the other field.
+      return (data || []).map(row => {
+        const r = row as Record<string, unknown>;
+        const asString = (v: unknown) => (typeof v === 'string' ? v : undefined);
+        const structuredName =
+          asString(r.name) ?? asString(r.customer_name) ?? asString(r.guest_name);
+        const structuredRequests =
+          asString(r.special_requests) ?? asString(r.special_request);
+        const rawNotes = asString(r.notes) ?? '';
+        const delim = rawNotes.indexOf('|');
+        let name: string;
+        let special_requests: string | undefined;
+        if (structuredName !== undefined && structuredName.trim() !== '') {
+          name = structuredName.trim();
+          if (structuredRequests !== undefined) {
+            special_requests = structuredRequests.trim() || undefined;
+          } else if (delim >= 0) {
+            special_requests = rawNotes.slice(delim + 1).trim() || undefined;
+          } else {
+            special_requests = undefined;
+          }
+        } else if (delim >= 0) {
+          name = rawNotes.slice(0, delim).trim() || 'Guest';
+          special_requests =
+            structuredRequests?.trim() || rawNotes.slice(delim + 1).trim() || undefined;
+        } else {
+          // No delimiter: fall back to the full string for name.
+          name = rawNotes.trim() || 'Guest';
+          special_requests = structuredRequests?.trim() || undefined;
+        }
+        return {
+          id: row.id,
+          restaurant_id: row.restaurant_id,
+          user_id: row.user_id,
+          party_size: row.party_size,
+          status: row.status as WaitlistEntry['status'],
+          quoted_wait_time: row.quoted_wait_time,
+          phone_number: row.phone_number,
+          name,
+          special_requests,
+          join_time: row.join_time,
+          estimated_wait_time: row.quoted_wait_time,
+        };
+      }) as WaitlistEntry[];
     },
     enabled: !!restaurantId
   });
@@ -65,7 +101,10 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
         .from('waitlist')
         .insert([{
           restaurant_id: restaurantId,
-          notes: `${entry.name}|${entry.special_requests}`, // Store name and requests in notes
+          // Backward-compat packing: name/requests share `notes` (no dedicated
+          // name column). Keep "<name>|<requests>" shape; readers split on the
+          // first `|` only and trim, with fallback to the full string.
+          notes: `${entry.name.trim()}|${entry.special_requests.trim()}`,
           phone_number: entry.phoneNumber,
           party_size: entry.party_size,
           quoted_wait_time: entry.quoted_wait_time,
@@ -140,88 +179,103 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
 
   if (!restaurantId) {
     return (
-      <Card>
+      <Card className="rounded-xl shadow-sm border bg-card">
         <CardHeader>
           <CardTitle>Waitlist Management</CardTitle>
-          <CardDescription>No restaurant selected</CardDescription>
+          <CardDescription>Select a restaurant to manage its waitlist</CardDescription>
         </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 border-2 border-dashed rounded-xl bg-muted/20">
+            <Clock className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" aria-hidden="true" />
+            <p className="text-sm font-medium text-muted-foreground">No restaurant selected</p>
+            <p className="text-xs text-muted-foreground mt-1">Choose a restaurant to view its queue.</p>
+          </div>
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card>
+    <Card className="rounded-xl shadow-sm border bg-card">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
+        <CardTitle className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="flex items-center gap-2">
-            <Clock className="h-5 w-5" />
+            <Clock className="h-5 w-5" aria-hidden="true" />
             Waitlist Management
+            {waitlistEntries.length > 0 && (
+              <Badge variant="secondary" className="ml-2" aria-label={`${waitlistEntries.length} waiting`}>
+                {waitlistEntries.length} waiting
+              </Badge>
+            )}
           </span>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm">Add to Waitlist</Button>
+              <Button size="sm" className="min-h-[36px]" aria-label="Add customer to waitlist">Add to Waitlist</Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent aria-describedby="waitlist-dialog-desc">
               <DialogHeader>
                 <DialogTitle>Add Customer to Waitlist</DialogTitle>
+                <p id="waitlist-dialog-desc" className="text-sm text-muted-foreground">Enter guest details to add them to the queue.</p>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label htmlFor="name">Customer Name</Label>
+                  <Label htmlFor="wl-name">Customer Name</Label>
                   <Input
-                    id="name"
+                    id="wl-name"
                     value={newEntry.name}
                     onChange={(e) => setNewEntry(prev => ({ ...prev, name: e.target.value }))}
                     required
+                    autoComplete="name"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="phone">Phone Number</Label>
+                  <Label htmlFor="wl-phone">Phone Number</Label>
                   <Input
-                    id="phone"
+                    id="wl-phone"
                     type="tel"
                     value={newEntry.phoneNumber}
                     onChange={(e) => setNewEntry(prev => ({ ...prev, phoneNumber: e.target.value }))}
                     required
+                    autoComplete="tel"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="party_size">Party Size</Label>
+                  <Label htmlFor="wl-party_size">Party Size</Label>
                   <Input
-                    id="party_size"
+                    id="wl-party_size"
                     type="number"
                     min="1"
                     max="20"
                     value={newEntry.party_size}
-                    onChange={(e) => setNewEntry(prev => ({ ...prev, party_size: parseInt(e.target.value) }))}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, party_size: parseInt(e.target.value) || 1 }))}
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="wait_time">Estimated Wait Time (minutes)</Label>
+                  <Label htmlFor="wl-wait_time">Estimated Wait Time (minutes)</Label>
                   <Input
-                    id="wait_time"
+                    id="wl-wait_time"
                     type="number"
                     min="5"
                     max="180"
                     value={newEntry.quoted_wait_time}
-                    onChange={(e) => setNewEntry(prev => ({ ...prev, quoted_wait_time: parseInt(e.target.value) }))}
+                    onChange={(e) => setNewEntry(prev => ({ ...prev, quoted_wait_time: parseInt(e.target.value) || 30 }))}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="special_requests">Special Requests</Label>
+                  <Label htmlFor="wl-special_requests">Special Requests</Label>
                   <Textarea
-                    id="special_requests"
+                    id="wl-special_requests"
                     value={newEntry.special_requests}
                     onChange={(e) => setNewEntry(prev => ({ ...prev, special_requests: e.target.value }))}
                     placeholder="Any special accommodations..."
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button type="submit" disabled={addToWaitlistMutation.isPending}>
+                  <Button type="submit" disabled={addToWaitlistMutation.isPending} className="min-h-[40px]">
                     {addToWaitlistMutation.isPending ? 'Adding...' : 'Add to Waitlist'}
                   </Button>
-                  <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                  <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)} className="min-h-[40px]">
                     Cancel
                   </Button>
                 </div>
@@ -230,7 +284,7 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
           </Dialog>
         </CardTitle>
         <CardDescription>
-          Manage customer waitlist and seating
+          Manage customer waitlist and seating — queue order is by join time
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -250,15 +304,16 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
             ))}
           </div>
         ) : waitlistEntries.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Clock className="mx-auto h-12 w-12 mb-2 text-muted-foreground/50" />
-            <p>No customers on waitlist</p>
-            <p className="text-sm">Add customers as they arrive</p>
+          <div className="text-center py-10 border-2 border-dashed rounded-lg bg-muted/20">
+            <Clock className="mx-auto h-10 w-10 mb-3 text-muted-foreground/30" aria-hidden="true" />
+            <p className="font-medium text-muted-foreground">No customers on waitlist</p>
+            <p className="text-sm text-muted-foreground mt-1">Queue is empty — add customers as they arrive.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => setIsAddDialogOpen(true)}>Add first guest</Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3" role="list" aria-label="Waitlist queue">
             {waitlistEntries.map((entry, index) => (
-              <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
+              <div key={entry.id} role="listitem" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 border rounded-lg bg-card hover:bg-accent/50 transition-colors focus-within:ring-2 focus-within:ring-ring">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-medium">#{index + 1} {entry.name || 'Anonymous'}</span>
@@ -289,35 +344,38 @@ export function WaitlistManagement({ restaurantId }: WaitlistManagementProps) {
                     </div>
                   )}
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1.5 sm:justify-end">
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 px-2 text-xs"
+                    className="h-9 px-3 text-xs min-w-[72px]"
                     onClick={() => updateStatusMutation.mutate({ id: entry.id, status: 'seated' })}
                     disabled={updateStatusMutation.isPending}
+                    aria-label={`Seat ${entry.name || 'guest'} party of ${entry.party_size}`}
                   >
-                    <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                    <CheckCircle className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                     Seat
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 px-2 text-xs"
+                    className="h-9 px-3 text-xs min-w-[84px]"
                     onClick={() => updateStatusMutation.mutate({ id: entry.id, status: 'no_show' })}
                     disabled={updateStatusMutation.isPending}
+                    aria-label={`Mark ${entry.name || 'guest'} as no-show`}
                   >
-                    <UserX className="h-3.5 w-3.5 mr-1" />
+                    <UserX className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                     No-show
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="h-9 px-3 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 min-w-[72px]"
                     onClick={() => updateStatusMutation.mutate({ id: entry.id, status: 'cancelled' })}
                     disabled={updateStatusMutation.isPending}
+                    aria-label={`Cancel waitlist entry for ${entry.name || 'guest'}`}
                   >
-                    <XCircle className="h-3.5 w-3.5 mr-1" />
+                    <XCircle className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                     Cancel
                   </Button>
                 </div>

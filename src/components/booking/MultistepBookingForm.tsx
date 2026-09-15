@@ -350,7 +350,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
         reservation_time: time,
         guest_count: guestCount,
         special_requests: specialRequests || undefined,
-        status: depositAmount > 0 ? 'pending' : 'confirmed' as const,
+        // No client-decided status — DB force-pending trigger decides.
       };
 
       const result = await reservationApi.create(reservationData);
@@ -506,13 +506,13 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
 
       <CardHeader>
         <CardTitle className="text-center">
-          {step === 6 ? 'Reservation Confirmed!' : 
+          {step === 6 ? 'Reservation Request Received!' : 
            step === 5 ? 'Secure Your Reservation' : 
            `Reserve a Table at ${restaurantName}`}
         </CardTitle>
         <CardDescription className="text-center">
           {step === 6
-            ? 'Your reservation has been successfully created'
+            ? 'Your request is pending until confirmed by the restaurant'
             : step === 5
             ? 'Please complete the required deposit'
             : `Step ${step} of 4`
@@ -585,7 +585,7 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
               description={`Deposit for reservation at ${restaurantName}`}
               onPaymentSuccess={() => {
                 setStep(6);
-                toast.success('Payment successful! Your reservation is confirmed.');
+                toast.success('Payment successful! Your reservation is pending confirmation.');
               }}
               onPaymentError={() => {
                 toast.error('Payment failed. Please try again or contact support.');
@@ -601,9 +601,9 @@ const MultistepBookingForm = ({ locationId, restaurantId, restaurantName, restau
             </div>
             
             <div>
-              <h3 className="text-xl font-semibold mb-2">Reservation Confirmed!</h3>
+              <h3 className="text-xl font-semibold mb-2">Reservation Request Received!</h3>
               <p className="text-muted-foreground mb-4">
-                Your reservation at {restaurantName} has been successfully created and confirmed.
+                Your reservation at {restaurantName} is pending until confirmed by the restaurant. We'll notify you once it's confirmed.
               </p>
               
               {reservationId && (

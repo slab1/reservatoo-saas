@@ -63,7 +63,7 @@ export const NoRestaurantsState = ({
           </CardHeader>
           <CardContent className="text-center space-y-4">
             {hasRejected ? (
-              <Button variant="outline" onClick={() => navigate("/contact-support")}>
+              <Button variant="outline" onClick={() => navigate("/contact")}>
                 Contact Support
               </Button>
             ) : hasPending ? (

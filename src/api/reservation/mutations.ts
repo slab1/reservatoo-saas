@@ -7,19 +7,22 @@ import { loyaltyApi } from "../loyalty";
 
 export const createReservation = async (reservation: ReservationInput): Promise<Reservation | ApiErrorResponse | null> => {
   try {
+    // P0 DB safety: NEVER send `status` from the client — the DB force-pending
+    // trigger decides (pending, then settings-gated auto-confirm). Any
+    // client-supplied status is stripped here.
+    const { status: _strippedStatus, ...reservationWithoutStatus } = reservation;
     const insertData = {
-      user_id: reservation.user_id,
-      restaurant_id: reservation.restaurant_id,
-      restaurant_location_id: reservation.restaurant_location_id,
-      table_id: reservation.table_id,
-      combination_id: reservation.combination_id,
-      reservation_date: reservation.reservation_date,
-      reservation_time: reservation.reservation_time,
-      guest_count: reservation.guest_count,
-      special_requests: reservation.special_requests,
-      status: reservation.status || 'pending',
-      contact_info: reservation.contact_info,
-      estimated_duration: reservation.estimated_duration ? String(reservation.estimated_duration) : undefined
+      user_id: reservationWithoutStatus.user_id,
+      restaurant_id: reservationWithoutStatus.restaurant_id,
+      restaurant_location_id: reservationWithoutStatus.restaurant_location_id,
+      table_id: reservationWithoutStatus.table_id,
+      combination_id: reservationWithoutStatus.combination_id,
+      reservation_date: reservationWithoutStatus.reservation_date,
+      reservation_time: reservationWithoutStatus.reservation_time,
+      guest_count: reservationWithoutStatus.guest_count,
+      special_requests: reservationWithoutStatus.special_requests,
+      contact_info: reservationWithoutStatus.contact_info,
+      estimated_duration: reservationWithoutStatus.estimated_duration ? String(reservationWithoutStatus.estimated_duration) : undefined
     };
     
     const { data, error } = await supabase
@@ -65,13 +68,19 @@ export const createReservation = async (reservation: ReservationInput): Promise<
 
     if (error) throw error;
 
-    // Award loyalty points if reservation is completed
-    if (reservation.status === 'completed' && data && (data as any).user_id) {
+    // Award loyalty points if reservation is completed (read DB-decided status,
+    // never the stripped client input)
+    if ((data as any)?.status === 'completed' && data && (data as any).user_id) {
       await loyaltyApi.addPoints((data as any).user_id, 10, "Completed reservation");
     }
 
     return data as unknown as Reservation;
   } catch (error: any) {
+    // P0 DB safety: overlap guard raises SQLSTATE 23P01 -> "slot just taken".
+    if (error?.code === '23P01' || String(error?.message ?? '').includes('already taken')) {
+      return handleApiError(error, { customMessage: 'This time slot was just taken. Please choose another time.' });
+    }
+
     // Handle FK constraint violations gracefully (e.g., missing notification user)
     if (error?.code === '23503') {
       console.warn('FK constraint violation during reservation creation. This may be due to a missing user profile or notification dependency.', error);
@@ -150,6 +159,11 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
 
     return data as unknown as Reservation | null;
   } catch (error: any) {
+    // P0 DB safety: overlap guard raises SQLSTATE 23P01 -> "slot just taken".
+    if (error?.code === '23P01' || String(error?.message ?? '').includes('already taken')) {
+      return handleApiError(error, { customMessage: 'This time slot was just taken. Please choose another time.' });
+    }
+
     // Handle FK constraint violations gracefully (e.g., missing notification user profile)
     if (error?.code === '23503') {
       console.warn('Reservation created but notification FK failed. This is non-critical.', error);
@@ -170,6 +184,33 @@ export const updateReservation = async (id: string, updates: Partial<Reservation
 
 export const cancelReservation = async (id: string): Promise<Reservation | ApiErrorResponse | null> => {
   try {
+    // 24h cutoff + past-event guard (client-side; RLS/trigger remains source of truth).
+    // NOTE: staff override is out of scope here — no bypass param; future work can
+    // add a staff-role bypass that skips the cutoff.
+    const { data: existing, error: fetchError } = await supabase
+      .from("reservations")
+      .select("reservation_date,reservation_time")
+      .eq("id", id)
+      .single();
+    if (fetchError) throw fetchError;
+    if (existing) {
+      const start = new Date(`${(existing as any).reservation_date}T${(existing as any).reservation_time}`);
+      const now = new Date();
+      if (!isNaN(start.getTime())) {
+        if (start.getTime() <= now.getTime()) {
+          return handleApiError(new Error("past reservation"), {
+            customMessage: "This reservation is in the past and cannot be cancelled.",
+          });
+        }
+        const hoursUntil = (start.getTime() - now.getTime()) / 3600000;
+        if (hoursUntil < 24) {
+          return handleApiError(new Error("inside 24h cutoff"), {
+            customMessage: "Cancellations must be made at least 24 hours in advance. Please contact the restaurant directly.",
+          });
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from("reservations")
       .update({ status: "cancelled" })

@@ -38,8 +38,14 @@ export function formatDisplayTime(time: string): string {
 
 /**
  * Combine date and time into a single Date object
+ * WARNING: timezone-ignorant — interprets date/time in the local browser timezone
+ * and ignores DST/IANA zones. Do not use for exact cross-timezone comparisons;
+ * compare via ISO strings / server timestamps where accuracy matters.
+ * @param timezone - optional IANA timezone passthrough (reserved for future use;
+ * currently ignored — no behavior change so existing callers are untouched).
  */
-export function combineDateTime(date: string | Date, time: string): Date {
+export function combineDateTime(date: string | Date, time: string, timezone?: string): Date {
+  void timezone;
   const baseDate = typeof date === 'string' ? new Date(date) : date;
   const [hours, minutes] = time.split(':').map(Number);
   const combined = new Date(baseDate);

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from "@/hooks/use-auth";
 import { reservationApi } from "@/api/reservation";
 import { locationApi } from "@/api/location";
 import { inventoryApi } from "@/api/inventory";
@@ -30,38 +29,39 @@ import { ReservationOrderDialog } from "./ReservationOrderDialog";
 import { toast } from "sonner";
 
 export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [selectedLocation, setSelectedLocation] = useState<string>(restaurantId || "");
+  const [selectedLocation, setSelectedLocation] = useState<string>("all");
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (restaurantId) {
-      setSelectedLocation(restaurantId);
-    }
+    setSelectedLocation("all");
   }, [restaurantId]);
 
   const { data: locations, isLoading: locationsLoading, error: locationsError } = useQuery({
-    queryKey: ['restaurant-locations', user?.id],
+    queryKey: ['restaurant-locations', restaurantId],
     queryFn: async () => {
-      if (!user) return [];
-      const data = await locationApi.getByRestaurant(user.id);
+      if (!restaurantId) return [];
+      const data = await locationApi.getByRestaurant(restaurantId);
       return Array.isArray(data) ? data : [];
     },
-    enabled: !!user
+    enabled: !!restaurantId
   });
 
-  const { data: reservations, isLoading: reservationsLoading, error: reservationsError } = useQuery({
-    queryKey: ['location-reservations', selectedLocation],
+  const { data: allReservations, isLoading: reservationsLoading, error: reservationsError } = useQuery({
+    queryKey: ['restaurant-reservations', restaurantId],
     queryFn: async () => {
-      if (!selectedLocation) return [];
-      const data = await reservationApi.getByRestaurantId(selectedLocation);
+      if (!restaurantId) return [];
+      const data = await reservationApi.getByRestaurantId(restaurantId);
       return Array.isArray(data) ? data : [];
     },
-    enabled: !!selectedLocation
+    enabled: !!restaurantId
   });
+
+  const reservations = selectedLocation === "all"
+    ? allReservations
+    : (allReservations || []).filter(r => (r as unknown as { restaurant_location_id?: string }).restaurant_location_id === selectedLocation);
 
   const handleStatusChange = async (reservationId: string, newStatus: string) => {
     setUpdatingStatus(reservationId);
@@ -69,8 +69,8 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
       const success = await reservationApi.update(reservationId, { status: newStatus });
       if (success) {
         toast.success(`Status updated to ${newStatus}`);
-        
-        // If status is completed, trigger inventory depletion
+
+        // If status is completed, trigger inventory depletion (kept as-is).
         if (newStatus === 'completed') {
           const depletionSuccess = await inventoryApi.depleteFromReservation(reservationId);
           if (depletionSuccess) {
@@ -79,11 +79,18 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
             toast.error("Failed to update inventory stock");
           }
         }
-        
-        queryClient.invalidateQueries({ queryKey: ['location-reservations'] });
+
+        // All status transitions (including cancelled/confirmed) refresh the list.
+        queryClient.invalidateQueries({ queryKey: ['restaurant-reservations', restaurantId] });
+      } else {
+        toast.error("Failed to update status");
       }
     } catch (error) {
-      toast.error("Failed to update status");
+      toast.error(
+        error instanceof Error && error.message
+          ? `Failed to update status: ${error.message}`
+          : "Failed to update status"
+      );
     } finally {
       setUpdatingStatus(null);
     }
@@ -116,9 +123,27 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
     return 'Unnamed Location';
   };
 
+  if (!restaurantId) {
+    return (
+      <Card className="rounded-xl shadow-sm border bg-card">
+        <CardHeader>
+          <CardTitle>Reservations</CardTitle>
+          <CardDescription>No restaurant selected</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 border-2 border-dashed rounded-xl bg-muted/20">
+            <Calendar className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" aria-hidden="true" />
+            <p className="text-sm font-medium text-muted-foreground">No restaurant selected</p>
+            <p className="text-xs text-muted-foreground mt-1">Choose a restaurant to view its reservations.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (locationsLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-label="Loading reservations">
         <Skeleton className="h-10 w-full max-w-xs" />
         <Card>
           <CardHeader>
@@ -139,66 +164,72 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="w-full max-w-xs">
-          <label className="text-sm font-medium mb-2 block">Filter by Location</label>
+      <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+        <div className="w-full sm:max-w-xs">
+          <label htmlFor="location-filter" className="text-sm font-medium mb-2 block">Filter by Location</label>
           <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-            <SelectTrigger>
+            <SelectTrigger id="location-filter" aria-label="Filter reservations by location">
               <SelectValue placeholder="Select a location" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="all">All Locations</SelectItem>
               {locations?.map((loc) => (
                 <SelectItem key={loc.id} value={loc.id}>
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     <span>{formatAddress(loc.address)}</span>
                   </div>
                 </SelectItem>
               ))}
+              {locations?.length === 0 && (
+                <div className="px-2 py-2 text-xs text-muted-foreground text-center">No locations yet — reservations will show under “All”.</div>
+              )}
             </SelectContent>
           </Select>
+          {locations?.length === 0 && !locationsLoading && (
+            <p className="text-xs text-muted-foreground mt-1">No locations configured for this restaurant.</p>
+          )}
         </div>
+        {allReservations && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {reservations?.length ?? 0} reservation{reservations?.length !== 1 ? 's' : ''} {selectedLocation !== 'all' ? 'at this location' : 'total'}
+          </p>
+        )}
       </div>
 
       {(locationsError || reservationsError) && (
-        <Card className="border-destructive bg-destructive/5">
+        <Card className="rounded-xl border-destructive/50 bg-destructive/5 shadow-sm">
           <CardContent className="p-4 flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            <p>Failed to load data. Please try again later.</p>
+            <AlertCircle className="h-5 w-5" aria-hidden="true" />
+            <p className="text-sm">Failed to load data. Please try again later.</p>
           </CardContent>
         </Card>
       )}
 
-      <Card>
+      <Card className="rounded-xl shadow-sm border bg-card">
         <CardHeader>
           <CardTitle>Reservations</CardTitle>
           <CardDescription>
-            {selectedLocation 
-              ? `Showing reservations for the selected location` 
-              : "Please select a location to view reservations"}
+            {selectedLocation === "all"
+              ? `Showing all reservations for this restaurant`
+              : `Showing reservations for the selected location`}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {!selectedLocation ? (
-            <div className="text-center py-12 bg-muted/20 rounded-lg border-2 border-dashed">
-              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-              <p className="text-muted-foreground font-medium">No Location Selected</p>
-              <p className="text-sm text-muted-foreground">Select a location from the dropdown above to view its reservations.</p>
-            </div>
-          ) : reservationsLoading ? (
-            <div className="space-y-2">
+          {reservationsLoading ? (
+            <div className="space-y-2" role="status" aria-label="Loading reservations">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
           ) : !reservations || reservations.length === 0 ? (
-            <div className="text-center py-12 bg-muted/20 rounded-lg border-2 border-dashed">
-              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-              <p className="text-muted-foreground font-medium">No Reservations Found</p>
-              <p className="text-sm text-muted-foreground">There are no reservations for this location at the moment.</p>
+            <div className="text-center py-12 bg-muted/20 rounded-xl border-2 border-dashed">
+              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" aria-hidden="true" />
+              <p className="text-muted-foreground font-medium">No reservations found</p>
+              <p className="text-sm text-muted-foreground">{selectedLocation === "all" ? "No reservations yet for this restaurant." : "No reservations for this location."}</p>
             </div>
           ) : (
-            <div className="rounded-md border">
+            <div className="rounded-xl border overflow-x-auto bg-background">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -285,11 +316,15 @@ export function ReservationsTab({ restaurantId }: { restaurantId?: string }) {
       </Card>
 
       {selectedReservationId && (
-        <ReservationOrderDialog 
+        <ReservationOrderDialog
           reservationId={selectedReservationId}
-          restaurantId={selectedLocation}
+          restaurantId={restaurantId || selectedLocation}
           isOpen={orderDialogOpen}
-          onClose={() => setOrderDialogOpen(false)}
+          onClose={() => {
+            setOrderDialogOpen(false);
+            // Refresh the list after order edits so row state stays consistent.
+            queryClient.invalidateQueries({ queryKey: ['restaurant-reservations', restaurantId] });
+          }}
         />
       )}
     </div>

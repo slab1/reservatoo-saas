@@ -154,8 +154,9 @@ export const restaurantApi = {
     }
   },
 
-  update: async (id: string, updates: Partial<Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">>): Promise<Restaurant | null> => {
+  update: async (id: string, updates: Partial<Omit<Restaurant, "id" | "created_at" | "updated_at" | "locations" | "menuCategories" | "gallery">>, reason?: string): Promise<Restaurant | null> => {
     try {
+      void reason;
       const updateData = {
         name: updates.name,
         cuisine: updates.cuisine,
@@ -190,8 +191,14 @@ export const restaurantApi = {
     }
   },
 
-  delete: async (id: string): Promise<boolean> => {
+  // NOTE: hard-delete below needs future soft-delete + audit trigger.
+  // Do not implement the trigger here — reason param is accepted for
+  // backward-compat/audit plumbing and currently unused server-side.
+  delete: async (id: string, reason?: string): Promise<boolean> => {
     try {
+      if (reason) {
+        logger.warn('restaurant delete reason received but not persisted (pending soft-delete + audit):', reason);
+      }
       const { error } = await supabase
         .from("restaurants")
         .delete()

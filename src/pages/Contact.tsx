@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Phone, Mail, Clock, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { SEO } from "@/components/seo/SEO";
 import { contactApi } from "@/api/contact";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,10 +22,46 @@ export default function Contact() {
     type: ""
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
+  const lastSubmissionRef = useRef<{ email: string; message: string; at: number } | null>(null);
   const { user } = useAuth();
+
+  const COOLDOWN_SECONDS = 30;
+
+  useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemaining]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Honeypot: bots fill hidden field — silently reject.
+    if (honeypot.trim() !== "") {
+      return;
+    }
+
+    // Client cooldown: block resubmits for 30s after success.
+    if (cooldownRemaining > 0) {
+      toast.error(`Please wait ${cooldownRemaining}s before sending another message.`);
+      return;
+    }
+
+    // Duplicate check: same email+message within cooldown window.
+    const last = lastSubmissionRef.current;
+    if (
+      last &&
+      last.email === formData.email &&
+      last.message === formData.message &&
+      Date.now() - last.at < COOLDOWN_SECONDS * 1000
+    ) {
+      toast.error("Duplicate message blocked. Please wait before resending.");
+      return;
+    }
     
     if (!formData.name || !formData.email || !formData.subject || !formData.message) {
       toast.error("Please fill in all required fields");
@@ -35,19 +71,26 @@ export default function Contact() {
     setIsSubmitting(true);
     
     try {
+      const params = new URLSearchParams(window.location.search);
+      const restaurantId = params.get("restaurant_id");
       const messageData = {
         name: formData.name,
         email: formData.email,
         subject: formData.subject,
         message: formData.message,
         type: formData.type || 'general',
-        user_id: user?.id
+        user_id: user?.id,
+        restaurant_id: restaurantId || null
       };
       
       const result = await contactApi.submit(messageData);
       
       if (result) {
-        toast.success("Message sent successfully! We'll get back to you soon.");
+        const ref = result.id ? ` Ticket #${result.id.slice(0, 8)} — we'll reply by email.` : " We'll reply by email.";
+        toast.success(`Message sent successfully!${ref}`);
+        lastSubmissionRef.current = { email: formData.email, message: formData.message, at: Date.now() };
+        setCooldownRemaining(COOLDOWN_SECONDS);
+        setHoneypot("");
         setFormData({ name: "", email: "", subject: "", message: "", type: "" });
       } else {
         toast.error("Failed to send message. Please try again.");
@@ -182,11 +225,30 @@ export default function Contact() {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {/* Honeypot spam guard: hidden from real users, bots fill it. */}
+                  <div className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+                    <Label htmlFor="company_website">Company website</Label>
+                    <Input
+                      id="company_website"
+                      name="company_website"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      placeholder="Leave blank"
+                      autoComplete="off"
+                      tabIndex={-1}
+                    />
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isSubmitting || cooldownRemaining > 0}>
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Sending...
+                      </>
+                    ) : cooldownRemaining > 0 ? (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Please wait {cooldownRemaining}s
                       </>
                     ) : (
                       <>
@@ -238,8 +300,8 @@ export default function Contact() {
                   <p className="text-muted-foreground text-sm mb-4">
                     Looking for quick answers? Check out our FAQ section.
                   </p>
-                  <Button variant="outline" size="sm">
-                    View FAQ
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/help">View FAQ</Link>
                   </Button>
                 </CardContent>
               </Card>

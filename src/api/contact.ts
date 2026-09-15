@@ -23,6 +23,7 @@ export interface ContactMessage {
   created_at: string;
   updated_at: string;
   user_id?: string;
+  restaurant_id?: string | null;
 }
 
 export interface ContactMessageInput {
@@ -32,6 +33,7 @@ export interface ContactMessageInput {
   message: string;
   type: 'general' | 'support' | 'partnership' | 'feedback' | 'press' | string;
   user_id?: string;
+  restaurant_id?: string | null;
 }
 
 export const contactApi = {
@@ -40,6 +42,27 @@ export const contactApi = {
    */
   submit: async (messageData: ContactMessageInput): Promise<ContactMessage | null> => {
     try {
+      // Server-side duplicate guard: same email+message within last 5 min.
+      // Wrapped in try/catch so any lookup failure falls back to plain insert.
+      try {
+        const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const { data: existing, error: lookupError } = await db
+          .from("contact_messages")
+          .select("*")
+          .eq("email", messageData.email)
+          .eq("message", messageData.message)
+          .gte("created_at", fiveMinAgo)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!lookupError && existing) {
+          return existing as ContactMessage;
+        }
+      } catch {
+        // Fall through to plain insert on duplicate-lookup failure.
+      }
+
       const insertData = {
         name: messageData.name,
         email: messageData.email,
@@ -47,6 +70,7 @@ export const contactApi = {
         message: messageData.message,
         type: messageData.type,
         user_id: messageData.user_id || null,
+        restaurant_id: messageData.restaurant_id || null,
         status: 'new',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),

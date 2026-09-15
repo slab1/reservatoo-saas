@@ -1,8 +1,12 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { Reservation, ApiErrorResponse } from "../types";
 import { errorTracker } from "@/utils/error-tracking";
+
+// Scoped reads: RLS is the source of truth; the .eq("user_id") / .eq("restaurant_id")
+// filters below are defense-in-depth so callers never pull cross-tenant rows.
+// getById/getAll accept optional scope filters — when supplied they add .eq(),
+// when omitted behavior is unchanged (backward compat for existing callers).
 
 export const getReservationsByUserId = async (userId: string): Promise<Reservation[] | ApiErrorResponse> => {
   try {
@@ -105,9 +109,12 @@ export const getReservationsByRestaurantId = async (restaurantId: string): Promi
   }
 };
 
-export const getReservationById = async (id: string): Promise<Reservation | ApiErrorResponse> => {
+export const getReservationById = async (
+  id: string,
+  scope?: { userId?: string; restaurantId?: string }
+): Promise<Reservation | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from("reservations")
       .select(`
         *,
@@ -146,8 +153,10 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
           table_ids
         )
       `)
-      .eq("id", id)
-      .maybeSingle();
+      .eq("id", id);
+    if (scope?.userId) query = query.eq("user_id", scope.userId);
+    if (scope?.restaurantId) query = query.eq("restaurant_id", scope.restaurantId);
+    const { data, error } = await query.maybeSingle();
 
     if (error) throw error;
     
@@ -161,9 +170,13 @@ export const getReservationById = async (id: string): Promise<Reservation | ApiE
   }
 };
 
-export const getAllReservations = async (limit = 50, offset = 0): Promise<Reservation[] | ApiErrorResponse> => {
+export const getAllReservations = async (
+  limit = 50,
+  offset = 0,
+  scope?: { userId?: string; restaurantId?: string }
+): Promise<Reservation[] | ApiErrorResponse> => {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from("reservations")
       .select(`
         *,
@@ -191,8 +204,10 @@ export const getAllReservations = async (limit = 50, offset = 0): Promise<Reserv
         ),
         table:tables!fk_reservations_table (*)
       `)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+      .order("created_at", { ascending: false });
+    if (scope?.userId) query = query.eq("user_id", scope.userId);
+    if (scope?.restaurantId) query = query.eq("restaurant_id", scope.restaurantId);
+    const { data, error } = await query.range(offset, offset + limit - 1);
 
     if (error) throw error;
 

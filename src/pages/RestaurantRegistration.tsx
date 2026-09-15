@@ -107,7 +107,7 @@ export default function RestaurantRegistration(props: RestaurantRegistrationProp
           </div>
           <div className="mt-12">
             <a href="/faq" className="text-blue-600 underline mr-4">Read our FAQ</a>
-            <a href="/support" className="text-blue-600 underline">Contact Support</a>
+            <a href="/contact" className="text-blue-600 underline">Contact Support</a>
           </div>
         </div>
       </div>

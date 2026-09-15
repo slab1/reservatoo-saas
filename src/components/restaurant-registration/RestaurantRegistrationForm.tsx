@@ -34,7 +34,8 @@ const locationSchema = z.object({
   city: z.string().min(2, "City is required"),
   state: z.string().optional().or(z.literal("")),
   postalCode: z.string().optional().or(z.literal("")),
-  phone_number: z.string().regex(/^\+?[\d\s\-()]{7,20}$/, "Please enter a valid phone number"),
+  // Phone pattern aligned with src/lib/validation/restaurantValidation.ts (single source).
+  phone_number: z.string().regex(/^\+?[\d\s\-()]{10,}$/, "Please enter a valid phone number"),
   email: z.string().email("Valid email is required"),
   website: z.string().optional().or(z.literal("")).transform(val => {
     if (!val) return val;
@@ -461,39 +462,53 @@ export function RestaurantRegistrationForm({
 
       // Create restaurant
       const baseSlug = data.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
+      let slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
       
       // Use the first location as the primary contact info for the restaurant
       const primaryLoc = data.locations[0];
+
+      const buildPayload = (slugVal: string) => ({
+        name: data.restaurantName,
+        cuisine: data.cuisine,
+        cuisine_type: data.cuisine,
+        cuisine_type_raw: [data.cuisine],
+        description: data.description,
+        price: data.priceRange,
+        features: data.features.join(','),
+        capacity: data.capacity,
+        seating_capacity: data.capacity,
+        image_url: data.imageUrl || null,
+        admin_id: user.id,
+        slug: slugVal,
+        is_active: false,
+        status: 'pending',
+        phone: primaryLoc.phone_number,
+        email: primaryLoc.email,
+        website: primaryLoc.website,
+        country_code: primaryLoc.country,
+        address: primaryLoc.address,
+        plan_id: partnerInfo?.subscription_plan_id || null,
+        subscription_plan: partnerInfo?.subscription_plan_id || null,
+        plan_features: partnerInfo?.subscription_plans?.features || null,
+      });
       
-      const { data: restaurant, error: restaurantError } = await supabase
+      let restaurant: any = null;
+      let restaurantError: any = null;
+      ({ data: restaurant, error: restaurantError } = await supabase
         .from("restaurants")
-        .insert({
-          name: data.restaurantName,
-          cuisine: data.cuisine,
-          cuisine_type: data.cuisine,
-          cuisine_type_raw: [data.cuisine],
-          description: data.description,
-          price: data.priceRange,
-          features: data.features.join(','),
-          capacity: data.capacity,
-          seating_capacity: data.capacity,
-          image_url: data.imageUrl || null,
-          admin_id: user.id,
-          slug: slug,
-          is_active: false,
-          status: 'pending',
-          phone: primaryLoc.phone_number,
-          email: primaryLoc.email,
-          website: primaryLoc.website,
-          country_code: primaryLoc.country,
-          address: primaryLoc.address,
-          plan_id: partnerInfo?.subscription_plan_id || null,
-          subscription_plan: partnerInfo?.subscription_plan_id || null,
-          plan_features: partnerInfo?.subscription_plans?.features || null,
-        })
+        .insert(buildPayload(slug) as never)
         .select()
-        .single();
+        .single());
+
+      // Slug-collision retry: on unique violation (23505) append new rand5 once.
+      if (restaurantError && (restaurantError as any)?.code === '23505') {
+        slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
+        ({ data: restaurant, error: restaurantError } = await supabase
+          .from("restaurants")
+          .insert(buildPayload(slug) as never)
+          .select()
+          .single());
+      }
 
       if (restaurantError) {
         console.error("Restaurant creation error:", restaurantError);

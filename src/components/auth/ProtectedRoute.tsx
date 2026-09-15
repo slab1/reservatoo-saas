@@ -13,6 +13,9 @@ type ProtectedRouteProps = {
 
 const ADMIN_ROLES: UserRole[] = ['superadmin', 'system_admin'];
 const OWNER_ROLES: UserRole[] = ['superadmin', 'system_admin', 'restaurant_owner'];
+// NOTE: Router guards are UX-only. Row-Level Security (RLS) is the real enforcement.
+// MANAGER_ROLES excludes frontline staff; STAFF_ROLES includes everyone in the hierarchy.
+const MANAGER_ROLES: UserRole[] = ['superadmin', 'system_admin', 'restaurant_owner', 'restaurant_manager'];
 const STAFF_ROLES: UserRole[] = ['superadmin', 'system_admin', 'restaurant_owner', 'restaurant_manager', 'restaurant_staff'];
 
 function hasRequiredRole(userRole: UserRole | undefined, required: UserRole): boolean {
@@ -25,6 +28,7 @@ function hasRequiredRole(userRole: UserRole | undefined, required: UserRole): bo
     case 'restaurant_owner':
       return OWNER_ROLES.includes(userRole);
     case 'restaurant_manager':
+      return MANAGER_ROLES.includes(userRole);
     case 'restaurant_staff':
       return STAFF_ROLES.includes(userRole);
     case 'customer':

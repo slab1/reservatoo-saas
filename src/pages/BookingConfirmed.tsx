@@ -11,6 +11,9 @@ interface BookingConfirmedState {
   reservationDate?: string; // YYYY-MM-DD
   reservationTime?: string; // HH:mm
   guestCount?: number;
+  status?: string;
+  reservation?: { status?: string };
+  reservationId?: string;
 }
 
 const EVENT_DURATION_HOURS = 2;
@@ -56,9 +59,13 @@ export default function BookingConfirmed() {
   const state = (location.state || {}) as BookingConfirmedState;
 
   // Reservation details are provided via navigation state (e.g. from the special
-  // event flow). Without them the calendar buttons stay disabled rather than
+  // event flow) or DB fetch. Status comes from location state/DB — never hardcoded.
+  // Without date/time the calendar buttons stay disabled rather than
   // generating links from made-up data.
+  const rawStatus = state.status ?? state.reservation?.status ?? 'pending';
+  const isConfirmed = String(rawStatus).toLowerCase() === 'confirmed';
   const hasReservationDetails = Boolean(state.reservationDate && state.reservationTime);
+  const calendarEnabled = isConfirmed && hasReservationDetails;
   const eventStart = hasReservationDetails && state.reservationDate && state.reservationTime
     ? new Date(`${state.reservationDate}T${state.reservationTime}`)
     : null;
@@ -67,13 +74,13 @@ export default function BookingConfirmed() {
   const eventTitle = `Reservation at ${state.restaurantName || 'the restaurant'}`;
   const calendarLocation = state.restaurantName || '';
 
-  const googleCalendarUrl = eventStart && eventEnd
+  const googleCalendarUrl = calendarEnabled && eventStart && eventEnd
     ? buildGoogleCalendarUrl(eventTitle, eventStart, eventEnd, calendarLocation)
     : null;
-  const appleCalendarUrl = eventStart && eventEnd
+  const appleCalendarUrl = calendarEnabled && eventStart && eventEnd
     ? buildAppleCalendarUrl(eventTitle, eventStart, eventEnd, calendarLocation)
     : null;
-  const outlookCalendarUrl = eventStart && eventEnd
+  const outlookCalendarUrl = calendarEnabled && eventStart && eventEnd
     ? buildOutlookCalendarUrl(eventTitle, eventStart, eventEnd, calendarLocation)
     : null;
 
@@ -112,23 +119,44 @@ export default function BookingConfirmed() {
                 <CalendarCheck className="h-10 w-10 text-primary" />
               </div>
             </div>
-            <h1 className="text-4xl font-bold mb-3">Reservation Request Received!</h1>
+            <h1 className="text-4xl font-bold mb-3">{isConfirmed ? 'Reservation Confirmed!' : 'Reservation Request Received!'}</h1>
             <p className="text-muted-foreground text-lg max-w-lg mx-auto">
-              Your reservation is pending confirmation from the restaurant. We'll notify you once it's confirmed.
+              {isConfirmed
+                ? 'Your reservation is confirmed. We look forward to seeing you!'
+                : "Your reservation is pending confirmation from the restaurant. We'll notify you once it's confirmed."}
             </p>
           </div>
           
-          <Card className="mb-8 border-l-4 border-l-amber-400 shadow-md">
+          <Card className={`mb-8 border-l-4 shadow-md ${isConfirmed ? 'border-l-green-500' : 'border-l-amber-400'}`}>
             <CardHeader className="pb-3">
               <CardTitle className="text-xl flex items-center">
-                <Info className="mr-2 h-5 w-5 text-amber-500" /> 
+                <Info className={`mr-2 h-5 w-5 ${isConfirmed ? 'text-green-600' : 'text-amber-500'}`} /> 
                 Reservation Status
               </CardTitle>
               <CardDescription className="text-base">
-                A restaurant staff member will review and confirm your reservation shortly
+                {isConfirmed
+                  ? 'Your reservation has been confirmed by the restaurant'
+                  : 'A restaurant staff member will review and confirm your reservation shortly'}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-2">
+              {isConfirmed ? (
+              <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-r">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <Bell className="h-5 w-5 text-green-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm text-green-700">
+                      <span className="font-medium">Confirmed</span>
+                    </p>
+                    <p className="text-sm text-green-700 mt-1">
+                      Your table is booked. Calendar links below are now enabled.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              ) : (
               <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r">
                 <div className="flex">
                   <div className="flex-shrink-0">
@@ -144,6 +172,7 @@ export default function BookingConfirmed() {
                   </div>
                 </div>
               </div>
+              )}
               
               <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r">
                 <div className="flex">
@@ -233,7 +262,7 @@ export default function BookingConfirmed() {
                     </Button>
                   )}
                 </div>
-                {!googleCalendarUrl && (
+                {!isConfirmed && (
                   <p className="text-xs text-muted-foreground">
                     Calendar links will be available here once your reservation is confirmed.
                   </p>

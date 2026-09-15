@@ -3,10 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Restaurant, RestaurantLocationAddress } from "@/api/types";
 
 // Explicit result type to avoid TypeScript recursion
+// NOTE: status/is_active pass through unfiltered — pending/rejected badge is rendered by caller.
 interface RestaurantQueryResult {
   id: string;
   name: string;
   admin_id: string | null;
+  status?: 'pending' | 'approved' | 'rejected';
+  is_active?: boolean;
   locations: Array<{
     id: string;
     restaurant_id: string;
@@ -41,6 +44,9 @@ export function useOwnerRestaurants(userId: string | undefined) {
         return {
           ...r,
           admin_id: r.admin_id || userId,
+          // Status passthrough: return all rows by admin_id (no filter change).
+          status: r.status,
+          is_active: r.is_active,
           locations
         };
       }) as Restaurant[];

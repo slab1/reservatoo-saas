@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,7 +20,6 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import { useNavigate } from 'react-router-dom';
 import { PaymentModal } from '@/components/payment/PaymentModal';
-import { supabase } from '@/integrations/supabase/client';
 import { Restaurant, RestaurantLocationAddress } from '@/api/types';
 import { specialEventApi } from '@/api/specialEvent';
 import { EventStepIndicator } from './EventStepIndicator';
@@ -283,9 +281,14 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
       setCreatedEventId(result.id);
       // Record created: now collect the deposit before confirming the event.
       setShowPaymentModal(true);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error booking special event:', error);
-      toast.error('Failed to submit event request');
+      // P0 DB safety: surface the overlap-guard (23P01) as "slot just taken".
+      if (error?.code === '23P01' || String(error?.message ?? '').includes('already taken')) {
+        toast.error('This slot was just taken. Please choose another date or time.');
+      } else {
+        toast.error('Failed to submit event request');
+      }
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
@@ -295,23 +298,11 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   const handlePaymentCompleted = async () => {
     if (!user) return;
 
+    // P0 DB safety: NEVER confirm the event from the client. The Stripe webhook
+    // owns the pending -> confirmed / deposit_paid transition (idempotent on
+    // stripe payment intent). Direct client updates are removed so a forged or
+    // replayed request cannot mark an unpaid event as paid.
     try {
-      let eventId = createdEventId;
-      if (!eventId) {
-        // Fallback: find the most recent pending event for this user/restaurant
-        const { data } = await supabase.from('special_events')
-          .select('id').eq('user_id', user.id).eq('restaurant_id', restaurantId)
-          .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).single();
-        eventId = data?.id ?? null;
-      }
-
-      if (eventId) {
-        const { error } = await supabase.from('special_events')
-          .update({ status: 'confirmed', payment_status: 'deposit_paid' } as never)
-          .eq('id', eventId);
-        if (error) throw error;
-      }
-
       toast.success('Special event request submitted!', {
         description: 'Your deposit was received. Our events team will contact you within 24 hours.',
       });
@@ -324,10 +315,10 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
         },
       });
     } catch (error) {
-      console.error('Error confirming special event after payment:', error);
+      console.error('Error navigating after special event payment:', error);
       // The payment itself succeeded — do NOT fake success or navigate away.
       setShowPaymentModal(false); // avoid duplicate charge attempts from the open modal
-      toast.error('We received your payment, but couldn\'t update your event status. Please contact us so we can resolve this.', {
+      toast.error('We received your payment, but couldn\'t finish navigation. Please check your bookings or contact us.', {
         description: 'Your event request is saved — resubmitting will reopen the payment screen.',
       });
     }
@@ -355,29 +346,33 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                 <button
                   key={type.value}
                   type="button"
+                  aria-pressed={eventType === type.value}
+                  aria-label={`Select ${type.label.replace(/^[^\s]+ /, '')} event type`}
                   className={cn(
-                    'p-4 rounded-xl border-2 text-left transition-all duration-200 hover:shadow-md',
+                    'p-4 rounded-xl border-2 text-left transition-all duration-200 hover:shadow-md min-h-[88px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     eventType === type.value
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border hover:border-primary/40'
                   )}
                   onClick={() => setEventType(type.value)}
                 >
-                  <span className="text-2xl block mb-2">{type.icon}</span>
+                  <span className="text-2xl block mb-2" aria-hidden="true">{type.icon}</span>
                   <span className="text-sm font-medium">{type.label.replace(/^[^\s]+ /, '')}</span>
                 </button>
               ))}
             </div>
             
             <div className="space-y-2">
-              <Label className="text-base font-medium">Number of Guests</Label>
-              <div className="flex flex-wrap gap-2">
+              <Label id="guest-count-label" className="text-base font-medium">Number of Guests</Label>
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="guest-count-label">
                 {[10, 20, 30, 50, 75, 100, 150, 200].map(count => (
                   <button
                     key={count}
                     type="button"
+                    aria-pressed={guestCount === String(count)}
+                    aria-label={`${count} guests`}
                     className={cn(
-                      'px-4 py-2 rounded-full border text-sm font-medium transition-all',
+                      'px-4 py-2 rounded-full border text-sm font-medium transition-all min-h-[36px] min-w-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                       guestCount === String(count)
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border hover:border-primary/40'
@@ -415,7 +410,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
               <h3 className="text-lg font-semibold mb-1">Choose your package</h3>
               <p className="text-sm text-muted-foreground mb-4">Select a package that fits your vision. Add extras in the next step.</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {scaledPackages.map((pkg) => (
                 <EventPackageCard
                   key={pkg.id}
@@ -449,13 +444,13 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
               <p className="text-sm text-muted-foreground mb-4">Set the date, time, and any special requirements</p>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
-                <Label className="font-medium">Event Date</Label>
+                <Label htmlFor="special-event-date" className="font-medium">Event Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start text-left font-normal h-11">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                    <Button id="special-event-date" variant="outline" aria-label="Select event date" className="w-full justify-start text-left font-normal h-11">
+                      <CalendarIcon className="mr-2 h-4 w-4" aria-hidden="true" />
                       {eventDate ? format(eventDate, "PPP") : "Select date"}
                     </Button>
                   </PopoverTrigger>
@@ -464,17 +459,17 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                       mode="single"
                       selected={eventDate}
                       onSelect={(date) => { setEventDate(date); }}
-                      disabled={(date) => date < new Date()}
+                      disabled={(date) => { const d = new Date(); d.setHours(0,0,0,0); return date < d; }}
                       initialFocus
                     />
                   </PopoverContent>
                 </Popover>
               </div>
-              
+
               <div className="space-y-2">
-                <Label className="font-medium">Start Time</Label>
+                <Label htmlFor="special-event-time" className="font-medium">Start Time</Label>
                 <Select value={eventTime} onValueChange={setEventTime}>
-                  <SelectTrigger className="h-11"><SelectValue placeholder="Select time" /></SelectTrigger>
+                  <SelectTrigger id="special-event-time" aria-label="Select start time" className="h-11"><SelectValue placeholder="Select time" /></SelectTrigger>
                   <SelectContent>
                     {timeSlots.map((time) => (
                       <SelectItem key={time} value={time}>{time}</SelectItem>
@@ -485,19 +480,23 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
             </div>
             
             <div className="space-y-2">
-              <Label className="font-medium">Event Description</Label>
+              <Label htmlFor="event-description" className="font-medium">Event Description</Label>
               <Textarea
+                id="event-description"
                 value={eventDetails}
                 onChange={(e) => setEventDetails(e.target.value)}
                 placeholder="Tell us about your vision for this event..."
                 rows={3}
                 maxLength={2000}
+                aria-describedby="event-description-hint"
               />
+              <p id="event-description-hint" className="text-xs text-muted-foreground">{eventDetails.length}/2000</p>
             </div>
-            
+
             <div className="space-y-2">
-              <Label className="font-medium">Dietary Requirements</Label>
+              <Label htmlFor="dietary-requirements" className="font-medium">Dietary Requirements</Label>
               <Textarea
+                id="dietary-requirements"
                 value={dietaryRequirements}
                 onChange={(e) => setDietaryRequirements(e.target.value)}
                 placeholder="Any dietary restrictions or allergies we should know about"
@@ -549,18 +548,18 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
               <p className="text-sm text-muted-foreground mb-4">How can our events team reach you?</p>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="contact-name">Full Name</Label>
-                <Input id="contact-name" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Your full name" required />
+                <Label htmlFor="contact-name">Full Name <span className="text-destructive" aria-hidden="true">*</span></Label>
+                <Input id="contact-name" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Your full name" required autoComplete="name" aria-required="true" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contact-email">Email</Label>
-                <Input id="contact-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="your@email.com" required />
+                <Label htmlFor="contact-email">Email <span className="text-destructive" aria-hidden="true">*</span></Label>
+                <Input id="contact-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="your@email.com" required autoComplete="email" aria-required="true" />
               </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="contact-phone">Phone Number</Label>
-                <Input id="contact-phone" type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+1 (555) 000-0000" required />
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="contact-phone">Phone Number <span className="text-destructive" aria-hidden="true">*</span></Label>
+                <Input id="contact-phone" type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+1 (555) 000-0000" required autoComplete="tel" aria-required="true" />
               </div>
             </div>
           </div>
@@ -658,50 +657,53 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
   };
 
   return (
-    <div className={cn("max-w-4xl mx-auto", className)}>
-      <Card className="border-2">
+    <div className={cn("max-w-4xl mx-auto px-4 sm:px-0", className)}>
+      <Card className="border-2 overflow-hidden">
         <CardHeader className="pb-2">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="h-5 w-5 text-amber-500" />
-            <CardTitle className="text-2xl">Plan Your Special Event</CardTitle>
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="h-5 w-5 text-amber-500" aria-hidden="true" />
+            <CardTitle className="text-xl sm:text-2xl">Plan Your Special Event</CardTitle>
           </div>
           <CardDescription>Create an unforgettable experience at {restaurant?.name || 'our venue'}</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <EventStepIndicator steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
-          
-          <div className="min-h-[400px]">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
+            <EventStepIndicator steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
+          </div>
+
+          <div className="min-h-[380px] sm:min-h-[400px]">
             {renderStep()}
           </div>
-          
-          <div className="flex justify-between items-center pt-6 mt-6 border-t">
+
+          <div className="flex flex-col sm:flex-row justify-between gap-3 sm:items-center pt-6 mt-6 border-t">
             <Button
               variant="ghost"
               onClick={handleBack}
               disabled={currentStep === 0}
-              className={cn(currentStep === 0 && 'invisible')}
+              aria-label="Go to previous step"
+              className={cn("w-full sm:w-auto order-2 sm:order-1", currentStep === 0 && 'invisible')}
             >
-              <ChevronLeft className="h-4 w-4 mr-1" />
+              <ChevronLeft className="h-4 w-4 mr-1" aria-hidden="true" />
               Back
             </Button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full sm:w-auto order-1 sm:order-2 justify-between sm:justify-end">
               {totalEstimate > 0 && currentStep > 0 && (
-                <div className="text-right hidden sm:block">
+                <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground">Est. Total</p>
-                  <p className="text-lg font-bold">${totalEstimate.toLocaleString()}</p>
+                  <p className="text-base sm:text-lg font-bold">${totalEstimate.toLocaleString()}</p>
                 </div>
               )}
 
               {currentStep < steps.length - 1 ? (
-                <Button onClick={handleNext} disabled={!canProceed()} size="lg">
+                <Button onClick={handleNext} disabled={!canProceed()} size="lg" className="shrink-0" aria-label="Continue to next step">
                   Continue
-                  <ChevronRight className="h-4 w-4 ml-1" />
+                  <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={isSubmitting} size="lg" className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600">
+                <Button onClick={handleSubmit} disabled={isSubmitting} size="lg" className="shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600" aria-label={`Submit and pay ${depositAmount} deposit`}>
                   {isSubmitting ? 'Processing...' : `Submit & Pay $${depositAmount} Deposit`}
-                  <ArrowRight className="h-4 w-4 ml-1" />
+                  <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
                 </Button>
               )}
             </div>

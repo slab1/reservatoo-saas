@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import restaurantApi from "@/api/restaurant";
+import { notificationsApi } from "@/api/notifications";
 import { Restaurant } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,10 +24,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Edit, Trash, Plus, Image, CheckCircle, XCircle } from "lucide-react";
+import { Edit, Trash, Plus, Image, CheckCircle, XCircle, Pause, Play } from "lucide-react";
 import { RestaurantForm } from "./RestaurantForm";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { useUpload } from "@/hooks/use-upload";
 
@@ -64,6 +66,8 @@ export function RestaurantsTable() {
   const canEditRestaurant = user?.role === 'superadmin' || 
                            user?.role === 'system_admin' || 
                            user?.role === 'restaurant_owner';
+  const canApproveRestaurant = user?.role === 'superadmin' ||
+                               user?.role === 'system_admin';
 
   const handleEdit = (restaurant: Restaurant) => {
     if (canEditRestaurant) {
@@ -87,7 +91,22 @@ export function RestaurantsTable() {
     if (!restaurantToDelete) return;
     
     try {
-      await restaurantApi.delete(restaurantToDelete.id);
+      await restaurantApi.delete(restaurantToDelete.id, deleteReason);
+      if (restaurantApi.delete.length < 2) {
+        console.warn("restaurantApi.delete ignored deleteReason (signature mismatch)");
+      }
+      // Best-effort audit — delete must never fail on audit.
+      try {
+        await supabase.from('audit_logs').insert({
+          table_name: 'restaurants',
+          action: 'DELETE',
+          record_id: restaurantToDelete.id,
+          user_id: user?.id ?? null,
+          new_data: { status: restaurantToDelete.status, is_active: restaurantToDelete.is_active, reason: deleteReason },
+        });
+      } catch (auditError) {
+        console.warn("Audit log failed (non-blocking):", auditError);
+      }
       toast.success("Restaurant deleted successfully");
       refetch();
       setShowDeleteDialog(false);
@@ -110,15 +129,83 @@ export function RestaurantsTable() {
   };
 
   const handleStatusUpdate = async (restaurantId: string, newStatus: 'approved' | 'rejected') => {
+    if (!canApproveRestaurant) {
+      toast.error("You don't have permission to approve restaurants");
+      return;
+    }
     try {
-      await restaurantApi.update(restaurantId, { 
+      const updated = await restaurantApi.update(restaurantId, { 
         status: newStatus,
         is_active: newStatus === 'approved'
       });
+      // Best-effort owner notification — approval must never fail on notify.
+      try {
+        const ownerId =
+          (updated as Restaurant | null)?.admin_id ||
+          (restaurants as Restaurant[] | undefined)?.find((r) => r.id === restaurantId)?.admin_id;
+        if (ownerId) {
+          await notificationsApi.createNotification({
+            user_id: ownerId,
+            type: 'system_announcement',
+            title: newStatus === 'approved' ? 'Restaurant Approved' : 'Restaurant Rejected',
+            message:
+              newStatus === 'approved'
+                ? `Your restaurant application has been approved and is now active.`
+                : `Your restaurant application was not approved. Please contact support for more details.`,
+            read: false,
+            data: { restaurant_id: restaurantId, status: newStatus }
+          });
+        }
+      } catch (notifyError) {
+        console.warn("Owner notify failed (non-blocking):", notifyError);
+      }
+      // Best-effort audit — approve/reject must never fail on audit.
+      try {
+        await supabase.from('audit_logs').insert({
+          table_name: 'restaurants',
+          action: 'UPDATE',
+          record_id: restaurantId,
+          user_id: user?.id ?? null,
+          new_data: { status: newStatus, is_active: newStatus === 'approved', reason: null },
+        });
+      } catch (auditError) {
+        console.warn("Audit log failed (non-blocking):", auditError);
+      }
       toast.success(`Restaurant ${newStatus} successfully`);
       refetch();
     } catch (error) {
       console.error(`Error updating restaurant status:`, error);
+      toast.error(`Failed to update restaurant status`);
+    }
+  };
+
+  const handleToggleActive = async (restaurant: Restaurant) => {
+    if (!canApproveRestaurant) {
+      toast.error("You don't have permission to suspend restaurants");
+      return;
+    }
+    try {
+      const nextIsActive = !restaurant.is_active;
+      await restaurantApi.update(restaurant.id, {
+        status: 'approved',
+        is_active: nextIsActive,
+      });
+      // Best-effort audit — suspend/resume must never fail on audit.
+      try {
+        await supabase.from('audit_logs').insert({
+          table_name: 'restaurants',
+          action: 'UPDATE',
+          record_id: restaurant.id,
+          user_id: user?.id ?? null,
+          new_data: { status: 'approved', is_active: nextIsActive, reason: nextIsActive ? 'resumed' : 'suspended' },
+        });
+      } catch (auditError) {
+        console.warn("Audit log failed (non-blocking):", auditError);
+      }
+      toast.success(restaurant.is_active ? "Restaurant suspended" : "Restaurant resumed");
+      refetch();
+    } catch (error) {
+      console.error(`Error toggling restaurant active state:`, error);
       toast.error(`Failed to update restaurant status`);
     }
   };
@@ -281,7 +368,7 @@ export function RestaurantsTable() {
                     <TableCell>{restaurant.locations?.length || 0} locations</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        {user?.role === 'superadmin' && restaurant.status === 'pending' && (
+                        {canApproveRestaurant && restaurant.status === 'pending' && (
                           <>
                             <Button 
                               variant="ghost" 
@@ -302,6 +389,17 @@ export function RestaurantsTable() {
                               <XCircle className="h-4 w-4" />
                             </Button>
                           </>
+                        )}
+                        {canApproveRestaurant && restaurant.status === 'approved' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                            onClick={() => handleToggleActive(restaurant)}
+                            title={restaurant.is_active === false ? "Resume" : "Suspend"}
+                          >
+                            {restaurant.is_active === false ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                          </Button>
                         )}
                         {canEditRestaurant && (
                           <Button variant="ghost" size="icon" onClick={() => handleEdit(restaurant)}>

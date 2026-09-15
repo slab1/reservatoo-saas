@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { useEffect, lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
@@ -15,6 +15,7 @@ import { initGA, logPageView } from "@/utils/analytics";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ThemeProvider } from "next-themes";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { PublicOnlyRoute } from "@/components/auth/PublicOnlyRoute";
 import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBoundary";
 
 // Critical pages - eagerly loaded for fast initial render
@@ -114,9 +115,9 @@ function AppContent() {
       <main className="flex-grow">
         <Suspense fallback={<PageFallback />}>
           <Routes>
-            {/* Authentication Routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<SignUp />} />
+            {/* Authentication Routes — logged-in users are sent home (log out first) */}
+            <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+            <Route path="/signup" element={<PublicOnlyRoute><SignUp /></PublicOnlyRoute>} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -132,11 +133,11 @@ function AppContent() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/favorites" element={<Favorites />} />
 
-            {/* Restaurant Routes */}
+            {/* Restaurant Routes — canonical unified discovery */}
             <Route path="/restaurants" element={<Restaurants />} />
-            <Route path="/restaurants/enhanced" element={<Restaurants />} />
-            <Route path="/restaurants/featured" element={<FeaturedRestaurants />} />
-            <Route path="/restaurants/nearby" element={<NearbyRestaurants />} />
+            <Route path="/restaurants/enhanced" element={<Navigate to="/restaurants" replace />} />
+            <Route path="/restaurants/featured" element={<Navigate to="/restaurants?sort=rating" replace />} />
+            <Route path="/restaurants/nearby" element={<Navigate to="/restaurants?sort=distance" replace />} />
             <Route path="/restaurants/compare" element={<RestaurantComparison />} />
             <Route path="/restaurants/:id" element={<RestaurantDetails />} />
 
