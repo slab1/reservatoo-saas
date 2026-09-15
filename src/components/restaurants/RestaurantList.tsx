@@ -1,9 +1,9 @@
 
 import { Restaurant } from "@/api/types";
-import { Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RestaurantCard } from "@/components/RestaurantCard";
+import { DiscoveryEmptyState } from "@/components/restaurants/DiscoveryEmptyState";
+import type { UnifiedFilters } from "@/lib/restaurantUrl";
 import { cn } from "@/lib/utils";
 
 interface RestaurantListProps {
@@ -12,6 +12,8 @@ interface RestaurantListProps {
   clearFilters: () => void;
   viewMode?: 'grid' | 'list';
   onRestaurantClick?: (restaurant: Restaurant) => void;
+  filters?: UnifiedFilters;
+  onApplySuggestion?: (patch: Partial<UnifiedFilters>) => void;
 }
 
 export function RestaurantList({
@@ -19,7 +21,9 @@ export function RestaurantList({
   restaurants,
   clearFilters,
   viewMode = 'grid',
-  onRestaurantClick
+  onRestaurantClick,
+  filters,
+  onApplySuggestion
 }: RestaurantListProps) {
   if (isLoading) {
     return (
@@ -58,16 +62,12 @@ export function RestaurantList({
 
   if (restaurants.length === 0) {
     return (
-      <div className="text-center py-12" role="status">
-        <div className="bg-muted inline-flex rounded-full p-6 mb-4">
-          <Search className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-        </div>
-        <h3 className="text-xl font-semibold mb-2">No restaurants found</h3>
-        <p className="text-muted-foreground mb-4">
-          We couldn't find any restaurants matching your search criteria.
-        </p>
-        <Button onClick={clearFilters}>Clear Filters</Button>
-      </div>
+      <DiscoveryEmptyState
+        filters={filters}
+        onClear={clearFilters}
+        onApplySuggestion={onApplySuggestion}
+        viewMode={viewMode as 'grid' | 'list'}
+      />
     );
   }
 
