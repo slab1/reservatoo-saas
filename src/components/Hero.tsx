@@ -10,7 +10,10 @@ export function Hero() {
   const navigate = useNavigate();
 
   const handleSearch = (query: string) => {
-    navigate(`/restaurants?search=${encodeURIComponent(query)}`);
+    const trimmed = query.trim();
+    if (!trimmed) return navigate("/restaurants");
+    // canonical q param — legacy search/query handled by parseUnifiedFilters
+    navigate(`/restaurants?q=${encodeURIComponent(trimmed)}`);
   };
 
   return (
@@ -61,8 +64,8 @@ export function Hero() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="w-full sm:w-auto text-base group px-8 h-12">
-              <Link to="/restaurants/enhanced" className="flex items-center">
-                <Search className="w-5 h-5 mr-2 transition-transform group-hover:-rotate-12" /> 
+              <Link to="/restaurants" className="flex items-center">
+                <Search className="w-5 h-5 mr-2 transition-transform group-hover:-rotate-12" aria-hidden="true" /> 
                 Advanced Search
               </Link>
             </Button>

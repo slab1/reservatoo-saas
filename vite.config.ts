@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
+import { visualizer } from "rollup-plugin-visualizer";
 
 export default defineConfig(({ mode }) => ({
   server: {
@@ -15,6 +16,11 @@ export default defineConfig(({ mode }) => ({
     react(),
     mcpPlugin(),
     mode === 'development' && componentTagger(),
+    visualizer({
+      open: true, // Opens the report in your browser
+      gzipSize: true, // Shows gzip size
+      brotliSize: true, // Shows brotli size
+    }),
   ].filter(Boolean),
   resolve: {
     alias: {

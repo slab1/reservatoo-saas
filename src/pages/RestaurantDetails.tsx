@@ -382,7 +382,7 @@ export default function RestaurantDetails() {
             </TabsContent>
             
             <TabsContent value="reviews" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <RestaurantReviews restaurantId={id!} />
+              <RestaurantReviews restaurantId={restaurant.id} />
             </TabsContent>
             
             <TabsContent value="gallery" className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

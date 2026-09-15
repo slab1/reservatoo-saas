@@ -46,13 +46,13 @@ export function RestaurantSearch({ onSearch }: RestaurantSearchProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
   
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
-  const [location, setLocation] = useState(searchParams.get("location") || "");
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("q") ?? searchParams.get("search") ?? searchParams.get("query") ?? "");
+  const [location, setLocation] = useState(searchParams.get("city") ?? searchParams.get("location") ?? "");
   const [cuisine, setCuisine] = useState(searchParams.get("cuisine") || "");
   const [price, setPrice] = useState<string[]>(
     searchParams.get("price") 
       ? searchParams.get("price")!.split(",") 
-      : []
+      : searchParams.get("priceRange") ? searchParams.get("priceRange")!.split(",") : []
   );
   const [features, setFeatures] = useState<string[]>(
     searchParams.get("features")
@@ -63,11 +63,11 @@ export function RestaurantSearch({ onSearch }: RestaurantSearchProps) {
   const handleSearch = () => {
     const params = new URLSearchParams();
     
-    if (searchTerm) params.set("search", searchTerm);
-    if (location) params.set("location", location);
-    if (cuisine) params.set("cuisine", cuisine);
+    if (searchTerm) params.set("q", searchTerm);
+    if (location) params.set("city", location.toLowerCase());
+    if (cuisine) params.set("cuisine", cuisine.toLowerCase());
     if (price.length) params.set("price", price.join(","));
-    if (features.length) params.set("features", features.join(","));
+    if (features.length) params.set("features", features.join(",").toLowerCase());
     
     if (onSearch) {
       onSearch(searchTerm);

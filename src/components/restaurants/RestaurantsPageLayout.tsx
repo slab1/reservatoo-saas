@@ -3,11 +3,8 @@ import { GlobalErrorBoundary } from "@/components/ErrorBoundary/GlobalErrorBound
 import { RestaurantsHeader } from "@/components/restaurants/RestaurantsHeader";
 import { RestaurantsViewControls } from "@/components/restaurants/RestaurantsViewControls";
 import { RestaurantsContent } from "@/components/restaurants/RestaurantsContent";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
-import { EnhancedRestaurantFilters } from "@/components/restaurants/EnhancedRestaurantFilters";
 import { SkipLink } from "@/components/accessibility/SkipLink";
+import { UnifiedFilters } from "@/components/restaurants/UnifiedFilters";
 import { useRestaurantsPage } from "@/hooks/pages/useRestaurantsPage";
 
 type RestaurantsPageLayoutProps = ReturnType<typeof useRestaurantsPage>;
@@ -43,38 +40,13 @@ export function RestaurantsPageLayout({
             <RestaurantsHeader />
 
             <div className="mb-6">
-              {isMobile ? (
-                <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
-                  <SheetTrigger asChild>
-                    <Button variant="outline" className="w-full flex items-center justify-center gap-2">
-                      <SlidersHorizontal className="h-4 w-4" />
-                      <span>Filter Restaurants</span>
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent side="left" className="w-full sm:max-w-xs">
-                    <SheetHeader>
-                      <SheetTitle>Filters</SheetTitle>
-                    </SheetHeader>
-                    <div className="py-4">
-                      <GlobalErrorBoundary level="component">
-                        <EnhancedRestaurantFilters
-                          filters={filters}
-                          onFiltersChange={handleFiltersChange}
-                          onClearFilters={clearFilters}
-                        />
-                      </GlobalErrorBoundary>
-                    </div>
-                  </SheetContent>
-                </Sheet>
-              ) : (
-                <GlobalErrorBoundary level="component">
-                  <EnhancedRestaurantFilters 
-                    filters={filters}
-                    onFiltersChange={handleFiltersChange}
-                    onClearFilters={clearFilters}
-                  />
-                </GlobalErrorBoundary>
-              )}
+              <GlobalErrorBoundary level="component">
+                <UnifiedFilters
+                  filters={filters}
+                  onFiltersChange={handleFiltersChange}
+                  onClearFilters={clearFilters}
+                />
+              </GlobalErrorBoundary>
             </div>
 
             <GlobalErrorBoundary level="component">
@@ -101,6 +73,8 @@ export function RestaurantsPageLayout({
                   onRestaurantClick={handleRestaurantClick}
                   onPageChange={goToPage}
                   clearFilters={clearFilters}
+                  filters={filters}
+                  onFiltersChange={handleFiltersChange}
                 />
               </div>
             </GlobalErrorBoundary>

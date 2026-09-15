@@ -1,10 +1,10 @@
 
-import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { RestaurantList } from "@/components/restaurants/RestaurantList";
 import { RestaurantsMap } from "@/components/maps/RestaurantsMap";
 import { EnhancedLoadingSpinner } from "@/components/ui/enhanced-loading-spinner";
 import { CustomPagination } from "@/components/ui/pagination";
 import { Restaurant } from "@/api/types";
+import type { UnifiedFilters } from "@/lib/restaurantUrl";
 
 interface RestaurantsContentProps {
   viewMode: 'grid' | 'list' | 'map';
@@ -18,6 +18,8 @@ interface RestaurantsContentProps {
   onRestaurantClick: (restaurant: Restaurant) => void;
   onPageChange: (page: number) => void;
   clearFilters: () => void;
+  filters?: UnifiedFilters;
+  onFiltersChange?: (filters: UnifiedFilters) => void;
 }
 
 export function RestaurantsContent({
@@ -31,7 +33,9 @@ export function RestaurantsContent({
   totalPages,
   onRestaurantClick,
   onPageChange,
-  clearFilters
+  clearFilters,
+  filters,
+  onFiltersChange
 }: RestaurantsContentProps) {
   if (viewMode === 'map') {
     return (
@@ -45,6 +49,17 @@ export function RestaurantsContent({
     );
   }
 
+  const handleApplySuggestion = (patch: Partial<UnifiedFilters>) => {
+    if (!onFiltersChange || !filters) return clearFilters();
+    const next: UnifiedFilters = { ...filters, ...patch };
+    // Remove undefined keys to relax filters
+    Object.keys(patch).forEach((k) => {
+      if (patch[k as keyof UnifiedFilters] === undefined) delete (next as any)[k];
+    });
+    delete next.page;
+    onFiltersChange(next);
+  };
+
   return (
     <>
       <RestaurantList 
@@ -53,6 +68,8 @@ export function RestaurantsContent({
         clearFilters={clearFilters}
         viewMode={viewMode as 'grid' | 'list'}
         onRestaurantClick={onRestaurantClick}
+        filters={filters}
+        onApplySuggestion={handleApplySuggestion}
       />
 
       {!useInfiniteScrollMode && totalPages > 1 && (

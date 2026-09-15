@@ -1,12 +1,10 @@
 
-import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ChefHat, Briefcase, MapPin, DollarSign, Image as ImageIcon, Utensils, Languages, Info } from 'lucide-react';
 import { useInputSanitization } from '@/hooks/use-security';
@@ -80,7 +78,7 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
                   Full Name *
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="Chef John Doe" {...field} />
+                  <Input placeholder="Chef John Doe" className="min-h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -96,7 +94,7 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
                   Cuisine Specialty *
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. French Fine Dining, Sushi Master" {...field} />
+                  <Input placeholder="e.g. French Fine Dining, Sushi Master" className="min-h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -115,7 +113,7 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
                   Primary Location *
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="City, Country" {...field} />
+                  <Input placeholder="City, Country" className="min-h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -127,12 +125,13 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Briefcase className="h-4 w-4" />
-                  Years of Experience *
+                  <Briefcase className="h-4 w-4" aria-hidden="true" />
+                  Years of Experience <span aria-hidden="true" className="text-destructive">*</span>
                 </FormLabel>
                 <FormControl>
-                  <Input type="number" {...field} />
+                  <Input type="number" inputMode="numeric" min={0} className="min-h-11" aria-describedby="years-help" {...field} />
                 </FormControl>
+                <FormDescription id="years-help" className="text-xs">Enter total professional years</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -146,11 +145,11 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4" />
-                  Hourly Rate ($) *
+                  <DollarSign className="h-4 w-4" aria-hidden="true" />
+                  Hourly Rate ($) <span aria-hidden="true" className="text-destructive">*</span>
                 </FormLabel>
                 <FormControl>
-                  <Input type="number" step="0.01" {...field} />
+                  <Input type="number" inputMode="decimal" step="0.01" min={1} className="min-h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -162,13 +161,13 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" />
+                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
                   Profile Image URL
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="https://..." {...field} />
+                  <Input placeholder="https://..." inputMode="url" className="min-h-11" {...field} />
                 </FormControl>
-                <FormDescription>Link to a professional photo</FormDescription>
+                <FormDescription>Link to a professional photo (https://)</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -203,12 +202,13 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Utensils className="h-4 w-4" />
+                  <Utensils className="h-4 w-4" aria-hidden="true" />
                   Signature Dishes
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="Beef Wellington, Truffle Risotto, Chocolate Soufflé (comma separated)" {...field} />
+                  <Input placeholder="Beef Wellington, Truffle Risotto, Chocolate Soufflé (comma separated)" className="min-h-11" {...field} />
                 </FormControl>
+                <FormDescription className="text-xs">Separate each dish with a comma</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -219,24 +219,25 @@ export function JoinChefForm({ onSubmit, onCancel, isSubmitting }: JoinChefFormP
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Languages className="h-4 w-4" />
+                  <Languages className="h-4 w-4" aria-hidden="true" />
                   Languages Spoken
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="English, Spanish, French (comma separated)" {...field} />
+                  <Input placeholder="English, Spanish, French (comma separated)" className="min-h-11" {...field} />
                 </FormControl>
+                <FormDescription className="text-xs">Comma-separated list</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-4">
-          <Button type="button" variant="outline" onClick={onCancel}>
+        <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={onCancel} className="min-h-11 w-full sm:w-auto">
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Joining...' : 'Join as Chef'}
+          <Button type="submit" disabled={isSubmitting} isLoading={isSubmitting} className="min-h-11 w-full sm:w-auto" aria-busy={isSubmitting}>
+            {isSubmitting ? 'Joining…' : 'Join as Chef'}
           </Button>
         </div>
       </form>

@@ -6,6 +6,7 @@ import { Star, MapPin, DollarSign, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Restaurant } from "@/api/types";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { getRestaurantHref, getBookingHref } from "@/lib/restaurantUrl";
 
 interface OptimizedRestaurantCardProps {
   restaurant: Restaurant;
@@ -23,7 +24,7 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
   const navigate = useNavigate();
 
   const handleViewDetails = () => {
-    navigate(`/restaurant/${restaurant.id}`);
+    navigate(getRestaurantHref(restaurant as any));
   };
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
@@ -62,12 +63,14 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
             <Button
               size="sm"
               variant="ghost"
-              className="absolute top-2 right-2 h-8 w-8 p-0 bg-white/80 hover:bg-white/90 backdrop-blur-sm"
+              className="absolute top-2 right-2 h-8 w-8 p-0 bg-white/80 hover:bg-white/90 backdrop-blur-sm min-h-[32px] min-w-[32px]"
               onClick={handleFavoriteClick}
               aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              aria-pressed={isFavorite}
             >
               <Star 
                 className={`h-4 w-4 ${isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-600'}`} 
+                aria-hidden="true"
               />
             </Button>
           )}
@@ -136,8 +139,9 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
                 size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(`/booking?restaurant=${restaurant.id}`);
+                  navigate(getBookingHref(restaurant as any));
                 }}
+                aria-label={`Book ${restaurant.name}`}
               >
                 Book Now
               </Button>
@@ -148,3 +152,7 @@ export const OptimizedRestaurantCard = memo(function OptimizedRestaurantCard({
     </Card>
   );
 });
+
+// Canonical alias — allows `import { RestaurantCard } from '@/components/restaurants/OptimizedRestaurantCard'`
+// Prefer `@/components/RestaurantCard` for new code; this alias keeps legacy imports working.
+export const RestaurantCard = OptimizedRestaurantCard;

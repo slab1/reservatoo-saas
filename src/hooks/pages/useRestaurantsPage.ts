@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { optimizedRestaurantApi } from "@/api/restaurant/optimized";
@@ -7,10 +6,10 @@ import { RestaurantFilters } from "@/api/restaurant/enhanced";
 import { usePagination } from "@/hooks/use-pagination";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { useScreenReader } from "@/hooks/use-screen-reader";
-import { performanceUtils } from "@/utils/performance";
 import { useAuth } from "@/hooks/use-auth";
 import { useFavoriteIds } from "@/hooks/useFavoriteIds";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { parseUnifiedFilters, syncUnifiedFiltersToUrl, toRestaurantFilters, getRestaurantHref, UnifiedFilters } from "@/lib/restaurantUrl";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -21,42 +20,27 @@ export function useRestaurantsPage() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
 
-  const parseFiltersFromUrl = (): RestaurantFilters => {
-    const f: RestaurantFilters = {};
-    const search = searchParams.get("search");
-    const cuisine = searchParams.get("cuisine");
-    const price = searchParams.get("price");
-    const rating = searchParams.get("rating");
-    const city = searchParams.get("city");
-    const sortBy = searchParams.get("sortBy");
-    const favorites = searchParams.get("favorites");
-    if (search) f.search = search;
-    if (cuisine) f.cuisine = cuisine.split(",").filter(Boolean);
-    if (price) f.priceRange = price.split(",").filter(Boolean);
-    if (rating) f.minRating = Number(rating) || undefined;
-    if (city) f.city = city;
-    if (sortBy) f.sortBy = sortBy as RestaurantFilters["sortBy"];
-    if (favorites === "1") f.favoritesOnly = true;
-    return f;
-  };
+  // Canonical parse — single source of truth, backward compat handled inside
+  const parsedFilters = useMemo(() => parseUnifiedFilters(searchParams), [searchParams]);
 
-  const [filters, setFilters] = useState<RestaurantFilters>(parseFiltersFromUrl);
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
+  const [filters, setFilters] = useState<UnifiedFilters>(parsedFilters);
   const [useInfiniteScrollMode, setUseInfiniteScrollMode] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
-  
+
+  // Keep state in sync with URL (back/forward, external nav)
+  useEffect(() => {
+    setFilters(parsedFilters);
+  }, [parsedFilters]);
+
+  const viewMode = (filters.view ?? 'grid') as 'grid' | 'list' | 'map';
+
   const { favoriteIds, isLoading: isLoadingFavorites } = useFavoriteIds();
 
-  const syncFiltersToUrl = (f: RestaurantFilters, page: number) => {
-    const params = new URLSearchParams();
-    if (f.search) params.set("search", f.search);
-    if (f.cuisine?.length) params.set("cuisine", f.cuisine.join(","));
-    if (f.priceRange?.length) params.set("price", f.priceRange.join(","));
-    if (f.minRating) params.set("rating", String(f.minRating));
-    if (f.city) params.set("city", f.city);
-    if (f.sortBy) params.set("sortBy", f.sortBy);
-    if (f.favoritesOnly) params.set("favorites", "1");
-    if (page > 1) params.set("page", String(page));
+  const syncToUrl = (next: UnifiedFilters, page: number) => {
+    const withPage: UnifiedFilters = { ...next };
+    if (page && page > 1) withPage.page = page;
+    else delete withPage.page;
+    const params = syncUnifiedFiltersToUrl(withPage);
     setSearchParams(params, { replace: true });
   };
 
@@ -65,16 +49,26 @@ export function useRestaurantsPage() {
     goToPage,
     goToNextPage,
   } = usePagination({
-    totalItems: 0, // Placeholder
+    totalItems: 0,
     itemsPerPage: ITEMS_PER_PAGE,
-    initialPage: Number(searchParams.get("page")) || 1,
+    initialPage: parsedFilters.page ?? 1,
   });
 
-  const apiFilters: RestaurantFilters = {
-    ...filters,
-    ...(filters.favoritesOnly && user ? { favoriteIds } : {}),
-  };
-  
+  // Keep page in sync when URL changes externally
+  useEffect(() => {
+    const pageFromUrl = parsedFilters.page ?? 1;
+    if (pageFromUrl !== currentPage) goToPage(pageFromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsedFilters.page]);
+
+  const restaurantFilters: RestaurantFilters = useMemo(() => {
+    const base = toRestaurantFilters(filters);
+    if (filters.favoritesOnly && user && favoriteIds?.length) {
+      return { ...base, favoriteIds };
+    }
+    return base;
+  }, [filters, user, favoriteIds]);
+
   const {
     data: restaurantData,
     isLoading,
@@ -82,22 +76,19 @@ export function useRestaurantsPage() {
     refetch
   } = useQuery({
     enabled: !(filters.favoritesOnly && user && isLoadingFavorites),
-    queryKey: ["restaurants-optimized", apiFilters, currentPage],
+    queryKey: ["restaurants-optimized", restaurantFilters, currentPage],
     queryFn: async () => {
-      console.log('[Restaurants] Fetching restaurants with filters:', apiFilters);
       try {
-        const result = await optimizedRestaurantApi.fetchRestaurantsFromDB(currentPage, ITEMS_PER_PAGE, apiFilters);
-        console.log('[Restaurants] Fetched successfully:', result.totalCount, 'restaurants');
+        const result = await optimizedRestaurantApi.fetchRestaurantsFromDB(currentPage, ITEMS_PER_PAGE, restaurantFilters);
         return result;
       } catch (err) {
-        console.error('[Restaurants] Fetch error:', err);
         throw err;
       }
     },
     retry: 2,
     retryDelay: 1000,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000,   // 10 minutes
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   const {
@@ -115,39 +106,35 @@ export function useRestaurantsPage() {
     isLoading,
   });
 
-  const debouncedFilterChange = performanceUtils.debounce((newFilters: RestaurantFilters) => {
-    setFilters(newFilters);
+  const handleFiltersChange = (newFilters: UnifiedFilters) => {
+    const cleaned: UnifiedFilters = { ...newFilters };
+    delete cleaned.page;
+    setFilters(cleaned);
     goToPage(1);
-    syncFiltersToUrl(newFilters, 1);
+    syncToUrl(cleaned, 1);
     announce("Filters updated, searching for restaurants");
-  }, 300);
-
-  const handleFiltersChange = (newFilters: RestaurantFilters) => {
-    debouncedFilterChange(newFilters);
-    if (isMobile) {
-      setIsFilterSheetOpen(false);
-    }
+    if (isMobile) setIsFilterSheetOpen(false);
   };
 
   const handleViewModeChange = (mode: 'grid' | 'list' | 'map') => {
-    setViewMode(mode);
+    const next: UnifiedFilters = { ...filters, view: mode };
+    setFilters(next);
+    syncToUrl(next, currentPage);
     announce(`View changed to ${mode} layout`);
   };
 
-  const handleRestaurantClick = (restaurant: any) => {
-    const identifier = restaurant.slug || restaurant.id;
-    navigate(`/booking/${identifier}`);
-    announce(`Navigating to book at ${restaurant.name}`);
+  const handleRestaurantClick = (restaurant: { slug?: string | null; id: string; name?: string }) => {
+    navigate(getRestaurantHref(restaurant));
+    if (restaurant.name) announce(`Navigating to ${restaurant.name}`);
   };
 
   const clearFilters = () => {
-    setFilters({});
+    const keepView = filters.view ? { view: filters.view } as UnifiedFilters : {};
+    setFilters(keepView);
     goToPage(1);
-    syncFiltersToUrl({}, 1);
+    syncToUrl(keepView, 1);
     announce("Filters cleared");
-    if (isMobile) {
-      setIsFilterSheetOpen(false);
-    }
+    if (isMobile) setIsFilterSheetOpen(false);
   };
 
   const handleRetry = () => {
@@ -162,11 +149,12 @@ export function useRestaurantsPage() {
   }, [restaurantData?.totalCount, announce]);
 
   useEffect(() => {
-    syncFiltersToUrl(filters, currentPage);
+    // Sync page changes to URL (preserve filters)
+    syncToUrl(filters, currentPage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
-  const isContentLoading = isLoading || (filters.favoritesOnly && user && isLoadingFavorites);
+  const isContentLoading = isLoading || !!(filters.favoritesOnly && user && isLoadingFavorites);
 
   return {
     isMobile,

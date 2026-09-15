@@ -1,14 +1,15 @@
 /**
  * Special Event Details Page
- * Displays detailed information about a special event
+ * DESIGN PASS: skeleton loading, error retry, mobile grid, token polish, a11y
  */
-
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, Users, DollarSign, MapPin, ArrowLeft, Edit, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
+import { Calendar, Clock, Users, DollarSign, MapPin, ArrowLeft, Edit, Trash2, CheckCircle, XCircle, AlertTriangle, RefreshCw, CalendarX } from 'lucide-react';
 import { specialEventApi } from '@/api/specialEvent';
 import { useAuth } from '@/hooks/use-auth';
 import { SEO } from '@/components/seo/SEO';
@@ -20,153 +21,203 @@ export default function SpecialEventDetails() {
   const { user } = useAuth();
   const [event, setEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<any[]>([]);
 
-  useEffect(() => {
-    const fetchEvent = async () => {
-      if (!id) return;
-
-      try {
-        setLoading(true);
-        
-        // Check if user is owner or the event belongs to the user
-        const eventData = await specialEventApi.getById(id);
-        
-        if (!eventData) {
-          toast.error('Event not found');
-          navigate('/special-events');
-          return;
-        }
-
-        // Check permissions
-        if (user?.is_owner || user?.id === eventData.user_id) {
-          setEvent(eventData);
-          
-          // Fetch order items if available
-          if (eventData.id) {
-            const items = await specialEventApi.getOrderItems(eventData.id);
-            setOrderItems(items);
-          }
-        } else {
-          toast.error('You do not have permission to view this event');
-          navigate('/special-events');
-        }
-      } catch (error) {
-        console.error('Error fetching event:', error);
-        toast.error('Failed to load event details');
-        navigate('/special-events');
-      } finally {
-        setLoading(false);
+  const fetchEvent = useCallback(async () => {
+    if (!id) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const eventData = await specialEventApi.getById(id);
+      if (!eventData) {
+        setError('not_found');
+        return;
       }
-    };
+      // Permission check — keep user on page with helpful error instead of silent redirect
+      if (user && !user.is_owner && user.id !== (eventData as any).user_id) {
+        setError('forbidden');
+        return;
+      }
+      setEvent(eventData);
+      try {
+        const items = await specialEventApi.getOrderItems((eventData as any).id);
+        setOrderItems(items || []);
+      } catch {
+        // Order items are secondary; don't block main view
+      }
+    } catch (err) {
+      console.error('Error fetching event:', err);
+      setError('We couldn’t load this event. Please try again.');
+      toast.error('Failed to load event details');
+    } finally {
+      setLoading(false);
+    }
+  }, [id, user]);
 
+  useEffect(() => {
     fetchEvent();
-  }, [id, user, navigate]);
+  }, [fetchEvent]);
 
   const formatDate = (dateString: string) => {
+    if (!dateString) return 'Date TBD';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long'
-    });
+    if (Number.isNaN(date.getTime())) return dateString;
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   };
 
   const formatTime = (timeString: string) => {
-    const [hours, minutes] = timeString.split(':');
-    const hour = parseInt(hours);
+    if (!timeString) return '—';
+    const [h, m] = timeString.split(':');
+    const hour = parseInt(h, 10);
+    if (Number.isNaN(hour)) return timeString;
     const ampm = hour >= 12 ? 'PM' : 'AM';
     const displayHour = hour % 12 || 12;
-    return `${displayHour}:${minutes} ${ampm}`;
+    return `${displayHour}:${m ?? '00'} ${ampm}`;
   };
 
   const formatDuration = (startTime: string, endTime: string) => {
-    const start = new Date(`1970-01-01T${startTime}`);
-    const end = new Date(`1970-01-01T${endTime}`);
-    const diff = end.getTime() - start.getTime();
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    return `${hours}h ${minutes}m`;
+    try {
+      const start = new Date(`1970-01-01T${startTime}`);
+      const end = new Date(`1970-01-01T${endTime}`);
+      const diff = end.getTime() - start.getTime();
+      if (Number.isNaN(diff) || diff <= 0) return '—';
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      return `${hours}h ${minutes ? `${minutes}m` : ''}`.trim();
+    } catch { return '—'; }
   };
 
   const statusColors: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    confirmed: 'bg-green-100 text-green-800',
-    completed: 'bg-blue-100 text-blue-800',
-    cancelled: 'bg-red-100 text-red-800',
+    pending: 'bg-amber-100 text-amber-800 border-amber-200',
+    confirmed: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    completed: 'bg-sky-100 text-sky-800 border-sky-200',
+    cancelled: 'bg-red-100 text-red-800 border-red-200',
   };
 
   const paymentStatusColors: Record<string, string> = {
-    not_required: 'bg-gray-100 text-gray-800',
-    pending_deposit: 'bg-yellow-100 text-yellow-800',
-    deposit_paid: 'bg-green-100 text-green-800',
-    fully_paid: 'bg-blue-100 text-blue-800',
-    refunded: 'bg-purple-100 text-purple-800',
+    not_required: 'bg-muted text-muted-foreground border-border',
+    pending_deposit: 'bg-amber-100 text-amber-800 border-amber-200',
+    deposit_paid: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    fully_paid: 'bg-sky-100 text-sky-800 border-sky-200',
+    refunded: 'bg-violet-100 text-violet-800 border-violet-200',
   };
 
   const handleDelete = async () => {
-    if (!id || !window.confirm('Are you sure you want to delete this event?')) return;
-
+    if (!id || !window.confirm('Delete this event? This cannot be undone.')) return;
     try {
       const success = await specialEventApi.delete(id);
       if (success) {
-        toast.success('Event deleted successfully');
+        toast.success('Event deleted');
         navigate('/special-events');
       } else {
         toast.error('Failed to delete event');
       }
-    } catch (error) {
-      console.error('Error deleting event:', error);
+    } catch (err) {
+      console.error('Error deleting event:', err);
       toast.error('Failed to delete event');
     }
   };
 
   const handleConfirm = async () => {
     if (!id) return;
-
     try {
       await specialEventApi.updateStatus(id, 'confirmed');
       toast.success('Event confirmed');
       setEvent({ ...event, status: 'confirmed' });
-    } catch (error) {
-      console.error('Error confirming event:', error);
+    } catch (err) {
+      console.error('Error confirming event:', err);
       toast.error('Failed to confirm event');
     }
   };
 
   const handleCancel = async () => {
-    if (!id || !window.confirm('Are you sure you want to cancel this event?')) return;
-
+    if (!id || !window.confirm('Cancel this event? You can contact support to re-open.')) return;
     try {
       await specialEventApi.updateStatus(id, 'cancelled');
       toast.success('Event cancelled');
       setEvent({ ...event, status: 'cancelled' });
-    } catch (error) {
-      console.error('Error cancelling event:', error);
+    } catch (err) {
+      console.error('Error cancelling event:', err);
       toast.error('Failed to cancel event');
     }
   };
 
+  const handleBack = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/special-events');
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading event details...</p>
+      <div className="min-h-screen">
+        <div className="container mx-auto px-4 md:px-6 py-8">
+          <div className="flex items-center gap-4 mb-6">
+            <Skeleton className="h-10 w-10 rounded-md" />
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+        </div>
+        <div className="container mx-auto px-4 md:px-6 pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Card>
+                <CardHeader className="space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-6 w-2/3" />
+                      <Skeleton className="h-4 w-1/3" />
+                    </div>
+                    <Skeleton className="h-6 w-20 rounded-full" />
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <Skeleton className="h-20 w-full" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                  <Skeleton className="h-24 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+            <div className="space-y-6">
+              <Card><CardHeader><Skeleton className="h-5 w-32" /></CardHeader><CardContent className="space-y-3"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></CardContent></Card>
+              <Card><CardHeader><Skeleton className="h-5 w-28" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /></CardContent></Card>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (!event) {
+  if (error || !event) {
+    const isNotFound = error === 'not_found' || !event;
+    const isForbidden = error === 'forbidden';
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>Event Not Found</CardTitle>
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <Card className="max-w-md w-full">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-2">
+              {isForbidden ? <AlertTriangle className="h-6 w-6 text-amber-600" /> : <CalendarX className="h-6 w-6 text-muted-foreground" />}
+            </div>
+            <CardTitle>{isForbidden ? 'Not authorized' : isNotFound ? 'Event not found' : 'Something went wrong'}</CardTitle>
+            <CardDescription className="mt-1">
+              {isForbidden
+                ? 'You don’t have permission to view this event. It may belong to another account.'
+                : isNotFound
+                ? 'This event may have been deleted or the link is incorrect.'
+                : error}
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link to="/special-events">Back to Events</Link>
-            </Button>
+          <CardContent className="flex flex-col sm:flex-row gap-3 justify-center">
+            {error && error !== 'not_found' && error !== 'forbidden' ? (
+              <Button onClick={fetchEvent} variant="outline" className="gap-2"><RefreshCw className="h-4 w-4" /> Try again</Button>
+            ) : null}
+            <Button asChild><Link to="/special-events">Back to events</Link></Button>
           </CardContent>
         </Card>
       </div>
@@ -175,168 +226,158 @@ export default function SpecialEventDetails() {
 
   return (
     <div className="min-h-screen">
-      <SEO
-        title={`${event.name} - Special Event Details`}
-        description={`Details for ${event.name} special event`}
-        canonical={`/special-events/${event.id}`}
-      />
+      <SEO title={`${event.name} - Special Event Details`} description={`Details for ${event.name} special event`} canonical={`/special-events/${event.id}`} />
 
       {/* Header */}
-      <div className="container mx-auto px-4 md:px-6 py-8">
-        <div className="flex items-center gap-4 mb-6">
-          <Button variant="outline" size="icon" onClick={() => navigate(-1)}>
+      <div className="container mx-auto px-4 md:px-6 py-6 md:py-8">
+        <div className="flex items-center gap-3 md:gap-4">
+          <Button variant="outline" size="icon" onClick={handleBack} aria-label="Go back">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold">{event.name}</h1>
-            <p className="text-muted-foreground">Special Event Details</p>
+          <div className="min-w-0">
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight truncate">{event.name}</h1>
+            <p className="text-sm text-muted-foreground">Special event details</p>
           </div>
         </div>
       </div>
 
-      {/* Main Content */}
+      {/* Main */}
       <div className="container mx-auto px-4 md:px-6 pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Event Details Card */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-xl">{event.name}</CardTitle>
-                    <CardDescription>
-                      {event.event_type ? event.event_type.replace(/_/g, ' ') : 'Special Event'}
-                    </CardDescription>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 items-start">
+          {/* Details */}
+          <div className="lg:col-span-2 min-w-0">
+            <Card className="overflow-hidden">
+              <CardHeader className="pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-lg md:text-xl truncate">{event.name}</CardTitle>
+                    <CardDescription className="capitalize">{event.event_type ? event.event_type.replace(/_/g, ' ') : 'Special event'}</CardDescription>
                   </div>
-                  <Badge className={statusColors[event.status] || 'bg-gray-100'}>
-                    {event.status}
+                  <Badge variant="outline" className={`shrink-0 capitalize border ${statusColors[event.status] || 'bg-muted'}`}>
+                    {event.status?.replace(/_/g, ' ') || 'pending'}
                   </Badge>
                 </div>
               </CardHeader>
-              
               <CardContent className="space-y-6">
-                {/* Description */}
                 {event.description && (
                   <div>
-                    <h3 className="font-semibold mb-2">Description</h3>
-                    <p className="text-muted-foreground">{event.description}</p>
+                    <h3 className="font-semibold text-sm mb-1.5">Description</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{event.description}</p>
                   </div>
                 )}
 
-                {/* Date & Time */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    <span>{formatDate(event.event_date || event.date)}</span>
+                <Separator />
+
+                {/* Date & Time — stack on mobile */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Calendar className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span className="truncate">{formatDate(event.event_date || event.date)}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{formatTime(event.start_time || '19:00')} - {formatTime(event.end_time || '22:00')}</span>
+                    <Clock className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span>{formatTime(event.start_time || '19:00')} – {formatTime(event.end_time || '22:00')}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Duration: {formatDuration(event.start_time || '19:00', event.end_time || '22:00')}</span>
+                  <div className="text-muted-foreground text-xs sm:text-sm">
+                    Duration: <span className="text-foreground font-medium">{formatDuration(event.start_time || '19:00', event.end_time || '22:00')}</span>
                   </div>
                 </div>
 
-                {/* Location & Guests */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   {event.location && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>{event.location.location_name || 'N/A'}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <MapPin className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                      <span className="truncate">{event.location.location_name || 'Location TBD'}</span>
                     </div>
                   )}
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <span>{event.guest_count || event.party_size || 'N/A'} guests</span>
+                    <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span>{event.guest_count || event.party_size || '—'} guests</span>
                   </div>
                 </div>
 
-                {/* Pricing */}
                 {(event.quote_estimate || event.deposit_amount) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {event.quote_estimate && (
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4" />
-                        <span className="font-semibold">Quote: ${event.quote_estimate.toLocaleString()}</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {event.quote_estimate != null && (
+                      <div className="flex items-center gap-2 text-sm rounded-lg border bg-muted/30 px-3 py-2.5">
+                        <DollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <span className="text-muted-foreground text-xs">Quote</span>
+                        <span className="font-semibold ml-auto">${Number(event.quote_estimate).toLocaleString()}</span>
                       </div>
                     )}
-                    {event.deposit_amount && (
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4" />
-                        <span className="font-semibold">Deposit: ${event.deposit_amount.toLocaleString()}</span>
+                    {event.deposit_amount != null && (
+                      <div className="flex items-center gap-2 text-sm rounded-lg border bg-muted/30 px-3 py-2.5">
+                        <DollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <span className="text-muted-foreground text-xs">Deposit</span>
+                        <span className="font-semibold ml-auto">${Number(event.deposit_amount).toLocaleString()}</span>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Payment Status */}
                 {event.payment_status && (
-                  <div className="flex items-center gap-2">
-                    <Badge className={paymentStatusColors[event.payment_status] || 'bg-gray-100'}>
+                  <div>
+                    <Badge variant="outline" className={`capitalize border text-xs ${paymentStatusColors[event.payment_status] || 'bg-muted'}`}>
                       Payment: {event.payment_status.replace(/_/g, ' ')}
                     </Badge>
                   </div>
                 )}
 
-                {/* Special Requests */}
                 {event.special_requests && (
                   <div>
-                    <h3 className="font-semibold mb-2">Special Requests</h3>
-                    <p className="text-muted-foreground">{event.special_requests}</p>
+                    <h3 className="font-semibold text-sm mb-1.5">Special requests</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed bg-muted/30 rounded-lg px-3 py-2.5 border">{event.special_requests}</p>
                   </div>
                 )}
 
-                {/* Order Items */}
                 {orderItems.length > 0 && (
                   <div>
-                    <h3 className="font-semibold mb-4">Order Items</h3>
+                    <h3 className="font-semibold text-sm mb-3">Order items</h3>
+                    {/* Horizontal scroll on mobile — prevents layout break */}
                     <div className="border rounded-lg overflow-hidden">
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/50">
-                          <tr>
-                            <th className="p-3 text-left">Item</th>
-                            <th className="p-3 text-right">Price</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {orderItems.map((item) => (
-                            <tr key={item.id} className="border-t">
-                              <td className="p-3">{item.menu_item?.name || item.name}</td>
-                              <td className="p-3 text-right">${(item.price || 0).toFixed(2)}</td>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm min-w-[320px]">
+                          <thead className="bg-muted/50">
+                            <tr>
+                              <th scope="col" className="p-3 text-left font-medium">Item</th>
+                              <th scope="col" className="p-3 text-right font-medium">Price</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {orderItems.map((item) => (
+                              <tr key={item.id} className="border-t">
+                                <td className="p-3">{item.menu_item?.name || item.name || 'Unnamed item'}</td>
+                                <td className="p-3 text-right">${Number(item.price || 0).toFixed(2)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {/* Actions */}
+                {/* Actions — stack on mobile for 44px tap targets */}
                 {user?.is_owner && event.status === 'pending' && (
-                  <div className="flex gap-4 pt-4">
-                    <Button onClick={handleConfirm} className="gap-2">
-                      <CheckCircle className="h-4 w-4" />
-                      Confirm Event
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                    <Button onClick={handleConfirm} className="gap-2 w-full sm:w-auto">
+                      <CheckCircle className="h-4 w-4" /> Confirm event
                     </Button>
-                    <Button variant="outline" onClick={handleCancel} className="gap-2">
-                      <XCircle className="h-4 w-4" />
-                      Cancel Event
+                    <Button variant="outline" onClick={handleCancel} className="gap-2 w-full sm:w-auto">
+                      <XCircle className="h-4 w-4" /> Cancel event
                     </Button>
                   </div>
                 )}
 
                 {user?.is_owner && (
-                  <div className="flex gap-4 pt-4">
-                    <Button variant="outline" asChild>
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                    <Button variant="outline" asChild className="w-full sm:w-auto">
                       <Link to={`/special-events/edit/${event.id}`}>
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit Event
+                        <Edit className="h-4 w-4" /> Edit event
                       </Link>
                     </Button>
-                    <Button variant="outline" className="text-red-600" onClick={handleDelete}>
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete Event
+                    <Button variant="outline" className="w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleDelete}>
+                      <Trash2 className="h-4 w-4" /> Delete event
                     </Button>
                   </div>
                 )}
@@ -344,54 +385,47 @@ export default function SpecialEventDetails() {
             </Card>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Event Info Card */}
+          {/* Sidebar — collapses below on mobile */}
+          <div className="space-y-6 min-w-0">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Event Information</CardTitle>
+                <CardTitle className="text-base">Event information</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Event ID</span>
-                    <span className="font-mono text-sm">{event.id}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Created</span>
-                    <span className="text-sm">{new Date(event.created_at).toLocaleDateString()}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Last Updated</span>
-                    <span className="text-sm">{new Date(event.updated_at).toLocaleDateString()}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Event Type</span>
-                    <span className="text-sm">{event.event_type ? event.event_type.replace(/_/g, ' ') : 'N/A'}</span>
-                  </div>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground shrink-0">Event ID</span>
+                  <span className="font-mono text-xs truncate text-right" title={event.id}>{event.id}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Created</span>
+                  <span>{event.created_at ? new Date(event.created_at).toLocaleDateString() : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Updated</span>
+                  <span>{event.updated_at ? new Date(event.updated_at).toLocaleDateString() : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Type</span>
+                  <span className="capitalize">{event.event_type ? event.event_type.replace(/_/g, ' ') : '—'}</span>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Quick Actions */}
             {user?.is_owner && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Quick Actions</CardTitle>
+                  <CardTitle className="text-base">Quick actions</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-1">
                   <Button asChild className="w-full justify-start" variant="ghost">
-                    <Link to={`/special-events/edit/${event.id}`}>
-                      Edit Event
-                    </Link>
+                    <Link to={`/special-events/edit/${event.id}`}>Edit event</Link>
                   </Button>
                   <Button className="w-full justify-start" variant="ghost" onClick={() => window.print()}>
-                    Print Details
+                    Print details
                   </Button>
                   <Button asChild className="w-full justify-start" variant="ghost">
-                    <Link to="/special-events">
-                      View All Events
-                    </Link>
+                    <Link to="/special-events">View all events</Link>
                   </Button>
                 </CardContent>
               </Card>
@@ -402,4 +436,3 @@ export default function SpecialEventDetails() {
     </div>
   );
 }
-

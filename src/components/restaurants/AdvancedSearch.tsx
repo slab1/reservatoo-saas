@@ -290,58 +290,78 @@ export function AdvancedSearch({ onSearch, onFiltersChange, initialFilters = {},
         </div>
       </div>
 
-      {/* Active Filters Display */}
+      {/* Active Filters Display — 44px hit targets, unified gap-2 wrapping, a11y labels */}
       {activeFilterCount > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="list" aria-label="Active filters">
           {filters.cuisine?.map((cuisine) => (
-            <Badge key={cuisine} variant="secondary" className="flex items-center gap-1">
-              {cuisine}
-              <X
-                className="h-3 w-3 cursor-pointer"
+            <Badge key={cuisine} variant="secondary" className="flex items-center gap-1.5 pl-3 pr-1 py-1.5 min-h-[36px] text-sm" role="listitem">
+              <span>{cuisine}</span>
+              <button
+                type="button"
                 onClick={() => toggleArrayFilter('cuisine', cuisine)}
-              />
+                aria-label={`Remove ${cuisine} filter`}
+                className="inline-flex h-7 w-7 min-h-[32px] min-w-[32px] items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ml-1"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </Badge>
           ))}
 
           {filters.priceRange?.map((price) => (
-            <Badge key={price} variant="secondary" className="flex items-center gap-1">
-              {price}
-              <X
-                className="h-3 w-3 cursor-pointer"
+            <Badge key={price} variant="secondary" className="flex items-center gap-1.5 pl-3 pr-1 py-1.5 min-h-[36px] text-sm" role="listitem">
+              <span>{price}</span>
+              <button
+                type="button"
                 onClick={() => toggleArrayFilter('priceRange', price)}
-              />
+                aria-label={`Remove ${price} price filter`}
+                className="inline-flex h-7 w-7 min-h-[32px] min-w-[32px] items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ml-1"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </Badge>
           ))}
 
           {filters.rating && filters.rating > 0 && (
-            <Badge variant="secondary" className="flex items-center gap-1">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              {filters.rating}+ Stars
-              <X
-                className="h-3 w-3 cursor-pointer"
+            <Badge variant="secondary" className="flex items-center gap-1.5 pl-3 pr-1 py-1.5 min-h-[36px] text-sm" role="listitem">
+              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+              <span>{filters.rating}+ Stars</span>
+              <button
+                type="button"
                 onClick={() => updateFilters({ rating: 0 })}
-              />
+                aria-label="Remove rating filter"
+                className="inline-flex h-7 w-7 min-h-[32px] min-w-[32px] items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ml-1"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </Badge>
           )}
 
           {filters.location && (
-            <Badge variant="secondary" className="flex items-center gap-1">
-              <MapPin className="h-3 w-3" />
-              {filters.location}
-              <X
-                className="h-3 w-3 cursor-pointer"
+            <Badge variant="secondary" className="flex items-center gap-1.5 pl-3 pr-1 py-1.5 min-h-[36px] text-sm" role="listitem">
+              <MapPin className="h-3 w-3" aria-hidden="true" />
+              <span>{filters.location}</span>
+              <button
+                type="button"
                 onClick={() => updateFilters({ location: '' })}
-              />
+                aria-label={`Remove location filter ${filters.location}`}
+                className="inline-flex h-7 w-7 min-h-[32px] min-w-[32px] items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ml-1"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </Badge>
           )}
 
           {filters.features?.map((feature) => (
-            <Badge key={feature} variant="secondary" className="flex items-center gap-1">
-              {feature}
-              <X
-                className="h-3 w-3 cursor-pointer"
+            <Badge key={feature} variant="secondary" className="flex items-center gap-1.5 pl-3 pr-1 py-1.5 min-h-[36px] text-sm" role="listitem">
+              <span>{feature}</span>
+              <button
+                type="button"
                 onClick={() => toggleArrayFilter('features', feature)}
-              />
+                aria-label={`Remove ${feature} filter`}
+                className="inline-flex h-7 w-7 min-h-[32px] min-w-[32px] items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ml-1"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </Badge>
           ))}
         </div>

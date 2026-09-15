@@ -39,9 +39,10 @@ type RestaurantFormValues = z.infer<typeof restaurantFormSchema>;
 interface RestaurantProfileEditorProps {
   restaurant: Restaurant;
   onUpdate?: () => void;
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
-export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProfileEditorProps) {
+export function RestaurantProfileEditor({ restaurant, onUpdate, onDirtyChange }: RestaurantProfileEditorProps) {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -73,6 +74,29 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
       languages: ['en'], // Default to English
     },
   });
+
+  // notify parent for sticky bar / unsaved guard
+  useEffect(() => {
+    onDirtyChange?.(form.formState.isDirty);
+  }, [form.formState.isDirty, onDirtyChange]);
+
+  // also sync when restaurant prop changes externally
+  useEffect(() => {
+    form.reset({
+      name: restaurant?.name || "",
+      description: restaurant?.description || "",
+      cuisine: restaurant?.cuisine || "",
+      price: restaurant?.price || "",
+      image_url: restaurant?.image_url || "",
+      features: Array.isArray(restaurant?.features) 
+        ? restaurant.features 
+        : (typeof restaurant?.features === 'string' 
+            ? restaurant.features.split(',').map(f => f.trim()).filter(Boolean)
+            : []),
+      opening_hours: (restaurant?.opening_hours as Record<string, unknown>) || DEFAULT_OPERATING_HOURS,
+      languages: ['en'],
+    });
+  }, [restaurant.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function onSubmit(data: RestaurantFormValues) {
     if (!user) {
@@ -153,17 +177,17 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Restaurant Profile</h2>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+        <h2 className="text-xl sm:text-2xl font-bold">Restaurant Profile</h2>
         <Button 
           variant="outline" 
           size="sm" 
           onClick={() => setShowValidation(!showValidation)}
-          className={cn(validationResults.overallScore < 80 ? "text-amber-500 border-amber-500 hover:bg-amber-50" : "")}
+          className={cn("min-h-[44px] sm:min-h-0 shrink-0 self-start sm:self-auto", validationResults.overallScore < 80 ? "text-amber-500 border-amber-500 hover:bg-amber-50" : "")}
         >
           {showValidation ? "Hide Quality Check" : "Check Data Quality"}
           {validationResults.overallScore < 100 && (
-            <AlertCircle className="ml-2 h-4 w-4" />
+            <AlertCircle className="ml-2 h-4 w-4 shrink-0" />
           )}
         </Button>
       </div>
@@ -172,13 +196,13 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
         <RestaurantValidationSummary results={validationResults} className="mb-6" />
       )}
 
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="bg-background rounded-xl shadow-sm border w-full max-w-full overflow-hidden">
+        <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="space-y-6">
-                <div className="flex flex-col md:flex-row gap-6">
-                  <div className="w-full md:w-1/3">
+                <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+                  <div className="w-full sm:w-1/3 shrink-0">
                     <FormLabel className="mb-2 block">Restaurant Photo</FormLabel>
                     <ImageUpload
                       storageBucket="restaurant-images"
@@ -204,6 +228,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                               <Input 
                                 placeholder="Enter restaurant name" 
                                 {...field} 
+                                className="min-h-[44px]"
                                 onBlur={() => handleAutoSave("name", field.value)}
                               />
                               {isSaving && field.name === "name" && (
@@ -232,7 +257,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                             }}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="min-h-[44px]">
                                 <SelectValue placeholder="Select cuisine type" />
                               </SelectTrigger>
                             </FormControl>
@@ -280,7 +305,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                   )}
                 />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <FormField
                     control={form.control}
                     name="price"
@@ -295,7 +320,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                           }}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="min-h-[44px]">
                               <SelectValue placeholder="Select price range" />
                             </SelectTrigger>
                           </FormControl>
@@ -311,11 +336,11 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                     )}
                   />
 
-                  <FormItem>
+                  <FormItem className="min-w-0">
                     <FormLabel>Supported Languages</FormLabel>
-                    <div className="flex flex-wrap gap-3 p-3 border rounded-md">
+                    <div className="flex flex-wrap gap-2 sm:gap-3 p-3 border rounded-md rounded-xl">
                       {['en', 'fr', 'es', 'de', 'it'].map((lang) => (
-                        <div key={lang} className="flex items-center space-x-2">
+                        <div key={lang} className="flex items-center space-x-2 min-h-[44px] sm:min-h-0">
                           <Checkbox 
                             id={`lang-${lang}`}
                             checked={form.watch('languages').includes(lang)}
@@ -328,7 +353,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                               // In a real app, we'd save this to a restaurant_languages table
                             }}
                           />
-                          <label htmlFor={`lang-${lang}`} className="text-sm uppercase font-medium">{lang}</label>
+                          <label htmlFor={`lang-${lang}`} className="text-sm uppercase font-medium cursor-pointer select-none min-h-[44px] sm:min-h-0 flex items-center">{lang}</label>
                         </div>
                       ))}
                     </div>
@@ -338,7 +363,7 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
 
                 <div className="space-y-4">
                   <FormLabel>Features & Amenities</FormLabel>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                     {FEATURE_OPTIONS.map((feature) => (
                       <FormField
                         key={feature}
@@ -395,21 +420,32 @@ export function RestaurantProfileEditor({ restaurant, onUpdate }: RestaurantProf
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-4">
-                <Button 
-                  type="submit" 
-                  disabled={isSubmitting}
-                  className="w-full md:w-auto"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    "Save All Changes"
-                  )}
-                </Button>
+              <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 mt-6 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-t bg-background/95 px-4 sm:px-6 py-3 sm:py-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 rounded-b-xl">
+                <div className="text-sm text-muted-foreground">
+                  {form.formState.isDirty ? "You have unsaved changes" : "All changes saved"}
+                </div>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Button type="button" variant="outline" onClick={() => form.reset()} disabled={!form.formState.isDirty || isSubmitting} className="flex-1 sm:flex-none min-h-[44px]">
+                    Discard
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={isSubmitting || !form.formState.isDirty}
+                    className="flex-1 sm:flex-none sm:min-w-[160px] min-h-[44px]"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline">Save All Changes</span>
+                        <span className="sm:hidden">Save</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </form>
           </Form>

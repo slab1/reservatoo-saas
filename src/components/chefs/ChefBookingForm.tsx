@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
@@ -9,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CalendarDays, Clock, MapPin, Users, ChefHat, DollarSign } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CalendarDays, Clock, MapPin, Users, ChefHat, DollarSign, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useInputValidation } from '@/hooks/use-input-validation';
 import { useInputSanitization } from '@/hooks/use-security';
@@ -39,7 +39,6 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
 
   const createBookingMutation = useMutation({
   mutationFn: async (bookingData: typeof formData) => {
-    // Check user exists BEFORE making request
     if (!user || !user.id) {
       throw new Error('User not authenticated');
     }
@@ -54,7 +53,7 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
       special_requests: sanitizeInput(bookingData.special_requests),
       menu_description: sanitizeInput(bookingData.menu_description),
       total_amount: totalAmount,
-      user_id: user.id  // ✅ Pass user_id from already-authenticated context
+      user_id: user.id
     });
   },
   onSuccess: () => {
@@ -63,7 +62,7 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
   },
   onError: (error) => {
     console.error('Chef booking error:', error);
-    toast.error('Failed to create booking: ' + error.message);
+    toast.error('Failed to create booking: ' + (error as Error).message);
   }
 });
 
@@ -75,13 +74,11 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
       return;
     }
 
-    // Validate required fields
     if (!formData.booking_date || !formData.booking_time || !formData.location) {
       toast.error('Please fill in all required fields');
       return;
     }
 
-    // Validate inputs for security
     const validationRules = {
       location: { required: true, minLength: 5, maxLength: 200, noScripts: true },
       special_requests: { maxLength: 1000, noScripts: true },
@@ -94,7 +91,6 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
       return;
     }
 
-    // Validate date is in the future
     const bookingDateTime = new Date(`${formData.booking_date}T${formData.booking_time}`);
     if (bookingDateTime <= new Date()) {
       toast.error('Booking date and time must be in the future');
@@ -108,79 +104,88 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  // Get minimum date (tomorrow)
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const minDate = tomorrow.toISOString().split('T')[0];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Chef Info */}
-      <Card className="lg:col-span-1">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ChefHat className="h-5 w-5" />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {/* Chef Info — compact on mobile, card on desktop */}
+      <Card className="shadow-subtle lg:col-span-1">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ChefHat className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             Chef Details
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="text-center">
+          <div className="flex items-center gap-4 lg:flex-col lg:text-center">
             <OptimizedImage
               src={chef.image || '/placeholder.svg'}
-              alt={chef.name}
-              className="w-24 h-24 rounded-full mx-auto mb-3 object-cover"
+              alt={`${chef.name} profile`}
+              className="h-16 w-16 shrink-0 rounded-full object-cover lg:h-24 lg:w-24"
             />
-            <h3 className="font-semibold text-lg">{chef.name}</h3>
-            <p className="text-muted-foreground">{chef.specialty}</p>
-            <p className="text-sm text-muted-foreground">{chef.location}</p>
+            <div className="min-w-0 flex-1 lg:flex-none">
+              <h3 className="truncate font-semibold leading-tight lg:text-lg">Chef {chef.name}</h3>
+              <p className="truncate text-sm text-muted-foreground">{chef.specialty}</p>
+              <p className="text-xs text-muted-foreground lg:text-sm">{chef.location}</p>
+            </div>
           </div>
           
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Experience:</span>
-              <span className="text-sm">{chef.years_experience} years</span>
+          <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 lg:grid-cols-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Experience</span>
+              <span className="text-sm font-semibold">{chef.years_experience} yrs</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Hourly Rate:</span>
-              <span className="text-sm font-semibold">${chef.hourly_rate}/hour</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Rate</span>
+              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">${chef.hourly_rate}/hr</span>
             </div>
           </div>
 
           {chef.signature_dishes && chef.signature_dishes.length > 0 && (
             <div>
-              <h4 className="font-medium mb-2">Signature Dishes:</h4>
-              <div className="space-y-1">
+              <h4 className="mb-1.5 text-sm font-medium">Signature Dishes</h4>
+              <ul className="space-y-1">
                 {chef.signature_dishes.slice(0, 3).map((dish, index) => (
-                  <p key={index} className="text-sm text-muted-foreground">• {dish}</p>
+                  <li key={index} className="truncate text-sm text-muted-foreground">• {dish}</li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
           {chef.bio && (
             <div>
-              <h4 className="font-medium mb-2">About:</h4>
-              <p className="text-sm text-muted-foreground line-clamp-4">{chef.bio}</p>
+              <h4 className="mb-1 text-sm font-medium">About</h4>
+              <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">{chef.bio}</p>
             </div>
           )}
         </CardContent>
       </Card>
 
       {/* Booking Form */}
-      <Card className="lg:col-span-2">
+      <Card className="shadow-subtle lg:col-span-2">
         <CardHeader>
-          <CardTitle>Book Chef {chef.name}</CardTitle>
+          <CardTitle className="text-lg">Book Chef {chef.name}</CardTitle>
           <CardDescription>
-            Fill in the details for your chef booking
+            Fill in the details for your chef booking. Duration and guest count affect the total.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+          {createBookingMutation.isError && (
+            <Alert variant="destructive" className="mb-6" role="alert">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                {(createBookingMutation.error as Error)?.message || 'Failed to create booking. Please try again.'}
+              </AlertDescription>
+            </Alert>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="booking_date" className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4" />
-                  Booking Date *
+                  <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Booking Date <span aria-hidden="true" className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="booking_date"
@@ -189,13 +194,15 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
                   value={formData.booking_date}
                   onChange={(e) => handleInputChange('booking_date', e.target.value)}
                   required
+                  aria-required="true"
+                  className="min-h-11"
                 />
               </div>
               
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="booking_time" className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  Start Time *
+                  <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Start Time <span aria-hidden="true" className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="booking_time"
@@ -203,48 +210,58 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
                   value={formData.booking_time}
                   onChange={(e) => handleInputChange('booking_time', e.target.value)}
                   required
+                  aria-required="true"
+                  className="min-h-11"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="duration" className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   Duration (hours)
                 </Label>
                 <Input
                   id="duration"
                   type="number"
-                  min="2"
-                  max="12"
+                  inputMode="numeric"
+                  min={2}
+                  max={12}
                   value={formData.duration}
                   onChange={(e) => handleInputChange('duration', parseInt(e.target.value) || 4)}
                   required
+                  aria-describedby="duration-help"
+                  className="min-h-11"
                 />
+                <p id="duration-help" className="text-xs text-muted-foreground">2–12 hours</p>
               </div>
               
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="guest_count" className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
+                  <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   Number of Guests
                 </Label>
                 <Input
                   id="guest_count"
                   type="number"
-                  min="1"
-                  max="50"
+                  inputMode="numeric"
+                  min={1}
+                  max={50}
                   value={formData.guest_count}
                   onChange={(e) => handleInputChange('guest_count', parseInt(e.target.value) || 4)}
                   required
+                  aria-describedby="guests-help"
+                  className="min-h-11"
                 />
+                <p id="guests-help" className="text-xs text-muted-foreground">1–50 guests</p>
               </div>
             </div>
 
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor="location" className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
-                Event Location *
+                <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                Event Location <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="location"
@@ -252,10 +269,12 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
                 onChange={(e) => handleInputChange('location', e.target.value)}
                 placeholder="Enter the full address where the chef will cook"
                 required
+                aria-required="true"
+                className="min-h-11"
               />
             </div>
 
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor="menu_description">Menu Preferences</Label>
               <Textarea
                 id="menu_description"
@@ -263,10 +282,13 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
                 onChange={(e) => handleInputChange('menu_description', e.target.value)}
                 placeholder="Describe your preferred menu, dietary restrictions, cuisine style, etc."
                 rows={3}
+                aria-describedby="menu-help"
+                className="resize-none"
               />
+              <p id="menu-help" className="text-xs text-muted-foreground">Max 1000 characters</p>
             </div>
 
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor="special_requests">Special Requests</Label>
               <Textarea
                 id="special_requests"
@@ -274,45 +296,44 @@ export function ChefBookingForm({ chef, onCancel, onSuccess }: ChefBookingFormPr
                 onChange={(e) => handleInputChange('special_requests', e.target.value)}
                 placeholder="Any special requirements, allergies, equipment needs, etc."
                 rows={3}
+                className="resize-none"
               />
             </div>
 
-            {/* Cost Summary */}
-            <Card className="bg-muted/50">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="flex items-center gap-2">
-                    <DollarSign className="h-4 w-4" />
-                    Cost Breakdown
-                  </span>
+            {/* Cost Summary — token consistent */}
+            <Card className="border bg-muted/50">
+              <CardContent className="space-y-1 pt-6 text-sm">
+                <div className="mb-2 flex items-center gap-2 font-medium">
+                  <DollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Cost Breakdown
                 </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span>Hourly Rate:</span>
-                    <span>${chef.hourly_rate}/hour</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Duration:</span>
-                    <span>{formData.duration} hours</span>
-                  </div>
-                  <div className="flex justify-between font-semibold text-base pt-2 border-t">
-                    <span>Total Amount:</span>
-                    <span>${totalAmount.toFixed(2)}</span>
-                  </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Hourly Rate</span>
+                  <span className="font-medium">${chef.hourly_rate}/hr</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Duration</span>
+                  <span className="font-medium">{formData.duration} hrs</span>
+                </div>
+                <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
+                  <span>Total</span>
+                  <span>${totalAmount.toFixed(2)}</span>
                 </div>
               </CardContent>
             </Card>
 
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Button type="button" variant="outline" onClick={onCancel} className="min-h-11 flex-1 sm:flex-none">
+                Cancel
+              </Button>
               <Button 
                 type="submit" 
                 disabled={createBookingMutation.isPending}
-                className="flex-1"
+                isLoading={createBookingMutation.isPending}
+                className="min-h-11 flex-1"
+                aria-busy={createBookingMutation.isPending}
               >
-                {createBookingMutation.isPending ? 'Creating Booking...' : 'Book Chef'}
-              </Button>
-              <Button type="button" variant="outline" onClick={onCancel}>
-                Cancel
+                {createBookingMutation.isPending ? 'Creating Booking…' : 'Book Chef'}
               </Button>
             </div>
           </form>
