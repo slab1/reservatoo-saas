@@ -18,6 +18,7 @@ import { PersonalizedRecommendations } from "@/components/recommendations/Person
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import { useRestaurantTheme } from "@/hooks/use-restaurant-theme";
 
 export default function Booking() {
   const { restaurantId: paramId } = useParams<{ restaurantId: string }>();
@@ -26,6 +27,7 @@ export default function Booking() {
   const [activeTab, setActiveTab] = useState<string>("regular");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  useRestaurantTheme(restaurant?.id);
 
   useEffect(() => {
     const fetchRestaurant = async () => {

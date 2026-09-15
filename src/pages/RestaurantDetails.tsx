@@ -19,6 +19,7 @@ import { RestaurantSearch } from "@/components/RestaurantSearch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useRestaurantTheme } from "@/hooks/use-restaurant-theme";
 
 export default function RestaurantDetails() {
   const { id } = useParams<{ id: string }>();
@@ -27,6 +28,7 @@ export default function RestaurantDetails() {
   const [locations, setLocations] = useState<RestaurantLocation[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeTab, setActiveTab] = useState("overview");
+  useRestaurantTheme(restaurant?.id);
 
   useEffect(() => {
     async function fetchRestaurantDetails() {
