@@ -2,8 +2,10 @@
 import { Link } from 'react-router-dom';
 import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from 'lucide-react';
 import { Button } from './ui/button';
+import { useAuth } from '@/hooks/use-auth';
 
 export function Footer() {
+  const { user } = useAuth();
   return (
     <footer className="border-t border-border bg-card">
       <div className="container mx-auto px-4 py-12 md:py-16">
@@ -31,8 +33,12 @@ export function Footer() {
               <FooterLink href="/loyalty">Loyalty Program</FooterLink>
               <FooterLink href="/about">About Us</FooterLink>
               <FooterLink href="/help">Help Center</FooterLink>
-              <FooterLink href="/login">Sign In</FooterLink>
-              <FooterLink href="/signup">Create Account</FooterLink>
+              {!user && (
+                <>
+                  <FooterLink href="/login">Sign In</FooterLink>
+                  <FooterLink href="/signup">Create Account</FooterLink>
+                </>
+              )}
             </ul>
           </div>
           
