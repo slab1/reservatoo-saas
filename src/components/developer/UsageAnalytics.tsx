@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { BarChart3, TrendingUp, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/use-auth';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 
 interface UsageLog {
@@ -30,26 +31,54 @@ const CHART_COLORS = [
 ];
 
 export const UsageAnalytics: React.FC = () => {
+  const { user, session } = useAuth();
+  const isAdmin = user?.role === 'superadmin' || user?.role === 'system_admin';
+  const ownerId = session?.user?.id ?? (user as unknown as { id?: string })?.id;
   const { data: logs, isLoading: logsLoading } = useQuery({
-    queryKey: ['api_usage_logs'],
+    queryKey: ['api_usage_logs', isAdmin ? 'admin' : ownerId ?? 'anon'],
     queryFn: async () => {
+      if (isAdmin) {
+        // Admin keeps unscoped support view.
+        const { data, error } = await supabase
+          .from('api_usage_logs')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        return data as UsageLog[];
+      }
+      // Scope logs to owner's keys.
+      const { data: userKeys, error: keysError } = await supabase
+        .from('api_keys')
+        .select('id')
+        .eq('user_id', ownerId);
+      if (keysError) throw keysError;
+      if (!userKeys?.length) return [] as UsageLog[];
+      const ids = userKeys.map((k) => k.id);
       const { data, error } = await supabase
         .from('api_usage_logs')
         .select('*')
+        .in('api_key_id', ids)
         .order('created_at', { ascending: false })
         .limit(500);
       if (error) throw error;
       return data as UsageLog[];
     },
+    enabled: !!ownerId || isAdmin,
   });
 
   const { data: keys, isLoading: keysLoading } = useQuery({
-    queryKey: ['api_keys'],
+    queryKey: ['api_keys', 'usage', isAdmin ? 'admin' : ownerId ?? 'anon'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('api_keys')
         .select('id, name, request_count, monthly_quota')
         .order('request_count', { ascending: false });
+      if (!isAdmin) {
+        // Scope to owner; admin keeps unscoped support view.
+        query = query.eq('user_id', ownerId);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data as ApiKey[];
     },

@@ -40,8 +40,12 @@ interface ApiKey {
 import { usePartnerSubscription } from "@/hooks/use-partner-subscription";
 import { useAuth } from "@/hooks/use-auth";
 
-export const DeveloperSettings: React.FC = () => {
+export const DeveloperSettings: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { user } = useAuth();
+  // api_access grants live server-side (plan features / RLS); no grant toggle in this file.
+  // Superadmin grants, system_admin reviews read-only.
+  const isSuperadmin = user?.role === 'superadmin';
+  const effectiveReadOnly = readOnly || user?.role === 'system_admin';
   const { subscription: partnerSubscription, loading: subLoading } = usePartnerSubscription();
   const queryClient = useQueryClient();
   const [newKeyName, setNewKeyName] = useState('');
@@ -60,26 +64,34 @@ export const DeveloperSettings: React.FC = () => {
     }
   }, [partnerSubscription.planName, isAdmin]);
 
-  const [generatedKey, setGeneratedKey] = useState<{prefix: string, secret: string} | null>(null);
+  const [generatedKey, setGeneratedKey] = useState<{prefix: string, secret: string, last4: string} | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Fetch existing keys
+  // Unified masked-display helper (prefix + '...').
+  const formatMaskedKey = (prefix: string) => `${prefix}...`;
+
+  // Fetch existing keys — scoped to owner unless admin (admin keeps unscoped support view).
   const { data: keys, isLoading } = useQuery({
-    queryKey: ['api_keys'],
+    queryKey: ['api_keys', isAdmin ? 'admin' : user?.id ?? 'anon'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('api_keys')
         .select('*')
         .order('created_at', { ascending: false });
+      if (!isAdmin) {
+        query = query.eq('user_id', user?.id);
+      }
+      const { data, error } = await query;
       
       if (error) throw error;
       return data as ApiKey[];
     }
   });
 
-  // Create key mutation
+  // Create key mutation — superadmin only; system_admin is read-only review.
   const createMutation = useMutation({
     mutationFn: async ({ name, quota, expiresIn }: { name: string, quota?: number, expiresIn: string }) => {
+      if (effectiveReadOnly || !isSuperadmin) throw new Error('Grants require superadmin');
       let expires_at: string | null = null;
       if (expiresIn !== 'never') {
         const days = parseInt(expiresIn);
@@ -90,7 +102,11 @@ export const DeveloperSettings: React.FC = () => {
 
     const { data, error } = await supabase.rpc('create_api_key', {
   p_name: name,
-  p_monthly_quota: isAdmin ? parseInt(newKeyQuota) : Math.min(parseInt(newKeyQuota), 1000),
+  // Respect passed quota arg; cap at server-claimed max.
+  p_monthly_quota: Math.min(
+    Number.isFinite(quota) ? (quota as number) : Number.isFinite(parseInt(newKeyQuota)) ? parseInt(newKeyQuota) : 1000,
+    100000
+  ),
   p_expires_at: expires_at || null
 });
 
@@ -104,18 +120,20 @@ if (!data || data.length === 0) {
 }
 
 const result = data[0] as { key_id: string; api_key: string };
-const apiKeyFull = result.api_key;
-const prefix = apiKeyFull.substring(0, 5); // e.g., "rt_xx"
-const secret = apiKeyFull.substring(5);   // The rest of the key
+const apiKeyFull = result.api_key as string;
+const prefix = apiKeyFull.substring(0, 8);
+const last4 = apiKeyFull.slice(-4);
+const secret = apiKeyFull;
 
       return { 
         id: result.key_id, 
         prefix, 
-        secret 
+        secret,
+        last4 
       };
     },
     onSuccess: (data) => {
-      setGeneratedKey({ prefix: data.prefix, secret: data.secret });
+      setGeneratedKey({ prefix: data.prefix, secret: data.secret, last4: data.last4 });
       setNewKeyName('');
       setNewKeyQuota('1000');
       setNewKeyExpiresIn('never');
@@ -127,9 +145,10 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
     }
   });
 
-  // Revoke key mutation
+  // Revoke key mutation — superadmin only.
   const revokeMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (effectiveReadOnly || !isSuperadmin) throw new Error('Grants require superadmin');
       const { error } = await supabase
         .from('api_keys')
         .delete()
@@ -147,7 +166,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
 
   const handleCopy = () => {
     if (generatedKey) {
-      const fullKey = `${generatedKey.prefix}${generatedKey.secret}`;
+      const fullKey = generatedKey.secret;
       navigator.clipboard.writeText(fullKey);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -171,6 +190,13 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
           </Link>
         </Button>
       </div>
+
+      {effectiveReadOnly && (
+        <Alert variant="default">
+          <ShieldCheck className="h-4 w-4" />
+          <AlertTitle>Read-only review access — grants require superadmin</AlertTitle>
+        </Alert>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
@@ -234,6 +260,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                   </div>
                 </div>
 
+                {!effectiveReadOnly && (
                 <Button 
                     className="w-full"
                     disabled={!newKeyName || createMutation.isPending}
@@ -250,10 +277,11 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                     </>
                   )}
                 </Button>
+                )}
               </div>
             )}
 
-            {generatedKey && (
+            {generatedKey && !effectiveReadOnly && (
               <Alert className="bg-primary/5 border-primary/20">
                 <ShieldCheck className="h-4 w-4 text-primary" />
                 <AlertTitle>New API Key Generated</AlertTitle>
@@ -262,7 +290,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                     Copy this key now. For security reasons, it will <strong>never be shown again</strong>.
                   </p>
                   <div className="flex items-center gap-2 bg-background p-2 rounded border font-mono text-sm break-all">
-                    <span>{generatedKey.prefix}{generatedKey.secret}</span>
+                    <span>{generatedKey.secret}</span>
                     <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={handleCopy}>
                       {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                     </Button>
@@ -348,7 +376,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                     <tr key={key.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-4">
                         <div className="font-medium">{key.name}</div>
-                        <div className="text-xs text-muted-foreground font-mono">{key.key_prefix}...</div>
+                        <div className="text-xs text-muted-foreground font-mono">{formatMaskedKey(key.key_prefix)}</div>
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-col gap-1 w-24">
@@ -381,6 +409,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                         {key.last_used_at ? new Date(key.last_used_at).toLocaleDateString() : 'Never'}
                       </td>
                       <td className="px-4 py-4 text-right">
+                        {!effectiveReadOnly && (
                         <Button 
                           variant="ghost" 
                           size="icon" 
@@ -393,6 +422,7 @@ const secret = apiKeyFull.substring(5);   // The rest of the key
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
+                        )}
                       </td>
                     </tr>
                   ))}

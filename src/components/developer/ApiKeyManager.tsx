@@ -26,24 +26,35 @@ interface ApiKey {
   scopes?: string[] | null;
 }
 
-export const ApiKeyManager: React.FC = () => {
+export const ApiKeyManager: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { user, session } = useAuth();
+  // api_access grants live server-side; superadmin grants, system_admin reviews read-only.
+  const isSuperadmin = user?.role === 'superadmin';
+  const effectiveReadOnly = readOnly || user?.role === 'system_admin';
   const queryClient = useQueryClient();
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyQuota, setNewKeyQuota] = useState('1000');
   const [newKeyExpiresIn, setNewKeyExpiresIn] = useState('never');
-  const [generatedKey, setGeneratedKey] = useState<{ prefix: string; secret: string } | null>(null);
+  const [generatedKey, setGeneratedKey] = useState<{ prefix: string; secret: string; last4: string } | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Unified masked-display helper (prefix + '...').
+  const formatMaskedKey = (prefix: string) => `${prefix}...`;
 
   const isAdmin = user?.role === 'superadmin' || user?.role === 'system_admin';
 
   const { data: keys, isLoading } = useQuery({
-    queryKey: ['api_keys'],
+    queryKey: ['api_keys', isAdmin ? 'admin' : session?.user?.id ?? 'anon'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('api_keys')
         .select('*')
         .order('created_at', { ascending: false });
+      if (!isAdmin) {
+        // Scope to owner; admin keeps unscoped support view.
+        query = query.eq('user_id', session?.user?.id);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data as ApiKey[];
     },
@@ -52,6 +63,7 @@ export const ApiKeyManager: React.FC = () => {
 
   const createMutation = useMutation({
     mutationFn: async ({ name, quota, expiresIn }: { name: string; quota?: number; expiresIn: string }) => {
+      if (effectiveReadOnly || !isSuperadmin) throw new Error('Grants require superadmin');
       if (!session) throw new Error('You must be logged in to create API keys');
       let expires_at: string | null = null;
       if (expiresIn !== 'never') {
@@ -60,17 +72,23 @@ export const ApiKeyManager: React.FC = () => {
         date.setDate(date.getDate() + days);
         expires_at = date.toISOString();
       }
+      const requestedQuota = quota ?? parseInt(newKeyQuota);
+      const safeQuota = Number.isFinite(requestedQuota) ? (requestedQuota as number) : 1000;
       const { data, error } = await supabase.rpc('create_api_key', {
         p_name: name,
-        p_monthly_quota: quota,
+        // Respect passed quota arg; cap at server-claimed max.
+        p_monthly_quota: Math.min(safeQuota, 100000),
         p_expires_at: expires_at || undefined,
       });
       if (error) throw error;
       const result = data[0] as unknown as { api_key: string; key_id: string };
-      return { id: result.key_id, prefix: result.key_id.substring(0, 8), secret: result.api_key };
+      const fullKey = result.api_key as string;
+      const prefix = fullKey.substring(0, 8);
+      const last4 = fullKey.slice(-4);
+      return { id: result.key_id, prefix, secret: fullKey, last4 };
     },
     onSuccess: (data) => {
-      setGeneratedKey({ prefix: data.prefix, secret: data.secret });
+      setGeneratedKey({ prefix: data.prefix, secret: data.secret, last4: data.last4 });
       setNewKeyName('');
       queryClient.invalidateQueries({ queryKey: ['api_keys'] });
       toast.success('API Key generated');
@@ -80,6 +98,7 @@ export const ApiKeyManager: React.FC = () => {
 
   const revokeMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (effectiveReadOnly || !isSuperadmin) throw new Error('Grants require superadmin');
       const { error } = await supabase.from('api_keys').delete().eq('id', id);
       if (error) throw error;
     },
@@ -92,6 +111,7 @@ export const ApiKeyManager: React.FC = () => {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      if (effectiveReadOnly || !isSuperadmin) throw new Error('Grants require superadmin');
       const { error } = await supabase.from('api_keys').update({ is_active }).eq('id', id);
       if (error) throw error;
     },
@@ -104,7 +124,7 @@ export const ApiKeyManager: React.FC = () => {
 
   const handleCopy = () => {
     if (generatedKey) {
-      navigator.clipboard.writeText(`${generatedKey.prefix}${generatedKey.secret}`);
+      navigator.clipboard.writeText(generatedKey.secret);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       toast.success('Copied');
@@ -137,6 +157,12 @@ export const ApiKeyManager: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {effectiveReadOnly && (
+        <Alert>
+          <ShieldCheck className="h-4 w-4" />
+          <AlertTitle>Read-only review access — grants require superadmin</AlertTitle>
+        </Alert>
+      )}
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
@@ -168,6 +194,10 @@ export const ApiKeyManager: React.FC = () => {
           <CardDescription>Generate a key to authenticate your API requests.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {effectiveReadOnly ? (
+            <p className="text-sm text-muted-foreground">Read-only review access — grants require superadmin</p>
+          ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">Key Name</label>
@@ -222,7 +252,7 @@ export const ApiKeyManager: React.FC = () => {
             Generate Key
           </Button>
 
-          {generatedKey && (
+          {generatedKey && !effectiveReadOnly && (
             <Alert className="bg-primary/5 border-primary/20 mt-4">
               <ShieldCheck className="h-4 w-4 text-primary" />
               <AlertTitle>Key Generated — Copy Now!</AlertTitle>
@@ -231,7 +261,7 @@ export const ApiKeyManager: React.FC = () => {
                   This key will <strong>never be shown again</strong>.
                 </p>
                 <div className="flex items-center gap-2 bg-background p-3 rounded-lg border font-mono text-sm break-all">
-                  <span className="flex-1">{generatedKey.prefix}{generatedKey.secret}</span>
+                  <span className="flex-1">{generatedKey.secret}</span>
                   <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={handleCopy}>
                     {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                   </Button>
@@ -241,6 +271,8 @@ export const ApiKeyManager: React.FC = () => {
                 </Button>
               </AlertDescription>
             </Alert>
+          )}
+          </>
           )}
         </CardContent>
       </Card>
@@ -287,7 +319,7 @@ export const ApiKeyManager: React.FC = () => {
                           </Badge>
                         </div>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="font-mono">{key.key_prefix}•••</span>
+                          <span className="font-mono">{formatMaskedKey(key.key_prefix)}</span>
                           <span>Created {new Date(key.created_at).toLocaleDateString()}</span>
                           {key.last_used_at && (
                             <span>Last used {new Date(key.last_used_at).toLocaleDateString()}</span>
@@ -308,7 +340,8 @@ export const ApiKeyManager: React.FC = () => {
                           />
                         </div>
 
-                        {/* Actions */}
+                        {/* Actions — hidden in read-only review */}
+                        {!effectiveReadOnly && (
                         <div className="flex gap-1">
                           <Button
                             variant="ghost"
@@ -334,6 +367,7 @@ export const ApiKeyManager: React.FC = () => {
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
+                        )}
                       </div>
                     </div>
                   </div>
