@@ -114,7 +114,7 @@ function AppearanceLivePreview({ theme, restaurantName = "Bella Vista" }: { them
 
 export function AppearanceSettingsForm({ restaurantId, onDirtyChange, onThemePreview }: AppearanceSettingsFormProps) {
   const { formData: theme, setFormData: setTheme, isDirty, isLoading, isPending, reset, save } =
-    useRestaurantSettingsForm<ThemeSettings & Record<string, unknown>>({
+    useRestaurantSettingsForm<ThemeSettings>({
       restaurantId,
       queryKey: "appearance-settings",
       table: "restaurant_appearance_settings",
