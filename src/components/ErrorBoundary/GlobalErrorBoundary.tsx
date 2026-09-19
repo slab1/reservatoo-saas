@@ -56,11 +56,12 @@ export class GlobalErrorBoundary extends Component<Props, State> {
     this.props.onError?.(error, errorInfo);
 
     // Track error in error tracker
-    errorTracker.captureError(error, 'error', {
-      context: `error_boundary_${this.props.level || 'component'}`,
+    errorTracker.captureError(error, {
+      action: `error_boundary_${this.props.level || 'component'}`,
       errorId: this.state.errorId,
       componentStack: errorInfo.componentStack,
-      retryCount: this.retryCount
+      retryCount: this.retryCount,
+      route: typeof window !== 'undefined' ? window.location.pathname : undefined,
     });
   }
 
