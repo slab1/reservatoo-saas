@@ -3738,30 +3738,54 @@ export type Database = {
       }
       restaurant_settings: {
         Row: {
+          auto_confirm_limit: number | null
+          booking_window_days: number | null
           created_at: string | null
+          default_seating_duration: number | null
+          deposit_amount: number | null
+          deposit_type: string | null
           id: string
           is_active: boolean | null
+          max_party_size: number | null
+          min_advance_booking_hours: number | null
           plan_required: string | null
+          require_deposit: boolean | null
           restaurant_id: string | null
           setting_key: string
           setting_value: boolean | null
           updated_at: string | null
         }
         Insert: {
+          auto_confirm_limit?: number | null
+          booking_window_days?: number | null
           created_at?: string | null
+          default_seating_duration?: number | null
+          deposit_amount?: number | null
+          deposit_type?: string | null
           id?: string
           is_active?: boolean | null
+          max_party_size?: number | null
+          min_advance_booking_hours?: number | null
           plan_required?: string | null
+          require_deposit?: boolean | null
           restaurant_id?: string | null
-          setting_key: string
+          setting_key?: string
           setting_value?: boolean | null
           updated_at?: string | null
         }
         Update: {
+          auto_confirm_limit?: number | null
+          booking_window_days?: number | null
           created_at?: string | null
+          default_seating_duration?: number | null
+          deposit_amount?: number | null
+          deposit_type?: string | null
           id?: string
           is_active?: boolean | null
+          max_party_size?: number | null
+          min_advance_booking_hours?: number | null
           plan_required?: string | null
+          require_deposit?: boolean | null
           restaurant_id?: string | null
           setting_key?: string
           setting_value?: boolean | null
