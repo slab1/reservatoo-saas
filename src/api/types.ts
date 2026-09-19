@@ -125,6 +125,7 @@ export interface ThemeSettings {
   accentColor: string;
   fontFamily: string;
   borderRadius: string;
+  [key: string]: unknown;
 }
 
 export interface AppearanceSettings {
