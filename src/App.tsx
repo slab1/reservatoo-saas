@@ -268,6 +268,11 @@ function AppContent() {
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/cookies" element={<CookiePolicy />} />
+            {/* Legacy / SEO aliases so shared and indexed links never 404 */}
+            <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
+            <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+            <Route path="/cookie-policy" element={<Navigate to="/cookies" replace />} />
+            <Route path="/cookies-policy" element={<Navigate to="/cookies" replace />} />
             <Route path="/accessibility" element={<Accessibility />} />
 
             {/* 404 Route */}
