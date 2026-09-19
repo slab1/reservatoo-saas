@@ -51,7 +51,6 @@ function AppearanceLivePreview({ theme, restaurantName = "Bella Vista" }: { them
           fontFamily: theme.fontFamily,
           borderRadius: theme.borderRadius,
           // expose as CSS vars like ThemeProvider does for downstream components
-          // @ts-expect-error css var
           "--preview-primary": hexToHsl(theme.primaryColor),
           "--preview-accent": hexToHsl(theme.accentColor),
         } as React.CSSProperties}
