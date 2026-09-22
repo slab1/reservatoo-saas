@@ -159,7 +159,7 @@ describe('restaurantSearchApi', () => {
 
       const result = await restaurantSearchApi.getAvailableFilters();
 
-      expect(result.availableCuisines).toEqual(['Italian', 'Chinese']);
+      expect(result.availableCuisines).toEqual(['Chinese', 'Italian']);
       expect(result.availablePriceRanges).toEqual(['$', '$$', '$$$']);
       expect(result.availableFeatures).toEqual([]);
       expect(result.totalResults).toBe(25);

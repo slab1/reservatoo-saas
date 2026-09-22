@@ -701,7 +701,7 @@ export function SpecialEventBooking({ restaurantId, restaurant, className }: Spe
                   <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={isSubmitting} size="lg" className="shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600" aria-label={`Submit and pay ${depositAmount} deposit`}>
+                <Button onClick={handleSubmit} disabled={isSubmitting} size="lg" className="shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600" aria-label={`Submit & Pay $${depositAmount} Deposit`}>
                   {isSubmitting ? 'Processing...' : `Submit & Pay $${depositAmount} Deposit`}
                   <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
                 </Button>

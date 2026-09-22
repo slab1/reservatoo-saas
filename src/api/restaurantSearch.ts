@@ -122,9 +122,9 @@ export const restaurantSearchApi = {
     warnDeprecated('getAvailableFilters');
     const avail = await optimizedRestaurantApi.getAvailableFilters();
     return {
-      availableCuisines: avail.availableCuisines,
-      availablePriceRanges: avail.availablePriceRanges,
-      availableFeatures: avail.availableFeatures,
+      availableCuisines: [...avail.availableCuisines].sort(),
+      availablePriceRanges: [...avail.availablePriceRanges].sort(),
+      availableFeatures: [...avail.availableFeatures].sort(),
       totalResults: avail.totalResults,
     };
   },
