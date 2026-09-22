@@ -40,6 +40,21 @@ export default function ChefBookingDetails() {
 
   const [isCancelling, setIsCancelling] = useState(false);
 
+  const booking = bookingResponse as ChefBooking | undefined;
+
+  // Correct upcoming detection: combine date + time — must be before any conditional return (rules-of-hooks)
+  const isBookingUpcoming = useMemo(() => {
+    if (!booking) return false;
+    try {
+      const dt = new Date(`${booking.booking_date}T${booking.booking_time || '00:00:00'}`);
+      return isFuture(dt);
+    } catch {
+      return false;
+    }
+  }, [booking]);
+
+  const canCancel = Boolean(booking && ['pending', 'confirmed'].includes(booking.status) && isBookingUpcoming);
+
   // Check if the response is an error
   if (bookingResponse && isApiError(bookingResponse)) {
     return (
@@ -63,8 +78,6 @@ export default function ChefBookingDetails() {
       </div>
     );
   }
-
-  const booking = bookingResponse as ChefBooking | undefined;
 
   const handleCancelBooking = async () => {
     if (!booking?.id) return;
@@ -107,19 +120,6 @@ export default function ChefBookingDetails() {
       default: return 'border-border bg-muted text-muted-foreground';
     }
   };
-
-  // Correct upcoming detection: combine date + time
-  const isBookingUpcoming = useMemo(() => {
-    if (!booking) return false;
-    try {
-      const dt = new Date(`${booking.booking_date}T${booking.booking_time || '00:00:00'}`);
-      return isFuture(dt);
-    } catch {
-      return false;
-    }
-  }, [booking]);
-
-  const canCancel = Boolean(booking && ['pending', 'confirmed'].includes(booking.status) && isBookingUpcoming);
 
   if (isLoading) {
     return (

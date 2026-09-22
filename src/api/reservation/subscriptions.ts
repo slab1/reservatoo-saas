@@ -18,7 +18,7 @@ export const subscribeToReservationStatusChanges = (
 
   // Scoped channel name avoids cross-restaurant noise.
   const channelName = `reservation_status_changes_${restaurantId ?? "all"}_${userId ?? "all"}`;
-  let builder = supabase.channel(channelName);
+  const builder = supabase.channel(channelName);
 
   // Supabase postgres_changes supports a single column filter per .on().
   // Prefer restaurant/user scoping; fall back to legacy status filter for backward compat.

@@ -574,7 +574,10 @@ export const optimizedRestaurantApi = {
         }
         if (cities.size > 0) return [...cities].sort();
       }
-    } catch {}
+    } catch (_e) {
+      // intentionally empty – fallback handled below
+      void _e;
+    }
     // Fallback — attempt distinct via restaurants join if above fails
     try {
       const { data } = await supabase.from('restaurants').select('id, locations:restaurant_locations!inner(address)').limit(200);
@@ -588,7 +591,9 @@ export const optimizedRestaurantApi = {
         }
         if (cities.size) return [...cities].sort();
       }
-    } catch {}
+    } catch (_e) {
+      void _e;
+    }
     return [];
   },
 
@@ -736,7 +741,9 @@ export const optimizedRestaurantApi = {
             .eq('user_id', user.id)
             .in('restaurant_id', restaurantIds);
           favorites = (favData as any)?.map((f: any) => f.restaurant_id) || [];
-        } catch {}
+        } catch (_e) {
+          void _e;
+        }
         // Reviews stub — table may differ; keep empty unless extended
         userReviews = [];
       }

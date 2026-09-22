@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { Link } from 'react-router-dom';
 import { chefBookingApi } from '@/api/chefBooking';
@@ -26,7 +26,7 @@ export default function ChefBookings() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabValue>('all');
   
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     if (!user?.id) return;
     
     try {
@@ -55,11 +55,11 @@ export default function ChefBookings() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user?.id]);
 
   useEffect(() => {
     fetchBookings();
-  }, [user?.id]);
+  }, [fetchBookings]);
   
   const filteredBookings = useMemo(() => bookings.filter(booking => {
     const bookingDateTime = new Date(`${booking.booking_date}T${booking.booking_time || '00:00:00'}`);

@@ -78,12 +78,8 @@ export function useRestaurantsPage() {
     enabled: !(filters.favoritesOnly && user && isLoadingFavorites),
     queryKey: ["restaurants-optimized", restaurantFilters, currentPage],
     queryFn: async () => {
-      try {
-        const result = await optimizedRestaurantApi.fetchRestaurantsFromDB(currentPage, ITEMS_PER_PAGE, restaurantFilters);
-        return result;
-      } catch (err) {
-        throw err;
-      }
+      const result = await optimizedRestaurantApi.fetchRestaurantsFromDB(currentPage, ITEMS_PER_PAGE, restaurantFilters);
+      return result;
     },
     retry: 2,
     retryDelay: 1000,
