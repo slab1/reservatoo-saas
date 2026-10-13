@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="864pt" height="576pt" viewBox="0 0 864 576" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-13T02:10:22.380063</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 576 
+L 864 576 
+L 864 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 131.715 314.9964 
+L 243.315 314.9964 
+Q 246.663 314.9964 246.663 311.67 
+L 246.663 186.93 
+Q 246.663 183.6036 243.315 183.6036 
+L 131.715 183.6036 
+Q 128.367 183.6036 128.367 186.93 
+L 128.367 311.67 
+Q 128.367 314.9964 131.715 314.9964 
+z
+" clip-path="url(#p31f1d95b5f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 262.845 314.9964 
+L 374.445 314.9964 
+Q 377.793 314.9964 377.793 311.67 
+L 377.793 186.93 
+Q 377.793 183.6036 374.445 183.6036 
+L 262.845 183.6036 
+Q 259.497 183.6036 259.497 186.93 
+L 259.497 311.67 
+Q 259.497 314.9964 262.845 314.9964 
+z
+" clip-path="url(#p31f1d95b5f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 393.975 314.9964 
+L 505.575 314.9964 
+Q 508.923 314.9964 508.923 311.67 
+L 508.923 186.93 
+Q 508.923 183.6036 505.575 183.6036 
+L 393.975 183.6036 
+Q 390.627 183.6036 390.627 186.93 
+L 390.627 311.67 
+Q 390.627 314.9964 393.975 314.9964 
+z
+" clip-path="url(#p31f1d95b5f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 525.105 314.9964 
+L 636.705 314.9964 
+Q 640.053 314.9964 640.053 311.67 
+L 640.053 186.93 
+Q 640.053 183.6036 636.705 183.6036 
+L 525.105 183.6036 
+Q 521.757 183.6036 521.757 186.93 
+L 521.757 311.67 
+Q 521.757 314.9964 525.105 314.9964 
+z
+" clip-path="url(#p31f1d95b5f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 656.235 314.9964 
+L 767.835 314.9964 
+Q 771.183 314.9964 771.183 311.67 
+L 771.183 186.93 
+Q 771.183 183.6036 767.835 183.6036 
+L 656.235 183.6036 
+Q 652.887 183.6036 652.887 186.93 
+L 652.887 311.67 
+Q 652.887 314.9964 656.235 314.9964 
+z
+" clip-path="url(#p31f1d95b5f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #596875" x="124.74" y="84.6432" transform="rotate(-0 124.74 84.6432)">RESERVATOO  /  PROJECT FIGURES</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 17px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #16324f" x="124.74" y="110.7" transform="rotate(-0 124.74 110.7)">Figure 3.0: Agile sprint timeline</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 485.992975)">Source: Chapter 3, §3.2.2. Iteration order is documented; dates and durations were not supplied.</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 495.955244)">Equal-width blocks show sequence only, not measured calendar duration.</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(167.082187 225.575859)">SPRINT 1</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(187.515 235.8)"/>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(156.230156 251.783437)">Requirements</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(148.384687 265.557656)">Actors, use cases</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(154.610859 279.655313)">Domain model</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16324f" x="186.12" y="351.864" transform="rotate(-0 186.12 351.864)">◈ Review gate</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 246.708501 252.072 
+Q 253.080528 252.072 258.222718 252.072 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 253.822718 249.872 
+L 258.222718 252.072 
+L 253.822718 254.272 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(298.212187 225.575859)">SPRINT 2</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(318.645 235.8)"/>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(298.837266 252.655313)">Data tier</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(289.200938 265.696172)">Schema, RLS</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(295.827187 279.655313)">Seed data</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16324f" x="317.25" y="351.864" transform="rotate(-0 317.25 351.864)">◈ Review gate</text>
+   </g>
+   <g id="patch_8">
+    <path d="M 377.838501 252.072 
+Q 384.210528 252.072 389.352718 252.072 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 384.952718 249.872 
+L 389.352718 252.072 
+L 384.952718 254.272 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(429.342187 225.575859)">SPRINT 3</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(449.775 235.8)"/>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(431.616094 251.783437)">Booking</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(425.246484 265.283437)">Availability</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(426.891094 279.655313)">Diner flow</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16324f" x="448.38" y="351.864" transform="rotate(-0 448.38 351.864)">◈ Review gate</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 508.968501 252.072 
+Q 515.340528 252.072 520.482718 252.072 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 516.082718 249.872 
+L 520.482718 252.072 
+L 516.082718 254.272 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(560.472188 225.575859)">SPRINT 4</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(580.905 235.8)"/>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(544.292578 251.783437)">Payments / floor</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(545.531484 265.144922)">PaymentIntents</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(535.884609 279.301641)">Webhook / Realtime</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16324f" x="579.51" y="351.864" transform="rotate(-0 579.51 351.864)">◈ Review gate</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 640.098501 252.072 
+Q 646.470528 252.072 651.612718 252.072 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 647.212718 249.872 
+L 651.612718 252.072 
+L 647.212718 254.272 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(691.602188 225.575859)">SPRINT 5</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(712.035 235.8)"/>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(688.291172 252.655313)">Evaluation</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(675.151875 265.283437)">Tests, hardening</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(677.344922 279.655313)">Documentation</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16324f" x="710.64" y="351.864" transform="rotate(-0 710.64 351.864)">◈ Review gate</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #16324f" x="135.9" y="418.392" transform="rotate(-0 135.9 418.392)">Acceptance criteria → stakeholder review → next iteration</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p31f1d95b5f">
+   <rect x="108" y="69.12" width="669.6" height="443.52"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="864pt" height="576pt" viewBox="0 0 864 576" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-13T02:10:22.927826</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 576 
+L 864 576 
+L 864 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 142.875 231.8364 
+L 742.725 231.8364 
+Q 746.073 231.8364 746.073 228.51 
+L 746.073 161.982 
+Q 746.073 158.6556 742.725 158.6556 
+L 142.875 158.6556 
+Q 139.527 158.6556 139.527 161.982 
+L 139.527 228.51 
+Q 139.527 231.8364 142.875 231.8364 
+z
+" clip-path="url(#pe72cca39a6)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 142.875 359.3484 
+L 313.065 359.3484 
+Q 316.413 359.3484 316.413 356.022 
+L 316.413 289.494 
+Q 316.413 286.1676 313.065 286.1676 
+L 142.875 286.1676 
+Q 139.527 286.1676 139.527 289.494 
+L 139.527 356.022 
+Q 139.527 359.3484 142.875 359.3484 
+z
+" clip-path="url(#pe72cca39a6)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 360.495 359.3484 
+L 530.685 359.3484 
+Q 534.033 359.3484 534.033 356.022 
+L 534.033 289.494 
+Q 534.033 286.1676 530.685 286.1676 
+L 360.495 286.1676 
+Q 357.147 286.1676 357.147 289.494 
+L 357.147 356.022 
+Q 357.147 359.3484 360.495 359.3484 
+z
+" clip-path="url(#pe72cca39a6)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 578.115 359.3484 
+L 742.725 359.3484 
+Q 746.073 359.3484 746.073 356.022 
+L 746.073 289.494 
+Q 746.073 286.1676 742.725 286.1676 
+L 578.115 286.1676 
+Q 574.767 286.1676 574.767 289.494 
+L 574.767 356.022 
+Q 574.767 359.3484 578.115 359.3484 
+z
+" clip-path="url(#pe72cca39a6)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 220.995 456.3684 
+L 664.605 456.3684 
+Q 667.953 456.3684 667.953 453.042 
+L 667.953 400.374 
+Q 667.953 397.0476 664.605 397.0476 
+L 220.995 397.0476 
+Q 217.647 397.0476 217.647 400.374 
+L 217.647 453.042 
+Q 217.647 456.3684 220.995 456.3684 
+z
+" clip-path="url(#pe72cca39a6)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #596875" x="124.74" y="84.6432" transform="rotate(-0 124.74 84.6432)">RESERVATOO  /  PROJECT FIGURES</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 17px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #16324f" x="124.74" y="110.7" transform="rotate(-0 124.74 110.7)">Figure 3.1: High-level system architecture</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 485.992975)">Source: package.json; src/integrations/supabase/client.ts; supabase/functions/.</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 495.955244)">Client data requests use Auth + RLS; secret payment operations run only in Edge Functions.</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(357.054141 190.664672)">CLIENT  ·  React 18 / Vite 7 SPA</text>
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(289.295859 206.531313)">React Router · TanStack Query · shadcn/ui · supabase-js</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(191.365312 318.017375)">Supabase APIs</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(171.780156 333.986125)">Auth · REST · Realtime</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(388.900156 318.017375)">Edge Functions (Deno)</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(375.249375 333.017375)">Payments · webhook · email</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(617.57 318.986125)">External services</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(604.611406 333.017375)">Stripe · email provider</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(411.391562 421.396203)">PostgreSQL</text>
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(310.097891 437.993313)">Row-Level Security · reservation / payment data</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 225.18 231.896327 
+Q 225.18 259.00206 225.18 284.877955 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 227.38 280.477955 
+L 225.18 284.877955 
+L 222.98 280.477955 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <g id="patch_8">
+     <path d="M 198.93625 256.271075 
+L 251.42375 256.271075 
+L 251.42375 244.271075 
+L 198.93625 244.271075 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="225.18" y="252.3492" transform="rotate(-0 225.18 252.3492)">HTTPS / JWT</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 442.8 231.896327 
+Q 442.8 259.00206 442.8 284.877955 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 445 280.477955 
+L 442.8 284.877955 
+L 440.6 280.477955 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_10">
+    <g id="patch_10">
+     <path d="M 410.093125 256.271075 
+L 475.506875 256.271075 
+L 475.506875 244.27045 
+L 410.093125 244.27045 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="442.8" y="252.3492" transform="rotate(-0 442.8 252.3492)">invoke function</text>
+   </g>
+   <g id="patch_11">
+    <path d="M 227.040397 358.13763 
+Q 278.190429 378.198168 328.195529 397.809676 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 324.902544 394.155055 
+L 328.195529 397.809676 
+L 323.296041 398.25129 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_11">
+    <g id="patch_12">
+     <path d="M 254.463125 375.467075 
+L 301.916875 375.467075 
+L 301.916875 363.467075 
+L 254.463125 363.467075 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="278.19" y="371.5452" transform="rotate(-0 278.19 371.5452)">REST / RLS</text>
+   </g>
+   <g id="patch_13">
+    <path d="M 442.8 359.410357 
+Q 442.8 378.201524 442.8 395.762854 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 445 391.362854 
+L 442.8 395.762854 
+L 440.6 391.362854 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_12">
+    <g id="patch_14">
+     <path d="M 405.343125 375.467075 
+L 480.256875 375.467075 
+L 480.256875 363.46645 
+L 405.343125 363.46645 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="442.8" y="371.5452" transform="rotate(-0 442.8 371.5452)">server-side writes</text>
+   </g>
+   <g id="patch_15">
+    <path d="M 534.082588 307.512 
+Q 554.400678 307.512 573.488932 307.512 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 569.088932 305.312 
+L 573.488932 307.512 
+L 569.088932 309.712 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_13">
+    <g id="patch_16">
+     <path d="M 532.936875 304.781075 
+L 575.863125 304.781075 
+L 575.863125 292.78045 
+L 532.936875 292.78045 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="554.4" y="300.8592" transform="rotate(-0 554.4 300.8592)">Stripe API</text>
+   </g>
+   <g id="patch_17">
+    <path d="M 574.717412 338.004 
+Q 554.399322 338.004 535.311068 338.004 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 539.711068 340.204 
+L 535.311068 338.004 
+L 539.711068 335.804 
+" style="fill: none; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_14">
+    <g id="patch_18">
+     <path d="M 519.840625 335.273075 
+L 588.959375 335.273075 
+L 588.959375 323.27245 
+L 519.840625 323.27245 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="554.4" y="331.3512" transform="rotate(-0 554.4 331.3512)">signed webhook</text>
+   </g>
+   <g id="patch_19">
+    <path d="M 280.98 286.107673 
+Q 280.98 259.00194 280.98 233.126045 
+" style="fill: none; stroke-dasharray: 4.07,1.76; stroke-dashoffset: 0; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 278.78 237.526045 
+L 280.98 233.126045 
+L 283.18 237.526045 
+" style="fill: none; stroke-dasharray: 4.07,1.76; stroke-dashoffset: 0; stroke: #16324f; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_15">
+    <g id="patch_20">
+     <path d="M 256.869375 256.271075 
+L 305.090625 256.271075 
+L 305.090625 244.27045 
+L 256.869375 244.27045 
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #596875" x="280.98" y="252.3492" transform="rotate(-0 280.98 252.3492)">WebSocket</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pe72cca39a6">
+   <rect x="108" y="69.12" width="669.6" height="443.52"/>
+  </clipPath>
+ </defs>
+</svg>

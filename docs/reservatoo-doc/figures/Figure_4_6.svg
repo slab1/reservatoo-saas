@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="864pt" height="576pt" viewBox="0 0 864 576" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-13T02:10:26.371627</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 576 
+L 864 576 
+L 864 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 155.43 451.656 
+L 730.17 451.656 
+L 682.74 396.216 
+L 202.86 396.216 
+z
+" clip-path="url(#p54af922e9f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 202.86 390.672 
+L 682.74 390.672 
+L 626.94 332.46 
+L 258.66 332.46 
+z
+" clip-path="url(#p54af922e9f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 258.66 326.916 
+L 626.94 326.916 
+L 571.14 268.704 
+L 314.46 268.704 
+z
+" clip-path="url(#p54af922e9f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 314.46 263.16 
+L 571.14 263.16 
+L 459.54 157.824 
+L 426.06 157.824 
+z
+" clip-path="url(#p54af922e9f)" style="fill: #e9f2f8; stroke: #16324f; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #596875" x="124.74" y="84.6432" transform="rotate(-0 124.74 84.6432)">RESERVATOO  /  PROJECT FIGURES</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 17px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #16324f" x="124.74" y="110.7" transform="rotate(-0 124.74 110.7)">Figure 4.6: Testing strategy pyramid</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 485.992975)">Source: Chapter 4.3.1 and repository test configuration (Jest / Testing Library; browser scripts).</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #596875" transform="translate(124.74 495.955244)">Layer widths describe testing strategy, not executed-case counts. UAT n=10 is reported in the writeup, not independently verified.</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(430.871094 420.532289)">UNIT</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(348.7875 432.535023)">Jest · function and component checks</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(408.9875 358.162289)">INTEGRATION</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(380.140625 370.165023)">API / database behaviour</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(374.771094 294.406289)">CONCURRENCY / SECURITY</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(376.845312 306.409023)">RLS · conflicts · signatures</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(418.692187 207.088289)">E2E / UAT</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #16324f" transform="translate(374.448437 219.091023)">Browser flows · acceptance</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p54af922e9f">
+   <rect x="108" y="69.12" width="669.6" height="443.52"/>
+  </clipPath>
+ </defs>
+</svg>
