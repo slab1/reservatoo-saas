@@ -2,12 +2,76 @@
 // To take ownership, delete this banner line; the plugin then leaves the file alone.
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
+// <define:import.meta.env>
+var define_import_meta_env_default = { VITE_SUPABASE_PROJECT_ID: "reewcfpjlnufktvahtii", VITE_SUPABASE_PUBLISHABLE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY", VITE_SUPABASE_URL: "https://reewcfpjlnufktvahtii.supabase.co", VITE_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY", MODE: "production", BASE_URL: "/", DEV: false, PROD: true, SSR: false };
+
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.1";
-import { env } from "npm:@/config/env";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.3";
+
+// src/utils/logger.ts
+var isDev = false;
+var logger = {
+  log: (...args) => {
+    if (isDev) console.log(...args);
+  },
+  warn: (...args) => {
+    if (isDev) console.warn(...args);
+  },
+  error: (...args) => {
+    if (isDev) console.error(...args);
+  },
+  info: (...args) => {
+    if (isDev) console.info(...args);
+  },
+  debug: (...args) => {
+    if (isDev) console.debug(...args);
+  }
+};
+
+// src/config/env.ts
+var env = {
+  // API credentials and endpoints
+  supabaseUrl: "https://reewcfpjlnufktvahtii.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJlZXdjZnBqbG51Zmt0dmFodGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIwNzQxNTUsImV4cCI6MjA1NzY1MDE1NX0.nr7hXeKEvsVSi0qvQjb1_0SZz8Lx0JyHRbwTdcrVCcY",
+  supabaseProjectId: "reewcfpjlnufktvahtii",
+  // App configuration
+  appName: define_import_meta_env_default.VITE_APP_NAME || "Reservatoo",
+  defaultReservationDeposit: Number(define_import_meta_env_default.VITE_DEFAULT_RESERVATION_DEPOSIT || 10),
+  maxPartySize: Number(define_import_meta_env_default.VITE_MAX_PARTY_SIZE || 20),
+  appUrl: define_import_meta_env_default.VITE_APP_URL || "http://localhost:8080"
+};
+function validateEnv() {
+  const requiredVars = [
+    "supabaseUrl",
+    "supabaseAnonKey"
+  ];
+  const missingVars = requiredVars.filter((varName) => {
+    const value = env[varName];
+    return !value || typeof value === "string" && value.length === 0;
+  });
+  if (missingVars.length > 0) {
+    logger.error(`Missing or invalid environment variables: ${missingVars.join(", ")}`);
+    logger.error("Please set these environment variables in your deployment configuration.");
+    logger.error("For development, create a .env file in the project root with the variables from .env.example");
+    return false;
+  }
+  return true;
+}
+var envValidation = validateEnv();
+if (envValidation) {
+  logger.log("\u2705 Environment configuration loaded successfully");
+} else {
+  if (true) {
+    logger.error("\u26A0\uFE0F Production environment has configuration issues");
+    logger.error("Using fallback Supabase configuration - some features may not work correctly");
+  } else {
+    logger.warn("\u26A0\uFE0F Development environment using fallback configuration");
+    logger.warn("For optimal development experience, copy .env.example to .env");
+  }
+}
 
 // src/lib/mcp/tools/search-restaurants.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.3";
 import { z } from "npm:zod@^3.25.76";
 
 // src/lib/mcp/supabase.ts
@@ -94,7 +158,7 @@ var search_restaurants_default = defineTool({
 });
 
 // src/lib/mcp/tools/get-restaurant-menu.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.3";
 import { z as z2 } from "npm:zod@^3.25.76";
 var get_restaurant_menu_default = defineTool2({
   name: "get_restaurant_menu",
@@ -117,7 +181,7 @@ var get_restaurant_menu_default = defineTool2({
 });
 
 // src/lib/mcp/tools/list-my-reservations.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.3";
 import { z as z3 } from "npm:zod@^3.25.76";
 var list_my_reservations_default = defineTool3({
   name: "list_my_reservations",
@@ -145,7 +209,7 @@ var list_my_reservations_default = defineTool3({
 });
 
 // src/lib/mcp/tools/create-reservation.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.26.3";
 import { z as z4 } from "npm:zod@^3.25.76";
 function confirmationCode() {
   return `RSV-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -185,7 +249,7 @@ var create_reservation_default = defineTool4({
 });
 
 // src/lib/mcp/tools/cancel-reservation.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.26.3";
 import { z as z5 } from "npm:zod@^3.25.76";
 var cancel_reservation_default = defineTool5({
   name: "cancel_reservation",
@@ -234,5 +298,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.1/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.3/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
