@@ -72,7 +72,7 @@ if (envValidation) {
 
 // src/lib/mcp/tools/search-restaurants.ts
 import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.3";
-import { z } from "npm:zod@^4.6.6";
+import { z } from "npm:zod@^3.25.76";
 
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.112.3";
@@ -159,7 +159,7 @@ var search_restaurants_default = defineTool({
 
 // src/lib/mcp/tools/get-restaurant-menu.ts
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.3";
-import { z as z2 } from "npm:zod@^4.6.6";
+import { z as z2 } from "npm:zod@^3.25.76";
 var get_restaurant_menu_default = defineTool2({
   name: "get_restaurant_menu",
   title: "Get restaurant menu",
@@ -182,7 +182,7 @@ var get_restaurant_menu_default = defineTool2({
 
 // src/lib/mcp/tools/list-my-reservations.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.3";
-import { z as z3 } from "npm:zod@^4.6.6";
+import { z as z3 } from "npm:zod@^3.25.76";
 var list_my_reservations_default = defineTool3({
   name: "list_my_reservations",
   title: "List my reservations",
@@ -210,7 +210,7 @@ var list_my_reservations_default = defineTool3({
 
 // src/lib/mcp/tools/create-reservation.ts
 import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.26.3";
-import { z as z4 } from "npm:zod@^4.6.6";
+import { z as z4 } from "npm:zod@^3.25.76";
 function confirmationCode() {
   return `RSV-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
@@ -250,7 +250,7 @@ var create_reservation_default = defineTool4({
 
 // src/lib/mcp/tools/cancel-reservation.ts
 import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.26.3";
-import { z as z5 } from "npm:zod@^4.6.6";
+import { z as z5 } from "npm:zod@^3.25.76";
 var cancel_reservation_default = defineTool5({
   name: "cancel_reservation",
   title: "Cancel reservation",
