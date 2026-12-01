@@ -3,34 +3,121 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table as TableIcon, Users, Settings, Plus, RefreshCw, Eye, Edit, Trash2 } from 'lucide-react';
-import { Table, TableCombination } from '@/api/types';
+import { Table, TableCombination, RestaurantLocation, RestaurantLocationAddress } from '@/api/types';
 import { tableApi } from '@/api/table';
 import { tableCombinationsApi } from '@/api/tableCombinations';
+import { locationApi } from '@/api/location';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface TableManagementDashboardProps {
   restaurantId: string;
-  locationId: string;
+  locationId?: string;
+  locations?: RestaurantLocation[];
+  showLocationSelector?: boolean;
 }
 
-export function TableManagementDashboard({ restaurantId, locationId }: TableManagementDashboardProps) {
+export function TableManagementDashboard({ restaurantId, locationId: propLocationId, locations: propLocations, showLocationSelector = false }: TableManagementDashboardProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [combinations, setCombinations] = useState<TableCombination[]>([]);
   const [realtimeStatus, setRealtimeStatus] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [selectedCombination, setSelectedCombination] = useState<TableCombination | null>(null);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newTable, setNewTable] = useState({ table_number: '', capacity: 4, section: '', is_available: true });
+  
+  // Location selection state
+  const [locations, setLocations] = useState<RestaurantLocation[]>(propLocations || []);
+  const [selectedLocationId, setSelectedLocationId] = useState<string>(propLocationId || '');
+  
+  // Load locations if not provided
+  useEffect(() => {
+    if (!propLocations && showLocationSelector) {
+      locationApi.getByRestaurant(restaurantId).then(data => {
+          if (!Array.isArray(data)) return;
+          setLocations(data);
+          if (data.length > 0 && !propLocationId) {
+            setSelectedLocationId(data[0].id);
+        }
+      });
+    }
+  }, [restaurantId, propLocations, showLocationSelector, propLocationId]);
+
+  const handleCreateTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+      if (!selectedLocationId) {
+      toast.error('No restaurant location resolved for this staff account');
+      return;
+    }
+    const tableNumber = newTable.table_number.trim();
+    const capacity = Number(newTable.capacity);
+    if (!tableNumber) {
+      toast.error('Table number is required');
+      return;
+    }
+    if (!Number.isInteger(capacity) || capacity < 1) {
+      toast.error('Capacity must be a positive whole number');
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await tableApi.create({
+        restaurant_id: restaurantId,
+          restaurant_location_id: selectedLocationId,
+        table_number: tableNumber,
+        capacity,
+        section: newTable.section.trim() || null,
+        is_available: newTable.is_available,
+      } as any);
+      if (created) {
+        toast.success(`Table ${tableNumber} added`);
+        setAddDialogOpen(false);
+        setNewTable({ table_number: '', capacity: 4, section: '', is_available: true });
+        loadData();
+      } else {
+          toast.error('Failed to add table. Please try again.');
+        }
+      } catch (error: any) {
+        // Check for timeout errors
+        if (error?.message?.includes('timeout') || error?.message?.includes('canceling statement')) {
+          toast.error('Database operation timed out. Please try again or contact support if the problem persists.');
+        } else {
+          toast.error('Failed to add table. Please try again.');
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleToggleAvailability = async (table: Table) => {
+    try {
+      const updated = await tableApi.update(table.id, { is_available: !table.is_available });
+      if (updated) {
+        toast.success(`Table ${table.table_number} ${updated.is_available ? 'marked available' : 'marked out of order'}`);
+        loadData();
+      } else {
+        toast.error('Failed to update table');
+      }
+    } catch (error) {
+      toast.error('Failed to update table');
+    }
+  };
 
   const loadDataCallback = useCallback(async () => {
     setLoading(true);
     try {
       const [tablesData, combinationsData, statusData] = await Promise.all([
-        tableApi.getByLocationId(locationId),
-        tableCombinationsApi.getByLocationId(locationId),
-        tableApi.getRealtimeStatus(locationId)
+          tableApi.getByLocationId(selectedLocationId),
+          tableCombinationsApi.getByLocationId(selectedLocationId),
+          tableApi.getRealtimeStatus(selectedLocationId)
       ]);
 
       setTables(tablesData);
@@ -42,28 +129,40 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
     } finally {
       setLoading(false);
     }
-  }, [locationId]);
+    }, [selectedLocationId]);
 
   // Load data on mount
   useEffect(() => {
     loadDataCallback();
   }, [loadDataCallback]);
 
+    // Reload data when location changes
+    useEffect(() => {
+      if (selectedLocationId) {
+        loadData();
+      }
+    }, [selectedLocationId]);
+
   const loadData = async () => {
     setLoading(true);
     try {
       const [tablesData, combinationsData, statusData] = await Promise.all([
-        tableApi.getByLocationId(locationId),
-        tableCombinationsApi.getByLocationId(locationId),
-        tableApi.getRealtimeStatus(locationId)
+          tableApi.getByLocationId(selectedLocationId),
+          tableCombinationsApi.getByLocationId(selectedLocationId),
+          tableApi.getRealtimeStatus(selectedLocationId)
       ]);
 
       setTables(tablesData);
       setCombinations(combinationsData);
       setRealtimeStatus(statusData);
-    } catch (error) {
+      } catch (error: any) {
       console.error('Error loading table data:', error);
-      toast.error('Failed to load table data');
+        // Check for timeout errors
+        if (error?.message?.includes('timeout') || error?.message?.includes('canceling statement')) {
+          toast.error('Database query timed out. Please refresh the page or try again later.');
+        } else {
+          toast.error('Failed to load table data. Please try again.');
+        }
     } finally {
       setLoading(false);
     }
@@ -184,8 +283,29 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent>
+                        {showLocationSelector && locations.length > 1 && (
+                          <div className="mb-4">
+                            <Label htmlFor="location-selector" className="text-sm font-medium mb-2 block">
+                              Select Location
+                            </Label>
+                            <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
+                              <SelectTrigger id="location-selector" className="w-full">
+                                <SelectValue placeholder="Select a location" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {locations.map((loc) => (
+                                  <SelectItem key={loc.id} value={loc.id}>
+                                    {loc.address && typeof loc.address === 'object' && !Array.isArray(loc.address) && 'city' in loc.address 
+                                                                          ? (loc.address as RestaurantLocationAddress).city || loc.id 
+                                      : loc.id}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
               <div className="flex flex-wrap gap-3">
-                <Dialog>
+                <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
                   <DialogTrigger asChild>
                     <Button variant="outline">
                       <Plus className="h-4 w-4 mr-2" />
@@ -196,7 +316,52 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
                     <DialogHeader>
                       <DialogTitle>Add New Table</DialogTitle>
                     </DialogHeader>
-                    {/* Table creation form would go here */}
+                    <form onSubmit={handleCreateTable} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="new-table-number">Table Number *</Label>
+                        <Input
+                          id="new-table-number"
+                          value={newTable.table_number}
+                          onChange={(e) => setNewTable({ ...newTable, table_number: e.target.value })}
+                          placeholder="e.g. T-01"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="new-table-capacity">Capacity (seats) *</Label>
+                        <Input
+                          id="new-table-capacity"
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={newTable.capacity}
+                          onChange={(e) => setNewTable({ ...newTable, capacity: Number(e.target.value) })}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="new-table-section">Section / Floor</Label>
+                        <Input
+                          id="new-table-section"
+                          value={newTable.section}
+                          onChange={(e) => setNewTable({ ...newTable, section: e.target.value })}
+                          placeholder="e.g. Patio, Main Hall"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="new-table-available">Available for booking</Label>
+                        <Switch
+                          id="new-table-available"
+                          checked={newTable.is_available}
+                          onCheckedChange={(checked) => setNewTable({ ...newTable, is_available: checked })}
+                        />
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit" disabled={creating}>
+                          {creating ? 'Adding…' : 'Add Table'}
+                        </Button>
+                      </DialogFooter>
+                    </form>
                   </DialogContent>
                 </Dialog>
 
@@ -224,7 +389,15 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {tables.map((table) => (
+                {tables.length === 0 && (
+                  <p className="text-sm text-muted-foreground py-6 text-center">
+                    No tables yet — use “Add Table” in the Overview tab to create your first table.
+                  </p>
+                )}
+                {tables.map((table) => {
+                  const live = realtimeStatus.find(s => s.table_id === table.id);
+                  const status = live?.current_status ?? (table.is_available ? 'available' : 'out_of_order');
+                  return (
                   <div key={table.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
@@ -232,25 +405,27 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
                         <div>
                           <p className="font-medium">Table {table.table_number}</p>
                           <p className="text-sm text-muted-foreground">
-                            {table.section} • Seats {table.capacity}
+                            {table.section || 'No section'} • Seats {table.capacity}
                           </p>
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {getStatusBadge(table.is_available ? 'available' : 'out_of_order')}
+                      {getStatusBadge(status)}
 
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => toast.info('Table status editing coming soon!')}
+                        title={table.is_available ? 'Mark out of order' : 'Mark available'}
+                        onClick={() => handleToggleAvailability(table)}
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -263,6 +438,11 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
+                {combinations.length === 0 && (
+                  <p className="text-sm text-muted-foreground py-6 text-center">
+                    No active table combinations for this location yet.
+                  </p>
+                )}
                 {combinations.map((combo) => (
                   <div key={combo.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center gap-4">
@@ -328,6 +508,11 @@ export function TableManagementDashboard({ restaurantId, locationId }: TableMana
               <CardTitle>Real-time Table Status</CardTitle>
             </CardHeader>
             <CardContent>
+              {realtimeStatus.length === 0 && (
+                <p className="text-sm text-muted-foreground py-6 text-center">
+                  No table status data for this location yet.
+                </p>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {realtimeStatus.map((status) => (
                   <div key={status.table_id} className="p-4 border rounded-lg">

@@ -1,9 +1,6 @@
 import { favoritesApi } from './favorites';
 import { supabase } from '@/integrations/supabase/client';
 
-// Mock the supabase client
-jest.mock('@/integrations/supabase/client');
-
 describe('favoritesApi', () => {
   beforeEach(() => {
     jest.clearAllMocks();

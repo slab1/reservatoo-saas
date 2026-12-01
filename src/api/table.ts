@@ -186,6 +186,15 @@ export const tableApi = {
   // Get real-time table status for a location
   getRealtimeStatus: async (locationId: string, date?: string) => {
     try {
+      if (!locationId) {
+        errorTracker.captureError(
+          new Error("getRealtimeStatus called with empty locationId"),
+          'warning',
+          { context: 'get_table_realtime_status_validation' }
+        );
+        return [];
+      }
+
       const { data, error } = await supabase.rpc('get_table_status_realtime' as any, {
         p_location_id: locationId,
         p_date: date || new Date().toISOString().split('T')[0],

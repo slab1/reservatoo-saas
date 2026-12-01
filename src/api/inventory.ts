@@ -229,7 +229,7 @@ export const inventoryApi = {
       // Use dynamic table query for non-standard tables
       const { data: orderItems, error: orderError } = await getDynamicTableQuery(
         'reservation_order_items',
-        `menu_item_id, quantity, menu_item:menu_items (name, menu_item_ingredients (ingredient_id, quantity_required))`
+        `id, menu_item_id, quantity, menu_item:menu_items (name, menu_item_ingredients (ingredient_id, quantity_required))`
       ).eq('reservation_id', reservationId);
 
       if (orderError) throw orderError;

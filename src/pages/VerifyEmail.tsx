@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { CheckCircle, XCircle, Loader2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthErrorBoundary } from '@/components/auth/AuthErrorBoundary';
+import { reload } from '@/utils/browser';
 
 type VerificationState = 'loading' | 'success' | 'error' | 'already_verified';
 
@@ -33,8 +34,6 @@ export default function VerifyEmail() {
           return;
         }
 
-        console.log('Verifying email with token:', { token_hash: token_hash.substring(0, 10) + '...', type });
-
         // Verify the token with Supabase
         const { data, error } = await supabase.auth.verifyOtp({
           token_hash,
@@ -42,7 +41,6 @@ export default function VerifyEmail() {
         });
 
         if (error) {
-          console.error('Verification error:', error);
           
           // Handle specific error cases
           if (error.message.includes('expired')) {
@@ -60,16 +58,13 @@ export default function VerifyEmail() {
             setVerificationState('error');
           }
         } else {
-          console.log('Email verification successful:', data);
           setVerificationState('success');
           setUserEmail(data.user?.email || '');
           toast.success('Email verified successfully! You will be automatically logged in.');
           
           // Log the verification event
-          console.log('Email verification completed for user:', data.user?.id);
         }
       } catch (err) {
-        console.error('Unexpected verification error:', err);
         setError('An unexpected error occurred during verification. Please try again later.');
         setVerificationState('error');
       } finally {
@@ -110,7 +105,7 @@ export default function VerifyEmail() {
   };
 
   const handleRetry = () => {
-    window.location.reload();
+      reload();
   };
 
   const renderContent = () => {

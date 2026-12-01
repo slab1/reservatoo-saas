@@ -1,10 +1,11 @@
-
  /* Preload critical font for LCP optimization */
- @import url('https://rsms.me/inter/inter.css');
+@import url('https://rsms.me/inter/inter.css');
 
+/* stylelint-disable at-rule-no-unknown */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* stylelint-enable at-rule-no-unknown */
 
 @layer base {
   html {

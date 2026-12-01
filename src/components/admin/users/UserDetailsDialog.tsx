@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, History, User, CreditCard, Loader2 } from "lucide-react";
 import { UserRole } from "@/api/types";
+import { UserWithRoleProfile } from "@/api/userRole";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,24 +22,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
-type UserWithRole = {
-  id: string;
-  user_id: string;
-  role: UserRole | null;
-  created_at: string;
-  updated_at: string;
-  is_active?: boolean;
-  profiles: {
-    first_name: string | null;
-    last_name: string | null;
-    email: string | null;
-    is_active?: boolean;
-  } | null;
-};
-
 interface UserDetailsDialogProps {
-  user: UserWithRole;
-  onViewDetails: (user: UserWithRole) => void;
+  user: UserWithRoleProfile;
+  onViewDetails: (user: UserWithRoleProfile) => void;
   getRoleBadgeStyles: (role: UserRole | null) => string;
 }
 

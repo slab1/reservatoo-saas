@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { handleApiError } from "../utils";
 import { UserRole, ApiErrorResponse, ROLE_HIERARCHY, getRoleLevel, mapDbRoleToUserRole } from "../types";

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import { getWindowLocation } from '@/utils/browser';
 
 type ViewMode = 'grid' | 'list';
 type SortBy = 'date_added' | 'rating' | 'distance' | 'name' | 'cuisine';
@@ -90,7 +91,7 @@ export default function Favorites() {
         await navigator.share({
           title: 'My Favorite Restaurants',
           text: shareText,
-          url: window.location.href
+          url: getWindowLocation()?.href || window.location.href
         });
       } catch (error) {
         console.log('Share cancelled');
@@ -144,7 +145,7 @@ export default function Favorites() {
             <p className="text-gray-600 mb-4">
               Save your favorite restaurants and access them anytime.
             </p>
-            <Button onClick={() => window.location.href = '/login'}>
+            <Button onClick={() => navigate('/login')}>
               Sign In
             </Button>
           </CardContent>
@@ -214,7 +215,7 @@ export default function Favorites() {
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
                 Start exploring restaurants and save your favorites for quick access later.
               </p>
-              <Button onClick={() => window.location.href = '/restaurants'}>
+              <Button onClick={() => navigate('/restaurants')}>
                 Discover Restaurants
               </Button>
             </CardContent>

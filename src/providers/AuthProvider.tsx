@@ -1,4 +1,3 @@
-
 import { ReactNode, useEffect } from 'react';
 import { useAuthSession } from '../hooks/auth/useAuthSession';
 import { useUserData } from '../hooks/auth/useUserData';

@@ -9,8 +9,8 @@
     "bun": ">=1.1.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "bun run vite dev",
+    "build": "bun run vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "test": "jest",

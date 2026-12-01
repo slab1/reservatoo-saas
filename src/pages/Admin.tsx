@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { RestaurantsTable } from "@/components/admin/RestaurantsTable";
 import { LocationsTable } from "@/components/admin/LocationsTable";
 import { UsersTable } from "@/components/admin/UsersTable";
+import { OwnersTable } from "@/components/admin/owners";
 import { ReservationsTable } from "@/components/admin/ReservationsTable";
 import { AuditLogsTable } from "@/components/admin/AuditLogsTable";
 import { SystemHealthDashboard } from "@/components/admin/SystemHealthDashboard";
@@ -35,7 +36,18 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { restaurantApi } from '@/api/restaurant';
+import { reload } from '@/utils/browser';
+import {
+  canManageUsers as canManageUsersRole,
+  canManageOwners as canManageOwnersRole,
+  canManageStaff as canManageStaffRole,
+  isRestaurantOwnerRole,
+  canManageMessages as canManageMessagesRole,
+  canCreateDemoPayments as canCreateDemoPaymentsRole,
+  canManageDatabase as canManageDatabaseRole,
+} from '@/lib/permissions';
 import { MessageSquare, Star, SearchX } from 'lucide-react';
+import { ConfirmationProvider } from '@/hooks/use-confirmation';
 
 // Lazy load components to prevent circular dependencies and module fetch issues
 const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'));
@@ -50,6 +62,7 @@ const ALLOWED_TABS = [
   'reservations',
   'messages',
   'users',
+  'owners',
   'staff',
   'restaurant-owner',
   'reviews',
@@ -253,13 +266,14 @@ export default function Admin() {
     }
   }, [searchParams, activeTab]);
 
-  // Permission checks
-  const canManageUsers = user?.role === 'system_admin' || user?.role === 'superadmin';
-  const canCreateDemoPayments = user?.role === 'system_admin' || user?.role === 'superadmin';
-  const canManageDatabase = user?.role === 'system_admin' || user?.role === 'superadmin';
-  const canManageStaff = user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
-  const isRestaurantOwner = user?.role === 'restaurant_owner' || user?.role === 'restaurant_manager' || user?.role === 'system_admin' || user?.role === 'superadmin';
-  const canManageMessages = user?.role === 'system_admin' || user?.role === 'superadmin';
+  // Permission checks (centralized in src/lib/permissions.ts)
+  const canManageUsers = canManageUsersRole(user?.role);
+  const canManageOwners = canManageOwnersRole(user?.role);
+  const canCreateDemoPayments = canCreateDemoPaymentsRole(user?.role);
+  const canManageDatabase = canManageDatabaseRole(user?.role);
+  const canManageStaff = canManageStaffRole(user?.role);
+  const isRestaurantOwner = isRestaurantOwnerRole(user?.role);
+  const canManageMessages = canManageMessagesRole(user?.role);
 
   const { data: unreadMessages } = useQuery({
     queryKey: ['contact-unread-count'],
@@ -332,6 +346,18 @@ export default function Admin() {
               <CardHeader>
                 <CardTitle>Access Denied</CardTitle>
                 <CardDescription>You don&apos;t have permission to manage users</CardDescription>
+              </CardHeader>
+            </Card>
+          );
+
+        case 'owners':
+          return canManageOwners ? (
+            <OwnersTable />
+          ) : (
+            <Card className="rounded-xl shadow-sm">
+              <CardHeader>
+                <CardTitle>Access Denied</CardTitle>
+                <CardDescription>You don&apos;t have permission to manage restaurant owners</CardDescription>
               </CardHeader>
             </Card>
           );
@@ -479,7 +505,7 @@ export default function Admin() {
         key={activeTab}
         level="component"
         resetKey={activeTab}
-        fallback={<TabErrorFallback tab={activeTab} onReset={() => window.location.reload()} />}
+        fallback={<TabErrorFallback tab={activeTab} onReset={() => reload()} />}
       >
         <Suspense fallback={<TabLoadingState />}>
           {content}
@@ -502,35 +528,38 @@ export default function Admin() {
   }
 
   return (
-    <SidebarProvider key={user.id}>
-      <div className="min-h-screen flex w-full bg-background">
-        <AdminSidebar
-          user={user}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          canManageUsers={canManageUsers}
-          canCreateDemoPayments={canCreateDemoPayments}
-          canManageDatabase={canManageDatabase}
-          canManageStaff={canManageStaff}
-          isRestaurantOwner={isRestaurantOwner}
-          unreadMessages={unreadMessages ?? 0}
-        />
-        <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sticky top-0 bg-background z-10">
-            <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <div className="flex flex-1 items-center justify-between overflow-hidden">
-              <h1 className="text-lg md:text-xl font-bold truncate">Admin Dashboard</h1>
-              <SystemStatusIndicator />
+      <ConfirmationProvider>
+        <SidebarProvider key={user.id}>
+          <div className="min-h-screen flex w-full bg-background">
+            <AdminSidebar
+              user={user}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              canManageUsers={canManageUsers}
+              canManageOwners={canManageOwners}
+              canCreateDemoPayments={canCreateDemoPayments}
+              canManageDatabase={canManageDatabase}
+              canManageStaff={canManageStaff}
+              isRestaurantOwner={isRestaurantOwner}
+              unreadMessages={unreadMessages ?? 0}
+            />
+            <SidebarInset>
+              <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sticky top-0 bg-background z-10">
+                <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
+                <Separator orientation="vertical" className="mr-2 h-4" />
+                <div className="flex flex-1 items-center justify-between overflow-hidden">
+                  <h1 className="text-lg md:text-xl font-bold truncate">Admin Dashboard</h1>
+                  <SystemStatusIndicator />
+                </div>
+              </header>
+              <div className="flex-1 overflow-x-hidden">
+                <div className="container mx-auto py-6 md:py-10 px-4 max-w-7xl">
+                  {renderTabContent()}
+                </div>
             </div>
-          </header>
-          <div className="flex-1 overflow-x-hidden">
-            <div className="container mx-auto py-6 md:py-10 px-4 max-w-7xl">
-              {renderTabContent()}
-            </div>
+            </SidebarInset>
           </div>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
+        </SidebarProvider>
+      </ConfirmationProvider>
   );
 }

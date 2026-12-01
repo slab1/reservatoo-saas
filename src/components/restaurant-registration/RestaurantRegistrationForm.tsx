@@ -20,6 +20,7 @@ import { Upload, MapPin, Clock, Users, Star, Info, Plus, AlertCircle } from "luc
 import { CUISINE_TYPES, FEATURE_OPTIONS, DAYS_OF_WEEK, DayOfWeek, DEFAULT_OPERATING_HOURS, COUNTRIES } from "@/api/restaurant/constants";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { scrollToTop } from "@/utils/browser";
 
 type RestaurantRegistrationFormProps = {
   onSuccess: () => void;
@@ -570,7 +571,6 @@ export function RestaurantRegistrationForm({
           
           // Only upgrade if they are a customer or have no role
           if (!roleValue || roleValue === 'customer') {
-            console.log("Upgrading user to restaurant_owner role...");
             // Use the updateRole function which is more robust
             await userRoleApi.updateRole(authData.user.id, 'restaurant_owner', 'Upgraded after restaurant registration');
           }
@@ -646,7 +646,7 @@ export function RestaurantRegistrationForm({
       const next = Math.min(currentStep + 1, 4);
       setCurrentStepLocal(next);
       setCurrentStep(next);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollToTop();
     } else {
       toast({
         title: "Validation Error",
@@ -660,7 +660,7 @@ export function RestaurantRegistrationForm({
     const prev = Math.max(currentStep - 1, 1);
     setCurrentStepLocal(prev);
     setCurrentStep(prev);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
   };
 
   return (

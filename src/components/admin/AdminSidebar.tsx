@@ -61,6 +61,7 @@ interface AdminSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   canManageUsers: boolean;
+  canManageOwners: boolean;
   canCreateDemoPayments: boolean;
   canManageDatabase: boolean;
   canManageStaff: boolean;
@@ -88,9 +89,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   activeTab,
   onTabChange,
   canManageUsers,
+  canManageOwners,
   canCreateDemoPayments,
   canManageDatabase,
   canManageStaff,
+  isRestaurantOwner = false,
   unreadMessages = 0,
 }) => {
   const navigate = useNavigate();
@@ -167,13 +170,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         { id: 'reviews', label: 'Reviews', icon: Star, show: user.role === 'system_admin' || user.role === 'superadmin' },
         { id: 'messages', label: 'Messages', icon: Inbox, show: user.role === 'system_admin' || user.role === 'superadmin', badge: unreadMessages },
         { id: 'staff', label: 'Staff', icon: UsersRound, show: canManageStaff },
-        { id: 'restaurant-owner', label: 'Restaurant Owner', icon: Store, show: user.role === 'restaurant_owner' || user.role === 'restaurant_manager' || user.role === 'system_admin' || user.role === 'superadmin' },
+        { id: 'restaurant-owner', label: 'Owner Dashboard', icon: Store, show: isRestaurantOwner },
       ]
     },
     {
       label: "Business",
       items: [
         { id: 'users', label: 'Users', icon: Users, show: canManageUsers },
+        { id: 'owners', label: 'Restaurant Owners', icon: UsersRound, show: canManageOwners },
         { id: 'marketing', label: 'Marketing', icon: Megaphone, show: user.role === 'system_admin' || user.role === 'superadmin' },
         { id: 'loyalty', label: 'Loyalty', icon: Gift, show: user.role === 'system_admin' || user.role === 'superadmin' },
         { id: 'subscriptions', label: 'Subscriptions', icon: Wallet, show: user.role === 'superadmin' || user.role === 'system_admin' },
@@ -190,7 +194,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         { id: 'testing-panel', label: 'Testing Panel', icon: ShieldCheck, show: user.role === 'superadmin' || user.role === 'system_admin' },
       ]
     }
-  ], [canManageUsers, canManageDatabase, canManageStaff, canCreateDemoPayments, user.role, navigate, unreadMessages]);
+  ], [canManageUsers, canManageOwners, canManageDatabase, canManageStaff, canCreateDemoPayments, isRestaurantOwner, user.role, navigate, unreadMessages]);
 
   const filteredGroups = useMemo(() => {
     return menuGroups.map(group => ({

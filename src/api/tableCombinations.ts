@@ -3,6 +3,26 @@ import { handleApiError } from './utils';
 import { TableCombination } from '@/api/types';
 import { errorTracker } from '@/utils/error-tracking';
 
+// table_ids is a uuid[] column, not a FK, so PostgREST cannot embed it.
+// Resolve the referenced tables with a second query and attach them.
+const attachTables = async (combinations: TableCombination[]): Promise<TableCombination[]> => {
+  const allIds = [...new Set(combinations.flatMap(c => c.table_ids || []))];
+  if (allIds.length === 0) return combinations;
+
+  const { data: tables, error } = await supabase
+    .from('tables')
+    .select('id, table_number, capacity, section')
+    .in('id', allIds);
+
+  if (error) throw error;
+
+  const byId = new Map((tables || []).map(t => [t.id, t]));
+  return combinations.map(c => ({
+    ...c,
+    tables: (c.table_ids || []).map(id => byId.get(id)).filter(Boolean) as any,
+  }));
+};
+
 export const tableCombinationsApi = {
   // Get all table combinations for a location
   getByLocationId: async (locationId: string): Promise<TableCombination[]> => {
@@ -18,22 +38,14 @@ export const tableCombinationsApi = {
 
       const { data, error } = await supabase
         .from('table_combinations')
-        .select(`
-          *,
-          tables:table_ids (
-            id,
-            table_number,
-            capacity,
-            section
-          )
-        `)
+        .select('*')
         .eq('restaurant_location_id', locationId)
         .eq('is_active', true)
         .order('priority', { ascending: false })
         .order('name');
 
       if (error) throw error;
-      return (data || []) as unknown as TableCombination[];
+      return attachTables((data || []) as unknown as TableCombination[]);
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_table_combinations_by_location',
@@ -58,20 +70,14 @@ export const tableCombinationsApi = {
 
       const { data, error } = await supabase
         .from('table_combinations')
-        .select(`
-          *,
-          tables:table_ids (
-            id,
-            table_number,
-            capacity,
-            section
-          )
-        `)
+        .select('*')
         .eq('id', id)
         .maybeSingle();
 
       if (error) throw error;
-      return data as unknown as TableCombination | null;
+      if (!data) return null;
+      const [withTables] = await attachTables([data as unknown as TableCombination]);
+      return withTables;
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_table_combination_by_id',
@@ -252,15 +258,7 @@ export const tableCombinationsApi = {
 
       const { data, error } = await supabase
         .from('table_combinations')
-        .select(`
-          *,
-          tables:table_ids (
-            id,
-            table_number,
-            capacity,
-            section
-          )
-        `)
+        .select('*')
         .eq('restaurant_location_id', locationId)
         .eq('is_active', true)
         .lte('min_party_size', partySize)
@@ -269,7 +267,7 @@ export const tableCombinationsApi = {
         .order('max_party_size', { ascending: true });
 
       if (error) throw error;
-      return (data || []) as unknown as TableCombination[];
+      return attachTables((data || []) as unknown as TableCombination[]);
     } catch (error) {
       errorTracker.captureError(error as Error, 'error', {
         context: 'get_table_combinations_for_party_size',

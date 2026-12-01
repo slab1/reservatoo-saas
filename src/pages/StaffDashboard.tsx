@@ -4,6 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { reservationApi } from "@/api/reservation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Calendar, 
   Clock, 
@@ -105,9 +108,25 @@ const DashboardSkeleton = () => (
 export default function StaffDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const { subscription: partnerSubscription, loading: isSubscriptionLoading } = usePartnerSubscription();
   const hasStaffManagement = partnerSubscription?.features?.includes('staff_management');
+  
+  // Tab state with URL sync
+  const ALLOWED_TABS = ["overview", "today", "upcoming", "tables"] as const;
+  type TabValue = typeof ALLOWED_TABS[number];
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTabState] = useState<TabValue>(
+    tabParam && ALLOWED_TABS.includes(tabParam as TabValue) ? (tabParam as TabValue) : "overview"
+  );
+  
+  const handleTabChange = (tab: TabValue) => {
+    setActiveTabState(tab);
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('tab', tab);
+    setSearchParams(newParams, { replace: true });
+  };
 
 
 
@@ -118,14 +137,64 @@ export default function StaffDashboard() {
       if (!user) return null;
       const { data, error } = await supabase
         .from('restaurant_staff')
-        .select('restaurant_id')
+          .select('restaurant_id, restaurant_location_id, role')
         .eq('user_id', user.id);
-      
+
       if (error) throw error;
-      return data?.[0] || null;
+      const staffRow = data?.[0];
+      if (!staffRow) return null;
+
+        // If staff is assigned to a specific location, use it
+        // Otherwise, they have access to all locations (restaurant-wide access)
+      let locationId = staffRow.restaurant_location_id as string | null;
+        let hasAllLocationsAccess = !locationId;
+
+        // If no specific location, get the first location as default
+      if (!locationId) {
+        const { data: location } = await supabase
+          .from('restaurant_locations')
+          .select('id')
+          .eq('restaurant_id', staffRow.restaurant_id)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        locationId = (location as { id: string } | null)?.id ?? null;
+      }
+
+        return { 
+          restaurant_id: staffRow.restaurant_id, 
+          location_id: locationId,
+          has_all_locations_access: hasAllLocationsAccess,
+          role: staffRow.role
+        };
     },
     enabled: !!user
   });
+
+    // Fetch all locations for the restaurant (for location selector)
+    const { data: restaurantLocations } = useQuery({
+      queryKey: ['restaurant-locations', staffContext?.restaurant_id],
+      queryFn: async () => {
+        if (!staffContext?.restaurant_id) return [];
+        const { data, error } = await supabase
+          .from('restaurant_locations')
+          .select('id, location_name, address, city, state')
+          .eq('restaurant_id', staffContext.restaurant_id)
+          .order('created_at', { ascending: true });
+        if (error) throw error;
+        return data || [];
+      },
+      enabled: !!staffContext?.restaurant_id
+    });
+
+    // State for location selection (for staff with all-locations access)
+    const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  
+    useEffect(() => {
+      if (staffContext?.location_id) {
+        setSelectedLocationId(staffContext.location_id);
+      }
+    }, [staffContext?.location_id]);
 
   // Fetch all staff for assignment
   const { data: allStaff } = useQuery({
@@ -600,7 +669,7 @@ export default function StaffDashboard() {
         </div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="overview" className="space-y-6">
+                <Tabs value={activeTab} onValueChange={(v) => handleTabChange(v as TabValue)} className="space-y-6">
           <TabsList className="bg-white border p-1 h-auto flex-wrap">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="today">Today's Schedule</TabsTrigger>
@@ -675,19 +744,40 @@ export default function StaffDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                              <Button 
+                                variant="outline" 
+                                className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors"
+                                onClick={() => {
+                                  // Navigate to booking page for new reservation
+                                  if (staffContext?.restaurant_id) {
+                                    window.location.href = `/booking/${staffContext.restaurant_id}`;
+                                  }
+                                }}
+                              >
                     <CalendarDays className="h-6 w-6 text-primary" />
                     <span>New Reservation</span>
                   </Button>
-                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                              <Button 
+                                variant="outline" 
+                                className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors"
+                                onClick={() => handleTabChange('today')}
+                              >
                     <Users className="h-6 w-6 text-primary" />
                     <span>Walk-in Guest</span>
                   </Button>
-                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                              <Button 
+                                variant="outline" 
+                                className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors"
+                                onClick={() => handleTabChange('tables')}
+                              >
                     <MapPin className="h-6 w-6 text-primary" />
                     <span>Table Layout</span>
                   </Button>
-                  <Button variant="outline" className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors">
+                              <Button 
+                                variant="outline" 
+                                className="h-24 flex-col gap-2 hover:bg-primary/5 hover:border-primary/50 transition-colors"
+                                onClick={() => handleTabChange('overview')}
+                              >
                     <TrendingUp className="h-6 w-6 text-primary" />
                     <span>Quick Report</span>
                   </Button>
@@ -949,10 +1039,44 @@ export default function StaffDashboard() {
           </TabsContent>
 
           <TabsContent value="tables" className="space-y-6">
-            <TableManagementDashboard
-              restaurantId={staffContext.restaurant_id}
-              locationId={''}
-            />
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>Table Management</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          {staffContext?.has_all_locations_access && restaurantLocations && restaurantLocations.length > 1 && (
+                            <div className="mb-4">
+                              <Label htmlFor="staff-location-selector" className="text-sm font-medium mb-2 block">
+                                Select Location
+                              </Label>
+                              <Select value={selectedLocationId || ''} onValueChange={setSelectedLocationId}>
+                                <SelectTrigger id="staff-location-selector" className="w-full">
+                                  <SelectValue placeholder="Select a location" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {restaurantLocations.map((loc) => {
+                                    const locationLabel =
+                                      ([loc.location_name, loc.address, loc.city] as unknown[]).find(
+                                        (value): value is string => typeof value === 'string' && value.trim().length > 0
+                                      ) || loc.id;
+
+                                    return (
+                                      <SelectItem key={loc.id} value={loc.id}>
+                                        {locationLabel}
+                                      </SelectItem>
+                                    );
+                                  })}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+                          <TableManagementDashboard
+                            restaurantId={staffContext.restaurant_id}
+                            locationId={selectedLocationId || staffContext.location_id || ''}
+                            showLocationSelector={false}
+                          />
+                        </CardContent>
+                      </Card>
           </TabsContent>
         </Tabs>
       </div>
