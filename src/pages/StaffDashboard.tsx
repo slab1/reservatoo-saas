@@ -147,7 +147,7 @@ export default function StaffDashboard() {
         // If staff is assigned to a specific location, use it
         // Otherwise, they have access to all locations (restaurant-wide access)
       let locationId = staffRow.restaurant_location_id as string | null;
-        let hasAllLocationsAccess = !locationId;
+        const hasAllLocationsAccess = !locationId;
 
         // If no specific location, get the first location as default
       if (!locationId) {
