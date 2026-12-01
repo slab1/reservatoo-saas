@@ -1,0 +1,1 @@
+ALTER FUNCTION public.exec_sql(text) SET search_path = '';
