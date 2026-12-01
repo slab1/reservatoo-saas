@@ -3107,6 +3107,7 @@ export type Database = {
           id: string
           item_description: string | null
           item_name: string
+          menu_item_id: string | null
           order_id: string | null
           quantity: number
           reservation_id: string | null
@@ -3120,6 +3121,7 @@ export type Database = {
           id?: string
           item_description?: string | null
           item_name: string
+          menu_item_id?: string | null
           order_id?: string | null
           quantity?: number
           reservation_id?: string | null
@@ -3133,6 +3135,7 @@ export type Database = {
           id?: string
           item_description?: string | null
           item_name?: string
+          menu_item_id?: string | null
           order_id?: string | null
           quantity?: number
           reservation_id?: string | null
@@ -3142,6 +3145,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reservation_order_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservation_order_items_order_id_fkey"
             columns: ["order_id"]
