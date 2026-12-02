@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRealtimeNotifications } from '@/hooks/use-realtime-notifications';
 import { useNavigate } from 'react-router-dom';
 
-const NotificationSystem: React.FC = () => {
+const NotificationSystem = React.forwardRef<HTMLDivElement, object>((_props, ref) => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const { 
@@ -105,7 +105,7 @@ const NotificationSystem: React.FC = () => {
   if (authLoading || !user) return null;
 
   return (
-    <div className="relative">
+    <div ref={ref} className="relative">
       <Button
         variant="ghost"
         size="icon"
@@ -258,6 +258,7 @@ const NotificationSystem: React.FC = () => {
       )}
     </div>
   );
-};
+});
+NotificationSystem.displayName = 'NotificationSystem';
 
 export default NotificationSystem;

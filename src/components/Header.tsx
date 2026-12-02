@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
@@ -12,12 +12,12 @@ interface HeaderProps {
   notificationCenter?: ReactNode;
 }
 
-export function Header({ notificationCenter }: HeaderProps) {
+export const Header = forwardRef<HTMLElement, HeaderProps>(({ notificationCenter }, ref) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isLoading } = useAuth();
 
   return (
-    <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+    <header ref={ref} className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
@@ -148,6 +148,7 @@ export function Header({ notificationCenter }: HeaderProps) {
       </div>
     </header>
   );
-}
+});
+Header.displayName = "Header";
 // This component serves as the main header for the application, providing navigation links, a search bar, and user authentication options.
 // It is responsive, adapting to different screen sizes with a mobile menu toggle.

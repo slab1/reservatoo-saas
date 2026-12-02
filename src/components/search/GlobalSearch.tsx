@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Clock, MapPin, Utensils, TrendingUp } from "lucide-react";
 import {
@@ -60,7 +60,7 @@ function pushRecent(term: string) {
   }
 }
 
-export function GlobalSearch() {
+export const GlobalSearch = forwardRef<HTMLButtonElement, object>((_props, ref) => {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -146,6 +146,7 @@ export function GlobalSearch() {
   return (
     <>
       <Button
+        ref={ref}
         variant="outline"
         onClick={() => setOpen(true)}
         className="w-full justify-between gap-2 text-muted-foreground"
@@ -287,4 +288,5 @@ export function GlobalSearch() {
       </CommandDialog>
     </>
   );
-}
+});
+GlobalSearch.displayName = "GlobalSearch";
