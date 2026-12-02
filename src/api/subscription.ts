@@ -4,6 +4,7 @@ import { handleApiError } from './utils';
 export interface SubscriptionPlan {
   id: string;
   name: string;
+  plan_key: string;
   description: string | null;
   price_monthly: number;
   price_yearly: number | null;
@@ -15,6 +16,22 @@ export interface SubscriptionPlan {
   created_at: string;
   updated_at: string;
 }
+
+export type CreateSubscriptionPlanInput = Omit<
+  SubscriptionPlan,
+  'id' | 'created_at' | 'updated_at' | 'plan_key'
+>;
+
+const createPlanKey = (name: string) => {
+  const slug = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  return slug || `plan-${crypto.randomUUID()}`;
+};
 
 export const subscriptionApi = {
   async getPlans(): Promise<SubscriptionPlan[]> {
@@ -57,11 +74,11 @@ export const subscriptionApi = {
     }
   },
 
-  async createPlan(plan: Omit<SubscriptionPlan, 'id' | 'created_at' | 'updated_at'>): Promise<SubscriptionPlan | null> {
+  async createPlan(plan: CreateSubscriptionPlanInput): Promise<SubscriptionPlan | null> {
     try {
       const { data, error } = await supabase
         .from('subscription_plans')
-        .insert(plan)
+        .insert({ ...plan, plan_key: createPlanKey(plan.name) })
         .select()
         .single();
 

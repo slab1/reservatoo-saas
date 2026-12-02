@@ -8,18 +8,9 @@ import { useToast, toast as toastFn } from "@/hooks/use-toast";
 // Mock Supabase
 jest.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: jest.fn(() => ({
-      select: jest.fn().mockReturnThis(),
-      order: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      update: jest.fn().mockReturnThis(),
-    })),
-  },
-}));
-
-// Mock Supabase
-jest.mock("@/integrations/supabase/client", () => ({
-  supabase: {
+    auth: {
+      getUser: jest.fn().mockResolvedValue({ data: { user: { id: "user-1" } }, error: null }),
+    },
     from: jest.fn(() => ({
       select: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
@@ -205,13 +196,14 @@ describe("TestingPanel", () => {
 
   it("creates a test partner correctly", async () => {
     const mockPlans = [{ id: "plan-1", name: "Pro Plan" }];
+    const insertPartner = jest.fn().mockReturnThis();
 
     (supabase.from as jest.Mock).mockImplementation((table: string) => {
       if (table === "restaurant_partners") {
         return {
           select: jest.fn().mockReturnThis(),
           order: jest.fn().mockResolvedValue({ data: [], error: null }),
-          insert: jest.fn().mockReturnThis(),
+          insert: insertPartner,
           single: jest.fn().mockResolvedValue({ data: { id: 'new-id' }, error: null }),
         };
       }
@@ -234,13 +226,19 @@ describe("TestingPanel", () => {
 
     fireEvent.change(screen.getByLabelText("Business Name"), { target: { value: "New Bistro" } });
     fireEvent.change(screen.getByLabelText("Business Email"), { target: { value: "bistro@test.com" } });
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(await screen.findByText("Pro Plan"));
     
     // Trigger the create button
     const createButtons = screen.getAllByText("Create Partner");
     fireEvent.click(createButtons[createButtons.length - 1]);
 
     await waitFor(() => {
-      expect(supabase.from).toHaveBeenCalledWith("restaurant_partners");
+      expect(insertPartner).toHaveBeenCalledWith(expect.objectContaining({
+        business_name: "New Bistro",
+        business_email: "bistro@test.com",
+        user_id: "user-1",
+      }));
     });
   });
 

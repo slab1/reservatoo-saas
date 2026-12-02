@@ -192,6 +192,10 @@ export const TestingPanel = () => {
         return;
       }
 
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Sign in before creating a test partner.");
+
       const { data, error } = await supabase
         .from('restaurant_partners')
         .insert({
@@ -203,6 +207,7 @@ export const TestingPanel = () => {
           subscription_status: 'trial',
           trial_end_date: addMonths(new Date(), 1).toISOString(),
           onboarding_completed: false,
+          user_id: authData.user.id,
         })
         .select()
         .single();
