@@ -1,4 +1,5 @@
 
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
@@ -8,16 +9,19 @@ interface PageHeaderProps {
   className?: string;
 }
 
-export function PageHeader({ title, description, children, className }: PageHeaderProps) {
-  return (
-    <div className={cn("space-y-4", className)}>
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-        {description && (
-          <p className="text-muted-foreground">{description}</p>
-        )}
+export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
+  ({ title, description, children, className }, ref) => {
+    return (
+      <div ref={ref} className={cn("space-y-4", className)}>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          {description && (
+            <p className="text-muted-foreground">{description}</p>
+          )}
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
-  );
-}
+    );
+  }
+);
+PageHeader.displayName = "PageHeader";
