@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
-import { useEffect, lazy, Suspense } from "react";
+import { forwardRef, useEffect, lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -94,7 +94,7 @@ function PageFallback() {
   );
 }
 
-function AppContent() {
+const AppContent = forwardRef<HTMLDivElement, object>((_props, ref) => {
   const location = useLocation();
 
   useEffect(() => {
@@ -110,7 +110,7 @@ function AppContent() {
                     location.pathname.startsWith('/staff-dashboard');
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div ref={ref} className="flex flex-col min-h-screen bg-background">
       {!hideHeader && <Header notificationCenter={<NotificationSystem />} />}
       <main className="flex-grow">
         <Suspense fallback={<PageFallback />}>
@@ -285,9 +285,10 @@ function AppContent() {
       <OfflineIndicator />
     </div>
   );
-}
+});
+AppContent.displayName = "AppContent";
 
-function App() {
+const App = forwardRef<HTMLDivElement, object>((_props, ref) => {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <QueryClientProvider client={queryClient}>
@@ -296,7 +297,7 @@ function App() {
             <NotificationProvider>
               <PaymentProvider>
                 <Router>
-                  <AppContent />
+                  <AppContent ref={ref} />
                   <Toaster />
                   <SonnerToaster />
                 </Router>
@@ -307,6 +308,7 @@ function App() {
       </QueryClientProvider>
     </ThemeProvider>
   );
-}
+});
+App.displayName = "App";
 
 export default App;

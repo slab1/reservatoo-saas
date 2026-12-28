@@ -1,4 +1,5 @@
 
+import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from 'lucide-react';
 import { Button } from './ui/button';
@@ -106,33 +107,38 @@ export function Footer() {
   );
 }
 
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
+const FooterLink = forwardRef<HTMLAnchorElement, { href: string; children: React.ReactNode }>(
+  ({ href, children }, ref) => (
     <li>
       <Link 
+        ref={ref}
         to={href} 
         className="text-muted-foreground hover:text-foreground transition-colors text-sm"
       >
         {children}
       </Link>
     </li>
-  );
-}
+  ),
+);
+FooterLink.displayName = 'FooterLink';
 
-function FooterLegalLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
+const FooterLegalLink = forwardRef<HTMLAnchorElement, { href: string; children: React.ReactNode }>(
+  ({ href, children }, ref) => (
     <Link 
+      ref={ref}
       to={href} 
       className="text-xs text-muted-foreground hover:text-foreground transition-colors"
     >
       {children}
     </Link>
-  );
-}
+  ),
+);
+FooterLegalLink.displayName = 'FooterLegalLink';
 
-function SocialLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
-  return (
+const SocialLink = forwardRef<HTMLAnchorElement, { href: string; icon: React.ReactNode; label: string }>(
+  ({ href, icon, label }, ref) => (
     <a 
+      ref={ref}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -141,5 +147,6 @@ function SocialLink({ href, icon, label }: { href: string; icon: React.ReactNode
     >
       {icon}
     </a>
-  );
-}
+  ),
+);
+SocialLink.displayName = 'SocialLink';

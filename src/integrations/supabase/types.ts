@@ -30,6 +30,7 @@ export type Database = {
           scopes: string[] | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           allowed_ips?: string[] | null
           created_at?: string | null
@@ -72,6 +73,7 @@ export type Database = {
           status_code: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           created_at?: string | null
@@ -116,6 +118,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -160,6 +163,7 @@ export type Database = {
           start_date: string
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -223,6 +227,7 @@ export type Database = {
           new_data: Json | null
           old_data: Json | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           change_type: string
@@ -276,6 +281,7 @@ export type Database = {
           triggered_at: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_required?: boolean | null
           action_suggestions?: Json | null
@@ -374,9 +380,10 @@ export type Database = {
           utilization_percentage: number | null
           waitlist_count: number | null
         }
+        ComputedFields: never
         Insert: {
           actual_capacity: number
-          available_seats?: number | null
+          available_seats?: never
           capacity_buffer_remaining?: number | null
           date_recorded: string
           id?: string
@@ -394,7 +401,7 @@ export type Database = {
         }
         Update: {
           actual_capacity?: number
-          available_seats?: number | null
+          available_seats?: never
           capacity_buffer_remaining?: number | null
           date_recorded?: string
           id?: string
@@ -458,6 +465,7 @@ export type Database = {
           updated_at: string | null
           waitlist_capacity: number | null
         }
+        ComputedFields: never
         Insert: {
           buffer_percentage?: number | null
           created_at?: string | null
@@ -539,6 +547,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_date: string
           booking_time: string
@@ -600,6 +609,7 @@ export type Database = {
           user_id: string
           years_experience: number
         }
+        ComputedFields: never
         Insert: {
           available_dates?: string[] | null
           bio?: string | null
@@ -643,6 +653,7 @@ export type Database = {
           table_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           combination_id: string
           created_at?: string | null
@@ -686,6 +697,7 @@ export type Database = {
           metadata: Json | null
           restaurant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           document_type?: string | null
@@ -720,6 +732,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -792,6 +805,7 @@ export type Database = {
           tax_rate: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           compliance_required?: boolean | null
           country_code: string
@@ -834,6 +848,7 @@ export type Database = {
           to_currency: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           effective_date: string
@@ -869,6 +884,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           communication_preferences?: Json | null
           created_at?: string | null
@@ -908,6 +924,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           delivered_at?: string | null
@@ -953,6 +970,7 @@ export type Database = {
           stack_trace: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           context?: Json | null
           created_at?: string
@@ -989,6 +1007,7 @@ export type Database = {
           start_time: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           capacity: number
           created_at?: string | null
@@ -1027,6 +1046,7 @@ export type Database = {
           restaurant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1089,6 +1109,7 @@ export type Database = {
           schema_name: string | null
           security_definer: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           definition?: string | null
@@ -1128,6 +1149,7 @@ export type Database = {
           unit_size: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string | null
@@ -1200,6 +1222,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -1259,6 +1282,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1290,6 +1314,7 @@ export type Database = {
           transaction_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1323,6 +1348,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1353,6 +1379,7 @@ export type Database = {
           reward_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1387,6 +1414,7 @@ export type Database = {
           points_required: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1423,6 +1451,7 @@ export type Database = {
           target_audience: Json | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_type?: string
           content?: Json | null
@@ -1496,6 +1525,7 @@ export type Database = {
           subscribed_at: string
           unsubscribed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -1560,6 +1590,7 @@ export type Database = {
           sort_order: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1620,6 +1651,7 @@ export type Database = {
           quantity_required: number
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1671,6 +1703,7 @@ export type Database = {
           sort_order: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           allergens?: string[] | null
           category_id?: string | null
@@ -1758,6 +1791,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_confirmations?: boolean | null
           created_at?: string | null
@@ -1801,6 +1835,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           data?: Json | null
@@ -1836,6 +1871,7 @@ export type Database = {
           id: string
           order_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -1873,6 +1909,7 @@ export type Database = {
           total_price: number | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1880,7 +1917,7 @@ export type Database = {
           metadata?: Json | null
           order_id?: string | null
           quantity?: number
-          total_price?: number | null
+          total_price?: never
           unit_price?: number
         }
         Update: {
@@ -1890,7 +1927,7 @@ export type Database = {
           metadata?: Json | null
           order_id?: string | null
           quantity?: number
-          total_price?: number | null
+          total_price?: never
           unit_price?: number
         }
         Relationships: [
@@ -1923,6 +1960,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           currency?: string
@@ -1995,6 +2033,7 @@ export type Database = {
           payment_id: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_data?: Json | null
@@ -2039,6 +2078,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           billing_details?: Json | null
           brand?: string | null
@@ -2088,6 +2128,7 @@ export type Database = {
           supported_providers: string[] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           allow_partial_payments?: boolean | null
           auto_capture?: boolean | null
@@ -2173,6 +2214,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           completed_at?: string | null
@@ -2296,6 +2338,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_adjust_thresholds?: boolean | null
           concurrent_users_critical?: number | null
@@ -2391,6 +2434,7 @@ export type Database = {
           id: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string | null
@@ -2407,41 +2451,141 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_change_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          current_plan_id: string | null
+          id: string
+          partner_id: string
+          reason: string | null
+          requested_billing_cycle: string
+          requested_by: string
+          requested_plan_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          current_plan_id?: string | null
+          id?: string
+          partner_id: string
+          reason?: string | null
+          requested_billing_cycle: string
+          requested_by: string
+          requested_plan_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          current_plan_id?: string | null
+          id?: string
+          partner_id?: string
+          reason?: string | null
+          requested_billing_cycle?: string
+          requested_by?: string
+          requested_plan_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_change_requests_current_plan_id_fkey"
+            columns: ["current_plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "plan_change_requests_current_plan_id_fkey"
+            columns: ["current_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_change_requests_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_change_requests_requested_plan_id_fkey"
+            columns: ["requested_plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "plan_change_requests_requested_plan_id_fkey"
+            columns: ["requested_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_features: {
         Row: {
           created_at: string | null
           feature_description: string | null
-          feature_id: string | null
+          feature_id: string
           feature_key: string
           feature_name: string
+          feature_value: NonNullable<Json>
           id: string
           is_available: boolean | null
           limit_value: number | null
-          plan_id: string | null
+          plan_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           feature_description?: string | null
-          feature_id?: string | null
+          feature_id: string
           feature_key: string
           feature_name: string
+          feature_value: NonNullable<Json>
           id?: string
           is_available?: boolean | null
           limit_value?: number | null
-          plan_id?: string | null
+          plan_id: string
         }
         Update: {
           created_at?: string | null
           feature_description?: string | null
-          feature_id?: string | null
+          feature_id?: string
           feature_key?: string
           feature_name?: string
+          feature_value?: NonNullable<Json>
           id?: string
           is_available?: boolean | null
           limit_value?: number | null
-          plan_id?: string | null
+          plan_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "plan_features_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_features"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_features_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "plan_features_plan_id_fkey"
             columns: ["plan_id"]
@@ -2468,6 +2612,7 @@ export type Database = {
           usage_period: string
           usage_type: string
         }
+        ComputedFields: never
         Insert: {
           api_calls_count?: number | null
           compliance_checks_count?: number | null
@@ -2501,6 +2646,13 @@ export type Database = {
           usage_type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "plan_usage_logs_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "plan_usage_logs_plan_id_fkey"
             columns: ["plan_id"]
@@ -2554,6 +2706,7 @@ export type Database = {
           preferences: Json | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avatar_url?: string | null
@@ -2604,6 +2757,7 @@ export type Database = {
           start_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -2674,25 +2828,26 @@ export type Database = {
           created_at: string | null
           endpoint: string | null
           id: string
-          subscription: Json
+          subscription: NonNullable<Json>
           updated_at: string | null
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
-          endpoint?: string | null
+          endpoint?: never
           id?: string
-          subscription: Json
+          subscription: NonNullable<Json>
           updated_at?: string | null
           user_agent?: string | null
           user_id?: string | null
         }
         Update: {
           created_at?: string | null
-          endpoint?: string | null
+          endpoint?: never
           id?: string
-          subscription?: Json
+          subscription?: NonNullable<Json>
           updated_at?: string | null
           user_agent?: string | null
           user_id?: string | null
@@ -2715,6 +2870,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -2778,6 +2934,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           error_message?: string | null
           id?: string
@@ -2826,6 +2983,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           compliance_cost?: number | null
           compliance_notes?: string | null
@@ -2875,6 +3033,7 @@ export type Database = {
           requirement_type: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           compliance_cost?: number | null
@@ -2928,6 +3087,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string | null
@@ -2979,6 +3139,7 @@ export type Database = {
           period_end: string | null
           period_start: string | null
         }
+        ComputedFields: never
         Insert: {
           baseline_value?: number | null
           country_code: string
@@ -3020,6 +3181,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string | null
@@ -3067,6 +3229,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string | null
@@ -3116,6 +3279,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3195,6 +3359,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string | null
           combination_id?: string | null
@@ -3342,6 +3507,7 @@ export type Database = {
           theme: Json | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -3366,6 +3532,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -3390,6 +3557,7 @@ export type Database = {
           reason: string | null
           restaurant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           deleted_at?: string
           deleted_by?: string | null
@@ -3445,6 +3613,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enabled?: boolean
@@ -3503,6 +3672,7 @@ export type Database = {
           restaurant_id: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           category?: string | null
@@ -3552,7 +3722,7 @@ export type Database = {
       }
       restaurant_locations: {
         Row: {
-          address: Json
+          address: NonNullable<Json>
           booking_settings: Json | null
           city: string | null
           contact_info: Json | null
@@ -3581,8 +3751,9 @@ export type Database = {
           zip: string | null
           zip_code: string | null
         }
+        ComputedFields: never
         Insert: {
-          address: Json
+          address: NonNullable<Json>
           booking_settings?: Json | null
           city?: string | null
           contact_info?: Json | null
@@ -3612,7 +3783,7 @@ export type Database = {
           zip_code?: string | null
         }
         Update: {
-          address?: Json
+          address?: NonNullable<Json>
           booking_settings?: Json | null
           city?: string | null
           contact_info?: Json | null
@@ -3692,8 +3863,9 @@ export type Database = {
           tax_id: string | null
           trial_end_date: string | null
           updated_at: string | null
-          user_id: string | null
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: Json | null
           business_email: string
@@ -3713,7 +3885,7 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           address?: Json | null
@@ -3734,9 +3906,16 @@ export type Database = {
           tax_id?: string | null
           trial_end_date?: string | null
           updated_at?: string | null
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "restaurant_partners_subscription_plan_id_fkey"
+            columns: ["subscription_plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "restaurant_partners_subscription_plan_id_fkey"
             columns: ["subscription_plan_id"]
@@ -3765,6 +3944,7 @@ export type Database = {
           setting_value: boolean | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_confirm_limit?: number | null
           booking_window_days?: number | null
@@ -3802,6 +3982,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "restaurant_settings_plan_required_fkey"
+            columns: ["plan_required"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "restaurant_settings_plan_required_fkey"
             columns: ["plan_required"]
@@ -3849,6 +4036,7 @@ export type Database = {
           role: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -3935,6 +4123,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -4011,6 +4200,7 @@ export type Database = {
           user_id: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: Json | null
           address_json?: Json | null
@@ -4130,8 +4320,22 @@ export type Database = {
             foreignKeyName: "restaurants_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "restaurants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_subscription_plan_fkey"
+            columns: ["subscription_plan"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
           },
           {
             foreignKeyName: "restaurants_subscription_plan_fkey"
@@ -4149,6 +4353,7 @@ export type Database = {
           review_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4181,6 +4386,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -4247,6 +4453,7 @@ export type Database = {
           status: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -4289,6 +4496,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string | null
@@ -4370,6 +4578,7 @@ export type Database = {
           reason: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string | null
           changed_by?: string | null
@@ -4399,6 +4608,7 @@ export type Database = {
           name: string
           permissions: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -4428,6 +4638,7 @@ export type Database = {
           severity: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code?: string | null
           created_at?: string | null
@@ -4462,6 +4673,7 @@ export type Database = {
           start_time: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string | null
@@ -4552,6 +4764,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cost?: number | null
           created_at?: string | null
@@ -4602,6 +4815,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           comments?: number | null
           content: string
@@ -4677,6 +4891,7 @@ export type Database = {
           special_event_id: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4731,6 +4946,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           deposit_amount?: number | null
@@ -4838,6 +5054,7 @@ export type Database = {
           updated_at: string | null
           work_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -4936,6 +5153,7 @@ export type Database = {
           restaurant_id: string | null
           unit_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           current_quantity?: number
           id?: string
@@ -5005,6 +5223,7 @@ export type Database = {
           transaction_type: string
           unit_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
@@ -5085,21 +5304,22 @@ export type Database = {
         Row: {
           event_id: string
           event_type: string
-          metadata: Json
+          metadata: NonNullable<Json>
           processed_at: string
           reservation_id: string | null
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           event_type: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           processed_at?: string
           reservation_id?: string | null
         }
         Update: {
           event_id?: string
           event_type?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           processed_at?: string
           reservation_id?: string | null
         }
@@ -5114,6 +5334,7 @@ export type Database = {
           name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string | null
@@ -5132,6 +5353,61 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plan_stripe_prices: {
+        Row: {
+          billing_interval: string
+          created_at: string
+          currency_code: string
+          id: string
+          is_active: boolean
+          livemode: boolean
+          plan_id: string
+          region_key: string
+          stripe_price_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval: string
+          created_at?: string
+          currency_code: string
+          id?: string
+          is_active?: boolean
+          livemode: boolean
+          plan_id: string
+          region_key?: string
+          stripe_price_id: string
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: string
+          created_at?: string
+          currency_code?: string
+          id?: string
+          is_active?: boolean
+          livemode?: boolean
+          plan_id?: string
+          region_key?: string
+          stripe_price_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_plan_stripe_prices_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "subscription_plan_stripe_prices_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_plans: {
         Row: {
           analytics_level: string | null
@@ -5148,7 +5424,7 @@ export type Database = {
           max_locations: number | null
           max_staff: number | null
           name: string
-          plan_key: string | null
+          plan_key: string
           plan_tier: string | null
           price_monthly: number
           price_yearly: number | null
@@ -5161,6 +5437,7 @@ export type Database = {
           updated_at: string | null
           white_label: boolean | null
         }
+        ComputedFields: never
         Insert: {
           analytics_level?: string | null
           api_access?: boolean | null
@@ -5176,7 +5453,7 @@ export type Database = {
           max_locations?: number | null
           max_staff?: number | null
           name: string
-          plan_key?: string | null
+          plan_key: string
           plan_tier?: string | null
           price_monthly: number
           price_yearly?: number | null
@@ -5204,7 +5481,7 @@ export type Database = {
           max_locations?: number | null
           max_staff?: number | null
           name?: string
-          plan_key?: string | null
+          plan_key?: string
           plan_tier?: string | null
           price_monthly?: number
           price_yearly?: number | null
@@ -5225,21 +5502,22 @@ export type Database = {
           key: string
           updated_at: string | null
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
           updated_at?: string | null
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           description?: string | null
           key?: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -5251,6 +5529,7 @@ export type Database = {
           status: string | null
           table_id: string | null
         }
+        ComputedFields: never
         Insert: {
           reservation_date: string
           reservation_id?: string | null
@@ -5299,6 +5578,7 @@ export type Database = {
           table_ids: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -5404,6 +5684,7 @@ export type Database = {
           restaurant_location_id: string | null
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -5449,6 +5730,7 @@ export type Database = {
           old_status: string | null
           table_id: string | null
         }
+        ComputedFields: never
         Insert: {
           change_reason?: string | null
           changed_at?: string | null
@@ -5489,6 +5771,7 @@ export type Database = {
           section: string | null
           table_number: string
         }
+        ComputedFields: never
         Insert: {
           capacity: number
           created_at?: string | null
@@ -5582,6 +5865,7 @@ export type Database = {
           tax_type: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           applies_to: string[]
           compliance_notes?: string | null
@@ -5635,6 +5919,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cache_namespace_isolation?: boolean | null
           connection_pool_isolation?: boolean | null
@@ -5710,6 +5995,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_thresholds?: Json | null
           api_concurrent_requests?: number | null
@@ -5771,6 +6057,13 @@ export type Database = {
             foreignKeyName: "tenant_resource_quotas_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "tenant_resource_quotas_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
@@ -5802,6 +6095,7 @@ export type Database = {
           uptime_percentage: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           average_response_time_ms?: number | null
           capacity_warnings?: Json | null
@@ -5873,6 +6167,7 @@ export type Database = {
           period_start: string | null
           restaurant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code?: string | null
           created_at?: string | null
@@ -5903,6 +6198,7 @@ export type Database = {
           restaurant_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -5967,6 +6263,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -6049,6 +6346,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           join_time?: string | null
@@ -6132,6 +6430,7 @@ export type Database = {
           new_data: Json | null
           old_data: Json | null
         }
+        ComputedFields: never
         Insert: {
           change_type: string
           changed_at?: string | null
@@ -6169,6 +6468,19 @@ export type Database = {
       }
     }
     Views: {
+      active_plan_entitlements: {
+        Row: {
+          feature_description: string | null
+          feature_key: string | null
+          feature_value: Json | null
+          is_available: boolean | null
+          limit_value: number | null
+          plan_id: string | null
+          plan_key: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       capacity_status_view: {
         Row: {
           admin_id: string | null
@@ -6184,6 +6496,7 @@ export type Database = {
           restaurant_name: string | null
           utilization_percentage: number | null
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
           base_capacity?: number | null
@@ -6229,6 +6542,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_user_roles_restaurant"
@@ -6286,6 +6600,7 @@ export type Database = {
           role: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_user_roles_restaurant"
@@ -6337,6 +6652,7 @@ export type Database = {
           restaurant_id: string | null
           timezone: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "restaurant_locations_restaurant_id_fkey"
@@ -6425,13 +6741,28 @@ export type Database = {
           updated_at: string | null
           website: string | null
         }
+        ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "restaurants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "restaurants_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_subscription_plan_fkey"
+            columns: ["subscription_plan"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
           },
           {
             foreignKeyName: "restaurants_subscription_plan_fkey"
@@ -6499,13 +6830,28 @@ export type Database = {
           updated_at: string | null
           website: string | null
         }
+        ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "restaurants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
+          },
           {
             foreignKeyName: "restaurants_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_subscription_plan_fkey"
+            columns: ["subscription_plan"]
+            isOneToOne: false
+            referencedRelation: "active_plan_entitlements"
+            referencedColumns: ["plan_id"]
           },
           {
             foreignKeyName: "restaurants_subscription_plan_fkey"
@@ -6537,7 +6883,7 @@ export type Database = {
         Returns: undefined
       }
       authorize:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { requested_permission: string }; Returns: boolean }
       auto_confirm_booking: {
         Args: { p_booking_id: string }
@@ -6581,7 +6927,7 @@ export type Database = {
         Returns: boolean
       }
       can_manage_role:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { target_role: string }; Returns: boolean }
         | {
             Args: { manager_role: string; target_role: string }
@@ -6603,8 +6949,11 @@ export type Database = {
         Args: { new_role: string; target_user_id: string }
         Returns: boolean
       }
-      can_view_all_reservations: { Args: never; Returns: boolean }
-      can_view_all_roles: { Args: never; Returns: boolean }
+      can_view_all_reservations: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_view_all_roles: { Args: Record<PropertyKey, never>; Returns: boolean }
       cancel_overlapping_reservations: {
         Args: {
           b_estimated_duration: string
@@ -6671,10 +7020,16 @@ export type Database = {
         Returns: Json
       }
       cleanup_audit_logs:
-        | { Args: never; Returns: number }
+        | { Args: Record<PropertyKey, never>; Returns: number }
         | { Args: { retention_days?: number }; Returns: number }
-      cleanup_expired_notifications: { Args: never; Returns: undefined }
-      cleanup_expired_password_resets: { Args: never; Returns: undefined }
+      cleanup_expired_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      cleanup_expired_password_resets: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       confirm_reservation_transactional:
         | {
             Args: {
@@ -6829,9 +7184,9 @@ export type Database = {
         Args: { review_id: string }
         Returns: undefined
       }
-      delete_my_account: { Args: never; Returns: Json }
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
       exec_sql: { Args: { sql_query: string }; Returns: Json }
-      export_my_data: { Args: never; Returns: Json }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       find_available_time_slots: {
         Args: { party_size: number; restaurant_id: string; search_date: string }
         Returns: {
@@ -6849,7 +7204,7 @@ export type Database = {
         Returns: Json
       }
       get_available_roles: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           role: string
@@ -6920,7 +7275,10 @@ export type Database = {
           total_capacity: number
         }[]
       }
-      get_current_user_role: { Args: never; Returns: string }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_partner_subscription_status: {
         Args: { partner_user_id: string }
         Returns: {
@@ -6931,7 +7289,7 @@ export type Database = {
         }[]
       }
       get_public_restaurant_locations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           address: string
           city: string
@@ -7100,7 +7458,7 @@ export type Database = {
         }[]
       }
       get_user_role:
-        | { Args: never; Returns: string }
+        | { Args: Record<PropertyKey, never>; Returns: string }
         | { Args: { target_user_id: string }; Returns: string }
       get_user_role_v2: { Args: { p_user_id?: string }; Returns: string }
       handle_booking_conflicts: {
@@ -7111,7 +7469,10 @@ export type Database = {
         Args: { p_feature_key: string; p_restaurant_id: string }
         Returns: boolean
       }
-      has_menu_category_permission: { Args: never; Returns: boolean }
+      has_menu_category_permission: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       has_role_group: {
         Args: { _group_name: string; _user_id: string }
@@ -7137,15 +7498,15 @@ export type Database = {
         Args: { p_restaurant_id: string }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_user:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
-      is_owner: { Args: never; Returns: boolean }
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_owner_user:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
-      is_platform_admin: { Args: never; Returns: boolean }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_reservation_fully_paid: {
         Args: { reservation_uuid: string }
         Returns: boolean
@@ -7159,7 +7520,7 @@ export type Database = {
             Returns: boolean
           }
         | { Args: { target_restaurant_id: string }; Returns: boolean }
-      is_staff: { Args: never; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_waitlist: {
         Args: {
           p_customer_id: string
@@ -7174,7 +7535,7 @@ export type Database = {
         }[]
       }
       list_rls_tables: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           rls_enabled: boolean
           table_name: string
@@ -7199,7 +7560,10 @@ export type Database = {
         Args: { p_user_uuid: string }
         Returns: number
       }
-      merge_duplicate_customers: { Args: never; Returns: number }
+      merge_duplicate_customers: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       normalize_slug: { Args: { input: string }; Returns: string }
       notify_next_party: {
         Args: { p_restaurant_id: string }
@@ -7244,7 +7608,10 @@ export type Database = {
         Args: { p_role_name: string; p_user_id: string }
         Returns: undefined
       }
-      reset_api_key_monthly_quota: { Args: never; Returns: undefined }
+      reset_api_key_monthly_quota: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       sanitize_phone_number: { Args: { phone: string }; Returns: string }
       search_restaurants: {
         Args: {
@@ -7258,7 +7625,7 @@ export type Database = {
         Returns: Json
       }
       security_status_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           remaining_vulnerabilities: number
           secured_functions: number
@@ -7277,7 +7644,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      sync_user_role_data: { Args: never; Returns: undefined }
+      sync_user_role_data: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       sync_user_roles: { Args: { p_user_id: string }; Returns: undefined }
       update_notification_status:
         | {

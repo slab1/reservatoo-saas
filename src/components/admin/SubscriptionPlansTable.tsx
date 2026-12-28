@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { subscriptionApi, SubscriptionPlan } from '@/api/subscription';
+import { subscriptionApi, SubscriptionPlan, CreateSubscriptionPlanInput } from '@/api/subscription';
 import {
   Table,
   TableBody,
@@ -56,7 +56,7 @@ export function SubscriptionPlansTable() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (newPlan: Omit<SubscriptionPlan, 'id' | 'created_at' | 'updated_at'>) => 
+    mutationFn: (newPlan: CreateSubscriptionPlanInput) =>
       subscriptionApi.createPlan(newPlan),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subscription-plans'] });
@@ -121,7 +121,7 @@ export function SubscriptionPlansTable() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    const planData = {
+    const planData: CreateSubscriptionPlanInput = {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
       price_monthly: parseFloat(formData.get('price_monthly') as string),
@@ -134,9 +134,9 @@ export function SubscriptionPlansTable() {
     };
 
     if (editingPlan) {
-      updateMutation.mutate({ id: editingPlan.id, updates: planData as any });
+      updateMutation.mutate({ id: editingPlan.id, updates: planData });
     } else {
-      createMutation.mutate(planData as any);
+      createMutation.mutate(planData);
     }
   };
 

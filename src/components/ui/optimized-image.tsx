@@ -29,21 +29,21 @@ function buildSrcChain(src: string, fallbackSrc: string): string[] {
   return chain;
 }
 
-export function OptimizedImage({
-  src,
-  alt,
-  fallbackSrc = '/placeholder.svg',
-  lazy = true,
-  blur = true,
-  aspectRatio,
-  sizes = '100vw',
-  priority = false,
-  className,
-  onLoad,
-  onError,
-  onLoadComplete,
-  ...props
-}: OptimizedImageProps) {
+export const OptimizedImage = React.forwardRef<HTMLImageElement, OptimizedImageProps>(({
+    src,
+    alt,
+    fallbackSrc = '/placeholder.svg',
+    lazy = true,
+    blur = true,
+    aspectRatio,
+    sizes = '100vw',
+    priority = false,
+    className,
+    onLoad,
+    onError,
+    onLoadComplete,
+    ...props
+  }, forwardedRef) => {
   const [isLoading, setIsLoading] = useState(true);
   // Bounded list of sources to try; attemptIndex never moves backwards for a
   // given `src` prop, which makes an infinite reload loop impossible.
@@ -70,6 +70,14 @@ export function OptimizedImage({
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
+  const setImageRef = useCallback((node: HTMLImageElement | null) => {
+    imgRef.current = node;
+    if (typeof forwardedRef === 'function') {
+      forwardedRef(node);
+    } else if (forwardedRef) {
+      forwardedRef.current = node;
+    }
+  }, [forwardedRef]);
 
   // Intersection Observer for lazy loading
   useEffect(() => {
@@ -182,7 +190,7 @@ export function OptimizedImage({
     >
       {isInView && (
         <img
-          ref={imgRef}
+          ref={setImageRef}
           src={currentSrc}
           alt={alt}
           srcSet={generateSrcSet(currentSrc)}
@@ -208,4 +216,5 @@ export function OptimizedImage({
       )}
     </div>
   );
-}
+});
+OptimizedImage.displayName = 'OptimizedImage';
